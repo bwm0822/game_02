@@ -11,7 +11,6 @@ import Case from '../items/case.js'
 import Port from '../items/port.js'
 import Node from '../items/node.js'
 import Stove from '../items/stove.js'
-import Forge from '../items/forge.js'
 import Well from '../items/well.js'
 import Door from '../items/door.js'
 import Bed from '../items/bed.js'
@@ -104,7 +103,6 @@ class Map
                 {type:'case',classType:Case},
                 {type:'point',classType:Point},
                 {type:'stove',classType:Stove},
-                {type:'forge',classType:Forge},
                 {type:'pot',classType:Pot},
                 {type:'well',classType:Well},
                 {type:'door',classType:Door},

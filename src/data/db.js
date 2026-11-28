@@ -53,6 +53,8 @@ export default class DB
 
         this._animDB = scene.cache.json.get('anim');
 
+        this._workDB = scene.cache.json.get('work') ?? {};
+
         this._navDB = scene.cache.json.get('navgraph');
 
         this._storyDB = flattenStory(scene.cache.json.get('story'));
@@ -122,6 +124,9 @@ export default class DB
     }
 
     static anim(id) { return this._animDB?.[id]; }
+
+    // work.json 的一筆＝作息 do 的工作方式(key 同時是要找的工作台 prefab kind)；不是工作的 do(idle、patrol…)查不到是正常的
+    static work(id) { return this._workDB?.[id]; }
 
     static navgraph() { return this._navDB; }
 

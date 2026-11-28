@@ -2,6 +2,9 @@
   "forge": {
     "lab": "鍛造爐",
     "des": "燒得通紅的爐子，鐵匠用來加熱、鍛打金屬。",
+    "kind": "forge",
+    "saveLook": false,
+    "occlude": "device",
     "grid": {
       "x": -16,
       "y": 0,
@@ -57,8 +60,8 @@
       "h": 48
     },
     "api": {
-      "fire_on": "on",
-      "fire_off": "off"
+      "use": "on",
+      "unuse": "off"
     },
     "look": "off",
     "zone": {

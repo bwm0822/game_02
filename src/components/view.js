@@ -662,6 +662,10 @@ export class ItemView extends View
             root.on(act, ()=>this._setLook(look));
         }
         if(this._pf.defAct) {root._defAct = this._pf.defAct;}
+        // kind＝類別(作息 do 找工作台用)；occlude 有寫就蓋掉 class 的 occludeType
+        if(this._pf.kind) {root.kind = this._pf.kind;}
+        const occ = GM.OCCLUDE[this._pf.occlude?.toUpperCase()];
+        if(occ!==undefined) {Object.defineProperty(root, 'occludeType', {get:()=>occ, configurable:true});}
         // 有 lab＝右鍵可觀察(名字＋說明)
         if(this._pf.lab)
         {
@@ -929,8 +933,8 @@ export class ItemView extends View
 
     }
 
-    // prefab 的狀態跟著存檔(物件 class 的 saveLook 是 false 就不存，進圖一律用預設)；讀檔直接換狀態不播 fx
-    get _keepLook() {return this._pf && this.root.saveLook!==false;}
+    // prefab 的狀態跟著存檔：saveLook 先看物件 class、class 沒寫才看 prefab，false＝不存也不讀(進圖一律用預設)；讀檔直接換狀態不播 fx
+    get _keepLook() {return this._pf && (this.root.saveLook ?? this._pf.saveLook)!==false;}
 
     load(data)
     {

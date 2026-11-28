@@ -3,7 +3,7 @@ import path from 'path'
 import {loadMap} from '../src/data/navgrid.js'
 import {checkMapRoles, isPortObj, portIssue, isPrefabObj, prefabIssue} from '../src/data/mapcheck.js'
 
-// 地圖檢查（同工具地圖分頁的 ⚠）：角色不存在／是玩家／站在地圖外、門指到不存在的地圖、prefab 不存在 → 錯誤；具名 NPC、站在擋住的格子、門的落腳點找不到 → 警告；有錯誤 exit code 1
+// 地圖檢查（同工具地圖分頁的 ⚠）：角色不存在／是玩家／站在地圖外、門指到不存在的地圖、prefab 不存在、作息 do 不在 work.json → 錯誤；具名 NPC、站在擋住的格子、門的落腳點找不到、work.json 沒有 prefab kind 對得到 → 警告；有錯誤 exit code 1
 const ASSETS = './public/assets';
 const MAP_DIR = `${ASSETS}/maps`;
 
@@ -54,5 +54,13 @@ for (const name of all)
         if (x) report(x.level, `maps/${name}.json 物件 ${o.id}（prefab）`, x.msg);
     }
 }
+// 作息工作：do 要在 work.json（idle／patrol 除外）；work.json 的 key 要有 prefab 的 kind 對得到
+const work = readJson('json/work.json') ?? {};
+for (const [rid, r] of Object.entries(roles))
+    (r.schedule ?? []).forEach((s, i) => {
+        if (s.do && !['idle', 'patrol'].includes(s.do) && !work[s.do]) report('error', `role.json ${rid} 作息 ${i + 1}`, `do:${s.do} 不在 work.json`);
+    });
+const kinds = new Set(Object.values(prefabs).map(p => p.kind).filter(Boolean));
+for (const k of Object.keys(work)) if (!kinds.has(k)) report('warn', `work.json ${k}`, `沒有 prefab 的 kind 是 ${k}（作息找不到工作台）`);
 if (errors) {console.error(`地圖檢查：${errors} 個錯誤、${warns} 個警告`); process.exitCode = 1;}
 else console.log(`地圖檢查：OK${warns ? `（${warns} 個警告）` : ''}`);

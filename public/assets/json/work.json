@@ -1,0 +1,8 @@
+{
+  "forge": {
+    "range": 5,
+    "tool": "hammer-1",
+    "anim": "smith",
+    "every": 1200
+  }
+}

@@ -24,7 +24,10 @@
 - **狀態**：自由命名的單一狀態，存 `bb.look`（不用 `bb.sta`，那是現有的物件狀態）。零件沒寫 `look`＝永遠出現；寫了＝只在那個狀態出現。`look` 只能一個名稱，三狀態以上真的需要時再擴充成陣列。狀態名稱沒有任何零件用到 → `dlog` 警告、只顯示沒寫 `look` 的零件，不當掉。零件寫 `off: true`＝停用（2026-11-22，場景分頁零件列的勾選框）：資料留著，遊戲跟 sandbox 都不建、縮圖（`thumbImgs()`／`thumbBoxImgs()`）跟 ghost（`defaultImgs()`）都不算。
 - `acts`：右鍵選單動作 id → 切到的狀態。按鈕文字＝`'<id>'.lab()`（local.json）；目標狀態＝目前狀態的那個 act 藏起來。也可以用現有的 key（`turn_on`/`turn_off`）。
 - `defAct`：選填，左鍵預設動作；沒寫的話 acts 不進左鍵預設（`ORDER`）。
-- `api`：同 `acts` 格式（id → 狀態），**只有功能、沒有 UI**（不進選單、不讓物件變可互動），給程式／NPC 呼叫，如 forge 的 `fire_on`／`fire_off`（2026-11-28）。
+- `api`：同 `acts` 格式（id → 狀態），**只有功能、沒有 UI**（不進選單、不讓物件變可互動），給程式／NPC 呼叫，如 forge 的 `use`／`unuse`（2026-11-28）。**命名慣例**：「開始用／不用了」一律叫 `use`／`unuse`（作息工作台預設呼叫這兩個，見 [schedule-architecture.md](schedule-architecture.md)「工作台」），prefab 要自己寫進 `api`／`acts` 才有。
+- `kind`：選填，類別（ASCII 自由文字，如 `forge`／`chair`／`lamp`，一個 prefab 一個，不用宣告）。ItemView 掛到 `root.kind`；目前只有作息找工作台用（`do` 的值＝要找的 kind），以後 kind 驅動行為（坐椅子、互動、遮擋）另開題目。
+- `saveLook`：選填，`false`＝狀態不存也不讀（進地圖一律預設 `look`），沒寫＝存。**物件 class 有寫 `saveLook` 就照 class**、沒寫才看 prefab。
+- `occlude`：選填，`none`／`drop`／`device`／`solid`（`GM.OCCLUDE`），有寫就蓋掉物件 class 的 `occludeType`（`Item`＝solid），沒寫照 class。
 - `lab`／`des`：選填，名字＋說明（原文，情境 `prefab.<id>`，`DB.load` 只翻有寫 `lab` 的）。**有 `lab`＝可互動＋右鍵「觀察」**（`GM.OBSERVE`，不搶左鍵；`root.label`／`root.des`），觀察面板 `UiObserve` 對沒有 `total` 的物件只顯示名字＋說明；一樣要有 `zone` 才 hover／點得到（場景分頁有 lab 沒 zone 標 ⚠）。forge 靠這個才 hover 得到（它只有 `api`，2026-11-28）。
 - `grid`／`zone`：占地方塊（相對錨點的 `{x,y,w,h}`，見 [anchor.md](anchor.md)），**沒寫＝沒有**（沒 grid＝不佔格、沒 zone＝點不到）；Tiled 物件寫了量邊的 `gl…`／`zl…`（量縮圖外框）就整組蓋掉。body 已拿掉。
 - `thumb`：縮圖範圍＝**所有狀態**的 png 零件（停用 `off` 的不算）旋轉後外接框的聯集，相對錨點的 `{x,y,w,h}`；Tiled tile 物件座標換算回錨點、`view.rect`（遮擋、點選、fx 對齊）都用它，所以要包住任何狀態會出現的 png。沒有 png＝不寫（`thumbOf()` 預設 32×32、錨點在底部中間）。工具算（`thumbFor()`），不要手改。
@@ -45,7 +48,8 @@
 - 操作表：`acts`＋`api` 合成一張，`root.ops()`＝目前能做的操作 id（兩組都列、目標狀態＝目前狀態的不列）、`root.op(id)`＝執行（切狀態，查不到回 false＋dlog）；玩家選單只拿 `acts`。NPC 用 `op()`（`com_schedule.js` 的工作台）。
 - 有 prefab 的 lamp：光源跟開關都由 prefab 管，`com_lamp` 看到 `bb.prefab` 整個不動作（`lit` 也忽略，初始狀態看 prefab 的 `look`／Tiled 的 `look`），prefab 要自己寫 `acts:{turn_on, turn_off}`。
 - `UiOption.checkItem()`：沒見過的 act key 第一次要顯示時才建按鈕（建一次重用），文字 `key.lab()`（local.json 沒有＝紅字 key）；游標沒對應圖示＝預設游標。
-- 存檔：`bb.look` 跟著 prefab／runtime 存檔；物件 class 的 `saveLook` 是 `false` 就不存也不讀（進圖一律預設），如 `Forge`。
+- 存檔：`bb.look` 跟著 prefab／runtime 存檔（`Record.game.scenes[地圖].prefab[uid].look`／runtime 那筆的 `look`）；`saveLook` 是 `false`（物件 class 先、沒寫才看 prefab）就不存也不讀（進圖一律預設），如 forge 的 prefab。
+- `kind`／`occlude`：`_bindActs()` 掛 `root.kind`、有 `occlude` 就用 `defineProperty` 蓋掉 `root.occludeType`。
 - 來源：
   - Tiled：物件屬性 `prefab`（自動產生的 template 帶），可覆寫 `look`、`type`（行為照舊由 `type` 決定）。
   - 放置道具：`item.json` 的 `bb.prefab`（`init_runtime` 本來就 `Object.assign(bb, dat.bb)`），runtime 存檔帶 `look`，放置 ghost 用縮圖。
@@ -88,7 +92,7 @@
 
 路網／mapcheck（`navgrid.js` 的 `placeObject()`）照 ItemView 同規則算 prefab：`loadMap()` 讀 `json/prefab.json` 掛到物件的 `pf`，錨點＝縮圖中心往回挪 thumb 中心、grid 相對錨點、沒 grid＝不佔格，Tiled 寫了 `gl…` 才照縮圖量。改了 prefab 的 grid／thumb 要重跑路網。驗證：`scripts/test/prefab.mjs` 最後一段（`m/m_04x05` 的 forge）。
 
-外觀＋行為：template 的 `type` 決定 class，prefab 的 `acts` 只切外觀、跟 class 的動作並列在右鍵選單，左鍵照 `ORDER`；`look` 跟 class 元件（如 `COM_Manu`）的存檔並存不互蓋。`forge.tj` 原本是 `stove`（烹飪），2026-11-28 改成 `type:"forge"`（`src/items/forge.js` 的 `Forge`：玩家不能操作、開關在 `api`、爐火不存檔，給馬斯克的作息 `do:"forge"` 用，見 [schedule-architecture.md](schedule-architecture.md)「工作台」）。
+外觀＋行為：template 的 `type` 決定 class，prefab 的 `acts` 只切外觀、跟 class 的動作並列在右鍵選單，左鍵照 `ORDER`；`look` 跟 class 元件（如 `COM_Manu`）的存檔並存不互蓋。`forge.tj` 原本是 `stove`（烹飪），2026-11-28 改成 `type:"forge"`（`Forge` class），同日再拿掉 class 改回 `type:"item"`：類別／不存檔／遮擋都寫在 prefab.json（`kind:"forge"`、`saveLook:false`、`occlude:"device"`），開關在 `api` 的 `use`／`unuse`，給馬斯克的作息 `do:"forge"` 用（見 [schedule-architecture.md](schedule-architecture.md)「工作台」）。
 
 ## item.json／物件 class／prefab 分工（2026-11-28 定案）
 
@@ -98,12 +102,13 @@
 |---|---|---|
 | **item.json**（道具資料） | 能不能**帶在身上**：icon、cat、equip、價格、`lab/des` | 物品欄、掉落、交易 |
 | **物件 class**（`src/items/*.js`，名字像 item 但跟 item.json 無關） | **會做什麼**：掛哪些元件、被系統怎麼認 | Tiled 物件的 `type`（`map.js` 的 `classMap`／`createFromObjects`） |
-| **prefab.json** | **長什麼樣、有哪些狀態**：零件、`look`、`acts/api`、grid/zone、`lab/des` | 物件屬性 `prefab`（或 item.json 的 `bb.prefab`），交給 `ItemView` |
+| **prefab.json** | **長什麼樣、有哪些狀態、是什麼**：零件、`look`、`acts/api`、grid/zone、`lab/des`、`kind`、`saveLook`、`occlude` | 物件屬性 `prefab`（或 item.json 的 `bb.prefab`），交給 `ItemView` |
 
-- 物件 class 都是 `GameObject` 的兄弟（`Item`、`Bed`、`Door`、`Forge`、`Stove`…，不是 `Item` 的子類），外觀都走同一個 `ItemView`：沒 `prefab`＝單張圖，有＝照零件。所以「用不用 prefab」跟「是哪個 class」互不相干。
+- 物件 class 都是 `GameObject` 的兄弟（`Item`、`Bed`、`Door`、`Stove`…，不是 `Item` 的子類），外觀都走同一個 `ItemView`：沒 `prefab`＝單張圖，有＝照零件。所以「用不用 prefab」跟「是哪個 class」互不相干。
 - item.json → prefab 只有 `bb.prefab` 單向引用（放置道具放下去長這樣），不反過來。
 - **名字／說明**：地圖物件的跟著 prefab（`lab/des`），沒用 prefab 的物件（單張圖的 bed、door…）不能觀察，要觀察就先轉成 prefab。
-- **什麼時候開 class**：要寫程式（元件，如 `COM_Bed`），或要被系統辨識（`station`、`saveLook`、`occludeType`）＝開 class，旗標寫成 class 的 getter；純外觀＋狀態切換＝`type:"item"`＋prefab。例：`Forge` 沒有邏輯，但作息靠 `station:'forge'` 找爐子、爐火不存檔、遮擋是 `DEVICE`，換成 `Item` 這三個都會壞，所以留 class。
+- **什麼時候開 class**：要寫程式（元件，如 `COM_Bed`）＝開 class；只是要被系統辨識（類別 `kind`、不存狀態 `saveLook`、遮擋 `occlude`）寫在 prefab.json 就好，純外觀＋狀態切換＋這些旗標＝`type:"item"`＋prefab。例：forge 沒有邏輯，2026-11-28 拿掉 `Forge` class，旗標全搬進 prefab（class 有寫 `saveLook` 還是優先；`occlude` 反過來 prefab 優先）。
+- 場景分頁右欄「屬性」區有 類別（可打字的下拉，列 prefab.json 已有的 kind）／☐ 存狀態／遮擋 下拉，進草稿、儲存才寫。
 
 ## 場景分頁
 

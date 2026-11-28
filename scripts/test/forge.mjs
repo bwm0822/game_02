@@ -1,4 +1,4 @@
-// 馬斯克打鐵：作息 do:"forge" → 找附近的 Forge、開火、拿 hammer-1 即時揮 smith；說話暫停、出發時放下＋關爐；node scripts/test/forge.mjs
+// 馬斯克打鐵：作息 do:"forge" → 找附近 kind:"forge" 的 prefab、op('use')、拿 hammer-1 即時揮 smith；說話暫停、出發時放下＋關爐；node scripts/test/forge.mjs
 import {run} from './harness.mjs'
 
 const MAP = 'm/m_04x05';
@@ -10,7 +10,7 @@ run('forge', async t => {
 
     const sleep = (ms) => new Promise(r => setTimeout(r, ms));
     const info = () => t.eval(d => {
-        const musk = d.objs().find(o => o.id === 'musk'), forge = d.objs().find(o => o.station === 'forge');
+        const musk = d.objs().find(o => o.id === 'musk'), forge = d.objs().find(o => o.kind === 'forge');
         const sch = musk?.coms.schedule;
         return {musk: !!musk, look: forge?.getLook(), hold: musk?.view._holdId ?? null, working: sch?._work?.st === forge, at: !!musk && !!forge && musk.isAt(forge)};
     });
@@ -40,7 +40,7 @@ run('forge', async t => {
 
     // 被別的行為帶走（清掉 bb.go）：停手、放下、爐不關；回作息直接走回爐邊重開
     const b = await t.eval(async d => {
-        const musk = d.objs().find(o => o.id === 'musk'), forge = d.objs().find(o => o.station === 'forge');
+        const musk = d.objs().find(o => o.id === 'musk'), forge = d.objs().find(o => o.kind === 'forge');
         const gs = d.game.scene.getScene('GameScene');
         const p = gs.named['musk-p1'];
         musk.updatePos(p.getPts(musk)[0]);
@@ -57,7 +57,7 @@ run('forge', async t => {
     // 出發（12:10 抵達旅店）：放下槌、關爐
     const c = await t.eval(async d => {
         const SM = (await import('/src/manager/schedule.js')).default;
-        const musk = d.objs().find(o => o.id === 'musk'), forge = d.objs().find(o => o.station === 'forge');
+        const musk = d.objs().find(o => o.id === 'musk'), forge = d.objs().find(o => o.kind === 'forge');
         Object.assign(d.TimeSystem.time, {h:12, m:5});
         SM.update();
         const path = d.Record.game.schedule.musk.path.length;

@@ -101,7 +101,10 @@ export const MODE_NAMES = {oneway: '單向', back1: '一次原路來回', back: 
 export const schTypes = (local) => Object.keys(local ?? {}).filter(k => k.startsWith('sch.')).map(k => k.slice(4));
 export const typeName = (local, t) => (t ? local?.[`sch.${t}`]?.lab ?? t : '');
 export const destText = (s) => (Array.isArray(s.at) ? `格 ${s.at.join(',')}` : s.go ?? '?');
+// do 的選項＝固定三個＋work.json 的工作（key＝工作台 prefab 的 kind）；DO_NAMES 只給顯示文字
 export const DO_NAMES = {'': '預設（目的地物件的動作）', idle: '站著', patrol: '巡邏', forge: '打鐵（附近的鍛造爐）'};
+const DO_BASE = ['', 'idle', 'patrol'];
+export const doOpts = (work) => [...DO_BASE, ...Object.keys(work ?? {})].map(v => [v, DO_NAMES[v] ?? `工作 ${v}（附近 kind=${v} 的 prefab）`]);
 
 export function schSummary(s)
 {

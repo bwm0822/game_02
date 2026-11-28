@@ -943,6 +943,17 @@ function dragLive(m)
     if (m.start) cells.find(([el, , live]) => el && live)?.[0].scrollIntoView({block: 'nearest'});}
 
 
+// prefab 的 occlude：沒寫＝照物件 class（Item＝solid）
+const OCCLUDE = [['', '預設（照物件 class）'], ['none', 'none：不遮也不被檢查'], ['drop', 'drop：掉落物'], ['device', 'device：只遮掉落物'], ['solid', 'solid：遮掉落物、裝置、角色']];
+function occSel(pf, set)
+{
+    const sel = h('select', {dataset: {k: 'occlude'}, onchange: () => set({occlude: sel.value || undefined})},
+        OCCLUDE.map(([v, n]) => h('option', {value: v}, n)),
+        pf.occlude && !OCCLUDE.some(([v]) => v === pf.occlude) && h('option', {value: pf.occlude}, `⚠ ${pf.occlude}`));
+    sel.value = pf.occlude ?? '';
+    return sel;
+}
+
 function prefabPanel(id)
 {
     const pf = pfOf(id) ?? {};
@@ -992,6 +1003,17 @@ function prefabPanel(id)
                     onchange: (e) => setPf1({lab: e.target.value.trim() || undefined})})),
                 row('說明', h('textarea', {rows: 2, cols: 24, dataset: {k: 'des'}, placeholder: '觀察面板顯示的說明',
                     onchange: (e) => setPf1({des: e.target.value.trim() || undefined})}, pf.des ?? '')),
+                row('類別', h('input', {size: 12, value: pf.kind ?? '', dataset: {k: 'kind'}, list: 'pfKinds', placeholder: '如 forge／chair（作息 do 找工作台）',
+                    onchange: (e) => {
+                        const v = e.target.value.trim();
+                        if (v && !PREFAB_ID.test(v)) {status('類別只能用英數字、_、-'); return renderRight();}
+                        setPf1({kind: v || undefined});
+                    }}),
+                    h('datalist', {id: 'pfKinds'}, [...new Set(Object.values(S.prefabs).map(p => p.kind).filter(Boolean))].sort().map(k => h('option', {value: k})))),
+                row('存狀態', h('label', {title: '沒勾＝寫 saveLook:false：狀態不存檔，進地圖一律是預設狀態（物件 class 有寫 saveLook 就照 class）'},
+                    h('input', {type: 'checkbox', checked: pf.saveLook !== false, dataset: {k: 'saveLook'}, onchange: (e) => setPf1({saveLook: e.target.checked ? undefined : false})}),
+                    ' 跟著存檔')),
+                row('遮擋', occSel(pf, setPf1)),
                 row('預設狀態', lookSelect(id, pf.look, (v) => setPf1({look: v}), '（沒有）')),
                 row('左鍵動作', defSel)),
             h('div', {class: 'row2 sechead'}, h('span', {class: 'sec grow'}, '右鍵動作', h('span', {class: 'dim'}, '（動作 id → 切到的狀態；選單文字＝local.json 的 id）')),

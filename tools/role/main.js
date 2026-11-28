@@ -62,7 +62,7 @@ const D = createDoc({
 });
 const {S, render, commit, set} = D;
 IC.onReload(render);
-S.ext = {items: {}, abilities: {}, maps: {}, parts: {}, local: {}, nav: {nodes: {}, edges: {}}};    // 唯讀參考資料：item.json、ability.json、part.json、local.json、navgraph.json 的「地圖 → 物件名稱」
+S.ext = {items: {}, abilities: {}, maps: {}, parts: {}, local: {}, work: {}, nav: {nodes: {}, edges: {}}};    // 唯讀參考資料：item.json、ability.json、part.json、local.json、work.json、navgraph.json 的「地圖 → 物件名稱」
 S.grp = ALL;                                     // 總覽表 kind 分頁的子分類篩選（ALL＝全部、''＝無子分類），換分頁重置
 S.grpTab = 0;
 S.grpNew = {};                                   // 新增還沒有角色的子分類（kind → [名稱]），只在記憶體
@@ -146,6 +146,7 @@ function checkSchedule(list, out)
         const names = S.ext.maps[s.map];
         if (!names) out.push(`${at} 路網沒有地圖 ${s.map ?? '（沒填）'}（新地圖要重跑 scripts/navgraph.js）`);
         else if (!xy && !names.includes(s.go)) out.push(`${at} ${s.map} 沒有物件 ${s.go ?? '（沒填）'}`);
+        if (s.do && Object.keys(S.ext.work).length && !SC.doOpts(S.ext.work).some(([v]) => v === s.do)) out.push(`${at} 活動 do:${s.do} 不在 work.json`);
         if (s.do === 'patrol')
         {
             if (!s.route?.length) out.push(`${at} 巡邏沒有 route`);
@@ -1323,8 +1324,8 @@ function schCard(id, list, i, pl)
                 s.type && !types.includes(s.type) && h('option', {value: s.type, selected: true}, `⚠ ${s.type}`),
                 h('option', {value: '#new'}, '＋ 新類型…'))),
             h('label', {title: 'do'}, '活動', h('select', {dataset: {k: `${k}.do`}, onchange: e => put('do', e.target.value || undefined)},
-                Object.entries(SC.DO_NAMES).map(([v, n]) => h('option', {value: v, selected: v === (s.do ?? '')}, n)),
-                s.do && !(s.do in SC.DO_NAMES) && h('option', {value: s.do, selected: true}, s.do))),
+                SC.doOpts(S.ext.work).map(([v, n]) => h('option', {value: v, selected: v === (s.do ?? '')}, n)),
+                s.do && !SC.doOpts(S.ext.work).some(([v]) => v === s.do) && h('option', {value: s.do, selected: true}, `⚠ ${s.do}`))),
             s.do === 'patrol' && [
                 h('button', {type: 'button', class: 'routebtn' + (editingRoute(id, i) ? ' on' : ''), title: '在右欄地圖上點選路點（Esc 結束）',
                     onclick: (e) => {e.stopPropagation(); toggleRouteEdit(id, i);}}, editingRoute(id, i) ? '✔ 完成' : '✎ 編輯路線'),
@@ -1577,14 +1578,14 @@ function draw()
 async function loadRefs()
 {
     const get = (f) => fetch(`/assets/json/${f}`, {cache: 'no-store'}).then(r => r.json()).catch(() => ({}));
-    const [items, abilities, nav, parts, local] = await Promise.all([get('item.json'), get('ability.json'), get('navgraph.json'), get('part.json'), get('local.json')]);
+    const [items, abilities, nav, parts, local, work] = await Promise.all([get('item.json'), get('ability.json'), get('navgraph.json'), get('part.json'), get('local.json'), get('work.json')]);
     const maps = {};
     for (const key of Object.keys(nav.nodes ?? {}))
     {
         const i = key.indexOf(':'), names = (maps[key.slice(0, i)] ??= []);
         if (!SP.parseAt(key.slice(i + 1))) names.push(key.slice(i + 1));
     }
-    Object.assign(S.ext, {items, abilities, maps, parts, local, nav: {nodes: nav.nodes ?? {}, edges: nav.edges ?? {}}});
+    Object.assign(S.ext, {items, abilities, maps, parts, local, work, nav: {nodes: nav.nodes ?? {}, edges: nav.edges ?? {}}});
     resetAt();
 }
 

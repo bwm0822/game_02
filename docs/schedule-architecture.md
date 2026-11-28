@@ -28,10 +28,11 @@
 {"t":"@08:00", "go":"musk-p1", "map":"m/m_04x05", "do":"forge"}
 ```
 
-- `do` 是工作台種類，設定在 `com_schedule.js` 的 `WORK`（`range` 格數、`tool` 拿的道具、`anim` 動畫、`every` ms、`on`／`off` 工作台的 api）；工作台＝物件 class 的 `station`（`src/items/forge.js` 的 `Forge`＝`'forge'`）
-- 抵達 `go` 後找它 `range`（5）格內最近的那種工作台（找不到＝站著＋dlog 警告），`bb.go` 換成工作台、走到它旁邊（`getPts`），面向它 `op('fire_on')`、`root.hold('hammer-1')`，用 `scene.time` 每 1.2 秒即時播一次 `smith`（不綁回合，玩家不動也在敲）
-- 玩家正在跟他對話／交易（`Story.busyWith()`）＝不揮、照樣拿著；被別的行為帶走（`bb.go` 換掉，如戰鬥）＝停手放下、爐不關，回作息直接走回工作台（不繞回 `go`）；要出發（`st.path` 有東西）或死掉＝放下＋`op('fire_off')`
-- 實體化時直接放在工作台旁邊、開工；`Forge` 的爐火不存檔（`saveLook` false），進地圖一律是預設的關，有人在上班才點起來
+- `do` 是工作，設定在 **`public/assets/json/work.json`（手寫來源檔，`DB.work(id)`）**：`{<do>: {range 格數, tool 拿的道具, anim 動畫, every ms, on?, off?}}`，`on`／`off`＝對工作台呼叫的操作 id，沒寫＝`use`／`unuse`（prefab 的命名慣例）；**`do` 的值＝要找的工作台 prefab 的 `kind`**（一對一，`do` 跟 kind 不同名的對照以後要再在那筆加 `kind`）。`do` 不在 work.json＝不是工作（idle／patrol／發給目的地物件的 act）
+- 抵達 `go` 後找它 `range`（5）格內最近、`kind` 相同的物件（找不到＝站著＋dlog 警告），`bb.go` 換成工作台、走到它旁邊（`getPts`），面向它 `op('use')`、`root.hold('hammer-1')`，用 `scene.time` 每 1.2 秒即時播一次 `smith`（不綁回合，玩家不動也在敲）
+- 玩家正在跟他對話／交易（`Story.busyWith()`）＝不揮、照樣拿著；被別的行為帶走（`bb.go` 換掉，如戰鬥）＝停手放下、爐不關，回作息直接走回工作台（不繞回 `go`）；要出發（`st.path` 有東西）或死掉＝放下＋`op('unuse')`
+- 實體化時直接放在工作台旁邊、開工；forge prefab 寫 `saveLook:false`（爐火不存檔），進地圖一律是預設的關，有人在上班才點起來
+- 檢查：`node scripts/maps.js` 報 `do` 不在 work.json（錯誤）、work.json 的 key 沒有 prefab kind 對得到（警告）；角色分頁的「活動」下拉＝`''`／idle／patrol＋work.json 的 key
 - 測試 `scripts/test/forge.mjs`
 
 ### 巡邏（`do:"patrol"`）
