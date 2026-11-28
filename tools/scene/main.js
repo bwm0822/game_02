@@ -842,7 +842,7 @@ async function bakeImg(img, pct, dir, name)
     await FS.writeFile(await FS.resolveDir(S.root, dir), `${name}.png`, await new Promise(res => cv.toBlob(res, 'image/png')));
 }
 
-// prefab 本身的欄位（look／acts／defAct／占地方塊）：patch 值 undefined＝拿掉
+// prefab 本身的欄位（lab／des／look／acts／api／defAct／占地方塊）：patch 值 undefined＝拿掉
 function setPf(id, patch)
 {
     return editPf(id, pf => {
@@ -877,8 +877,8 @@ function fxSelect(value, set)
 }
 
 const BOXES = [['grid', '占格（grid）'], ['zone', '可點（zone）']];
-// 有右鍵動作卻沒有 zone＝遊戲裡點不到
-const noZone = (pf) => !pf?.zone && Object.keys(pf?.acts ?? {}).length > 0;
+// 有右鍵動作或名字（可觀察）卻沒有 zone＝遊戲裡點不到
+const noZone = (pf) => !pf?.zone && (!!pf?.lab || Object.keys(pf?.acts ?? {}).length > 0);
 
 // 選取（右欄右鍵切換，可多選；只在記憶體、只作用在選中的實例，換實例／取消選取／換場景清掉）：
 //  選取的方塊才在 sandbox 畫＋4 邊把手，選取的零件才有外框、點得到、拖得動（所有選取的一起動）、吃方向鍵／Del；
@@ -975,7 +975,7 @@ function prefabPanel(id)
             onchange: (e) => e.target.value !== '' && setPf1({[k]: {...b, [f]: +e.target.value}})});
         const on = h('input', {type: 'checkbox', checked: !!b, dataset: {k: `${k}.on`}, title: '沒勾＝沒有（沒 grid＝不佔格、沒 zone＝點不到）',
             onchange: (e) => setPf1({[k]: e.target.checked ? {x: -16, y: -32, w: 32, h: 32} : undefined})});
-        const zw = k === 'zone' && noZone(pf) && h('span', {class: 'warn', title: '有右鍵動作卻沒有 zone：遊戲裡點不到'}, ' ⚠');
+        const zw = k === 'zone' && noZone(pf) && h('span', {class: 'warn', title: '有右鍵動作或名字卻沒有 zone：遊戲裡點不到'}, ' ⚠');
         const picked = !!b && pselOf().boxes.includes(k);
         // 點數字欄／勾選框不算選取
         return h('tr', {class: picked ? 'picked' : '', dataset: {box: k}, title: b ? '左鍵：選取（sandbox 畫出來、拖四邊改大小），再點取消，可多選' : '',
@@ -984,19 +984,23 @@ function prefabPanel(id)
             h('td', null, n('x'), n('y'), ' ', n('w'), '×', n('h')));
     };
     const d = draftOf(id), t = d ? d.thumb : pf.thumb;
-    const warn = (acts.some(([a]) => !S.refs.local[a]) || noZone(pf)) && h('span', {class: 'warn', title: '有動作 id 不在 local.json，或有右鍵動作卻沒有 zone'}, ' ⚠');
+    const warn = (acts.some(([a]) => !S.refs.local[a]) || noZone(pf)) && h('span', {class: 'warn', title: '有動作 id 不在 local.json，或有右鍵動作／名字卻沒有 zone'}, ' ⚠');
     return [
         ...foldSec('right.props', ['屬性', warn], () => [
             h('table', {class: 'props'},
+                row('名字', h('input', {size: 16, value: pf.lab ?? '', dataset: {k: 'lab'}, placeholder: '有寫＝遊戲裡可 hover、右鍵觀察',
+                    onchange: (e) => setPf1({lab: e.target.value.trim() || undefined})})),
+                row('說明', h('textarea', {rows: 2, cols: 24, dataset: {k: 'des'}, placeholder: '觀察面板顯示的說明',
+                    onchange: (e) => setPf1({des: e.target.value.trim() || undefined})}, pf.des ?? '')),
                 row('預設狀態', lookSelect(id, pf.look, (v) => setPf1({look: v}), '（沒有）')),
                 row('左鍵動作', defSel)),
-            h('div', {class: 'sec'}, '右鍵動作', h('span', {class: 'dim'}, '（動作 id → 切到的狀態；選單文字＝local.json 的 id）')),
+            h('div', {class: 'row2 sechead'}, h('span', {class: 'sec grow'}, '右鍵動作', h('span', {class: 'dim'}, '（動作 id → 切到的狀態；選單文字＝local.json 的 id）')),
+                h('button', {dataset: {k: 'addAct'}, onclick: () => addOp(acts, setActs, 'turn_on')}, '＋ 動作'),
+                acts.some(([a]) => !S.refs.local[a]) && h('button', {onclick: () => SH.gotoTab('local')}, '↗ 文字分頁')),
             h('table', {class: 'props'}, acts.map(actRow)),
-            h('div', {class: 'row2'}, h('button', {dataset: {k: 'addAct'}, onclick: () => addOp(acts, setActs, 'turn_on')}, '＋ 動作'),
-                warn && h('button', {onclick: () => SH.gotoTab('local')}, '↗ 文字分頁')),
-            h('div', {class: 'sec'}, 'api', h('span', {class: 'dim'}, '（只有功能、不出選單：程式 op(id) 切到的狀態，如 NPC 開爐）')),
+            h('div', {class: 'row2 sechead'}, h('span', {class: 'sec grow'}, 'api', h('span', {class: 'dim'}, '（只有功能、不出選單：程式 op(id) 切到的狀態，如 NPC 開爐）')),
+                h('button', {dataset: {k: 'addApi'}, onclick: () => addOp(api, setApi, 'api')}, '＋ api')),
             h('table', {class: 'props'}, api.map(apiRow)),
-            h('div', {class: 'row2'}, h('button', {dataset: {k: 'addApi'}, onclick: () => addOp(api, setApi, 'api')}, '＋ api')),
             h('div', {class: 'sec'}, '占地方塊', h('span', {class: 'dim'}, '（相對錨點的左上角＋寬高；沒勾＝沒有；Tiled 物件有寫量邊的 gl/zt… 就蓋掉）')),
             h('table', {class: 'props'}, BOXES.map(boxRow)),
             h('div', {class: 'dim'}, t ? `縮圖外框 ${t.x},${t.y} ${t.w}×${t.h}（照預設狀態的 png 自動算）` : '縮圖外框：照預設狀態的 png 自動算'),

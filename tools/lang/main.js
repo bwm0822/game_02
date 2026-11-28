@@ -7,15 +7,15 @@ import {flattenStory, mergeDialog} from '../../src/data/storydata.js';
 import {extract, analyze, verify, SHARED, META, DEFAULT_META} from '../../src/data/langdata.js';
 
 // public/assets/lang/<lang>.json：{_meta, _shared:{原文:{t,r}}, <情境>:{原文:{t,r}}}，只存有譯文的列，格式見 src/data/langdata.js
-const SOURCES = ['local', 'item', 'role', 'ability', 'dialog', 'story'];
+const SOURCES = ['local', 'item', 'role', 'ability', 'dialog', 'story', 'prefab'];
 const ALL = '', ORPHAN = '@orphan';
 const LANG_RE = /^[a-z]{2,3}(-[A-Z]{2})?$/;
 const NOT_LANG = ['zh-TW', 'qps'];
 const PREF = 'tools.lang.lang';
-const DOMAIN = {ui: '介面', item: '道具', role: '角色', ability: '能力', dlg: '對話', line: '台詞', story: '任務',
+const DOMAIN = {ui: '介面', item: '道具', role: '角色', ability: '能力', prefab: 'prefab', dlg: '對話', line: '台詞', story: '任務',
                 'story.let': '劇情卡', 'story.thread': '任務日誌', 'story.node': '長對話節點'};
 const REVIEW = ['', 'mt', 'ok'];
-const TAB_LAB = {local: '文字', item: '道具', role: '角色', ability: '能力', dialog: '對話', story: '任務'};
+const TAB_LAB = {local: '文字', item: '道具', role: '角色', ability: '能力', dialog: '對話', story: '任務', scene: '場景'};
 
 const opt = {
     file: 'en.json', dir: 'lang', noun: '個情境',
@@ -199,10 +199,10 @@ async function askLang()
 async function loadRefs()
 {
     const get = (f) => fetch(`/assets/json/${f}.json`, {cache: 'no-store'}).then(r => r.json()).catch(() => ({}));
-    const [local, item, role, ability, dialog, story] = await Promise.all(SOURCES.map(get));
+    const [local, item, role, ability, dialog, story, prefab] = await Promise.all(SOURCES.map(get));
     S.roles = role;
-    S.src = {local, item, role, ability, dialog, story};
-    S.entries = extract({local, item, role, ability, dialog: mergeDialog(dialog, role), story: flattenStory(story)});
+    S.src = {local, item, role, ability, dialog, story, prefab};
+    S.entries = extract({local, item, role, ability, prefab, dialog: mergeDialog(dialog, role), story: flattenStory(story)});
 }
 
 // ↗：情境 → [分頁, path]（各分頁 onGoto 收的格式）；ui.* 沒有編輯器
@@ -213,6 +213,7 @@ function sourceOf(r)
     const lines = Object.entries(story?.lines ?? {});
     if ((dom === 'item' || dom === 'role' || dom === 'ability') && S.src?.[dom]?.[a]) return [dom, [a]];
     if (dom === 'ui' && S.src?.local?.[a]) return ['local', [a]];
+    if (dom === 'prefab' && S.src?.prefab?.[a]) return ['scene', [a]];
     if (dom === 'dlg')
     {
         if (dialog?.[a]?.nodes?.[b]) return ['dialog', [a, 'nodes', b]];

@@ -144,6 +144,7 @@
 | local.xlsx | `ui.<localId>` |
 | item.json（手寫，item.xlsx 已不轉檔） | `item.<id>` |
 | role.json（手寫） | `role.<id>` |
+| prefab.json（手寫，只有寫了 `lab` 的） | `prefab.<id>` |
 | ability.xlsx | `ability.<id>` |
 | dialog.json 節點 | `dlg.<sheet>.<node>`（共用的是 `dlg._common.<node>`） |
 | line | `line.<sheet>.<concept>`（line 沒有 id，同一 sheet 同一 concept 的多句靠原文區分） |

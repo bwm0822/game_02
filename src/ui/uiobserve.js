@@ -141,6 +141,16 @@ export default class UiObserve extends UiFrame
         // name
         ui.uBbc.call(content,scene,{text:this.owner.label})
 
+        // 物件(prefab 的 lab/des)：只有名字＋說明
+        const total = this.owner.total;
+        if(!total)
+        {
+            ui.uDiv.call(content,scene,{expand:true})
+            ui.uDes.call(content,scene,this.owner.des);
+            this.layout();
+            return;
+        }
+
         // favor
         if(this.owner.getFavor)
         {
@@ -151,7 +161,6 @@ export default class UiObserve extends UiFrame
         }
         // hp
         ui.uDiv.call(content,scene,{expand:true})
-        const total = this.owner.total;
         let value = `${total.states[GM.HP]}/${total[GM.HPMAX]}`;
         ui.uStat.call(content,scene,GM.HP.lab(),value,{interactive:false})
 

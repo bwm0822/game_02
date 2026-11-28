@@ -48,6 +48,8 @@ export default class DB
         this._particleDB = scene.cache.json.get('particle');
 
         this._prefabDB = scene.cache.json.get('prefab') ?? {};
+        // 只翻有寫 lab 的(有 lab＝可觀察)，沒寫的不能被補成 id
+        this._localize(Object.fromEntries(Object.entries(this._prefabDB).filter(([,v])=>v._src?.lab ?? v.lab)), 'prefab');
 
         this._animDB = scene.cache.json.get('anim');
 

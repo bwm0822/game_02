@@ -2056,6 +2056,16 @@
       "r": "mt"
     }
   },
+  "prefab.forge": {
+    "鍛造爐": {
+      "t": "Forge",
+      "r": "mt"
+    },
+    "燒得通紅的爐子，鐵匠用來加熱、鍛打金屬。": {
+      "t": "A red-hot furnace the smith uses to heat and hammer metal.",
+      "r": "mt"
+    }
+  },
   "role.wick": {
     "維克": {
       "t": "Wick",

@@ -13,7 +13,7 @@ const read = f => JSON.parse(fs.readFileSync(f, 'utf8'));
 const data = f => read(`${JSON_DIR}/${f}.json`);
 
 const entries = extract({
-    local: data('local'), item: data('item'), role: data('role'), ability: data('ability'),
+    local: data('local'), item: data('item'), role: data('role'), ability: data('ability'), prefab: data('prefab'),
     dialog: mergeDialog(data('dialog'), data('role')),
     story: flattenStory(data('story')),
 });

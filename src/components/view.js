@@ -626,7 +626,7 @@ export class ItemView extends View
         this.wid = t.w;
         this.hei = t.h;
         this.look ??= pf.look ?? null;
-        if(pf.acts && Object.keys(pf.acts).length) {this.interactive = true;}
+        if(pf.lab || (pf.acts && Object.keys(pf.acts).length)) {this.interactive = true;}
         return this;
     }
 
@@ -662,6 +662,13 @@ export class ItemView extends View
             root.on(act, ()=>this._setLook(look));
         }
         if(this._pf.defAct) {root._defAct = this._pf.defAct;}
+        // 有 lab＝右鍵可觀察(名字＋說明)
+        if(this._pf.lab)
+        {
+            root._setAct(GM.OBSERVE, ()=>GM.EN);
+            Object.defineProperty(root, 'label', {get:()=>this._pf.lab, configurable:true});
+            Object.defineProperty(root, 'des', {get:()=>this._pf.des ?? '', configurable:true});
+        }
     }
 
     get _opTable() {return {...this._pf?.acts, ...this._pf?.api};}

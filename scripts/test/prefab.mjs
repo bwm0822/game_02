@@ -323,7 +323,11 @@ run('prefab', async t => {
         out.cls = go instanceof Forge;
         out.isBlock = go.view.isBlock;
         out.acts = Object.keys(go.acts);
-        out.interactive = !!go.view.interactive;
+        out.interactive = [!!go.view.interactive, !!go.view._zone];
+        out.observe = [go.acts.observe === d.GM.EN, go.act ?? null, go.label, go.des];
+        const {default: UiObserve} = await import('/src/ui/uiobserve.js');
+        try {UiObserve.show(go); out.panel = !!UiObserve.instance?.visible; UiObserve.instance?.close();}
+        catch (e) {out.panel = String(e);}
         out.dflt = [go.getLook(), d.DB.prefab('forge').look];
         out.ops0 = go.ops();
         out.bad = go.op('nope');
@@ -342,7 +346,9 @@ run('prefab', async t => {
         return out;
     }, forge);
     t.check('forge 建成 Forge、isBlock', s.cls && s.isBlock, JSON.stringify(s));
-    t.eq('玩家沒有選單、不可互動', JSON.stringify([s.acts, s.interactive]), '[[],false]');
+    t.eq('有 lab：可 hover（有 zone）、右鍵只有觀察（api 不進選單）', JSON.stringify([s.acts, s.interactive]), '[["observe"],[true,true]]');
+    t.eq('觀察：左鍵不預設觀察、名字／說明＝prefab 的 lab/des', JSON.stringify(s.observe), JSON.stringify([true, null, '鍛造爐', '燒得通紅的爐子，鐵匠用來加熱、鍛打金屬。']));
+    t.eq('觀察面板：物件（沒有 total）只顯示名字＋說明、不噴錯', s.panel, true);
     t.eq('一開始＝prefab 的預設狀態 off', JSON.stringify(s.dflt), '["off","off"]');
     t.eq('ops()：off 時只有 fire_on', JSON.stringify(s.ops0), '["fire_on"]');
     t.eq('op() 不存在的 id 回 false', s.bad, false);

@@ -9,7 +9,7 @@ export const DEFAULT_META = {en: {font: 'Arial, sans-serif'}};
 
 const key = (ctx, src) => `${ctx}\u0000${src}`;
 
-// data = {local, item, role, ability, dialog(mergeDialog 後), story(flattenStory 後)}；回傳 [{ctx, src}]，依出現順序不重複
+// data = {local, item, role, ability, prefab, dialog(mergeDialog 後), story(flattenStory 後)}；回傳 [{ctx, src}]，依出現順序不重複
 export function extract(data)
 {
     const out = new Map();
@@ -18,8 +18,8 @@ export function extract(data)
         out.set(key(ctx, src), {ctx, src});
     };
     for (const [id, v] of Object.entries(data.local)) {add(`ui.${id}`, v.lab); add(`ui.${id}`, v.des);}
-    for (const dom of ['item', 'role', 'ability'])
-        for (const [id, v] of Object.entries(data[dom])) {add(`${dom}.${id}`, v.lab); add(`${dom}.${id}`, v.des);}
+    for (const dom of ['item', 'role', 'ability', 'prefab'])
+        for (const [id, v] of Object.entries(data[dom] ?? {})) {add(`${dom}.${id}`, v.lab); add(`${dom}.${id}`, v.des);}
 
     const nodes = list => {
         for (const n of list)
