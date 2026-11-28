@@ -270,7 +270,11 @@ run('prefab', async t => {
     t.eq('存檔：runtime 記錨點跟 look', JSON.stringify(p.saved), JSON.stringify(['pot', 't_potitem', 0, 16, 'on']));
     t.eq('照存檔重建：位置不漂移、狀態 on', JSON.stringify(p.reload), JSON.stringify([0, 16, 'on']));
 
-    // Tiled 地圖 m/m_04x05 用 template 放的 forge（Tiled 存縮圖左下角 1312,1664 → 錨點＝底邊正中）
+    // Tiled 地圖 m/m_04x05 用 template 放的 forge（Tiled 存縮圖左下角 1408,1984 → 錨點＝底邊正中）
+    // 18:00 馬斯克不在爐邊（上班時間他會點火）
+    await t.eval(d => {Object.assign(d.TimeSystem.time, {h:18, m:0}); delete d.Record.game.schedule?.musk;});
+    await t.gotoMap('m_04x05/house-01');
+    await t.gotoMap('m/m_04x05');
     const m = await t.eval(async d => {
         const gs = d.game.scene.getScene('GameScene');
         const gos = d.objs().filter(o => o.bb?.prefab === 'forge' || o.view?.prefab === 'forge');
@@ -300,7 +304,7 @@ run('prefab', async t => {
         };
     });
     t.eq('m_04x05 有一個 forge', m.n, 1);
-    t.eq('錨點＝Tiled 左下角＋(16,−16)（縮圖外框 x−16、下緣在錨點下方 16）', JSON.stringify(m.pos), '[1328,1648]');
+    t.eq('錨點＝Tiled 左下角＋(16,−16)（縮圖外框 x−16、下緣在錨點下方 16）', JSON.stringify(m.pos), '[1424,1968]');
     t.eq('只有前後片 2 張 png（沒多畫縮圖）', m.pngs, 2);
     t.eq('預設狀態該有的粒子在跑', m.ems, m.pfEms);
     t.eq('grid 照 prefab（中心相對錨點）', JSON.stringify(m.grid), JSON.stringify(m.pfGrid));
@@ -308,67 +312,59 @@ run('prefab', async t => {
     t.eq('路網／工具（navgrid.placeObject）的佔格中心跟大小＝遊戲', JSON.stringify([m.tool.posG, m.tool.grid]), JSON.stringify([[0, 0], m.pfGrid.slice(2)]));
     t.eq('佔的格子跟遊戲一樣', m.tool.tiles, m.tiles);
 
-    // forge.tj 是 stove：外觀照 prefab（點火／熄火切粒子）、行為照 type（烹飪），兩者的存檔不互相蓋掉
+    // forge.tj 是 Forge：玩家不能操作（api 不進選單），開關走 op()，爐火不存檔
     const forge = 'd.objs().find(o => o.bb?.prefab === "forge")';
     const s = await t.eval(async (d, forge) => {
         const go = eval(forge);
-        const {default: Stove} = await import('/src/items/stove.js');
-        const Ui = d.Ui;
-        const st = a => a === d.GM.EN ? 'en' : a === d.GM.HIDE ? 'hide' : a === undefined ? '-' : String(a);
-        const acts = () => ['cook', 'fire_on', 'fire_off'].map(k => `${k}:${st(go.acts[k])}`).join(' ');
+        const {default: Forge} = await import('/src/items/forge.js');
         const ems = () => go.view._parts.filter(e => e.em).length;
+        const pngs = () => go.view._shape.list.filter(o => o.type !== 'ParticleEmitter' && o.visible).length;
         const out = {};
-        out.cls = go instanceof Stove;
+        out.cls = go instanceof Forge;
         out.isBlock = go.view.isBlock;
-        out.zone = !!go.view._zone;
+        out.acts = Object.keys(go.acts);
+        out.interactive = !!go.view.interactive;
         out.dflt = [go.getLook(), d.DB.prefab('forge').look];
-        if (go.getLook() !== 'on') {await go.aEmit('fire_on', d.GM.player); await new Promise(r => setTimeout(r, 300));}
+        out.ops0 = go.ops();
+        out.bad = go.op('nope');
+        go.op('fire_off');
+        if (go.getLook() !== 'on') {go.op('fire_on'); await new Promise(r => setTimeout(r, 300));}
         out.look0 = go.getLook();
         out.ems0 = ems();
-        out.pngs0 = go.view._shape.list.filter(o => o.type !== 'ParticleEmitter' && o.visible).length;
-        out.acts0 = acts();
-        out.def0 = go.act;
-        await go.aEmit('fire_off', d.GM.player);
+        out.pngs0 = pngs();
+        out.ops1 = go.ops();
+        go.op('fire_off');
         await new Promise(r => setTimeout(r, 300));
         out.look1 = go.getLook();
         out.ems1 = ems();
-        out.pngs1 = go.view._shape.list.filter(o => o.type !== 'ParticleEmitter' && o.visible).length;
-        out.acts1 = acts();
-        out.def1 = go.act;
-        let opened = null;
-        const on = Ui.on;
-        Ui.on = (tag, owner) => {opened = [tag, owner === go];};
-        go.emit(d.GM.COOK);
-        Ui.on = on;
-        out.cook = opened && [opened[0] === d.UI.TAG.MANUFACTURE, opened[1]];
-        go.storage.items[0] = {id: 'iron', count: 3};
-        out.uid = go.uid;
+        out.pngs1 = pngs();
+        go.op('fire_on');
         return out;
     }, forge);
-    t.check('forge 建成 Stove、isBlock、有 zone', s.cls && s.isBlock && s.zone, JSON.stringify(s));
-    t.eq('一開始＝prefab 的預設狀態', s.dflt[0], s.dflt[1]);
+    t.check('forge 建成 Forge、isBlock', s.cls && s.isBlock, JSON.stringify(s));
+    t.eq('玩家沒有選單、不可互動', JSON.stringify([s.acts, s.interactive]), '[[],false]');
+    t.eq('一開始＝prefab 的預設狀態 off', JSON.stringify(s.dflt), '["off","off"]');
+    t.eq('ops()：off 時只有 fire_on', JSON.stringify(s.ops0), '["fire_on"]');
+    t.eq('op() 不存在的 id 回 false', s.bad, false);
     t.eq('on：png＋2 個粒子', JSON.stringify([s.look0, s.pngs0, s.ems0]), '["on",2,2]');
-    t.eq('on：烹飪＋熄火（點火藏）', s.acts0, 'cook:en fire_on:hide fire_off:en');
-    t.eq('左鍵＝烹飪', s.def0, 'cook');
+    t.eq('ops()：on 時只有 fire_off', JSON.stringify(s.ops1), '["fire_off"]');
     t.eq('熄火 → off：png 還在、粒子停', JSON.stringify([s.look1, s.pngs1, s.ems1]), '["off",2,0]');
-    t.eq('off：烹飪＋點火', s.acts1, 'cook:en fire_on:en fire_off:hide');
-    t.eq('off 左鍵還是烹飪', s.def1, 'cook');
-    t.eq('烹飪開製造介面（owner＝forge）', JSON.stringify(s.cook), '[true,true]');
 
     await t.gotoMap('m_04x05/house-01');
     await t.gotoMap('m/m_04x05');
     const s2 = await t.eval((d, forge) => {
         const go = eval(forge);
-        return {look: go.getLook(), ems: go.view._parts.filter(e => e.em).length, slot: go.storage.items[0], acts: go.acts.fire_on === d.GM.EN};
+        return {look: go.getLook(), ems: go.view._parts.filter(e => e.em).length};
     }, forge);
-    t.eq('離開再回來：狀態 off、粒子沒開', JSON.stringify([s2.look, s2.ems]), '["off",0]');
-    t.eq('製造台的東西還在（look 跟 manu 存檔不互蓋）', JSON.stringify(s2.slot), '{"id":"iron","count":3}');
-    t.check('回來後點火還能用', s2.acts);
+    t.eq('點著離開再回來：爐火不存檔、回到 off', JSON.stringify([s2.look, s2.ems]), '["off",0]');
 
     // hover 著點火：外框（postFX）合成時沿用最後畫的 ADD 火星會整塊變白（src/core/postfxblend.js）
     const w = await t.eval(async (d, forge) => {
         const go = eval(forge), v = go.view;
         const gs = d.game.scene.getScene('GameScene'), cam = gs.cameras.main;
+        // 白天的環境光（上面為了馬斯克不在爐邊改成 18:00；只換光、不推作息）
+        Object.assign(d.TimeSystem.time, {h:12, m:0});
+        gs.setAmbient(0, d.TimeSystem.time);
         cam.stopFollow?.();
         cam.centerOn(go.x, go.y - 24);
         const wait = ms => new Promise(r => setTimeout(r, ms));
@@ -376,7 +372,7 @@ run('prefab', async t => {
         const sample = async () => {await wait(250); return [await px(0, -24), await px(20, -10)];};
         v._setOutline(true);
         const off = await sample();
-        await go.aEmit('fire_on', d.GM.player);
+        go.op('fire_on');
         // forge 切了前後片後火夾在中間、不是最後畫的：測試自己把粒子搬到最上面，重現 ADD 粒子最後畫的情況
         const em = v._shape.list.filter(o => o.type === 'ParticleEmitter').at(-1);
         if (em) v._shape.bringToTop(em);

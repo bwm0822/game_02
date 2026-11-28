@@ -35,7 +35,13 @@
           "color": "#ffcc88",
           "dir": 360,
           "soft": 0,
-          "arc": 360
+          "arc": 360,
+          "flicker": {
+            "i": 0.3,
+            "r": 0.1,
+            "xy": 2,
+            "hz": 8
+          }
         },
         "x": 11,
         "look": "on",
@@ -48,15 +54,15 @@
       "w": 64,
       "h": 48
     },
-    "acts": {
+    "api": {
       "fire_on": "on",
       "fire_off": "off"
     },
-    "look": "on",
+    "look": "off",
     "zone": {
       "x": -16,
       "y": -16,
-      "w": 48,
+      "w": 64,
       "h": 32
     }
   }

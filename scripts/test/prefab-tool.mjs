@@ -211,9 +211,10 @@ run('prefab-tool', async t => {
         await sc.delPart('forge', 2);
         out.delPart = [draft().parts.length, sc.S.part];
         // prefab 欄位：預設狀態、acts、defAct、占地方塊
-        await sc.setPf('forge', {acts: {turn_on: 'on', turn_off: 'off'}, defAct: 'turn_on', grid: {x: -16, y: -16, w: 32, h: 16}});
+        await sc.setPf('forge', {acts: {turn_on: 'on', turn_off: 'off'}, api: {fire_on: 'on'}, defAct: 'turn_on', grid: {x: -16, y: -16, w: 32, h: 16}});
         out.panel = [[...doc.querySelectorAll('#right tr[data-act]')].map(e => e.dataset.act),
             doc.querySelector('#right [data-k="defAct"]').value, doc.querySelector('#right [data-k="grid.w"]').value];
+        out.api = [...doc.querySelectorAll('#right tr[data-api]')].map(e => e.dataset.api);
         // 草稿中 undo＝退草稿裡的步驟
         await sc.undo();
         out.undoPf = [draft().acts ?? null, JSON.stringify(await pfDisk()) === pf0];
@@ -697,7 +698,7 @@ run('prefab-tool', async t => {
 
     // 右欄改 prefab 內容
     t.eq('右欄：實例＋屬性＋零件清單（沒有 prefab 標題列；不屬實例目前狀態 off 的標灰）', JSON.stringify(r.panel0),
-         JSON.stringify([[[0, false], [1, true], [2, true]], ['實例 f1', '屬性', '右鍵動作', '占地方塊', '零件（3）']]));
+         JSON.stringify([[[0, false], [1, true], [2, true]], ['實例 f1', '屬性', '右鍵動作', 'api', '占地方塊', '零件（3）']]));
     t.eq('摺屬性＋零件：只剩標題、▸、記 localStorage', JSON.stringify(r.rFold),
          JSON.stringify([['實例 f1', '屬性', '零件（3）'], '▸', '▸', 0, false, ['right.props', 'right.parts']]));
     t.eq('摺實例', JSON.stringify(r.rFoldInst), JSON.stringify(['實例 f1', false]));
@@ -713,6 +714,7 @@ run('prefab-tool', async t => {
     t.eq('零件往前：順序換、展開的跟著', JSON.stringify(r.movePart), JSON.stringify([['Barrel', 'Crate', 90, 80], 2]));
     t.eq('刪零件：展開的收起', JSON.stringify(r.delPart), JSON.stringify([3, null]));
     t.eq('prefab 欄位：acts／左鍵動作／占地方塊', JSON.stringify(r.panel), JSON.stringify([['turn_on', 'turn_off'], 'turn_on', '32']));
+    t.eq('prefab 欄位：api 一列一個（不進左鍵動作）', JSON.stringify(r.api), JSON.stringify(['fire_on']));
     t.eq('草稿中 undo：退草稿一步、prefab.json 不動', JSON.stringify(r.undoPf), JSON.stringify([{turn_on: 'on'}, true]));
     t.eq('儲存：寫 prefab.json、草稿結束、實例還選著', JSON.stringify(r.save), JSON.stringify([['Barrel', 'Crate', 80], 10, 'turn_on', null, 'f1']));
     t.check('儲存後全域 undo 一筆退回整份草稿', r.saveUndo);

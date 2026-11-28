@@ -325,7 +325,7 @@ const pickRow = (key) => pickRole(key === S.pick ? null : key, true);
 const instKey = (sc = scene()) => {let i = 1; while ((sc?.prefabs ?? []).some(o => o.key === `f${i}`)) i++; return `f${i}`;};
 const PREFAB_FILES = [ST.FILE, ST.PREFAB];
 // 狀態清單：預設 look＋零件的 look＋acts 切到的
-const looksOf = (pf) => [...new Set([pf?.look, ...(pf?.parts ?? []).map(p => p.look), ...Object.values(pf?.acts ?? {})].filter(Boolean))];
+const looksOf = (pf) => [...new Set([pf?.look, ...(pf?.parts ?? []).map(p => p.look), ...Object.values(pf?.acts ?? {}), ...Object.values(pf?.api ?? {})].filter(Boolean))];
 // prefab 庫的圖示＝Tiled 縮圖 prefab-<id>.png；有草稿＝照草稿即時合成（同 renderThumb）
 const pfIcon = (id, size) => {
     const d = S.draft?.id === id ? S.draft : null;
@@ -947,17 +947,25 @@ function prefabPanel(id)
 {
     const pf = pfOf(id) ?? {};
     const row = (k, ...v) => h('tr', null, h('td', {class: 'k'}, k), h('td', null, ...v));
-    const acts = Object.entries(pf.acts ?? {});
+    const acts = Object.entries(pf.acts ?? {}), api = Object.entries(pf.api ?? {});
     const setPf1 = (patch) => setPf(id, patch);
     const setActs = (list) => setPf1({acts: list.length ? Object.fromEntries(list) : undefined, ...(pf.defAct && !list.some(([a]) => a === pf.defAct) && {defAct: undefined})});
-    const actRow = ([a, v], i) => h('tr', {dataset: {act: a}},
-        h('td', null, h('input', {size: 10, value: a, dataset: {k: `act${i}`}, onchange: (e) => {
+    const setApi = (list) => setPf1({api: list.length ? Object.fromEntries(list) : undefined});
+    // acts（玩家選單，要有 local.json 文字）跟 api（只有功能、程式 op(id) 呼叫）同一種列
+    const opRow = (list, set, key, menu) => ([a, v], i) => h('tr', {dataset: {[key]: a}},
+        h('td', null, h('input', {size: 10, value: a, dataset: {k: `${key}${i}`}, onchange: (e) => {
             const n = e.target.value.trim();
             if (!PREFAB_ID.test(n)) {status('動作 id 只能用英數字、_、-'); return renderRight();}
-            setActs(acts.map((x, j) => (j === i ? [n, x[1]] : x)));
-        }}), S.refs.local[a] ? null : h('span', {class: 'warn', title: 'local.json 沒有這個 key：遊戲選單會顯示紅字（到文字分頁補）'}, ' ⚠')),
-        h('td', null, '→ ', lookSelect(id, v, (nv) => setActs(acts.map((x, j) => (j === i ? [a, nv ?? ''] : x))), '（選狀態）')),
-        h('td', null, h('button', {title: '拿掉這個動作', onclick: () => setActs(acts.filter((_, j) => j !== i))}, '✕')));
+            set(list.map((x, j) => (j === i ? [n, x[1]] : x)));
+        }}), !menu || S.refs.local[a] ? null : h('span', {class: 'warn', title: 'local.json 沒有這個 key：遊戲選單會顯示紅字（到文字分頁補）'}, ' ⚠')),
+        h('td', null, '→ ', lookSelect(id, v, (nv) => set(list.map((x, j) => (j === i ? [a, nv ?? ''] : x))), '（選狀態）')),
+        h('td', null, h('button', {title: '拿掉這個動作', onclick: () => set(list.filter((_, j) => j !== i))}, '✕')));
+    const actRow = opRow(acts, setActs, 'act', true), apiRow = opRow(api, setApi, 'api', false);
+    const addOp = (list, set, base) => {
+        let n = base;
+        for (let i = 2; [...acts, ...api].some(([a]) => a === n); i++) n = `${base}${i}`;
+        set([...list, [n, pf.look ?? '']]);
+    };
     const defSel = h('select', {dataset: {k: 'defAct'}, onchange: () => setPf1({defAct: defSel.value || undefined})},
         h('option', {value: ''}, '（沒有：照遊戲預設）'), acts.map(([a]) => h('option', {value: a}, a)));
     defSel.value = pf.defAct ?? '';
@@ -984,11 +992,11 @@ function prefabPanel(id)
                 row('左鍵動作', defSel)),
             h('div', {class: 'sec'}, '右鍵動作', h('span', {class: 'dim'}, '（動作 id → 切到的狀態；選單文字＝local.json 的 id）')),
             h('table', {class: 'props'}, acts.map(actRow)),
-            h('div', {class: 'row2'}, h('button', {dataset: {k: 'addAct'}, onclick: () => {
-                let n = 'turn_on';
-                for (let i = 2; acts.some(([a]) => a === n); i++) n = `act${i}`;
-                setActs([...acts, [n, pf.look ?? '']]);
-            }}, '＋ 動作'), warn && h('button', {onclick: () => SH.gotoTab('local')}, '↗ 文字分頁')),
+            h('div', {class: 'row2'}, h('button', {dataset: {k: 'addAct'}, onclick: () => addOp(acts, setActs, 'turn_on')}, '＋ 動作'),
+                warn && h('button', {onclick: () => SH.gotoTab('local')}, '↗ 文字分頁')),
+            h('div', {class: 'sec'}, 'api', h('span', {class: 'dim'}, '（只有功能、不出選單：程式 op(id) 切到的狀態，如 NPC 開爐）')),
+            h('table', {class: 'props'}, api.map(apiRow)),
+            h('div', {class: 'row2'}, h('button', {dataset: {k: 'addApi'}, onclick: () => addOp(api, setApi, 'api')}, '＋ api')),
             h('div', {class: 'sec'}, '占地方塊', h('span', {class: 'dim'}, '（相對錨點的左上角＋寬高；沒勾＝沒有；Tiled 物件有寫量邊的 gl/zt… 就蓋掉）')),
             h('table', {class: 'props'}, BOXES.map(boxRow)),
             h('div', {class: 'dim'}, t ? `縮圖外框 ${t.x},${t.y} ${t.w}×${t.h}（照預設狀態的 png 自動算）` : '縮圖外框：照預設狀態的 png 自動算'),

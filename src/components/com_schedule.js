@@ -4,8 +4,14 @@ import TimeSystem from '../systems/time.js'
 import Record from '../infra/record.js'
 import NavGraph from '../core/navgraph.js'
 import {parseAt, patrolTrip, patrolAt} from '../data/schedplan.js'
+import Story from '../systems/story.js'
 import {T,dlog} from '../core/debug.js'
 const _tag = 'schedule';
+
+// do 是工作台種類(物件的 station)：到點後找目的地 range 格內最近的一座，走到旁邊、開火、拿工具每 every ms 揮一下
+const WORK = {
+    forge: {range:5, tool:'hammer-1', anim:'smith', every:1200, on:'fire_on', off:'fire_off'},
+};
 
 //--------------------------------------------------
 // 類別 : 元件(component)
@@ -49,8 +55,69 @@ export class COM_Schedule extends Com
     {
         const{root,bb}=this.ctx;
         const act = bb.meta.schedule[this.st.i]?.do ?? go.act;
+        if(WORK[act]) {this._doWork(go, act); return;}
         // ENTER 是玩家切換場景用的(COM_Port 會送 'scene')，NPC 過 port 走的是路網，不能觸發
         if(act && act!=='idle' && act!==GM.ENTER) {go.emit(act, root);}
+    }
+
+    // 目的地 range 格內最近的工作台；go 本身就是就回傳它
+    _station(go, kind)
+    {
+        if(!go) {return null;}
+        if(go.station===kind) {return go;}
+        const{scene}=this.ctx;
+        const p = go.pos, r = WORK[kind].range * GM.TILE_W;
+        const dist = (o)=>Math.max(Math.abs(o.pos.x-p.x), Math.abs(o.pos.y-p.y));
+        return Object.values(scene.gos).filter(o=>o.station===kind && dist(o)<=r).sort((a,b)=>dist(a)-dist(b))[0] ?? null;
+    }
+
+    _doWork(go, kind)
+    {
+        const{root,bb}=this.ctx;
+        const st = this._station(go, kind);
+        if(!st)
+        {
+            if(this._noStation!==go) {this._noStation = go; dlog(T.WARN)(`[COM_Schedule] ${bb.id} 的 do:${kind} 在 ${WORK[kind].range} 格內找不到工作台`);}
+            return;
+        }
+        if(st!==go) {bb.go = st; root.clearPath?.(); return;}   // 先走到工作台旁邊
+        this._startWork(st, kind);
+    }
+
+    _startWork(st, kind)
+    {
+        const{root,scene}=this.ctx;
+        if(this._work?.st===st) {return;}
+        this._stopWork(false);
+        const w = WORK[kind];
+        root.face?.(st.pos);
+        st.op?.(w.on);
+        const putDown = root.hold?.(w.tool);
+        const timer = scene.time.addEvent({delay:w.every, loop:true, callback:()=>this._swing()});
+        this._work = {st, kind, putDown, timer};
+    }
+
+    // 即時揮一下，不綁回合；被別的行為帶走(bb.go 換掉，例如戰鬥)＝停手放下工具，爐不關，回來再重新開始
+    _swing()
+    {
+        const{root,bb}=this.ctx;
+        const w = this._work;
+        if(!w) {return;}
+        if(!root.scene || !w.st.scene) {w.timer.remove(); this._work = null; return;}
+        if(bb.go!==w.st || bb.sta===GM.ST.DEATH || !root.isAt(w.st)) {this._stopWork(false); return;}
+        if(Story.busyWith(root)) {return;}
+        root.face?.(w.st.pos);
+        root.anim_play?.(WORK[w.kind].anim, w.st.pos);
+    }
+
+    _stopWork(close)
+    {
+        const w = this._work;
+        if(!w) {return;}
+        this._work = null;
+        w.timer.remove();
+        if(this.ctx.root.scene) {w.putDown?.();}
+        if(close && w.st.scene) {w.st.op?.(WORK[w.kind].off);}
     }
 
     get _sh() {return this.ctx.bb.meta.schedule[this.st.i];}
@@ -124,8 +191,11 @@ export class COM_Schedule extends Com
         {
             if(!node) {return;}
             if(this._patrolling) {this._initPatrol(); return;}
-            root.updatePos?.(ept(node.getPts(root)[0]));
-            this._doAct(node);
+            const kind = WORK[this._sh?.do] ? this._sh.do : null;
+            const st = kind && this._station(node, kind);
+            root.updatePos?.(ept((st ?? node).getPts(root)[0]));
+            if(st) {this.ctx.bb.go = st; this._key = this.st.node;}
+            this._doAct(st ?? node);
             return;
         }
 
@@ -147,6 +217,7 @@ export class COM_Schedule extends Com
 
         if(st.path.length && bb.sta===GM.ST.SLEEP) {root.wake?.();}
         if(bb.sta===GM.ST.SLEEP) {return;}
+        if(st.path.length) {this._stopWork(true);}      // 要出發了：放下工具、關爐
         if(this._patrolling) {await this._patrol(); return;}
 
         const key = st.path[0] ?? st.node;
@@ -154,6 +225,8 @@ export class COM_Schedule extends Com
         {
             this._key = key;
             bb.go = this._go(key);
+            const kind = !st.path.length && WORK[this._sh?.do] ? this._sh.do : null;
+            if(kind) {bb.go = this._station(bb.go, kind) ?? bb.go;}   // 工作中被打斷：直接回工作台，不用先繞回目的地
             root.clearPath?.();
         }
         if(!bb.go) {return;}
@@ -183,6 +256,7 @@ export class COM_Schedule extends Com
     {
         const st = this.st;
         if(st) {st.dead = true;}
+        this._stopWork(true);
     }
 
     //------------------------------------------------------

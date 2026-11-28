@@ -148,6 +148,9 @@ export default class Story
     // 玩家正在對話或交易：NPC 不主動過來搭話
     static get playerBusy() {return [UI.TAG.DIALOG, UI.TAG.TRADE].some(tag=>Ui.get(tag)?.isOpen);}
 
+    // 玩家正在跟這個 NPC 對話或交易
+    static busyWith(npc) {return [UI.TAG.DIALOG, UI.TAG.TRADE].some(tag=>{const u = Ui.get(tag); return u?.isOpen && u.owner===npc;});}
+
     // TimeSystem 的 callback；一次跳好幾小時（睡覺）時，每跨過一個整點觸發一次
     static onTime(dt, time)
     {

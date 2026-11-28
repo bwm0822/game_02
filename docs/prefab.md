@@ -24,6 +24,7 @@
 - **狀態**：自由命名的單一狀態，存 `bb.look`（不用 `bb.sta`，那是現有的物件狀態）。零件沒寫 `look`＝永遠出現；寫了＝只在那個狀態出現。`look` 只能一個名稱，三狀態以上真的需要時再擴充成陣列。狀態名稱沒有任何零件用到 → `dlog` 警告、只顯示沒寫 `look` 的零件，不當掉。零件寫 `off: true`＝停用（2026-11-22，場景分頁零件列的勾選框）：資料留著，遊戲跟 sandbox 都不建、縮圖（`thumbImgs()`／`thumbBoxImgs()`）跟 ghost（`defaultImgs()`）都不算。
 - `acts`：右鍵選單動作 id → 切到的狀態。按鈕文字＝`'<id>'.lab()`（local.json）；目標狀態＝目前狀態的那個 act 藏起來。也可以用現有的 key（`turn_on`/`turn_off`）。
 - `defAct`：選填，左鍵預設動作；沒寫的話 acts 不進左鍵預設（`ORDER`）。
+- `api`：同 `acts` 格式（id → 狀態），**只有功能、沒有 UI**（不進選單、不讓物件變可互動），給程式／NPC 呼叫，如 forge 的 `fire_on`／`fire_off`（2026-11-28）。
 - `grid`／`zone`：占地方塊（相對錨點的 `{x,y,w,h}`，見 [anchor.md](anchor.md)），**沒寫＝沒有**（沒 grid＝不佔格、沒 zone＝點不到）；Tiled 物件寫了量邊的 `gl…`／`zl…`（量縮圖外框）就整組蓋掉。body 已拿掉。
 - `thumb`：縮圖範圍＝**所有狀態**的 png 零件（停用 `off` 的不算）旋轉後外接框的聯集，相對錨點的 `{x,y,w,h}`；Tiled tile 物件座標換算回錨點、`view.rect`（遮擋、點選、fx 對齊）都用它，所以要包住任何狀態會出現的 png。沒有 png＝不寫（`thumbOf()` 預設 32×32、錨點在底部中間）。工具算（`thumbFor()`），不要手改。
 - **縮圖圖**（`textures/prefabs/prefab-<id>.png`＝Tiled 圖示＝場景分頁放置面板／物件清單的 prefab 圖示）：只畫**永遠出現**（沒寫 `look`、沒 `off`）的 png 照 depth 合成（`src/core/prefab.js` 的 `thumbImgs()`），所以掛 `look` 的零件佔範圍但不畫（留透明邊）；一張都畫不出來＝半透明底＋1px 外框。不人工挑選、沒有欄位（2026-11-24 定案）。放置道具的 ghost 不跟縮圖，照舊畫預設狀態的 png（`defaultImgs()`）。
@@ -40,9 +41,10 @@
 - `root.setLook(x)`／`root.getLook()` 切狀態（遊戲中切換播 fx 的 spawn／end，讀檔直接建不播）；ItemView 的 `save()`／`load()` 存讀 `look`（`Item` 也補了 `this.load()`）。
 - 純裝飾的 prefab 用現有的 `type:"item"`（`Item`：不可互動、SOLID 遮擋）。
 - `acts`：ItemView `_bindActs()` 用 `_setAct` 註冊、`root.on(<act>)` → `setLook`；有 acts 的 prefab 自動 `interactive`（純裝飾的 `item` 也點得到）。`defAct` 存 `root._defAct`，`GameObject.act`（左鍵／游標）先看它可用就用，否則照舊 `ORDER`（所以 acts 預設不搶左鍵）。
+- 操作表：`acts`＋`api` 合成一張，`root.ops()`＝目前能做的操作 id（兩組都列、目標狀態＝目前狀態的不列）、`root.op(id)`＝執行（切狀態，查不到回 false＋dlog）；玩家選單只拿 `acts`。NPC 用 `op()`（`com_schedule.js` 的工作台）。
 - 有 prefab 的 lamp：光源跟開關都由 prefab 管，`com_lamp` 看到 `bb.prefab` 整個不動作（`lit` 也忽略，初始狀態看 prefab 的 `look`／Tiled 的 `look`），prefab 要自己寫 `acts:{turn_on, turn_off}`。
 - `UiOption.checkItem()`：沒見過的 act key 第一次要顯示時才建按鈕（建一次重用），文字 `key.lab()`（local.json 沒有＝紅字 key）；游標沒對應圖示＝預設游標。
-- 存檔：`bb.look` 跟著 prefab／runtime 存檔。
+- 存檔：`bb.look` 跟著 prefab／runtime 存檔；物件 class 的 `saveLook` 是 `false` 就不存也不讀（進圖一律預設），如 `Forge`。
 - 來源：
   - Tiled：物件屬性 `prefab`（自動產生的 template 帶），可覆寫 `look`、`type`（行為照舊由 `type` 決定）。
   - 放置道具：`item.json` 的 `bb.prefab`（`init_runtime` 本來就 `Object.assign(bb, dat.bb)`），runtime 存檔帶 `look`，放置 ghost 用縮圖。
@@ -85,7 +87,7 @@
 
 路網／mapcheck（`navgrid.js` 的 `placeObject()`）照 ItemView 同規則算 prefab：`loadMap()` 讀 `json/prefab.json` 掛到物件的 `pf`，錨點＝縮圖中心往回挪 thumb 中心、grid 相對錨點、沒 grid＝不佔格，Tiled 寫了 `gl…` 才照縮圖量。改了 prefab 的 grid／thumb 要重跑路網。驗證：`scripts/test/prefab.mjs` 最後一段（`m/m_04x05` 的 forge）。
 
-外觀＋行為：template 的 `type` 決定 class（如 `forge.tj` 是 `stove`＋`isBlock`），prefab 的 `acts` 只切外觀、跟 class 的動作並列在右鍵選單，左鍵照 `ORDER`（forge＝烹飪）；狀態不限制別的動作（點火／熄火跟烹飪不綁，2026-11-21 決定，要綁是另一題）。`look` 跟 `COM_Manu` 的存檔並存不互蓋，`prefab.mjs` 有驗（熄火＋放東西 → 換地圖回來）。
+外觀＋行為：template 的 `type` 決定 class，prefab 的 `acts` 只切外觀、跟 class 的動作並列在右鍵選單，左鍵照 `ORDER`；`look` 跟 class 元件（如 `COM_Manu`）的存檔並存不互蓋。`forge.tj` 原本是 `stove`（烹飪），2026-11-28 改成 `type:"forge"`（`src/items/forge.js` 的 `Forge`：玩家不能操作、開關在 `api`、爐火不存檔，給馬斯克的作息 `do:"forge"` 用，見 [schedule-architecture.md](schedule-architecture.md)「工作台」）。
 
 ## 場景分頁
 
@@ -103,7 +105,7 @@
 - 選中實例＝右欄三區，**每區可摺疊**（2026-11-18，標題 ▸/▾，跟左欄共用 `secHead()`／`foldSec()`，摺起來的記在 localStorage `tools.scene.fold` 的 `right.inst`／`right.props`／`right.parts`，全域一份、預設全展開；屬性裡的小段不再分層摺；不放操作說明字，操作看本文件）：
   1. **實例 `f<n>`**（scenes.json，立刻寫、不算草稿）：換 prefab（草稿中先問）、**位置**（錨點在場景的座標）、狀態（這個實例的初始狀態，兼當下面零件清單的篩選）。
   - 有草稿時「實例 `f<n>`」標題列右邊「● 未存［儲存］［放棄］」（`secHead()` 的 btn，摺著也在，按了不摺／不開）；沒草稿時什麼都沒有（2026-11-19 從實例跟屬性中間的草稿列搬上來、拿掉「Ctrl+Z 退草稿裡的步驟」提示字）。
-  2. **屬性**（草稿；摺起來時 acts 有 local.json 沒有的 id 標 ⚠）：預設狀態、左鍵動作、右鍵動作 acts（local.json 沒有標 ⚠＋↗ 文字分頁）、占地方塊勾選＋x/y/w/h、縮圖外框（唯讀）。**錨點不能改**（2026-11-22 拿掉「移動錨點」＋錨點模式下拉）：錨點在組成 prefab 時就定了，之後要調就改零件跟方塊的數字。
+  2. **屬性**（草稿；摺起來時 acts 有 local.json 沒有的 id 標 ⚠）：預設狀態、左鍵動作、右鍵動作 acts（local.json 沒有標 ⚠＋↗ 文字分頁）、api（同 acts 的列、不檢查 local.json）、占地方塊勾選＋x/y/w/h、縮圖外框（唯讀）。**錨點不能改**（2026-11-22 拿掉「移動錨點」＋錨點模式下拉）：錨點在組成 prefab 時就定了，之後要調就改零件跟方塊的數字。
   3. **零件（n）**（草稿；零件摺著時 `openPart()` 開一個零件（sandbox 點到）會自動打開並記住，收起零件不摺回）：一列一個（縮圖／🔥／💡（光源，滑鼠移上去看光色）＋名稱＋狀態），不屬於實例目前狀態的標灰；點一列在下面展開表單（一次一個，`S.part`＝index），↑↓ 排序、✕ 刪除，「零件」標題列右邊「＋png／＋粒子／＋光源」（摺著也在，按了自動打開；新零件放錨點、沒有 look）。png 表單同擺設（換圖可選 textures 或 `file:`、%／scale／寬高、翻轉、角度、錨點、深度＝prefab 內部前後、狀態、特效 fx.json）；粒子（2026-11-22 改）＝「粒子」下拉（最上面 `[新增]`，下面是 particle.json 的 id＋草稿裡新建、還有零件在用的 id；換 id 不問）＋↗ 粒子分頁（particle.json 有的才出）＋位置＋狀態＋「粒子內容：<id>」（這行是摺疊標題 `right.partParticle`，記在 `tools.scene.fold`、預設展開、所有粒子零件共用；標題後面：還沒進 particle.json 的標「新的」、草稿改過的 ●、別處也在用的「共用 n 處」（`particleUsers()`：prefab（照草稿）／能力／道具／特效，滑鼠移上去列出來，不掃地圖）；右邊「另存新 id…」＋JSON 鈕，摺著也在）＋嵌粒子分頁同一份表單（`pform.js`，狀態 `PQ`／`ppCommit()`，**改的是那個 id 的草稿副本 `S.draft.ps[id]`**，儲存時寫進 particle.json、共用的地方一起變）。`[新增]`（下拉或「＋粒子」，`NEW_PARTICLE`）先問新 id（預設 `<prefab>-<n>` 最小空號，英數字＿－、跟 particle.json／草稿撞名擋），範本 `SC.template()` 放進草稿副本；「另存新 id…」問 id（預設 `<prefab>-<原 id>`），把目前內容（含草稿改的）複製成新 id、這個零件改用它（測試用 `addPart(id, 'particle', '[新增]', 新 id)`、`changePartParticle(id, i, v, 新 id)`、`forkPartParticle(id, i, 新 id)`）；光源＝位置、半徑、光錐、方向、柔和、顏色、強度、狀態（`setPart()` 把 r/color/i/dir/arc/soft 寫進 `light`）。位置都相對錨點。
 - **草稿**（`S.draft＝{id, key, base, pf, ps, pbase, thumb, undo, redo}`）：第一次改 prefab 內容才開始（`editPf(id, (pf, ps) => …)`），改的是記憶體副本，`pfOf(id)` 有草稿回傳草稿；`ps`＝粒子副本 `{粒子 id: def}`（`pDef(id)` 有副本用副本），`pbase`＝各粒子第一次碰時 particle.json 那筆的 JSON。送 sandbox 的 prefab.json 換成草稿（`prefabsMsg()`，同場景同 prefab 的其他實例也照草稿畫），particle.json 蓋上粒子副本（`particlesMsg()`，load 訊息的 `particles`，sandbox 直接換 `DB._particleDB`、不重開；實例／發射點的簽名含用到的粒子內容，變了就重建）。右欄「● 未存［儲存］［放棄］」。
   - 儲存（按鈕或 Ctrl+S，輸入框有焦點也行）：`saveDraft()` 寫 prefab.json＋粒子副本裡**還有零件在用的**（`livePs()`；`[新增]` 後換掉／刪掉零件的不寫）寫進 particle.json（同一次 commit），接著 `finishEdit()` 收尾（算 `thumb`、Tiled 縮圖／tsj／template、`file:` 圖照 pct 烤成 `textures/prefabs/<id>/<id>-<檔名>.png` 改寫 key），`mergeUndo()` 併成全域一筆。

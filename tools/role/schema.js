@@ -101,7 +101,7 @@ export const MODE_NAMES = {oneway: '單向', back1: '一次原路來回', back: 
 export const schTypes = (local) => Object.keys(local ?? {}).filter(k => k.startsWith('sch.')).map(k => k.slice(4));
 export const typeName = (local, t) => (t ? local?.[`sch.${t}`]?.lab ?? t : '');
 export const destText = (s) => (Array.isArray(s.at) ? `格 ${s.at.join(',')}` : s.go ?? '?');
-export const DO_NAMES = {'': '預設（目的地物件的動作）', idle: '站著', patrol: '巡邏'};
+export const DO_NAMES = {'': '預設（目的地物件的動作）', idle: '站著', patrol: '巡邏', forge: '打鐵（附近的鍛造爐）'};
 
 export function schSummary(s)
 {

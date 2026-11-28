@@ -16,11 +16,23 @@
 - `t`：`"HH:MM"` 是**出發**時間；`"@HH:MM"` 是**抵達**時間，載入時用「上一筆目的地 → 這筆目的地」的路網花費倒推成出發時間（排不下會 `console.warn`）
 - `map` + `go`：目的地是哪張地圖的哪個具名物件（Tiled 物件名稱只在單張圖內唯一，所以一定要帶 `map`）
 - `map` + `at:[tx, ty]`：目的地是那張圖的某一格（tile 座標），跟 `go` 二選一；沒有物件，抵達後沒有預設 act（＝站著，可另外寫 `do`）。路網節點 key＝`"地圖:@tx,ty"`（`schedplan.js` 的 `schKey()`／`destOf()`／`parseAt()`），`COM_Schedule._go()` 對這種 key 回一個只有 `getPts()` 的替身（同一格同一個物件）
-- `do`（選填）：抵達後的活動。沒寫就觸發目的地物件預設的 act（床 → `rest`）；`idle` = 只站著；`patrol` = 巡邏（見下）。`enter`（port）永遠不觸發，那是玩家切場景用的
+- `do`（選填）：抵達後的活動。沒寫就觸發目的地物件預設的 act（床 → `rest`）；`idle` = 只站著；`patrol` = 巡邏（見下）；`forge` = 打鐵（見下）。`enter`（port）永遠不觸發，那是玩家切場景用的
 - `type`（選填）：語意標籤（`sleep`／`work`／`lunch`…，清單＝`local.json` 的 `sch.<id>`），跟 `do` 分開；**遊戲現在不讀**，只給角色分頁的時序條顯示，之後可給劇情／台詞條件用
 - 中途怎麼走（哪個門、哪座樓梯）**不寫**，由路網算
 - 依陣列順序循環：第一筆的「上一筆」是最後一筆
 - 換算成時刻表（`@` 倒推、走不到／排不下的警告）跟路網最短路是 `src/data/schedplan.js` 的純函式 `buildPlan()`／`route()`，`ScheduleManager._buildPlan()`、`NavGraph.route()` 跟角色分頁的作息地圖共用，改算法改這裡
+
+### 工作台（`do:"forge"`）
+
+```js
+{"t":"@08:00", "go":"musk-p1", "map":"m/m_04x05", "do":"forge"}
+```
+
+- `do` 是工作台種類，設定在 `com_schedule.js` 的 `WORK`（`range` 格數、`tool` 拿的道具、`anim` 動畫、`every` ms、`on`／`off` 工作台的 api）；工作台＝物件 class 的 `station`（`src/items/forge.js` 的 `Forge`＝`'forge'`）
+- 抵達 `go` 後找它 `range`（5）格內最近的那種工作台（找不到＝站著＋dlog 警告），`bb.go` 換成工作台、走到它旁邊（`getPts`），面向它 `op('fire_on')`、`root.hold('hammer-1')`，用 `scene.time` 每 1.2 秒即時播一次 `smith`（不綁回合，玩家不動也在敲）
+- 玩家正在跟他對話／交易（`Story.busyWith()`）＝不揮、照樣拿著；被別的行為帶走（`bb.go` 換掉，如戰鬥）＝停手放下、爐不關，回作息直接走回工作台（不繞回 `go`）；要出發（`st.path` 有東西）或死掉＝放下＋`op('fire_off')`
+- 實體化時直接放在工作台旁邊、開工；`Forge` 的爐火不存檔（`saveLook` false），進地圖一律是預設的關，有人在上班才點起來
+- 測試 `scripts/test/forge.mjs`
 
 ### 巡邏（`do:"patrol"`）
 

@@ -156,6 +156,12 @@
                  "template":"..\/..\/templates\/buildings\/house-1.tj",
                  "x":2000,
                  "y":1872
+                }, 
+                {
+                 "id":191,
+                 "template":"..\/..\/templates\/prefabs\/forge.tj",
+                 "x":1408,
+                 "y":1984
                 }],
          "opacity":1,
          "properties":[
@@ -261,8 +267,8 @@
                  "type":"point",
                  "visible":true,
                  "width":32,
-                 "x":1408,
-                 "y":1824
+                 "x":1376,
+                 "y":1952
                 }, 
                 {
                  "height":32,
@@ -728,7 +734,7 @@
          "y":0
         }],
  "nextlayerid":6,
- "nextobjectid":191,
+ "nextobjectid":192,
  "orientation":"orthogonal",
  "renderorder":"right-down",
  "tiledversion":"1.11.0",

@@ -653,6 +653,7 @@ export class ItemView extends View
     }
 
     // prefab 的 acts：{動作 id: 狀態}，右鍵選單照 id 出按鈕(文字 id.lab())，目標狀態＝目前狀態的藏起來
+    // api：同格式，只有功能、不進選單；兩組合成一張操作表(root.ops()/op())
     _bindActs(root)
     {
         for(const [act, look] of Object.entries(this._pf.acts ?? {}))
@@ -661,6 +662,18 @@ export class ItemView extends View
             root.on(act, ()=>this._setLook(look));
         }
         if(this._pf.defAct) {root._defAct = this._pf.defAct;}
+    }
+
+    get _opTable() {return {...this._pf?.acts, ...this._pf?.api};}
+
+    _ops() {return Object.entries(this._opTable).filter(([,look])=>look!==this.look).map(([id])=>id);}
+
+    _op(id)
+    {
+        const look = this._opTable[id];
+        if(look==null) {dlog(T.WARN)(`prefab ${this.prefab} 沒有操作 ${id}`); return false;}
+        this._setLook(look);
+        return true;
     }
 
     _addShape(alpha)
@@ -900,6 +913,8 @@ export class ItemView extends View
         root.setShape = this._setShape.bind(this);
         root.setLook = this._setLook.bind(this);
         root.getLook = ()=>this.look;
+        root.ops = this._ops.bind(this);
+        root.op = this._op.bind(this);
         if(this._pf) {this._bindActs(root);}
 
         // 3.註冊(event)給其他元件或外部呼叫
@@ -907,15 +922,17 @@ export class ItemView extends View
 
     }
 
-    // prefab 的狀態跟著存檔；讀檔直接換狀態不播 fx
+    // prefab 的狀態跟著存檔(物件 class 的 saveLook 是 false 就不存，進圖一律用預設)；讀檔直接換狀態不播 fx
+    get _keepLook() {return this._pf && this.root.saveLook!==false;}
+
     load(data)
     {
-        if(!this._pf || data?.look==null || data.look===this.look) {return;}
+        if(!this._keepLook || data?.look==null || data.look===this.look) {return;}
         this.look = data.look;
         this._applyLook(false);
     }
 
-    save() {return this._pf ? {look:this.look} : undefined;}
+    save() {return this._keepLook ? {look:this.look} : undefined;}
 }
 
 
