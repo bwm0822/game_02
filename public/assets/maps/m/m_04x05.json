@@ -38,7 +38,7 @@
                 {
                  "id":1,
                  "template":"..\/..\/templates\/buildings\/inn-1.tj",
-                 "type":"item",
+                 "type":"fixture",
                  "x":1504,
                  "y":1296
                 }, 
@@ -46,7 +46,7 @@
                  "height":165,
                  "id":5,
                  "template":"..\/..\/templates\/buildings\/house-2.tj",
-                 "type":"item",
+                 "type":"fixture",
                  "width":103,
                  "x":880,
                  "y":1168
@@ -54,7 +54,7 @@
                 {
                  "id":49,
                  "template":"..\/..\/templates\/buildings\/house-1.tj",
-                 "type":"item",
+                 "type":"fixture",
                  "x":1776,
                  "y":1264
                 }, 
@@ -110,7 +110,7 @@
                 {
                  "id":124,
                  "template":"..\/..\/templates\/buildings\/house-1.tj",
-                 "type":"item",
+                 "type":"fixture",
                  "x":928,
                  "y":1984
                 }, 

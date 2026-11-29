@@ -6,7 +6,7 @@ run('prefab', async t => {
 
     const r = await t.eval(async d => {
         const gs = d.game.scene.getScene('GameScene');
-        const {default: Item} = await import('/src/items/item.js');
+        const {default: Fixture} = await import('/src/items/fixture.js');
         d.DB._particleDB.t_p100 = {img: 'p-dot', mode: 'stream', frequency: 100, lifespan: 300};
         d.DB._prefabDB.t_forge = {
             look: 'off',
@@ -26,7 +26,7 @@ run('prefab', async t => {
         };
         const p = d.GM.player;
         const make = () => {
-            const go = new Item(gs, p.x + 96, p.y);
+            const go = new Fixture(gs, p.x + 96, p.y);
             go.uid = 987654;
             go.bb.prefab = 't_forge';
             go.init_prefab();
@@ -111,7 +111,7 @@ run('prefab', async t => {
     // 粒子零件的前後：local 放進 _shape 照零件 depth 跟 png 排（切 look 才出現的也一樣、不管 def.depth）；world 跟著 root depth
     const z = await t.eval(async d => {
         const gs = d.game.scene.getScene('GameScene');
-        const {default: Item} = await import('/src/items/item.js');
+        const {default: Fixture} = await import('/src/items/fixture.js');
         const pd = {img: 'p-dot', mode: 'stream', frequency: 100, lifespan: 300};
         Object.assign(d.DB._particleDB, {t_lu: {...pd, local: true, depth: 'under'}, t_l: {...pd, local: true}, t_w: pd, t_wu: {...pd, depth: 'under'}});
         d.DB._prefabDB.t_layer = {
@@ -126,7 +126,7 @@ run('prefab', async t => {
             ],
         };
         const p = d.GM.player;
-        const go = new Item(gs, p.x + 96, p.y);
+        const go = new Fixture(gs, p.x + 96, p.y);
         go.uid = 987658;
         go.bb.prefab = 't_layer';
         go.init_prefab();
@@ -152,7 +152,7 @@ run('prefab', async t => {
     // acts／defAct／動態選單按鈕／燈交給 prefab
     const a = await t.eval(async d => {
         const gs = d.game.scene.getScene('GameScene');
-        const {default: Item} = await import('/src/items/item.js');
+        const {default: Fixture} = await import('/src/items/fixture.js');
         const {default: Lamp} = await import('/src/items/lamp.js');
         const {default: UiOption} = await import('/src/ui/uioption.js');
         d.DB._prefabDB.t_brazier = {
@@ -169,14 +169,14 @@ run('prefab', async t => {
         const L0 = nLights();
         const out = {};
 
-        const go = new Item(gs, p.x + 96, p.y);
+        const go = new Fixture(gs, p.x + 96, p.y);
         go.uid = 987655;
         go.bb.prefab = 't_brazier';
         go.init_prefab();
         const acts = () => Object.fromEntries(Object.entries(go.acts).map(([k, v]) => [k, v === d.GM.EN ? 'en' : v === d.GM.HIDE ? 'hide' : v]));
         out.interactive = !!go.view._zone;
         out.zone = go.view.zoneBox;
-        const nz = new Item(gs, p.x + 128, p.y);
+        const nz = new Fixture(gs, p.x + 128, p.y);
         nz.uid = 987657;
         nz.bb.prefab = 't_nozone';
         nz.init_prefab();
@@ -312,15 +312,15 @@ run('prefab', async t => {
     t.eq('路網／工具（navgrid.placeObject）的佔格中心跟大小＝遊戲', JSON.stringify([m.tool.posG, m.tool.grid]), JSON.stringify([[0, 0], m.pfGrid.slice(2)]));
     t.eq('佔的格子跟遊戲一樣', m.tool.tiles, m.tiles);
 
-    // forge.tj 是 Item＋prefab：kind／occlude／saveLook 都寫在 prefab.json；玩家不能操作（api 不進選單），開關走 op('use'/'unuse')，爐火不存檔
+    // forge.tj 是 Fixture＋prefab：kind／occlude／saveLook 都寫在 prefab.json；玩家不能操作（api 不進選單），開關走 op('use'/'unuse')，爐火不存檔
     const forge = 'd.objs().find(o => o.bb?.prefab === "forge")';
     const s = await t.eval(async (d, forge) => {
         const go = eval(forge);
-        const {default: Item} = await import('/src/items/item.js');
+        const {default: Fixture} = await import('/src/items/fixture.js');
         const ems = () => go.view._parts.filter(e => e.em).length;
         const pngs = () => go.view._shape.list.filter(o => o.type !== 'ParticleEmitter' && o.visible).length;
         const out = {};
-        out.cls = go instanceof Item;
+        out.cls = go instanceof Fixture;
         out.kind = [go.kind, go.occludeType === d.GM.OCCLUDE.DEVICE];
         out.isBlock = go.view.isBlock;
         out.acts = Object.keys(go.acts);
@@ -346,8 +346,8 @@ run('prefab', async t => {
         go.op('use');
         return out;
     }, forge);
-    t.check('forge 建成 Item、isBlock', s.cls && s.isBlock, JSON.stringify(s));
-    t.eq('prefab 的 kind 掛到 root、occlude:"device" 蓋掉 Item 的 solid', JSON.stringify(s.kind), '["forge",true]');
+    t.check('forge 建成 Fixture、isBlock', s.cls && s.isBlock, JSON.stringify(s));
+    t.eq('prefab 的 kind 掛到 root、occlude:"device" 蓋掉 Fixture 的 solid', JSON.stringify(s.kind), '["forge",true]');
     t.eq('有 lab：可 hover（有 zone）、右鍵只有觀察（api 不進選單）', JSON.stringify([s.acts, s.interactive]), '[["observe"],[true,true]]');
     t.eq('觀察：左鍵不預設觀察、名字／說明＝prefab 的 lab/des', JSON.stringify(s.observe), JSON.stringify([true, null, '鍛造爐', '燒得通紅的爐子，鐵匠用來加熱、鍛打金屬。']));
     t.eq('觀察面板：物件（沒有 total）只顯示名字＋說明、不噴錯', s.panel, true);

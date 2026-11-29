@@ -1,9 +1,9 @@
 import fs from 'fs'
 import path from 'path'
 import {loadMap} from '../src/data/navgrid.js'
-import {checkMapRoles, isPortObj, portIssue, isPrefabObj, prefabIssue} from '../src/data/mapcheck.js'
+import {checkMapRoles, isPortObj, portIssue, isPrefabObj, prefabIssue, typeIssue} from '../src/data/mapcheck.js'
 
-// 地圖檢查（同工具地圖分頁的 ⚠）：角色不存在／是玩家／站在地圖外、門指到不存在的地圖、prefab 不存在、作息 do 不在 work.json → 錯誤；具名 NPC、站在擋住的格子、門的落腳點找不到、work.json 沒有 prefab kind 對得到 → 警告；有錯誤 exit code 1
+// 地圖檢查（同工具地圖分頁的 ⚠）：角色不存在／是玩家／站在地圖外、門指到不存在的地圖、prefab 不存在、作息 do 不在 work.json → 錯誤；具名 NPC、站在擋住的格子、門的落腳點找不到、work.json 沒有 prefab kind 對得到、物件／template 的 type 遊戲不認識 → 警告；有錯誤 exit code 1
 const ASSETS = './public/assets';
 const MAP_DIR = `${ASSETS}/maps`;
 
@@ -53,7 +53,24 @@ for (const name of all)
         const x = prefabIssue(o, prefabs);
         if (x) report(x.level, `maps/${name}.json 物件 ${o.id}（prefab）`, x.msg);
     }
+    for (const o of d.objs)
+    {
+        const x = typeIssue(o);
+        if (x) report(x.level, `maps/${name}.json 物件 ${o.id}`, x.msg);
+    }
 }
+// template 沒放到地圖上也查 type
+(function tplTypes(dir, pre = '')
+{
+    for (const f of fs.readdirSync(dir, {withFileTypes: true}))
+    {
+        if (f.isDirectory()) {tplTypes(path.join(dir, f.name), `${pre}${f.name}/`); continue;}
+        if (!f.name.endsWith('.tj')) continue;
+        const o = readJson(`templates/${pre}${f.name}`)?.object;
+        const x = o && typeIssue({type: o.type || o.class || ''});
+        if (x) report(x.level, `templates/${pre}${f.name}`, x.msg);
+    }
+})(`${ASSETS}/templates`);
 // 作息工作：do 要在 work.json（idle／patrol 除外）；work.json 的 key 要有 prefab 的 kind 對得到
 const work = readJson('json/work.json') ?? {};
 for (const [rid, r] of Object.entries(roles))

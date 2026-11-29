@@ -125,7 +125,7 @@ export async function syncPrefab(root, id, pf)
     await writeTsj(t);
     const dir = await mkdirs(root, TPL_DIR);
     const old = await readJson(dir, `${id}.tj`);
-    const obj = old?.data?.object ?? {id: 1, name: '', type: 'item', rotation: 0, visible: true};
+    const obj = old?.data?.object ?? {id: 1, name: '', type: 'fixture', rotation: 0, visible: true};
     const props = (obj.properties ?? []).filter(p => p.name !== 'prefab');
     Object.assign(obj, {gid: tile.id + 1, width: cv.width, height: cv.height, properties: [{name: 'prefab', type: 'string', value: id}, ...props]});
     await writeJson(dir, `${id}.tj`, {object: obj, tileset: {firstgid: 1, source: '../../tilesets/prefabs.tsj'}, type: 'template'}, old?.eol);

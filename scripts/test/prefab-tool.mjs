@@ -672,7 +672,7 @@ run('prefab-tool', async t => {
     t.check('id 不合法擋下', r.badId.includes('英數字'), r.badId);
     t.eq('undo：prefab.json 跟 scenes.json 一起回去', JSON.stringify(r.undoNew), JSON.stringify([{}, null]));
     t.eq('redo：兩個檔一起回來', JSON.stringify(r.redoNew), JSON.stringify([['forge'], 1]));
-    t.eq('別處改 prefab.json：sandbox 照新內容建成 Item、預設 off', JSON.stringify(r.built), JSON.stringify(['Item', 'forge', 'off', [true, false]]));
+    t.eq('別處改 prefab.json：sandbox 照新內容建成 Fixture、預設 off', JSON.stringify(r.built), JSON.stringify(['Fixture', 'forge', 'off', [true, false]]));
     t.eq('放置面板 prefab 分頁：列出、可拖', JSON.stringify(r.libRow), JSON.stringify([['forge', true]]));
     t.eq('面板 prefab 右鍵：改名／複製／重產縮圖／刪除', JSON.stringify(r.libMenu), JSON.stringify(['改名…', '複製…', '重產縮圖', '刪除']));
     t.eq('面板 prefab 分頁標題：＋／⟳', JSON.stringify(r.libHead), JSON.stringify(['＋', '⟳']));
@@ -747,7 +747,7 @@ run('prefab-tool', async t => {
     t.eq('Tiled：prefabs.tsj（name＝檔名、tile id 照產生順序）', JSON.stringify([tname, ttiles]), JSON.stringify(['prefabs', [[0, '../textures/prefabs/prefab-forge.png'], [1, '../textures/prefabs/prefab-brazier.png']]]));
     t.check('Tiled：tsj 圖大小＝縮圖外框', tw);
     t.check('Tiled：template gid＝那格、寬高＝縮圖外框', tgid && tsize, JSON.stringify(r.tiled));
-    t.eq('Tiled：template 預設 type item、屬性 prefab、指 prefabs.tsj', JSON.stringify([ttype, tprops, tsrc]), JSON.stringify(['item', [{name: 'prefab', type: 'string', value: 'brazier'}], '../../tilesets/prefabs.tsj']));
+    t.eq('Tiled：template 預設 type fixture、屬性 prefab、指 prefabs.tsj', JSON.stringify([ttype, tprops, tsrc]), JSON.stringify(['fixture', [{name: 'prefab', type: 'string', value: 'brazier'}], '../../tilesets/prefabs.tsj']));
     t.eq('改名：prefab.json＋場景實例', JSON.stringify(r.rename), JSON.stringify([['forge', 'fire_pit'], ['fire_pit']]));
     t.eq('改名：地圖的 template 路徑、物件的 prefab 屬性、template 檔名＋屬性、縮圖、tsj 圖（id 不變）', JSON.stringify(r.renameTiled),
          JSON.stringify(['../templates/prefabs/fire_pit.tj', 'fire_pit', true, false, 'fire_pit', true, false, [[1, '../textures/prefabs/prefab-fire_pit.png']]]));

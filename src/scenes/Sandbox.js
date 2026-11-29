@@ -7,7 +7,7 @@ import Utility from '../core/utility.js'
 import {GameObject} from '../core/gameobject.js'
 import {GM, GS} from '../core/setting.js'
 import Puppet from '../roles/puppet.js'
-import Item from '../items/item.js'
+import Fixture from '../items/fixture.js'
 import DB from '../data/db.js'
 import {playParticle} from '../core/particle.js'
 import {setSpot, setFlicker} from '../core/spotlight.js'
@@ -240,7 +240,7 @@ export class Sandbox extends GameScene
     }
 
     //------------------------------------------------------
-    //  prefab 實例：{key, prefab, x, y（錨點的世界座標）, look?}，建成真的遊戲物件（Item＋ItemView，同遊戲）
+    //  prefab 實例：{key, prefab, x, y（錨點的世界座標）, look?}，建成真的遊戲物件（Fixture＋ItemView，同遊戲）
     //  prefab.json 跟著 load 訊息送來（m.prefabs，蓋掉 DB），資料或那筆 prefab 變了就重建；👁 藏＝不建
     //------------------------------------------------------
     _applyInsts(list, force)
@@ -259,7 +259,7 @@ export class Sandbox extends GameScene
             const pf = DB.prefab(i.prefab);
             if(!pf) {bad.push(i.prefab); continue;}
             if(this._hidden.has(i.key)) {continue;}
-            const go = new Item(this, i.x, i.y);   // uid -1（runtime）：位置就是錨點
+            const go = new Fixture(this, i.x, i.y);   // uid -1（runtime）：位置就是錨點
             go.bb.prefab = i.prefab;
             if(i.look) {go.bb.look = i.look;}
             go.init_prefab();

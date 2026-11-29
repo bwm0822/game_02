@@ -16,13 +16,17 @@ import Door from '../items/door.js'
 import Bed from '../items/bed.js'
 import Lamp from '../items/lamp.js'
 import Point from '../items/point.js'
-import Item from '../items/item.js'
+import Fixture from '../items/fixture.js'
 import Plant from '../items/plant.js'
 import Pot from '../items/pot.js'
 import Remains from '../items/remains.js'
 import Dummy from '../roles/dummy.js'
 import {T,dlog} from '../core/debug.js'
 import {playParticle} from '../core/particle.js'
+import {OBJ_TYPES} from '../data/mapcheck.js'
+
+const TILED_CLASS = {node:Node, port:Port, pickup:Pickup, npc:Npc, case:Case, point:Point, stove:Stove, pot:Pot,
+                     well:Well, door:Door, bed:Bed, lamp:Lamp, fixture:Fixture, plant:Plant};
 
 
 class Map
@@ -36,7 +40,7 @@ class Map
         case:   Case,
         door:   Door,
         lamp:   Lamp,
-        item:   Item,
+        fixture: Fixture,
         plant:  Plant,
         node:   Node,
         port:   Port,
@@ -93,26 +97,8 @@ class Map
             });
 
             let objs = map.createFromObjects(layer.name,
-            [
-                {type:'node',classType:Node},
-                {type:'port',classType:Port},
-                // {type:'store',classType:Store},
-                // {type:'entity',classType:Entity},
-                {type:'pickup',classType:Pickup},
-                {type:'npc',classType:Npc},
-                {type:'case',classType:Case},
-                {type:'point',classType:Point},
-                {type:'stove',classType:Stove},
-                {type:'pot',classType:Pot},
-                {type:'well',classType:Well},
-                {type:'door',classType:Door},
-                {type:'bed',classType:Bed},
-                {type:'lamp',classType:Lamp},
-                {type:'item',classType:Item},
-                {type:'plant',classType:Plant},
-                // {type:'enemy',classType:Enemy},
-                // {type:'npc_n',classType:Npc_n},
-            ].filter(c=>!(scene.sandbox && c.type==='npc')));   // sandbox 的角色只有場景分頁自己放的
+                OBJ_TYPES.map(type=>({type, classType:TILED_CLASS[type]}))
+                    .filter(c=>!(scene.sandbox && c.type==='npc')));   // sandbox 的角色只有場景分頁自己放的
             objs.forEach((obj) => {obj.init_prefab?.()});
             layer.objects.forEach((obj)=>this._objParticle(scene, obj, objs));
         });

@@ -38,6 +38,13 @@ export function roleIssues(rid, roles)
     return [];
 }
 
+// 遊戲會建成 GameObject 的 Tiled type（map.js 照這份建，順序同建立順序）；空 type＝純標記／資料，不建
+export const OBJ_TYPES = ['node', 'port', 'pickup', 'npc', 'case', 'point', 'stove', 'pot', 'well', 'door', 'bed', 'lamp', 'fixture', 'plant'];
+export function typeIssue(o)
+{
+    return !o.type || OBJ_TYPES.includes(o.type) ? null : {level: 'warn', msg: `type「${o.type}」遊戲不認識，不會建出來`};
+}
+
 // 物件（或它的 template）的 prefab 屬性指到 prefab.json 沒有的條目＝錯誤（docs/prefab.md）
 export const isPrefabObj = (o) => o.props?.prefab != null && o.props.prefab !== '';
 export function prefabIssue(o, prefabs)

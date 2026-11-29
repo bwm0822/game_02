@@ -2,7 +2,7 @@ import {GM} from '../core/setting.js'
 import {GameObject} from '../core/gameobject.js'
 import {ItemView} from '../components/view.js'
 
-export default class Item extends GameObject
+export default class Fixture extends GameObject
 {
     get occludeType() {return GM.OCCLUDE.SOLID;}
 
