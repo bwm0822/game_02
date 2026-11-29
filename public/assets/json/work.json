@@ -4,5 +4,9 @@
     "tool": "hammer-1",
     "anim": "smith",
     "every": 1200
+  },
+  "chair": {
+    "range": 5,
+    "face": false
   }
 }

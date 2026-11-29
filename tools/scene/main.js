@@ -1003,7 +1003,7 @@ function prefabPanel(id)
                     onchange: (e) => setPf1({lab: e.target.value.trim() || undefined})})),
                 row('說明', h('textarea', {rows: 2, cols: 24, dataset: {k: 'des'}, placeholder: '觀察面板顯示的說明',
                     onchange: (e) => setPf1({des: e.target.value.trim() || undefined})}, pf.des ?? '')),
-                row('類別', h('input', {size: 12, value: pf.kind ?? '', dataset: {k: 'kind'}, list: 'pfKinds', placeholder: '如 forge／chair（作息 do 找工作台）',
+                row('類別', h('input', {size: 12, value: pf.kind ?? '', dataset: {k: 'kind'}, list: 'pfKinds', placeholder: '如 forge／chair（作息 do 找要用的物件）',
                     onchange: (e) => {
                         const v = e.target.value.trim();
                         if (v && !PREFAB_ID.test(v)) {status('類別只能用英數字、_、-'); return renderRight();}

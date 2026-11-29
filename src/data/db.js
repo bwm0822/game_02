@@ -125,7 +125,7 @@ export default class DB
 
     static anim(id) { return this._animDB?.[id]; }
 
-    // work.json 的一筆＝作息 do 的工作方式(key 同時是要找的工作台 prefab kind)；不是工作的 do(idle、patrol…)查不到是正常的
+    // work.json 的一筆＝NPC 怎麼用這類 prefab(key＝作息 do＝prefab kind)；不是工作的 do(idle、patrol…)查不到是正常的
     static work(id) { return this._workDB?.[id]; }
 
     static navgraph() { return this._navDB; }

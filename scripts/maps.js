@@ -78,6 +78,6 @@ for (const [rid, r] of Object.entries(roles))
         if (s.do && !['idle', 'patrol'].includes(s.do) && !work[s.do]) report('error', `role.json ${rid} 作息 ${i + 1}`, `do:${s.do} 不在 work.json`);
     });
 const kinds = new Set(Object.values(prefabs).map(p => p.kind).filter(Boolean));
-for (const k of Object.keys(work)) if (!kinds.has(k)) report('warn', `work.json ${k}`, `沒有 prefab 的 kind 是 ${k}（作息找不到工作台）`);
+for (const k of Object.keys(work)) if (!kinds.has(k)) report('warn', `work.json ${k}`, `沒有 prefab 的 kind 是 ${k}（作息找不到要用的物件）`);
 if (errors) {console.error(`地圖檢查：${errors} 個錯誤、${warns} 個警告`); process.exitCode = 1;}
 else console.log(`地圖檢查：OK${warns ? `（${warns} 個警告）` : ''}`);

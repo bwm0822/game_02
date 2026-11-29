@@ -662,7 +662,7 @@ export class ItemView extends View
             root.on(act, ()=>this._setLook(look));
         }
         if(this._pf.defAct) {root._defAct = this._pf.defAct;}
-        // kind＝類別(作息 do 找工作台用)；occlude 有寫就蓋掉 class 的 occludeType
+        // kind＝類別(作息 do 找要用的物件)；occlude 有寫就蓋掉 class 的 occludeType
         if(this._pf.kind) {root.kind = this._pf.kind;}
         const occ = GM.OCCLUDE[this._pf.occlude?.toUpperCase()];
         if(occ!==undefined) {Object.defineProperty(root, 'occludeType', {get:()=>occ, configurable:true});}

@@ -9,7 +9,7 @@ import {T,dlog} from '../core/debug.js'
 import DB from '../data/db.js'
 const _tag = 'schedule';
 
-// do 是 work.json 的工作(DB.work)＝工作台 prefab 的 kind：到點後找目的地 range 格內最近的一座，走到旁邊、op(on ?? 'use')、拿工具每 every ms 揮一下
+// do 是 work.json 的一筆(DB.work)＝要用的 prefab kind：到點後找目的地 range 格內最近的一個(_target)，走過去、op('use')、有 tool 就拿、有 anim 就每 every ms 揮一下
 
 //--------------------------------------------------
 // 類別 : 元件(component)
@@ -58,8 +58,8 @@ export class COM_Schedule extends Com
         if(act && act!=='idle' && act!==GM.ENTER) {go.emit(act, root);}
     }
 
-    // 目的地 range 格內最近的工作台(prefab kind)；go 本身就是就回傳它
-    _station(go, kind)
+    // 目的地 range 格內最近的 kind 類 prefab；go 本身就是就回傳它
+    _target(go, kind)
     {
         if(!go) {return null;}
         if(go.kind===kind) {return go;}
@@ -72,40 +72,45 @@ export class COM_Schedule extends Com
     _doWork(go, kind)
     {
         const{root,bb}=this.ctx;
-        const st = this._station(go, kind);
-        if(!st)
+        const t = this._target(go, kind);
+        if(!t)
         {
-            if(this._noStation!==go) {this._noStation = go; dlog(T.WARN)(`[COM_Schedule] ${bb.id} 的 do:${kind} 在 ${DB.work(kind).range} 格內找不到工作台`);}
+            if(this._noTarget!==go) {this._noTarget = go; dlog(T.WARN)(`[COM_Schedule] ${bb.id} 的 do:${kind} 在 ${DB.work(kind).range} 格內找不到 kind=${kind} 的物件`);}
             return;
         }
-        if(st!==go) {bb.go = st; root.clearPath?.(); return;}   // 先走到工作台旁邊
-        this._startWork(st, kind);
+        if(t!==go) {bb.go = t; root.clearPath?.(); return;}   // 先走過去
+        this._startWork(t, kind);
     }
 
-    _startWork(st, kind)
+    // prefab 沒有這個操作(或已經是那個狀態)就不做
+    _op(t, id) {if(t.ops?.().includes(id)) {t.op(id);}}
+
+    _startWork(t, kind)
     {
         const{root,scene}=this.ctx;
-        if(this._work?.st===st) {return;}
+        if(this._work?.target===t) {return;}
         this._stopWork(false);
         const w = DB.work(kind);
-        root.face?.(st.pos);
-        st.op?.(w.on ?? 'use');
-        const putDown = root.hold?.(w.tool);
-        const timer = scene.time.addEvent({delay:w.every, loop:true, callback:()=>this._swing()});
-        this._work = {st, kind, putDown, timer};
+        if(w.face!==false) {root.face?.(t.pos);}
+        this._op(t, 'use');
+        const putDown = w.tool ? root.hold?.(w.tool) : null;
+        const timer = (w.anim || w.tool) ? scene.time.addEvent({delay:w.every ?? 1000, loop:true, callback:()=>this._swing()}) : null;
+        this._work = {target:t, kind, putDown, timer};
     }
 
-    // 即時揮一下，不綁回合；被別的行為帶走(bb.go 換掉，例如戰鬥)＝停手放下工具，爐不關，回來再重新開始
+    // 即時揮一下，不綁回合；被別的行為帶走(bb.go 換掉，例如戰鬥)＝停手放下工具，不 unuse，回來再重新開始
     _swing()
     {
         const{root,bb}=this.ctx;
         const w = this._work;
         if(!w) {return;}
-        if(!root.scene || !w.st.scene) {w.timer.remove(); this._work = null; return;}
-        if(bb.go!==w.st || bb.sta===GM.ST.DEATH || !root.isAt(w.st)) {this._stopWork(false); return;}
+        if(!root.scene || !w.target.scene) {w.timer?.remove(); this._work = null; return;}
+        if(bb.go!==w.target || bb.sta===GM.ST.DEATH || !root.isAt(w.target)) {this._stopWork(false); return;}
         if(Story.busyWith(root)) {return;}
-        root.face?.(w.st.pos);
-        root.anim_play?.(DB.work(w.kind).anim, w.st.pos);
+        const wk = DB.work(w.kind);
+        if(!wk.anim) {return;}
+        if(wk.face!==false) {root.face?.(w.target.pos);}
+        root.anim_play?.(wk.anim, w.target.pos);
     }
 
     _stopWork(close)
@@ -113,9 +118,9 @@ export class COM_Schedule extends Com
         const w = this._work;
         if(!w) {return;}
         this._work = null;
-        w.timer.remove();
+        w.timer?.remove();
         if(this.ctx.root.scene) {w.putDown?.();}
-        if(close && w.st.scene) {w.st.op?.(DB.work(w.kind).off ?? 'unuse');}
+        if(close && w.target.scene) {this._op(w.target, 'unuse');}
     }
 
     get _sh() {return this.ctx.bb.meta.schedule[this.st.i];}
@@ -190,10 +195,10 @@ export class COM_Schedule extends Com
             if(!node) {return;}
             if(this._patrolling) {this._initPatrol(); return;}
             const kind = DB.work(this._sh?.do) ? this._sh.do : null;
-            const st = kind && this._station(node, kind);
-            root.updatePos?.(ept((st ?? node).getPts(root)[0]));
-            if(st) {this.ctx.bb.go = st; this._key = this.st.node;}
-            this._doAct(st ?? node);
+            const t = kind && this._target(node, kind);
+            root.updatePos?.(ept((t ?? node).getPts(root)[0]));
+            if(t) {this.ctx.bb.go = t; this._key = this.st.node;}
+            this._doAct(t ?? node);
             return;
         }
 
@@ -215,7 +220,7 @@ export class COM_Schedule extends Com
 
         if(st.path.length && bb.sta===GM.ST.SLEEP) {root.wake?.();}
         if(bb.sta===GM.ST.SLEEP) {return;}
-        if(st.path.length) {this._stopWork(true);}      // 要出發了：放下工具、關爐
+        if(st.path.length) {this._stopWork(true);}      // 要出發了：放下工具、unuse
         if(this._patrolling) {await this._patrol(); return;}
 
         const key = st.path[0] ?? st.node;
@@ -224,7 +229,7 @@ export class COM_Schedule extends Com
             this._key = key;
             bb.go = this._go(key);
             const kind = !st.path.length && DB.work(this._sh?.do) ? this._sh.do : null;
-            if(kind) {bb.go = this._station(bb.go, kind) ?? bb.go;}   // 工作中被打斷：直接回工作台，不用先繞回目的地
+            if(kind) {bb.go = this._target(bb.go, kind) ?? bb.go;}   // 用到一半被打斷：直接回那個物件，不用先繞回目的地
             root.clearPath?.();
         }
         if(!bb.go) {return;}

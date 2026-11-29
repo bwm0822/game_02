@@ -12,7 +12,7 @@ run('forge', async t => {
     const info = () => t.eval(d => {
         const musk = d.objs().find(o => o.id === 'musk'), forge = d.objs().find(o => o.kind === 'forge');
         const sch = musk?.coms.schedule;
-        return {musk: !!musk, look: forge?.getLook(), hold: musk?.view._holdId ?? null, working: sch?._work?.st === forge, at: !!musk && !!forge && musk.isAt(forge)};
+        return {musk: !!musk, look: forge?.getLook(), hold: musk?.view._holdId ?? null, working: sch?._work?.target === forge, at: !!musk && !!forge && musk.isAt(forge)};
     });
     // 計 anim_play('smith') 的次數
     await t.eval(d => {
@@ -48,7 +48,7 @@ run('forge', async t => {
         await new Promise(r => setTimeout(r, 1500));
         const out = {hold: musk.view._holdId ?? null, look: forge.getLook(), working: !!musk.coms.schedule._work};
         for (let i = 0; i < 20 && !musk.coms.schedule._work; i++) {await musk.updateSch();}
-        out.back = [musk.isAt(forge), musk.bb.go === forge, musk.coms.schedule._work?.st === forge, musk.view._holdId ?? null];
+        out.back = [musk.isAt(forge), musk.bb.go === forge, musk.coms.schedule._work?.target === forge, musk.view._holdId ?? null];
         return out;
     });
     t.eq('打斷：停手放下槌、爐還開著', JSON.stringify([b.hold, b.look, b.working]), '[null,"on",false]');

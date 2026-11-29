@@ -22,16 +22,17 @@
 - 依陣列順序循環：第一筆的「上一筆」是最後一筆
 - 換算成時刻表（`@` 倒推、走不到／排不下的警告）跟路網最短路是 `src/data/schedplan.js` 的純函式 `buildPlan()`／`route()`，`ScheduleManager._buildPlan()`、`NavGraph.route()` 跟角色分頁的作息地圖共用，改算法改這裡
 
-### 工作台（`do:"forge"`）
+### 用 prefab（`do:"forge"`／`do:"chair"`）
 
 ```js
 {"t":"@08:00", "go":"musk-p1", "map":"m/m_04x05", "do":"forge"}
 ```
 
-- `do` 是工作，設定在 **`public/assets/json/work.json`（手寫來源檔，`DB.work(id)`）**：`{<do>: {range 格數, tool 拿的道具, anim 動畫, every ms, on?, off?}}`，`on`／`off`＝對工作台呼叫的操作 id，沒寫＝`use`／`unuse`（prefab 的命名慣例）；**`do` 的值＝要找的工作台 prefab 的 `kind`**（一對一，`do` 跟 kind 不同名的對照以後要再在那筆加 `kind`）。`do` 不在 work.json＝不是工作（idle／patrol／發給目的地物件的 act）
-- 抵達 `go` 後找它 `range`（5）格內最近、`kind` 相同的物件（找不到＝站著＋dlog 警告），`bb.go` 換成工作台、走到它旁邊（`getPts`），面向它 `op('use')`、`root.hold('hammer-1')`，用 `scene.time` 每 1.2 秒即時播一次 `smith`（不綁回合，玩家不動也在敲）
-- 玩家正在跟他對話／交易（`Story.busyWith()`）＝不揮、照樣拿著；被別的行為帶走（`bb.go` 換掉，如戰鬥）＝停手放下、爐不關，回作息直接走回工作台（不繞回 `go`）；要出發（`st.path` 有東西）或死掉＝放下＋`op('unuse')`
-- 實體化時直接放在工作台旁邊、開工；forge prefab 寫 `saveLook:false`（爐火不存檔），進地圖一律是預設的關，有人在上班才點起來
+- `do` 的值＝要用的 prefab 的 **`kind`**（一對一，不做 do→kind 對照），怎麼用寫在 **`public/assets/json/work.json`（手寫來源檔，`DB.work(kind)`）**：`{<kind>: {range 格數, tool?, anim?, every? ms, face?}}`；`tool` 沒寫＝不拿、`anim` 沒寫＝不揮（`every` 沒寫 1000）、`face:false`＝不轉身（沒寫＝面向物件錨點，只看左右）。`do` 不在 work.json＝不是用 prefab（idle／patrol／發給目的地物件的 act）
+- 對物件的操作一律 `use`／`unuse`（prefab 的命名慣例，寫在 `api`／`acts`），`ops()` 沒列（沒這個操作或已經是那個狀態）就不做
+- 抵達 `go` 後 `_target()` 找它 `range` 格內最近、`kind` 相同的物件（找不到＝站著＋dlog 警告），`bb.go` 換成它、走過去（`getPts`），`op('use')`、有 `tool` 就 `root.hold()`，有 `anim` 就用 `scene.time` 每 `every` ms 即時播一次（不綁回合，玩家不動也在敲）
+- 玩家正在跟他對話／交易（`Story.busyWith()`）＝不揮、照樣拿著；被別的行為帶走（`bb.go` 換掉，如戰鬥）＝停手放下、不 unuse，回作息直接走回那個物件（不繞回 `go`）；要出發（`st.path` 有東西）或死掉＝放下＋`op('unuse')`
+- 實體化時直接放在物件旁邊、開工；forge prefab 寫 `saveLook:false`（爐火不存檔），進地圖一律是預設的關，有人在上班才點起來
 - 檢查：`node scripts/maps.js` 報 `do` 不在 work.json（錯誤）、work.json 的 key 沒有 prefab kind 對得到（警告）；角色分頁的「活動」下拉＝`''`／idle／patrol＋work.json 的 key
 - 測試 `scripts/test/forge.mjs`
 
