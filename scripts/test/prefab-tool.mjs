@@ -554,6 +554,38 @@ run('prefab-tool', async t => {
         out.prio.push(downAt(ins().go.x, ins().go.y));
         await sc.undo();
         await until(() => sc.S.draft?.pf.parts[1].x === -10);
+        // ---------- 互動點／weight：weight 欄寫草稿；＋點＝{0,0} 並選取、sandbox 畫；拖（Shift 吸格子中心）放開寫草稿；
+        //  pts 在 grid 裡且 weight≥1000 標 ⚠、改 10 不標；✕ 拿掉＋選取跟著；Esc 清選取 ----------
+        const wIn = () => doc.querySelector('#right [data-k="weight"]');
+        const setW = async (v) => {wIn().value = v; wIn().dispatchEvent(new win.Event('change')); await until(() => (sc.S.draft?.pf.weight ?? '') === (v === '' ? '' : +v));};
+        await setW('10');
+        doc.querySelector('#right [data-k="addPt"]').click();
+        await until(() => JSON.stringify(sb()._inspect?.ptSel) === '[0]');
+        out.ptAdd = [sc.S.draft.pf.weight, sc.S.draft.pf.pts, sb()._ptsSel().length, doc.querySelector('#right tr[data-pt="0"]')?.classList.contains('picked')];
+        const q0 = sb()._ptsSel()[0], gm = ins().go, mp = sb().map;
+        const sfake = (x, y) => ({...fake(x, y), event: {shiftKey: true, clientX: 0, clientY: 0}});
+        sb().input.emit('pointerdown', fake(q0.x, q0.y));
+        out.ptGrab = sb()._drag?.pt;
+        sb().input.emit('pointermove', sfake(q0.x + 37, q0.y + 3));
+        sb().input.emit('pointerup', sfake(q0.x + 37, q0.y + 3));
+        const tc = mp.tileToWorld(...mp.worldToTile(q0.x + 37, q0.y + 3));
+        const want = {x: Math.round(tc.x - gm.x), y: Math.round(tc.y - gm.y)};
+        out.ptDrag = [await until(() => JSON.stringify(sc.S.draft.pf.pts[0]) === JSON.stringify(want)), sb()._drag, (await pfDisk()).fire_pit.pts ?? null];
+        const gb = sc.S.draft.pf.grid;
+        await sc.setPt('fire_pit', 0, {x: gb.x + 1, y: gb.y + 1});
+        out.ptWarn = [!!wIn().parentElement.querySelector('.warn')];
+        await setW('');
+        out.ptWarn.push(!!wIn().parentElement.querySelector('.warn'), !!doc.querySelector('#right .sechead .warn'));
+        doc.querySelector('#right [data-k="addPt"]').click();
+        await until(() => JSON.stringify(sb()._inspect?.ptSel) === '[0,1]');
+        doc.querySelector('#right tr[data-pt="0"] button').click();
+        await until(() => sc.S.draft.pf.pts?.length === 1);
+        out.ptDel = [sc.S.draft.pf.pts, await until(() => JSON.stringify(sb()._inspect?.ptSel) === '[0]')];
+        await key('Escape');
+        out.ptEsc = await until(() => JSON.stringify(sb()._inspect?.ptSel) === '[]');
+        await sc.setPf('fire_pit', {pts: undefined, weight: undefined});
+        sc.togglePartSel(0);
+        await until(() => psNow() === '[0]');
         // ---------- 粒子零件：[新增]＝問新 id＋範本進草稿副本、換 id、edit 時拖 zone＝改那個 id 的草稿副本、另存新 id、儲存寫 particle.json ----------
         const nP = sc.S.draft.pf.parts.length, np = () => sc.S.draft.pf.parts[nP];
         const psel = () => doc.querySelector('#right .partform select[data-k="particle"]');
@@ -698,7 +730,7 @@ run('prefab-tool', async t => {
 
     // 右欄改 prefab 內容
     t.eq('右欄：實例＋屬性＋零件清單（沒有 prefab 標題列；不屬實例目前狀態 off 的標灰）', JSON.stringify(r.panel0),
-         JSON.stringify([[[0, false], [1, true], [2, true]], ['實例 f1', '屬性', '右鍵動作', 'api', '占地方塊', '零件（3）']]));
+         JSON.stringify([[[0, false], [1, true], [2, true]], ['實例 f1', '屬性', '右鍵動作', 'api', '占地方塊', '互動點', '零件（3）']]));
     t.eq('摺屬性＋零件：只剩標題、▸、記 localStorage', JSON.stringify(r.rFold),
          JSON.stringify([['實例 f1', '屬性', '零件（3）'], '▸', '▸', 0, false, ['right.props', 'right.parts']]));
     t.eq('摺實例', JSON.stringify(r.rFoldInst), JSON.stringify(['實例 f1', false]));
@@ -793,7 +825,13 @@ run('prefab-tool', async t => {
          JSON.stringify([{x: -26, y: -16, w: 42, h: 16}, {x: 15, y: -16, w: 1, h: 16}, {x: -26, y: -16, w: 32, h: 16}]));
     t.eq('拖方塊一筆 undo', r.boxUndo, 32);
     t.eq('零件選取才拖得動', JSON.stringify(r.editPart), JSON.stringify([null, 0]));
-    t.eq('點選順序：錨點＞選取的 png（png 蓋住錨點）、選取的粒子點＞錨點、沒選的點不搶', JSON.stringify(r.prio), JSON.stringify([true, 'inst', 'part1', 'inst']));    t.eq('（前置）屬性區摺起來', r.propsFolded, true);
+    t.eq('點選順序：錨點＞選取的 png（png 蓋住錨點）、選取的粒子點＞錨點、沒選的點不搶', JSON.stringify(r.prio), JSON.stringify([true, 'inst', 'part1', 'inst']));
+    t.eq('weight 欄寫草稿、＋點＝{0,0} 自動選取、sandbox 畫、列反白', JSON.stringify(r.ptAdd), JSON.stringify([10, [{x: 0, y: 0}], 1, true]));
+    t.eq('按住選取的互動點＝拖它', r.ptGrab, 0);
+    t.eq('拖互動點 Shift 吸格子中心、放開寫草稿（prefab.json 不動）', JSON.stringify(r.ptDrag), JSON.stringify([true, null, null]));
+    t.eq('互動點在 grid 裡：weight 10 不標、沒寫（1000）標 ⚠（weight 欄＋互動點標題）', JSON.stringify(r.ptWarn), JSON.stringify([false, true, true]));
+    t.eq('✕ 拿掉一點、選取跟著往前', JSON.stringify(r.ptDel), JSON.stringify([[{x: 0, y: 0}], true]));
+    t.check('Esc 清互動點選取', r.ptEsc);    t.eq('（前置）屬性區摺起來', r.propsFolded, true);
     t.eq('拖方塊下邊中：屬性自動打開、h 跟著變＋黃框（w 不亮）、草稿還沒寫', JSON.stringify(r.boxLive), JSON.stringify(['24', true, false, 16]));
     t.eq('放開：黃框拿掉、草稿寫進去', JSON.stringify(r.boxLiveEnd), JSON.stringify([0, 24]));
     t.eq('拖 edit 零件中：自動展開、x/y 跟著變＋黃框、草稿還沒寫', JSON.stringify(r.partLive), JSON.stringify([0, '2', '5', true, -5]));

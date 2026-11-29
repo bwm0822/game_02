@@ -269,7 +269,8 @@ export class Sandbox extends GameScene
     }
 
     //------------------------------------------------------
-    //  選中的 prefab 實例（場景分頁送 inspect {key, boxes:{grid,zone}, boxSel:[k…], partSel:[i…], part}）：
+    //  選中的 prefab 實例（場景分頁送 inspect {key, boxes:{grid,zone}, boxSel:[k…], partSel:[i…], part, pts, ptSel:[i…]}）：
+    //  選取的互動點畫橘圈、按住拖（Shift 吸格子中心，放開回報 pt {key, i, pt}）；
     //  只畫選取的（右欄右鍵選，可多選）：方塊（grid 藍、zone 綠）＋4 邊中點把手（照 grid→zone 搶，放開回報 box {key, k, box}）、
     //  零件外框，選取的零件按住拖＝所有選取的一起動（放開回報 moveParts {key, moves:[{i, x, y}]}，相對錨點；
     //  png、光源跟著動，粒子只動外框）；沒拖動＝回報 part {key, i}（分頁展開它）
@@ -363,6 +364,28 @@ export class Sandbox extends GameScene
         d.cur = b;
     }
 
+    // 選取的互動點（inspect.pts／ptSel，相對錨點）的世界座標；拖曳中的那點照拖的位置
+    _ptsSel()
+    {
+        const o = this._inspected(), pts = this._inspect?.pts ?? [];
+        if(!o) {return [];}
+        const d = this._drag?.pt!==undefined ? this._drag : null;
+        return (this._inspect.ptSel ?? []).filter(i=>pts[i]).map(i=>{
+            const q = d?.pt===i ? d.cur : pts[i];
+            return {i, x:o.go.x + q.x, y:o.go.y + q.y};
+        });
+    }
+    _ptAt(wx, wy) {return this._ptsSel().find(q=>Math.hypot(q.x - wx, q.y - wy)<=8/this.cameras.main.zoom) ?? null;}
+
+    // 拖互動點：Shift 吸格子中心（尋路以格子為單位）
+    _ptTo(d, wx, wy, shift)
+    {
+        const go = d.inst.go;
+        let x = wx + d.ox, y = wy + d.oy;
+        if(shift) {({x, y} = this.map.tileToWorld(...this.map.worldToTile(x, y)));}
+        d.cur = {x:Math.round(x - go.x), y:Math.round(y - go.y)};
+    }
+
     // 選中實例裡選取的光源零件（目前狀態看得到＝有建燈）：[{i, light}]
     _partLights()
     {
@@ -426,6 +449,12 @@ export class Sandbox extends GameScene
                 if(L) {Sandbox._drawLightRange(g, z, pg.x, pg.y, L.radius, L.spot, 0x33ccff);}
             }
         });
+        for(const q of this._ptsSel())
+        {
+            const r = 6/z;
+            g.lineStyle(3/z, 0x000000, 1).strokeCircle(q.x, q.y, r);
+            g.lineStyle(1.5/z, 0xffaa33, 1).strokeCircle(q.x, q.y, r).lineBetween(q.x - r, q.y, q.x + r, q.y).lineBetween(q.x, q.y - r, q.x, q.y + r);
+        }
         const zs = this._pzSel();
         for(const w of this._partZoneOwners()) {this._drawZoneList(g, z, w.c, w.zones, zs?.i===w.i ? zs.k : null);}
         const s = HANDLE/z;
@@ -1484,6 +1513,14 @@ export class Sandbox extends GameScene
                 this._drag = {box:bh.k, side:bh.side, inst:ins, key:this._sel, b0, cur:{...b0}};
                 return;
             }
+            const ph = ins && this._ptAt(p.worldX, p.worldY);
+            if(ph)
+            {
+                const q0 = this._inspect.pts[ph.i];
+                this._drag = {pt:ph.i, inst:ins, key:this._sel, q0, cur:{...q0}, ox:ph.x - p.worldX, oy:ph.y - p.worldY};
+                this._cursor(p);
+                return;
+            }
             const lh = ins && this._partLightHandleAt(p.worldX, p.worldY);
             if(lh)
             {
@@ -1563,6 +1600,11 @@ export class Sandbox extends GameScene
                 this._boxTo(d, p.worldX, p.worldY, p.event.shiftKey);
                 this._send({sb:'dragLive', key:d.key, k:d.box, side:d.side, box:d.cur, start:!d.live});
                 d.live = true;
+            }
+            else if(this._drag?.pt!==undefined)
+            {
+                if(!p.leftButtonDown()) {this._endDrag(); return;}
+                this._ptTo(this._drag, p.worldX, p.worldY, p.event.shiftKey);
             }
             else if(this._drag?.p)
             {
@@ -1647,7 +1689,7 @@ export class Sandbox extends GameScene
         {
             const hd = this._handleAt(p.worldX, p.worldY), zh = !hd && this._zoneHandleAt(p.worldX, p.worldY);
             const bh = !hd && !zh && this._inspected() && this._boxHandleAt(p.worldX, p.worldY);
-            const lh = !hd && !zh && !bh && this._inspected() && this._partLightHandleAt(p.worldX, p.worldY);
+            const lh = !hd && !zh && !bh && this._inspected() && (this._ptAt(p.worldX, p.worldY) || this._partLightHandleAt(p.worldX, p.worldY));
             const pz = !hd && !zh && !bh && !lh && this._inspected() && (this._pzHandleAt(p.worldX, p.worldY) || this._pzBodyAt(p.worldX, p.worldY, true));
             const pk = !hd && !zh && !bh && !lh && !pz && this._pickAt(p.worldX, p.worldY);
             c = hd ?(!hd.hy ? 'ew-resize' : !hd.hx ? 'ns-resize' : hd.hx*hd.hy>0 ? 'nwse-resize' : 'nesw-resize')
@@ -1670,6 +1712,15 @@ export class Sandbox extends GameScene
         const d = this._drag;
         this._drag = null;
         if(d?.live) {this._send({sb:'dragLive', key:d.key, end:true});}
+        if(d?.pt!==undefined)
+        {
+            if(d.cur.x!==d.q0.x || d.cur.y!==d.q0.y)
+            {
+                this._inspect.pts[d.pt] = d.cur;   // 等分頁寫進草稿送回來之前先照新的畫
+                this._send({sb:'pt', key:d.key, i:d.pt, pt:d.cur});
+            }
+            return;
+        }
         if(d?.box)
         {
             if(JSON.stringify(d.cur)!==JSON.stringify(d.b0))

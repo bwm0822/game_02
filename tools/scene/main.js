@@ -690,7 +690,8 @@ function inspectMsg()
     const s = pselOf();
     // 道具實例：手上的東西沒有占地方塊
     return {sb: 'inspect', inspect: {key: o.key, boxes: Object.fromEntries(BOXES.map(([k]) => [k, (!o.item && pf[k]) || null])),
-        boxSel: o.item ? [] : s.boxes.filter(k => pf[k]), partSel: selParts(), part: S.part}};
+        boxSel: o.item ? [] : s.boxes.filter(k => pf[k]), partSel: selParts(), part: S.part,
+        pts: o.item ? null : (pf.pts ?? null), ptSel: o.item ? [] : (s.pts ?? []).filter(i => pf.pts?.[i])}};
 }
 
 // 選取的零件（停用的不算）
@@ -882,13 +883,13 @@ const noZone = (pf) => !pf?.zone && (!!pf?.lab || Object.keys(pf?.acts ?? {}).le
 
 // 選取（右欄右鍵切換，可多選；只在記憶體、只作用在選中的實例，換實例／取消選取／換場景清掉）：
 //  選取的方塊才在 sandbox 畫＋4 邊把手，選取的零件才有外框、點得到、拖得動（所有選取的一起動）、吃方向鍵／Del；
-//  停用（off）的零件不能選。S.psel＝{key（實例）, boxes: [k…], parts: [i…]}
-const pselOf = () => (S.psel?.key === S.pick && instOf(S.pick) ? S.psel : {key: S.pick, boxes: [], parts: []});
+//  停用（off）的零件不能選；選取的互動點才在 sandbox 畫、拖得動。S.psel＝{key（實例）, boxes: [k…], parts: [i…], pts: [i…]}
+const pselOf = () => (S.psel?.key === S.pick && instOf(S.pick) ? S.psel : {key: S.pick, boxes: [], parts: [], pts: []});
 const clearSel = () => {S.psel = null;};
 function editSel(fn)
 {
     const s = pselOf();
-    S.psel = {key: s.key, boxes: [...s.boxes], parts: [...s.parts]};
+    S.psel = {key: s.key, boxes: [...s.boxes], parts: [...s.parts], pts: [...(s.pts ?? [])]};
     fn(S.psel);
     toGame(inspectMsg());
     renderRight();
@@ -899,6 +900,20 @@ function toggleBoxSel(k)
     if (!pfOf(instOf(S.pick)?.prefab)?.[k]) return;
     editSel(s => {s.boxes = toggle(s.boxes, k);});
 }
+function togglePtSel(i)
+{
+    if (!pfOf(instOf(S.pick)?.prefab)?.pts?.[i]) return;
+    editSel(s => {s.pts = toggle(s.pts, i);});
+}
+// 互動點（pts，相對錨點）改了哪一點（草稿）；sandbox 拖曳放開也走這裡
+function setPt(id, i, pt)
+{
+    const pts = pfOf(id)?.pts ?? [];
+    return setPf(id, {pts: pts.map((q, j) => (j === i ? {x: pt.x, y: pt.y} : q))});
+}
+// 互動點落在 grid 裡、weight 卻是 BLOCK（沒寫＝1000）：空著也算有人站（isStandable 不過），NPC 永遠坐不上去
+const ptsBlocked = (pf) => !!pf?.grid && (pf.weight ?? 1000) >= 1000 && (pf.pts ?? []).some(q =>
+    q.x >= pf.grid.x && q.x < pf.grid.x + pf.grid.w && q.y >= pf.grid.y && q.y < pf.grid.y + pf.grid.h);
 function togglePartSel(i)
 {
     if (pfOf(instOf(S.pick)?.prefab)?.parts?.[i]?.off) return;
@@ -1014,6 +1029,10 @@ function prefabPanel(id)
                     h('input', {type: 'checkbox', checked: pf.saveLook !== false, dataset: {k: 'saveLook'}, onchange: (e) => setPf1({saveLook: e.target.checked ? undefined : false})}),
                     ' 跟著存檔')),
                 row('遮擋', occSel(pf, setPf1)),
+                row('weight', h('input', {type: 'number', step: 1, min: 0, class: 'n', value: pf.weight ?? '', dataset: {k: 'weight'}, placeholder: '1000',
+                    title: '有 grid 時佔格的尋路成本（沒寫＝1000＝擋路）；椅子寫 10：大家會繞開，但 NPC 走得上去坐；Tiled 物件屬性 weight 優先',
+                    onchange: (e) => setPf1({weight: e.target.value === '' ? undefined : Math.max(0, Math.round(+e.target.value))})}),
+                    ptsBlocked(pf) && h('span', {class: 'warn', title: '互動點在 grid 裡，weight 卻 ≥ 1000：那格永遠算有人，NPC 坐不上去（椅子用 10）'}, ' ⚠')),
                 row('預設狀態', lookSelect(id, pf.look, (v) => setPf1({look: v}), '（沒有）')),
                 row('左鍵動作', defSel)),
             h('div', {class: 'row2 sechead'}, h('span', {class: 'sec grow'}, '右鍵動作', h('span', {class: 'dim'}, '（動作 id → 切到的狀態；選單文字＝local.json 的 id）')),
@@ -1025,6 +1044,22 @@ function prefabPanel(id)
             h('table', {class: 'props'}, api.map(apiRow)),
             h('div', {class: 'sec'}, '占地方塊', h('span', {class: 'dim'}, '（相對錨點的左上角＋寬高；沒勾＝沒有；Tiled 物件有寫量邊的 gl/zt… 就蓋掉）')),
             h('table', {class: 'props'}, BOXES.map(boxRow)),
+            h('div', {class: 'row2 sechead'}, h('span', {class: 'sec grow'}, '互動點', h('span', {class: 'dim'}, '（pts，相對錨點：NPC 走到其中一點＝到了，椅子的座位；沒有＝旁邊能站的格子）'),
+                ptsBlocked(pf) && h('span', {class: 'warn', title: '互動點在 grid 裡，weight 卻 ≥ 1000：NPC 坐不上去'}, ' ⚠')),
+                h('button', {dataset: {k: 'addPt'}, title: '加一點（錨點那格的中心），加完自動選取、可在 sandbox 拖',
+                    onclick: () => {const n = (pf.pts ?? []).length; setPf1({pts: [...(pf.pts ?? []), {x: 0, y: 0}]}); editSel(s => {s.pts = [...s.pts, n];});}}, '＋ 點')),
+            h('table', {class: 'props'}, (pf.pts ?? []).map((q, i) => {
+                const n = (f) => h('input', {type: 'number', step: 1, class: 'n', value: q[f], dataset: {k: `pt${i}.${f}`},
+                    onchange: (e) => e.target.value !== '' && setPt(id, i, {...q, [f]: Math.round(+e.target.value)})});
+                return h('tr', {class: pselOf().pts?.includes(i) ? 'picked' : '', dataset: {pt: i}, title: '左鍵：選取（sandbox 畫橘圈、可拖，Shift 吸格子中心），再點取消，可多選',
+                    onclick: (e) => {if (!e.target.closest('input, button')) togglePtSel(i);}},
+                    h('td', {class: 'k'}, `#${i + 1}`), h('td', null, n('x'), n('y'), ' ',
+                        h('button', {title: '拿掉這一點', onclick: () => {
+                            const pts = (pf.pts ?? []).filter((_, j) => j !== i);
+                            if (S.psel) S.psel.pts = (S.psel.pts ?? []).filter(j => j !== i).map(j => (j > i ? j - 1 : j));
+                            setPf1({pts: pts.length ? pts : undefined});
+                        }}, '✕')));
+            })),
             h('div', {class: 'dim'}, t ? `縮圖外框 ${t.x},${t.y} ${t.w}×${t.h}（照預設狀態的 png 自動算）` : '縮圖外框：照預設狀態的 png 自動算'),
         ]),
     ];
@@ -1361,7 +1396,7 @@ async function addToPrefab(start, fkey)
     mergeUndo(u0);
     S.pick = fkey;
     S.part = null;
-    S.psel = {key: fkey, boxes: [], parts: parts.map((_, j) => n0 + j)};
+    S.psel = {key: fkey, boxes: [], parts: parts.map((_, j) => n0 + j), pts: []};
     if (isFolded('right.parts')) toggleFold('right.parts');
     refresh();
     status(`加到 ${fkey}（${id}）：${chosen.map(([, x]) => x.key).join('、')}` + (pw.length ? `；粒子另存成 ${pw.map(([pid]) => pid).join('、')}` : '') + (warn ? `　${warn}` : ''));
@@ -2853,7 +2888,7 @@ function onKey(k)
     else if (k.key === 'Escape' && panel.isOpen()) panel.close();
     else if (k.key === 'Escape' && S.arm) arm(false);
     else if (k.key === 'Escape' && S.part !== null) openPart(null);
-    else if (k.key === 'Escape' && (pselOf().parts.length || pselOf().boxes.length)) editSel(s => {s.boxes = []; s.parts = [];});
+    else if (k.key === 'Escape' && (pselOf().parts.length || pselOf().boxes.length || pselOf().pts?.length)) editSel(s => {s.boxes = []; s.parts = []; s.pts = [];});
     else if (k.key === 'Escape' && S.pick) pickRole(null);
     else return false;
     return true;
@@ -2881,6 +2916,7 @@ addEventListener('message', (e) => {
     else if (m.sb === 'partLight' && instOf(m.key) && pfOf(instOf(m.key).prefab)?.parts?.[m.i]?.light) setPart(instOf(m.key).prefab, m.i, m.patch);
     else if (m.sb === 'dragLive') dragLive(m);
     else if (m.sb === 'box' && instOf(m.key) && BOXES.some(([k]) => k === m.k)) setPf(instOf(m.key).prefab, {[m.k]: m.box});
+    else if (m.sb === 'pt' && instOf(m.key) && pfOf(instOf(m.key).prefab)?.pts?.[m.i]) setPt(instOf(m.key).prefab, m.i, m.pt);
     else if (m.sb === 'moveInst')
     {
         setInst(m.key, {x: m.x, y: m.y}).then(syncGame);
@@ -3050,5 +3086,5 @@ refresh();
 
 // 給無頭測試用
 window.__sc = {S, setProject, addScene, dupScene, renameScene, deleteScene, select, undo, redo, addRole, setRole, setEquip, deleteRole, pickRole, toggleHide, arm, toGame, addProp, setProp, deleteObj, nudge, bakeProp, folderTree, exportProp: (key) => exportProp(propOf(key)), srcSize, addLight, setLight, addEmitter, setEmitter, setField, setPlaying,
-               addInst, setInst, newPrefab, deletePrefab, toggleFold, setPf, setPart, addPart, movePart, delPart, delParts, openPart, moveParts, setPartOn, toggleBoxSel, togglePartSel, pselOf, saveDraft, dropDraft, changePartParticle, forkPartParticle, particleUsers, pDef, composePrefab, renamePrefab, dupPrefab, cutProp, cutPart,
+               addInst, setInst, newPrefab, deletePrefab, toggleFold, setPf, setPart, addPart, movePart, delPart, delParts, openPart, moveParts, setPartOn, toggleBoxSel, togglePartSel, togglePtSel, setPt, pselOf, saveDraft, dropDraft, changePartParticle, forkPartParticle, particleUsers, pDef, composePrefab, renamePrefab, dupPrefab, cutProp, cutPart,
                renameTex, deleteTex, texMenu, addToPrefab, partsToScene, thumbFor, regenThumbs, addItemInst, instOf, itemEquip, addToItem, panel, dropAt, TL, IC, flush: () => S.q};
