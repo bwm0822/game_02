@@ -30,7 +30,8 @@
 
 - `do` 的值＝要用的 prefab 的 **`kind`**（一對一，不做 do→kind 對照），怎麼用寫在 **`public/assets/json/work.json`（手寫來源檔，`DB.work(kind)`）**：`{<kind>: {range 格數, tool?, anim?, every? ms, face?}}`；`tool` 沒寫＝不拿、`anim` 沒寫＝不揮（`every` 沒寫 1000）、`face:false`＝不轉身（沒寫＝面向物件錨點，只看左右）。`do` 不在 work.json＝不是用 prefab（idle／patrol／發給目的地物件的 act）
 - 對物件的操作一律 `use`／`unuse`（prefab 的命名慣例，寫在 `api`／`acts`），`ops()` 沒列（沒這個操作或已經是那個狀態）就不做
-- 抵達 `go` 後 `_target()` 找它 `range` 格內最近、`kind` 相同的物件（找不到＝站著＋dlog 警告），`bb.go` 換成它、走過去（`getPts`），`op('use')`、有 `tool` 就 `root.hold()`，有 `anim` 就用 `scene.time` 每 `every` ms 即時播一次（不綁回合，玩家不動也在敲）
+- 抵達 `go` 後 `_target()` 找它 `range` 格內最近、`kind` 相同、**還有空互動點**的物件（go 本身算在內），回傳那一點的替身（`_seat()`：`{obj, kind, pos, getPts:()=>[那一點], ops, op…}`，同物件同一格同一個），`bb.go`／`_work.target` 都是替身，尋路跟 `isAt` 只認那一點；互動點＝`getPts()`（prefab 的 `pts`／Tiled `json_pts`，沒有＝旁邊能站的格子），挑離自己最近的空點；`op('use')`、有 `tool` 就 `root.hold()`，有 `anim` 就用 `scene.time` 每 `every` ms 即時播一次（不綁回合，玩家不動也在敲）
+- **先到先坐**（椅子）：不預約，空不空＝`map.isStandable(點)`（角色站著那格 weight≥`BLOCK`，屍體 weight 已歸零不算；自己站的那格算空），所以椅子 prefab 的 `weight` 要 < 1000。走過去途中被坐走＝走到旁邊才發現（`move` 下一格 >BLOCK 又是最後一格＝當作 reach、清路徑），`_update` 要重找路時看替身那點還空不空，不空就 `_target()` 換一個；都滿／都沒有＝回作息目的地站著（dlog 警告一次），每回合重找（到了目的地 `_doAct`、沒到＝重找路時），空出來就走過去。實體化（`_init`）直接放在空的那一點。測試 `scripts/test/chair.mjs`（測試裡塞假 prefab＋work.json）
 - 玩家正在跟他對話／交易（`Story.busyWith()`）＝不揮、照樣拿著；被別的行為帶走（`bb.go` 換掉，如戰鬥）＝停手放下、不 unuse，回作息直接走回那個物件（不繞回 `go`）；要出發（`st.path` 有東西）或死掉＝放下＋`op('unuse')`
 - 實體化時直接放在物件旁邊、開工；forge prefab 寫 `saveLook:false`（爐火不存檔），進地圖一律是預設的關，有人在上班才點起來
 - 檢查：`node scripts/maps.js` 報 `do` 不在 work.json（錯誤）、work.json 的 key 沒有 prefab kind 對得到（警告）；角色分頁的「活動」下拉＝`''`／idle／patrol＋work.json 的 key

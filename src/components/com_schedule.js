@@ -58,15 +58,42 @@ export class COM_Schedule extends Com
         if(act && act!=='idle' && act!==GM.ENTER) {go.emit(act, root);}
     }
 
-    // 目的地 range 格內最近的 kind 類 prefab；go 本身就是就回傳它
+    // 這點沒人(isStandable：角色站著那格 weight≥BLOCK)，或就是自己站的那格
+    _free(p)
+    {
+        const{root,scene}=this.ctx, map = scene.map;
+        const [a,b] = map.worldToTile(p.x, p.y), [c,d] = map.worldToTile(root.x, root.y);
+        return (a===c && b===d) || map.isStandable(p);
+    }
+
+    // 物件某一個互動點的替身：bb.go／_work 用它，尋路、isAt 只認那一點；同物件同一格回傳同一個
+    _seat(o, p)
+    {
+        this._seats ??= new WeakMap();
+        if(!this._seats.has(o)) {this._seats.set(o, {});}
+        const m = this._seats.get(o), k = this.ctx.scene.map.worldToTile(p.x, p.y).join();
+        return m[k] ??= {obj:o, kind:o.kind, get pos() {return o.pos;}, get scene() {return o.scene;}, get act() {return o.act;},
+                         getPts:()=>[p], ops:()=>o.ops?.() ?? [], op:(id)=>o.op?.(id), emit:(...a)=>o.emit(...a)};
+    }
+
+    // 目的地 range 格內最近、還有空互動點的 kind 類物件(go 本身算在內)，回傳那一點的替身；都滿/沒有＝null
+    // go 已經是替身而且那點還空著(或自己站著)就是它
     _target(go, kind)
     {
         if(!go) {return null;}
-        if(go.kind===kind) {return go;}
-        const{scene}=this.ctx;
+        if(go.obj) {if(this._free(go.getPts()[0])) {return go;} go = go.obj;}
+        const{root,scene}=this.ctx;
         const p = go.pos, r = DB.work(kind).range * GM.TILE_W;
         const dist = (o)=>Math.max(Math.abs(o.pos.x-p.x), Math.abs(o.pos.y-p.y));
-        return Object.values(scene.gos).filter(o=>o.kind===kind && dist(o)<=r).sort((a,b)=>dist(a)-dist(b))[0] ?? null;
+        const list = Object.values(scene.gos).filter(o=>o.kind===kind && o!==go && dist(o)<=r).sort((a,b)=>dist(a)-dist(b));
+        if(go.kind===kind) {list.unshift(go);}
+        const far = (q)=>Math.abs(q.x-root.x) + Math.abs(q.y-root.y);
+        for(const o of list)
+        {
+            const pt = o.getPts(root).filter(q=>this._free(q)).sort((a,b)=>far(a)-far(b))[0];
+            if(pt) {return this._seat(o, pt);}
+        }
+        return null;
     }
 
     _doWork(go, kind)
@@ -75,7 +102,7 @@ export class COM_Schedule extends Com
         const t = this._target(go, kind);
         if(!t)
         {
-            if(this._noTarget!==go) {this._noTarget = go; dlog(T.WARN)(`[COM_Schedule] ${bb.id} 的 do:${kind} 在 ${DB.work(kind).range} 格內找不到 kind=${kind} 的物件`);}
+            if(this._noTarget!==go) {this._noTarget = go; dlog(T.WARN)(`[COM_Schedule] ${bb.id} 的 do:${kind} 在 ${DB.work(kind).range} 格內沒有 kind=${kind} 的物件或都滿了`);}
             return;
         }
         if(t!==go) {bb.go = t; root.clearPath?.(); return;}   // 先走過去
@@ -224,14 +251,16 @@ export class COM_Schedule extends Com
         if(this._patrolling) {await this._patrol(); return;}
 
         const key = st.path[0] ?? st.node;
+        const kind = !st.path.length && DB.work(this._sh?.do) ? this._sh.do : null;
         if(key!==this._key || !bb.go)       // 其他行為(例如攻擊)會清掉 bb.go
         {
             this._key = key;
             bb.go = this._go(key);
-            const kind = !st.path.length && DB.work(this._sh?.do) ? this._sh.do : null;
             if(kind) {bb.go = this._target(bb.go, kind) ?? bb.go;}   // 用到一半被打斷：直接回那個物件，不用先繞回目的地
             root.clearPath?.();
         }
+        // 要重找路時順便看位子：先到先坐，走到旁邊才發現被坐走(move 停在旁邊、清路徑)＝換一個；之前全滿＝看有沒有空出來
+        else if(kind && !bb.path && !root.isAt(bb.go)) {bb.go = this._target(bb.go, kind) ?? this._go(key);}
         if(!bb.go) {return;}
 
         if(root.isAt(bb.go))

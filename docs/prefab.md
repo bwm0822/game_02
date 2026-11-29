@@ -30,6 +30,8 @@
 - `occlude`：選填，`none`／`drop`／`device`／`solid`（`GM.OCCLUDE`），有寫就蓋掉物件 class 的 `occludeType`（`Fixture`＝solid），沒寫照 class。
 - `lab`／`des`：選填，名字＋說明（原文，情境 `prefab.<id>`，`DB.load` 只翻有寫 `lab` 的）。**有 `lab`＝可互動＋右鍵「觀察」**（`GM.OBSERVE`，不搶左鍵；`root.label`／`root.des`），觀察面板 `UiObserve` 對沒有 `total` 的物件只顯示名字＋說明；一樣要有 `zone` 才 hover／點得到（場景分頁有 lab 沒 zone 標 ⚠）。forge 靠這個才 hover 得到（它只有 `api`，2026-11-28）。
 - `grid`／`zone`：占地方塊（相對錨點的 `{x,y,w,h}`，見 [anchor.md](anchor.md)），**沒寫＝沒有**（沒 grid＝不佔格、沒 zone＝點不到）；Tiled 物件寫了量邊的 `gl…`／`zl…`（量縮圖外框）就整組蓋掉。body 已拿掉。
+- `weight`：選填，有 grid 時佔格的尋路成本（`GM.W`，沒寫＝1000＝`BLOCK`）；Tiled 物件屬性 `weight` 優先。椅子寫 10：大家會繞開，但當終點走得上去，`isStandable()` 也還是 true（<1000），所以座位點能放在 grid 格上。
+- `pts`：選填，互動點 `[{x,y}]`（相對錨點）＝`root._pts`（同 Tiled 的 `json_pts`，Tiled 有寫優先），`getPts()`／`isAt()`／尋路照用；椅子的座位、長凳寫幾個就幾個位子。NPC 作息怎麼挑點見 [schedule-architecture.md](schedule-architecture.md)「用 prefab」。
 - `thumb`：縮圖範圍＝**所有狀態**的 png 零件（停用 `off` 的不算）旋轉後外接框的聯集，相對錨點的 `{x,y,w,h}`；Tiled tile 物件座標換算回錨點、`view.rect`（遮擋、點選、fx 對齊）都用它，所以要包住任何狀態會出現的 png。沒有 png＝不寫（`thumbOf()` 預設 32×32、錨點在底部中間）。工具算（`thumbFor()`），不要手改。
 - **縮圖圖**（`textures/prefabs/prefab-<id>.png`＝Tiled 圖示＝場景分頁放置面板／物件清單的 prefab 圖示）：只畫**永遠出現**（沒寫 `look`、沒 `off`）的 png 照 depth 合成（`src/core/prefab.js` 的 `thumbImgs()`），所以掛 `look` 的零件佔範圍但不畫（留透明邊）；一張都畫不出來＝半透明底＋1px 外框。不人工挑選、沒有欄位（2026-11-24 定案）。放置道具的 ghost 不跟縮圖，照舊畫預設狀態的 png（`defaultImgs()`）。
 - 零件：

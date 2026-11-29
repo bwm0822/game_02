@@ -626,6 +626,7 @@ export class ItemView extends View
         this.wid = t.w;
         this.hei = t.h;
         this.look ??= pf.look ?? null;
+        if(pf.weight!=null && this.ctx.bb.weight==null) {this.weight = pf.weight;}   // Tiled 屬性＞prefab＞預設
         if(pf.lab || (pf.acts && Object.keys(pf.acts).length)) {this.interactive = true;}
         return this;
     }
@@ -662,6 +663,8 @@ export class ItemView extends View
             root.on(act, ()=>this._setLook(look));
         }
         if(this._pf.defAct) {root._defAct = this._pf.defAct;}
+        // pts＝互動點(相對錨點，NPC 走到其中一點＝到了，椅子的座位)；Tiled 的 json_pts 優先
+        if(this._pf.pts && !root.bb.json_pts) {root._pts = this._pf.pts.map(({x,y})=>({x,y}));}
         // kind＝類別(作息 do 找要用的物件)；occlude 有寫就蓋掉 class 的 occludeType
         if(this._pf.kind) {root.kind = this._pf.kind;}
         const occ = GM.OCCLUDE[this._pf.occlude?.toUpperCase()];
