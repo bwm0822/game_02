@@ -357,6 +357,23 @@ run('scene-tool', async t => {
         new BroadcastChannel('tools').postMessage({type: 'saved', file: 'textures.json'});
         const healed = await until(() => sb().textures.exists(r1Tex) && pup('r1') && !missTex(pup('r1')));
         out.texReload = [missing, healed, game() === gw && gw.__keep === 1, pup('r2') === r2obj];
+        // 編輯圖片存進 maps/ 的新圖：sandbox 的清單還是舊的（沒這個 key）→ 先載不到；textures.json 更新後一般區沒新圖也要補建
+        const nkey = Object.keys(tex.maps.image).find(k => !sb().textures.exists(k) && k !== mkey);
+        if (nkey)
+        {
+            const old = structuredClone(sb()._texList ?? tex);
+            delete old.maps.image[nkey];
+            sb()._texList = old;
+            await sc.addProp(nkey, 120, 120);
+            const nprop = () => Object.values(sb()._props).find(o => o.data.img === nkey);
+            const miss = await until(() => doc.getElementById('status').textContent.includes(nkey)) && !nprop();
+            new BroadcastChannel('tools').postMessage({type: 'saved', file: 'textures.json'});
+            const shown = await until(() => nprop()?.sp.texture.key === nkey);
+            out.mapsNew = [nkey, miss, !!shown];
+            const k = (await scDisk()).props.find(p => p.img === nkey)?.key;
+            if (k) await sc.deleteObj(k);
+        }
+        else out.mapsNew = [null];
         // 存檔框的樹：資料夾後面列 .png、點檔案回傳所在資料夾＋檔名、原圖標灰
         await write(await dir(proj, 'images', 'scene'), 'note.txt', 'x');
         await write(await dir(proj, 'images', 'scene', 'zz'), 'a.png', 'x');
@@ -973,6 +990,7 @@ run('scene-tool', async t => {
     t.eq('存檔：確認過可以覆蓋同名檔', r.bakeOver, 'images/scene/baked.png');
     t.eq('存檔：覆蓋 textures 裡自己那張不算撞 key', r.bakeOverKey, 'public/assets/textures/sub/Baked2.png');
     t.eq('圖片清單更新：sandbox 不重開、補載缺的 key、缺圖的木偶重建、其他木偶不動', JSON.stringify(r.texReload), JSON.stringify([true, true, true, true]));
+    t.check('圖片清單更新：maps/ 的新圖（一般區沒新圖）也補建擺設', r.mapsNew[0] && r.mapsNew[1] && r.mapsNew[2], JSON.stringify(r.mapsNew));
     t.check('存檔：擺設正在用的原圖不能蓋', r.bakeOwn.includes('原圖'), r.bakeOwn);
     t.eq('存檔框的樹：子資料夾在前、只列 .png', JSON.stringify(r.ftree), JSON.stringify(['📁 images', '📁 scene', '📁 zz', '🖼 baked.png']));
     t.eq('存檔框的樹：點檔案＝所在資料夾＋檔名、原圖標灰、選起來', JSON.stringify(r.treePick), JSON.stringify([['images/scene', 'baked'], true, true]));

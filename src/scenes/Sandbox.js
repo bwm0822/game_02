@@ -1382,8 +1382,8 @@ export class Sandbox extends GameScene
         const stalePuppets = this.roles.filter(missTex);
         const staleInsts = Object.entries(this._insts).filter(([, o])=>(DB.prefab(o.data.prefab)?.parts ?? []).some(p=>p.img && !has(p.img.split(':')[0]))).map(([k])=>k);
         this.load.setPath('assets');
-        if(!queueTextures(this.load, tex, has)) {return;}
-        await new Promise((res)=>{this.load.once('complete', res); this.load.start();});
+        // 一般區沒新圖也要往下：maps 區的新圖（編輯圖片存回 maps/）由 _apply 的 _loadMaps 照新清單載
+        if(queueTextures(this.load, tex, has)) {await new Promise((res)=>{this.load.once('complete', res); this.load.start();});}
         if(!this._scene || !this.scene.isActive()) {return;}
         stalePuppets.forEach(p=>p.dismiss());
         staleInsts.forEach(k=>this._insts[k] && this._dropInst(k));
