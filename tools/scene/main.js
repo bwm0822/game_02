@@ -2005,15 +2005,10 @@ async function updateTextures()
     catch (e) {status(`圖片清單沒更新：${e.message}`);}
 }
 
-// ---------- prefab 的圖（textures/prefabs/<id>/ 的單張圖）：選圖器右鍵改名／刪除（docs/prefab.md） ----------
-// prefabs/ 底下直接放的是 Tiled 縮圖 prefab-<id>.png（tiled.js 管），不算；改名＝prefab.json／scenes.json／草稿的引用一起改，
-// 別處有引用就擋；刪除＝搬到 textures/.tbd/（有引用就擋）；檔案動作記在 undo 那一步的 fops
-const PF_TEX = `${TEX}/prefabs/`;
+// ---------- 圖改名／刪除：選圖器、放置面板擺設分頁右鍵（docs/prefab.md） ----------
+// prefabs/ 底下直接放的是 Tiled 縮圖 prefab-<id>.png（tiled.js 管），不算；改名共用圖片分頁的（草稿跟著換）；
+// 刪除＝搬到 textures/.tbd/（有引用就擋）；檔案動作記在 undo 那一步的 fops
 const IMG_FIELDS = new Set(['icon', 'sprite', 'back', 'img']);
-const pfTexDir = (key) => {
-    const d = IC.IMAGES[key] && !IC.SHEETS[key] && !IC.ATLASES[key] && texDirOf(key);
-    return d?.startsWith(PF_TEX) ? d : null;
-};
 const splitPath = (p) => [p.slice(0, p.lastIndexOf('/')), p.slice(p.lastIndexOf('/') + 1)];
 
 // obj 裡放圖欄位（IMG_FIELDS）的值是 key（key:frame 也算）的位置：['props.0.img', …]
@@ -2044,12 +2039,12 @@ function swapDraft(d, from, to)
 }
 
 // 引用：auto＝改名會跟著改的（prefab 零件、場景擺設、草稿零件），block＝別處（改名、刪除都擋）
-async function texRefs(key)
+// rel＝圖相對 public/assets 的路徑（tsj 的 image 比路徑）
+async function texRefs(key, rel)
 {
     const auto = [], block = [];
     const {uses, paths} = await scan(S.root);
     for (const l of uses.get(key) ?? []) (/^prefab\.json：[^.]+\.parts\.\d+\.img$/.test(l.text) ? auto : block).push(l.text);
-    const rel = `${pfTexDir(key).slice('public/assets/'.length)}/${key}.png`;
     for (const l of paths.get(rel) ?? []) block.push(l.text);
     for (const [name, sc] of Object.entries(S.data))
         for (const p of imgRefs(sc, key)) (/^props\.\d+\.img$/.test(p) ? auto : block).push(`scenes.json：${name} ${p}`);
@@ -2125,22 +2120,25 @@ async function renameTex(key, to)
     return done ? {to} : null;
 }
 
-// 回傳 {gone}｜null
+// 刪除＝搬到 textures/.tbd/（保留相對路徑），範圍同改名；sheet／atlas 整張（_sheet／_atlas.json 一起）；有引用擋；回傳 {gone}｜null
 async function deleteTex(key, sure)
 {
-    const dir = pfTexDir(key);
-    if (!dir || !S.root) return null;
+    if (!S.root) return null;
+    const e = (await listTextures(await FS.resolveDir(S.root, 'public/assets'))).find(x => !x.tbd && x.key === key);
+    if (!e || !RN.canRename(e)) return null;
     status(`找 ${key} 的引用…`);
-    const refs = await texRefs(key);
+    const refs = await texRefs(key, e.path);
     status('');
     if (await blocked(key, [...refs.auto, ...refs.block], '刪除')) return null;
-    const dest = `${TEX}/.tbd/${dir.slice(TEX.length + 1)}/${key}.png`;
-    if (!sure && await ask(`刪除 ${key}`, `搬到 ${dest.slice('public/assets/'.length)}（可以 undo，圖片分頁也能搬回原位）`, [['ok', '刪除'], ['cancel', '取消']]) !== 'ok') return null;
+    const src = `public/assets/${e.dir}`, dest = `${TEX}/.tbd/${e.dir.slice('textures/'.length)}`;
+    const fops = [e.path.split('/').pop(), ...e.metas].map(n => ({from: `${src}/${n}`, to: `${dest}/${n}`}));
+    const whole = e.metas.length ? `（整張，連 ${e.metas.join('、')}）` : '';
+    if (!sure && await ask(`刪除 ${key}`, `搬到 ${dest.slice('public/assets/'.length)}/${whole}（可以 undo，圖片分頁也能搬回原位）`, [['ok', '刪除'], ['cancel', '取消']]) !== 'ok') return null;
     let done = false;
     await queue(async () => {
-        const from = `${dir}/${key}.png`;
-        await moveTex(from, dest);
-        S.undo.push({files: {}, sel: [S.sel, S.sel], pick: [S.pick, S.pick], fops: [{from, to: dest}]});
+        for (const o of fops) await checkMove(o.from, o.to);
+        for (const o of fops) await moveTex(o.from, o.to);
+        S.undo.push({files: {}, sel: [S.sel, S.sel], pick: [S.pick, S.pick], fops});
         S.redo = [];
         await updateTextures();
         status(`${key} 搬到 .tbd/`);
@@ -2161,14 +2159,13 @@ function propRenameItems(p)
     return [[`改圖名…${whole}`, () => renameTex(k)]];
 }
 
-// 選圖器（場景分頁的「textures 圖…」）右鍵：改名＝所有圖，刪除＝只有 prefabs/<id>/ 的
-function texMenu(key, e)
+// 選圖器（場景分頁的「textures 圖…」）／放置面板擺設分頁的圖右鍵：改名、刪除（範圍一樣，sheet／atlas 整張）
+function texMenu(key, e, host = $('dlgIcon'))
 {
-    const items = [];
-    if (canRenameTex(key)) items.push(['改名…', () => renameTex(key)]);
-    if (pfTexDir(key)) items.push(['刪除（搬到 .tbd）', () => deleteTex(key)]);
-    if (!items.length) return null;
-    return new Promise(res => menu(e, items.map(([t, f]) => [t, async () => res(await f())]), $('dlgIcon')));
+    if (!canRenameTex(key)) return null;
+    const whole = IC.SHEETS[key] ? '（整張 sheet）' : IC.ATLASES[key] ? '（整張 atlas）' : '';
+    const items = [[`改名…${whole}`, () => renameTex(key)], [`刪除（搬到 .tbd）${whole}`, () => deleteTex(key)]];
+    return new Promise(res => menu(e, items.map(([t, f]) => [t, async () => res(await f())]), host));
 }
 
 // 資料夾樹（懶載入，資料夾後面列 .png）：root＝相對專案的根，cur＝預設選的資料夾，self＝標灰的檔（擺設的原圖）；
@@ -2641,9 +2638,10 @@ const lightRows = (q, c) => [P.row({icon: h('span', null, '💡'), id: '放光�
 // 擺設：textures 資料夾（點進去）＋單張圖（點了放）＋sheet／atlas（開選圖器挑格子）＋外部 png；有搜尋＝整個 textures 攤平找
 function propRows(q, c)
 {
+    const texRow = async (e, key) => {if (await texMenu(key, e, document.body)) c.render();};
     const fileRow = (f) => (f.kind === 'image'
-        ? P.row({icon: IC.iconEl(f.key, 20), id: f.key, data: {prop: f.key}, drag: DROP.prop + f.key, title: '點一下放在右鍵的位置（Shift＝連放）；拖到畫面任意位置', pick: pickDrop(DROP.prop + f.key, c)})
-        : P.row({icon: IC.iconEl(f.key, 20), id: `${f.key} ▦`, data: {prop: f.key}, title: '點一下開選圖器挑格子',
+        ? P.row({icon: IC.iconEl(f.key, 20), id: f.key, data: {prop: f.key}, drag: DROP.prop + f.key, title: '點一下放在右鍵的位置（Shift＝連放）；拖到畫面任意位置；右鍵 改名／刪除', pick: pickDrop(DROP.prop + f.key, c), menu: (e) => texRow(e, f.key)})
+        : P.row({icon: IC.iconEl(f.key, 20), id: `${f.key} ▦`, data: {prop: f.key}, title: '點一下開選圖器挑格子；右鍵 改名／刪除（整張）', menu: (e) => texRow(e, f.key),
             pick: async () => {panel.close(); const v = await IC.pickIcon(f.key, {menu: texMenu, maps: true}); if (v) await addProp(v, c.wx, c.wy);}}));
     if (q)
     {

@@ -1,4 +1,4 @@
-// 場景分頁選圖器右鍵：textures/prefabs/<id>/ 的圖改名／刪除（docs/prefab.md「prefab 的圖改名／刪除」）
+// 場景分頁選圖器／放置面板擺設分頁右鍵：圖改名／刪除（docs/prefab.md「圖改名／刪除」）
 // 改名共用圖片分頁的（所有引用一起改、沒有 undo）＋草稿跟著換；刪除＝搬到 .tbd、有引用擋、檔案動作跟 json 同一筆 undo
 import {run} from './harness.mjs'
 
@@ -54,6 +54,16 @@ run('prefab-tex', async t => {
         sc.IC.IMAGES['prefab-tpf'] = '/assets/textures/prefabs/prefab-tpf.png';
         const menuText = (key) => {const m = sc.texMenu(key, {clientX: 0, clientY: 0}); const t = doc.querySelector('.ctxmenu')?.textContent ?? null; doc.querySelector('.ctxmenu')?.remove(); return m && t;};
         out.menuable = [menuText('zz-a'), menuText('prefab-tpf'), menuText('Barrel')];
+        // 放置面板擺設分頁：圖片列右鍵同一份選單
+        sc.panel.open({clientX: 30, clientY: 30}, {wx: 0, wy: 0});
+        doc.querySelector('.addpanel [data-tab="prop"]').click();
+        const pq = doc.querySelector('.addpanel input.q');
+        pq.value = 'Barrel';
+        pq.dispatchEvent(new win.Event('input'));
+        doc.querySelector('.addpanel .prow[data-prop="Barrel"]')?.dispatchEvent(new win.MouseEvent('contextmenu', {bubbles: true, clientX: 40, clientY: 40}));
+        out.panelMenu = doc.querySelector('.ctxmenu')?.textContent ?? null;
+        doc.querySelector('.ctxmenu')?.remove();
+        sc.panel.close();
 
         // 檔名檢查
         const bad = [];
@@ -102,6 +112,20 @@ run('prefab-tex', async t => {
         await sc.undo();
         await sc.flush();
         out.delUndo = [await has(tpf, 'zz-d.png'), await has(await tbdDir(), 'zz-d.png')];
+        // prefabs/ 以外也能刪：maps/ 單張、sheet 整張（_sheet.json 一起）、undo 一起搬回；sheet 有人用格子擋
+        const maps = await dir(proj, 'public', 'assets', 'textures', 'maps', 'zz');
+        await write(maps, 'zz-m.png', png);
+        await write(props, 'zz-v.png', png);
+        await write(props, 'zz-v_sheet.json', '{"w": 8}');
+        const tbdOf = (...p) => dir(proj, 'public', 'assets', 'textures', '.tbd', ...p);
+        out.delMaps = [await sc.deleteTex('zz-m', true), await has(maps, 'zz-m.png'), await has(await tbdOf('maps', 'zz'), 'zz-m.png')];
+        out.delSheet = [await sc.deleteTex('zz-v', true), await has(props, 'zz-v.png'), await has(props, 'zz-v_sheet.json'),
+                        await has(await tbdOf('props'), 'zz-v.png'), await has(await tbdOf('props'), 'zz-v_sheet.json')];
+        await sc.undo();
+        await sc.flush();
+        out.delSheetUndo = [await has(props, 'zz-v.png'), await has(props, 'zz-v_sheet.json'), await has(await tbdOf('props'), 'zz-v_sheet.json')];
+        const pt = sc.deleteTex('zz-t', true);
+        out.delSheetBlock = [(await answer('ok')).includes('scenes.json'), await pt, await has(props, 'zz-t_sheet.json')];
 
         // 草稿中改名：草稿（含 undo 快照、base）跟著換，草稿還在；儲存寫新 key
         sc.pickRole('f1');
@@ -116,7 +140,8 @@ run('prefab-tex', async t => {
         return out;
     });
 
-    t.eq('右鍵選單：prefabs/<id>/ 改名＋刪除、其他資料夾只有改名、Tiled 縮圖沒有', JSON.stringify(r.menuable), JSON.stringify(['改名…刪除（搬到 .tbd）', null, '改名…']));
+    t.eq('右鍵選單：所有圖都有改名＋刪除、Tiled 縮圖沒有', JSON.stringify(r.menuable), JSON.stringify(['改名…刪除（搬到 .tbd）', null, '改名…刪除（搬到 .tbd）']));
+    t.eq('放置面板擺設分頁：圖片列右鍵改名＋刪除', r.panelMenu, '改名…刪除（搬到 .tbd）');
     t.eq('檔名不合法：空白／有空白／prefab-／只差大小寫／撞 key 都擋', JSON.stringify(r.bad.map(([v]) => v)), JSON.stringify([null, null, null, null, null]));
     t.check('檔名不合法有說原因', r.bad.every(([, s]) => s), JSON.stringify(r.bad));
     t.eq('改名：png 改名、prefab.json 兩筆＋scenes.json 擺設一起改', JSON.stringify(r.rename), JSON.stringify([{to: 'zz-c'}, true, false, 'zz-c', 'zz-c', 'zz-c']));
@@ -130,6 +155,10 @@ run('prefab-tex', async t => {
     t.eq('刪除擋下：檔案還在', JSON.stringify(r.delBlock), JSON.stringify([null, true]));
     t.eq('刪除：搬到 .tbd/prefabs/<id>/', JSON.stringify(r.del), JSON.stringify([{gone: true}, false, true]));
     t.eq('undo 刪除：搬回來', JSON.stringify(r.delUndo), JSON.stringify([true, false]));
+    t.eq('刪 maps/ 的圖：搬到 .tbd/maps/…', JSON.stringify(r.delMaps), JSON.stringify([{gone: true}, false, true]));
+    t.eq('刪 sheet：png＋_sheet.json 一起搬', JSON.stringify(r.delSheet), JSON.stringify([{gone: true}, false, false, true, true]));
+    t.eq('undo 刪 sheet：兩個一起搬回', JSON.stringify(r.delSheetUndo), JSON.stringify([true, true, false]));
+    t.eq('sheet 有人用格子（key:frame）：擋下', JSON.stringify(r.delSheetBlock), JSON.stringify([true, null, true]));
     t.check('改零件開始草稿', r.draft0);
     t.eq('草稿中改名：草稿、草稿 undo 快照、base 都換新 key，prefab.json 也改了', JSON.stringify(r.draft), JSON.stringify([true, 'zz-e', ['zz-e'], 'zz-e', 'zz-e', 'zz-e']));
     t.eq('儲存草稿：寫新 key', JSON.stringify(r.draftSave), JSON.stringify([{img: 'zz-e', x: 3, y: 7}, null]));

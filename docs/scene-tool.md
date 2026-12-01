@@ -12,7 +12,7 @@
 - **放置面板**（`tools/scene/panel.js`）：中欄**空地**右鍵跳出（點到物件＝照舊的物件動作選單，沒有「放…」），約 320×360、放不下翻邊；上排分頁 `prefab｜角色｜道具｜粒子｜光源｜擺設`（記 `tools.scene.panelTab`）、搜尋框（打開就有焦點，Esc 關）、列表。
   - 點一筆＝放在右鍵那個位置（角色＝那一格、其他＝錨點）然後關；**Shift＋點**＝放了不關（連放，都在同一點）；也能**拖**到畫面任意位置（`application/x-prefab`＝prefab id 或 `role:`／`item:`／`particle:`／`light:`／`prop:` 開頭，sandbox 回 `dropPrefab {id, wx, wy, tx, ty}`，分頁 `dropAt()`），拖的時候面板不關。
   - prefab 分頁：縮圖＋id＋草稿 ●＋場景用了幾個；標題 ＋（新增空白 prefab，實例放在右鍵位置）／⟳（全部重產縮圖）；每筆右鍵 改名…／複製…／重產縮圖／刪除。
-  - 角色分頁照 kind／grp 小標題分組（不能摺）；道具＝拿在手上的（標 🔥n 💡n）；粒子＝particle.json（上次放的標橘）；光源只有一筆「💡 放光源」；擺設＝textures 資料夾瀏覽（麵包屑、📁 點進去、單張圖點了放、sheet／atlas 開選圖器挑格子）＋「📂 外部 png…」，有搜尋＝整個 textures 攤平找（最多 200 筆）。
+  - 角色分頁照 kind／grp 小標題分組（不能摺）；道具＝拿在手上的（標 🔥n 💡n）；粒子＝particle.json（上次放的標橘）；光源只有一筆「💡 放光源」；擺設＝textures 資料夾瀏覽（麵包屑、📁 點進去、單張圖點了放、sheet／atlas 開選圖器挑格子）＋「📂 外部 png…」，有搜尋＝整個 textures 攤平找（最多 200 筆）；圖片列右鍵 改名…／刪除（搬到 .tbd）（同選圖器的 `texMenu()`，sheet／atlas 整張，見 [prefab.md](prefab.md)「圖改名／刪除」）。
   - 面板開著時分頁送 `modal {on:true}`：sandbox 裡**左鍵只回 `dismiss`、這一下不作用**（不選、不拖），分頁收面板；右鍵照常（空地＝面板換位置）。分頁那邊點面板外（對話框／右鍵選單除外）也會關。
 
 ## 架構
@@ -124,7 +124,7 @@
 
 ## 擺設
 
-- 改圖名：擺設右鍵（畫面／左欄）「改圖名…」、選圖器單張圖右鍵「改名…」，共用圖片分頁的改名（所有引用一起改、src 只列、沒有 undo），見 [prefab.md](prefab.md)「圖改名／prefab 的圖刪除」。
+- 改圖名：擺設右鍵（畫面／左欄）「改圖名…」、選圖器單張圖右鍵「改名…」，共用圖片分頁的改名（所有引用一起改、src 只列、沒有 undo），放置面板擺設分頁的圖片列右鍵也有；刪除（所有圖、有引用擋、搬到 .tbd、可 undo）見 [prefab.md](prefab.md)「圖改名／刪除」。
 - 圖：「textures 圖…」（icon 選圖器 `IC.pickIcon`，支援 sheet／atlas frame）或「外部 png…」（`showOpenFilePicker`；在專案裡的直接記 `file:<相對專案路徑>`，專案外的先複製到 `images/scene/`，重名加 `-2`），不必先放進 textures/。拖檔進畫面沒做（iframe 會吃掉 drag 事件）。
 - sandbox 載外部圖：texture key 就是 `file:…` 字串，第一次用到才 `load.image`（完整網址 `location.origin/…`，不然 loader 會接在 Preloader 設的 `assets/` 後面；`public/` 底下的檔 vite 放在網址根目錄，要去掉 `public/`）；載不到提示「載不到圖」、不建。
 - 屬性：位置（錨點的世界座標 x／y，整數 px）、大小（見下）、左右翻轉、角度、錨點 ox／oy（預設 0.5／1）、深度偏移（depth＝y＋它）、一律 Light2D；要發光另外放光源跟著它（見「光源」）。

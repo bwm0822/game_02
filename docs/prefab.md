@@ -158,10 +158,10 @@
 - 改名：連帶改 template／縮圖／tsj／所有地圖跟 template 的 `prefab`、scenes.json、item.json，一筆 undo。刪除：地圖或道具有用到就擋（列出來）；只有 scenes.json 用到就連實例一起拿掉。
 - `textures/prefabs/` 不再被用到的圖不自動刪，交給圖片分頁的「未使用」。
 - **png 零件可以用 `textures/maps/` 的圖**（2026-12-01）：場景分頁的選圖器（`IC.pickIcon(cur, {menu: texMenu, maps: true})`）多一個 maps 分頁（buildings 單張圖、tiles 的 tileset 點進去挑格子＝`key:frame`），擺設也能用。遊戲平常進地圖才照 tsj 載 maps 圖，所以 Preloader 另外預載 prefab.json png 零件用到的（`textures.json` 的 `maps` 區＋`src/core/texlist.js` 的 `queueMaps()`／`prefabKeys()`），哪張地圖都畫得出來；sandbox 用到才載（`Sandbox._loadMaps()`）。其他分頁的選圖器沒有 maps 分頁，`IC.check()` 對 maps 圖警告（只有 prefab 會預載）。
-- **圖改名／prefab 的圖刪除**（2026-11-24；12-01 改名開放給所有圖）：場景分頁的選圖器（「換圖…」／＋png／放擺設 →「textures 圖…」，`IC.pickIcon(cur, {menu: texMenu})`，別的分頁的選圖器沒有）單張圖右鍵：「改名…」＝所有圖（`canRenameTex()`：`prefabs/` 底下直接放的 Tiled 縮圖 `prefab-<id>.png` 除外，maps 分頁也有）、「刪除（搬到 .tbd）」＝只有 `textures/prefabs/<id>/` 的（`pfTexDir()`）；兩個都沒有就不出選單。sheet／atlas 在選圖器裡是資料夾，沒有右鍵；改它們走擺設右鍵或圖片分頁。
+- **圖改名／刪除**（2026-11-24；12-01 改名、刪除都開放給所有圖）：場景分頁的選圖器（「換圖…」／＋png／放擺設 →「textures 圖…」，`IC.pickIcon(cur, {menu: texMenu})`，別的分頁的選圖器沒有）單張圖右鍵，跟放置面板「擺設」分頁的圖片列右鍵（單張＋sheet／atlas 列，同一支 `texMenu()`，做完重畫面板）：「改名…」「刪除（搬到 .tbd）」＝所有圖（`canRenameTex()`：`prefabs/` 底下直接放的 Tiled 縮圖 `prefab-<id>.png` 除外，maps 分頁也有；sheet／atlas 標「（整張 sheet｜atlas）」）。sheet／atlas 在選圖器裡是資料夾，沒有右鍵；改它們走放置面板、擺設右鍵（只有改名）或圖片分頁。
   - 擺設的右鍵動作選單（sandbox 畫面、左欄物件列）「改圖名…」（`propRenameItems()`）：`img` 是 texture key 才有（`file:` 圖沒有），用 sheet／atlas 格子的寫「改圖名…（整張 sheet：<key>）」，改冒號前的 key、格子編號不動。
   - 改名（2026-12-01 起共用圖片分頁的 `tools/texture/rename.js`，見 [texture-tool.md](texture-tool.md)「改名」，對話框 `askName()` 也共用：列出會一起改的、src 要手動改的）：所有引用（資料 json、scenes.json、地圖／template／tsj）一起改、src 只列，**沒有 undo**（改回原名）；場景分頁另外把草稿的 `pf`／`base`／undo 快照／粒子副本 `ps` 裡的舊 key 換掉（`swapDraft()`）、草稿留著，重讀 scenes／prefab／refs、更新圖片清單、sandbox 重開。
-  - 刪除（`texRefs()`：圖片分頁的 `scan.js`＋scenes.json＋草稿）：任何引用都擋；搬到 `textures/.tbd/prefabs/<id>/`（圖片分頁能搬回原位）。
+  - 刪除（`texRefs()`：圖片分頁的 `scan.js`＋scenes.json＋草稿，`key:frame` 也算）：任何引用都擋（不能硬刪，要硬搬走圖片分頁）；搬到 `textures/.tbd/<原相對路徑>/`（圖片分頁能搬回原位），sheet／atlas 的 `<key>_sheet|atlas.json` 一起搬；sandbox 不重開（沒人用）、只更新圖片清單。
   - 刪除的 undo：記在全域 undo、多一個 `fops: [{from, to}]`（檔案路徑相對專案）；undo／redo 先確定搬得動（`checkMove()`）、退／進 json、再搬檔（`moveTex()`）。
   - 測試：`scripts/test/prefab-tex.mjs`。
 
