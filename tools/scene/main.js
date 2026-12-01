@@ -1128,6 +1128,8 @@ function partRows(id, i, p)
             pos,
             ...sizeRows(p, row, set, `${id}#${i}`),
             row('翻轉', h('input', {type: 'checkbox', checked: !!p.flip, dataset: {k: 'flip'}, onchange: (e) => set({flip: e.target.checked || undefined})})),
+            row('外框', h('input', {type: 'checkbox', checked: !!p.outline, dataset: {k: 'outline'}, onchange: (e) => set({outline: e.target.checked || undefined})}),
+                h('span', {class: 'dim'}, ' hover／瞄準時描這片（都沒勾＝全部 png 一起描）')),
             row('角度', n('angle', 1, '0')),
             row('錨點', n('ox', 0.05, '0.5'), ' ', n('oy', 0.05, '1')),
             row('深度', n('depth', 1, '0'), h('span', {class: 'dim'}, ' prefab 裡的前後（大的在前）')),
@@ -1451,7 +1453,7 @@ function toItemMenu(key, at)
 }
 
 // ---------- 移到場景：prefab（或道具實例的 equip.parts）的零件搬成場景的擺設／發射點／光源（絕對位置＝實例錨點＋零件 x/y），拿掉它們（docs/prefab.md） ----------
-// 場景沒有的 look／off／fx／under 丟掉（狀態列提示）；立刻寫 prefab.json（道具＝item.json）＋scenes.json，收尾併成一筆 undo；有草稿先問；選起新的第一個
+// 場景沒有的 look／off／fx／under／outline 丟掉（狀態列提示）；立刻寫 prefab.json（道具＝item.json）＋scenes.json，收尾併成一筆 undo；有草稿先問；選起新的第一個
 async function partsToScene(fkey, idxs)
 {
     idxs = [...new Set(idxs)].sort((a, b) => a - b);
@@ -1467,8 +1469,8 @@ async function partsToScene(fkey, idxs)
     const sc = scene(), taken = new Set(), dropped = [];
     const free = (pre, list) => {let i = 1; while (taken.has(`${pre}${i}`) || (sc?.[list] ?? []).some(x => x.key === `${pre}${i}`)) i++; taken.add(`${pre}${i}`); return `${pre}${i}`;};
     const adds = idxs.filter(i => !oldDef(pf.parts[i])).map(i => {
-        const {x, y, look, off, fx, under, img, particle, def, light, ...rest} = pf.parts[i];
-        const lost = [look && `狀態 ${look}`, off && '停用', fx && `特效 ${fx}`, under && '後面'].filter(Boolean);
+        const {x, y, look, off, fx, under, outline, img, particle, def, light, ...rest} = pf.parts[i];
+        const lost = [look && `狀態 ${look}`, off && '停用', fx && `特效 ${fx}`, under && '後面', outline && '外框'].filter(Boolean);
         if (lost.length) dropped.push(`零件 ${i + 1}：${lost.join('、')}`);
         const pos = {x: o.x + (x ?? 0), y: o.y + (y ?? 0)};
         if (img) return [i, 'props', {key: free('p', 'props'), img, ...pos, ...rest}];

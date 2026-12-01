@@ -8,6 +8,7 @@ import FxCell, {zoneDelays} from '../core/fxcell.js'
 import {playParticle} from '../core/particle.js'
 import {setSpot, setFlicker} from '../core/spotlight.js'
 import {thumbOf} from '../core/prefab.js'
+import {OUTLINE_ONLY} from '../core/outlineonly.js'
 import {equipFor, equipParts, hiddenParts, heldOf, handItems, isHandheld, handOf, ROLE_PARTS, WRISTS, pivotOf, atPivot, fromPivot, rigOf} from '../core/equip.js'
 const _tag = 'view';
 const ONE_TILE = {x:0, y:0, w:GM.TILE_W, h:GM.TILE_H, hw:GM.TILE_W/2, hh:GM.TILE_H/2};
@@ -263,6 +264,11 @@ class View extends Phaser.GameObjects.Container
         if(!this.en_outline) {return;}
         const hover = this._hover && !GM.player?.isSelAreaLike?.();
         const color = this._targeted ? GM.COLOR.TARGET : hover ? GM.COLOR.WHITE : null;
+        this._drawOutline(color);
+    }
+
+    _drawOutline(color)
+    {
         if(this._shape) {this._outline_shape(color);}
         else {this._outline_rect(color!==null);}
     }
@@ -514,6 +520,7 @@ class View extends Phaser.GameObjects.Container
         //     }
         // }
 
+        if(this._rect?.destroy) {this._rect.destroy(); this._rect=null;}
         if(this._dbgGraphics) {this._dbgGraphics.destroy();this._dbgGraphics=null;}
         if(this._dbgText) {this._dbgText.destroy();this._dbgText=null;}
         if(this._dbgPos) {this._dbgPos.destroy();this._dbgPos=null;}
@@ -790,6 +797,53 @@ export class ItemView extends View
         this._applyLook(false);
     }
 
+    // prefab：沒 png＝zone 方框；png 都沒標 outline＝整個 _shape；有標＝只描那幾片(_outline_ring)
+    _drawOutline(color)
+    {
+        if(!this._pf) {return super._drawOutline(color);}
+        const imgs = (this._parts ?? []).filter(e=>e.holder);
+        const marked = imgs.filter(e=>e.p.outline);
+        if(!imgs.length) {this._outline_rect(color!==null);}
+        else if(!marked.length) {this._outline_shape(color);}
+        else {this._outline_ring(color, marked);}
+    }
+
+    // 標了的 png 在 _shape 上面疊一層複本、只畫外圈(OutlineOnly)：框線不被 depth 高的 png 蓋掉，標了的幾片合成一圈；
+    // 複本每幀照 holder 的位置／大小／角度／透明度／顯示(fx tween、切 look)同步
+    _outline_ring(color, marked)
+    {
+        if(color===null) {this._removeRing(); return;}
+        if(!this._ring)
+        {
+            const scene = this.scene;
+            const pairs = marked.map(e=>{
+                const s = e.holder.list[0];
+                const img = scene.add.image(0, 0, s.texture.key, s.frame.name)
+                    .setOrigin(s.originX, s.originY).setScale(s.scaleX, s.scaleY).setFlipX(s.flipX).setAngle(s.angle);
+                return [e.holder, scene.add.container(0, 0, [img])];
+            });
+            const layer = scene.add.container(0, 0, pairs.map(([, c])=>c));
+            this.add(layer);
+            layer.setPostPipeline(OUTLINE_ONLY);
+            const sync = ()=>{
+                layer.setPosition(this._shape.x, this._shape.y).setAlpha(this._shape.alpha);
+                for(const [s, c] of pairs) {c.setPosition(s.x, s.y).setScale(s.scaleX, s.scaleY).setAngle(s.angle).setAlpha(s.alpha).setVisible(s.visible);}
+            };
+            sync();
+            scene.events.on('postupdate', sync);
+            this._ring = {layer, sync};
+        }
+        this._ring.layer.getPostPipeline(OUTLINE_ONLY).setOutline(3, color);
+    }
+
+    _removeRing()
+    {
+        if(!this._ring) {return;}
+        this.scene?.events.off('postupdate', this._ring.sync);
+        this._ring.layer.destroy();
+        this._ring = null;
+    }
+
     _applyLook(anim)
     {
         const look = this.look;
@@ -885,6 +939,7 @@ export class ItemView extends View
     _remove()
     {
         super._remove();
+        this._removeRing();
         this._parts?.forEach(e=>{
             if(e.holder) {this.scene?.tweens.killTweensOf(e.holder);}
             e.em?.stop();

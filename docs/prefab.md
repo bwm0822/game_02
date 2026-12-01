@@ -35,9 +35,10 @@
 - `thumb`：縮圖範圍＝**所有狀態**的 png 零件（停用 `off` 的不算）旋轉後外接框的聯集，相對錨點的 `{x,y,w,h}`；Tiled tile 物件座標換算回錨點、`view.rect`（遮擋、點選、fx 對齊）都用它，所以要包住任何狀態會出現的 png。沒有 png＝不寫（`thumbOf()` 預設 32×32、錨點在底部中間）。工具算（`thumbFor()`），不要手改。
 - **縮圖圖**（`textures/prefabs/prefab-<id>.png`＝Tiled 圖示＝場景分頁放置面板／物件清單的 prefab 圖示）：只畫**永遠出現**（沒寫 `look`、沒 `off`）的 png 照 depth 合成（`src/core/prefab.js` 的 `thumbImgs()`），所以掛 `look` 的零件佔範圍但不畫（留透明邊）；一張都畫不出來＝半透明底＋1px 外框。不人工挑選、沒有欄位（2026-11-24 定案）。放置道具的 ghost 不跟縮圖，照舊畫預設狀態的 png（`defaultImgs()`）。
 - 零件：
-  - `img`：texture key，`sx`/`sy`/`angle`/`flip`/`ox`/`oy`/`depth`（只排 prefab 內部前後），選填 `fx`（fx.json id，跑 `fxcell.js` 的 idle，切狀態時 spawn／end）。
+  - `img`：texture key，`sx`/`sy`/`angle`/`flip`/`ox`/`oy`/`depth`（只排 prefab 內部前後），選填 `fx`（fx.json id，跑 `fxcell.js` 的 idle，切狀態時 spawn／end）；選填 `outline:true`（見下面「hover／瞄準外框」）。
   - 粒子（2026-11-22 改）**只能是 `{particle: id}`**＝參照 particle.json，內容一律集中在 particle.json（粒子分頁的引用／未使用／缺粒子才算得準、方便 mod 蓋）。零件自己的 `{def}`（11-21～11-22 有過）已拿掉：遊戲只播 `DB.particle(particle)`、查不到不噴＋dlog，`{def}` 零件不建；場景分頁零件列標「⚠ 零件自己的粒子（已不支援）」、表單只能換成一個 id。原本 forge 的兩個 `{def}` 搬成 `forge-smoke`／`forge-fire`。粒子零件也能寫 `depth`（2026-11-21）：粒子勾 `local` 時跟 png 一起照零件 `depth`（同值照清單順序）排，**不管粒子自己的 `depth:'under'`**；沒勾 local 的粒子不能插在 png 中間，整個在 prefab 前面（root depth +0.5）、粒子 `depth:'under'`＝整個在後面（−0.5），零件 `depth` 無效（右欄反灰）。光源不是畫面物件、沒有前後，只照亮 Light2D 的 png（粒子不吃燈）。
   - `light`：寫在 prefab 裡（`r`/`color`/`i?`/`dir`/`arc`/`soft`/`flicker?`）。`flicker:{i, r, xy, hz}`＝擾動（亮度／半徑／位置不規則抖，2026-11-25，見 [scene-tool.md](scene-tool.md)「光源擾動」）。
+- **hover／瞄準外框**（2026-12-01，`ItemView._drawOutline()`）：白框（hover）跟紅框（技能瞄準）同一套規則——prefab **沒有 png 零件**（停用、缺圖的不算）＝畫 zone 方框（`_outline_rect`）；有 png 但**都沒標** `outline`＝整個 `_shape` 一起描（rexOutline，含 local 粒子，舊行為）；**有任何 png 標 `outline:true`**＝只描標了的那幾片（例如房子只描門）：hover 時在 view 裡 `_shape` 上面疊一層標了的 png 複本（`_outline_ring()`），套 `src/core/outlineonly.js` 的 `OutlineOnly` post pipeline（只畫圖外面那圈、圖本身透明），所以**框線永遠在最上層、不被 depth 高的 png 蓋掉**，原圖前後不變；標了的幾片在同一層一起描＝相鄰的合成一整圈。複本每幀（scene `postupdate`）照 holder 同步位置／大小／角度／透明度／顯示（fx tween、切 look 跟著），hover 結束整層拿掉。觸發範圍還是 prefab 的單一 `zone`（想滑到門才亮就把 zone 框在門上）。場景分頁 png 零件表單「外框 ☐」，sandbox 不預覽；零件移到場景時丟掉。
 - png 零件可以在場景分頁切前後片（展開的零件表單「切前後片…」，見 [scene-tool.md](scene-tool.md)「切前後片」）：切成兩個獨立的 png 零件，後片插在前面、其他欄位照抄，遊戲照一般零件畫。
 - 實例不能覆寫零件；要不一樣就另做一個 prefab。
 

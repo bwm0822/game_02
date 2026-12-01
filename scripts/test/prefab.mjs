@@ -228,6 +228,59 @@ run('prefab', async t => {
     t.eq('燈有 prefab：開關照 prefab 的 acts', a.lampActs0.turn_on !== undefined && a.lampActs0.turn_off !== undefined, true);
     t.eq('燈 turn_on → prefab on、只有一盞光', `${a.lampLook}/${a.lampLights1}`, 'on/1');
 
+    // hover／瞄準外框：沒 png＝zone 方框；png 都沒標 outline＝整個 _shape；有標＝只描標了的那幾片
+    const o = await t.eval(async d => {
+        const gs = d.game.scene.getScene('GameScene');
+        const {default: Fixture} = await import('/src/items/fixture.js');
+        const zone = {x: -16, y: -32, w: 32, h: 32};
+        Object.assign(d.DB._prefabDB, {
+            t_ol_all: {lab: 'a', zone, parts: [{img: 'Barrel'}, {img: 'Crate', y: -20}]},
+            t_ol_door: {lab: 'b', zone, look: 'closed', parts: [{img: 'Barrel'}, {img: 'Crate', y: -20, outline: true, look: 'closed'}, {img: 'Crate', y: -40, outline: true, look: 'open'}]},
+            t_ol_none: {lab: 'c', zone, parts: [{light: {r: 60}}]},
+        });
+        const p = d.GM.player;
+        const has = x => !!x?.postPipelines?.length;
+        const make = (id, uid) => {const go = new Fixture(gs, p.x + 96, p.y); go.uid = uid; go.bb.prefab = id; go.init_prefab(); return go;};
+        const state = v => ({shape: has(v._shape), parts: v._parts.filter(e => e.holder).map(e => has(e.holder)), rect: !!v._rect?.visible,
+                             ring: v._ring ? {has: has(v._ring.layer), vis: v._ring.layer.list.map(c => c.visible), top: v.list.indexOf(v._ring.layer) > v.list.indexOf(v._shape)} : null});
+        const out = {};
+        for (const [id, uid] of [['t_ol_all', 987660], ['t_ol_door', 987661], ['t_ol_none', 987662]])
+        {
+            const go = make(id, uid), v = go.view;
+            v._setOutline(true);
+            const on = state(v);
+            v._setOutline(false);
+            const off = state(v);
+            v._setTargeted(true);
+            const tg = state(v);
+            v._setTargeted(false);
+            out[id] = {on, off, tg};
+            if (id === 't_ol_door')
+            {
+                v._setOutline(true);
+                go.setLook('open');
+                await new Promise(r => setTimeout(r, 100));
+                out[id].open = state(v).ring?.vis;
+                v._setOutline(false);
+            }
+            go.emit('remove');
+            out[id].rectGone = !v._rect;
+            delete d.Record.game.scenes?.[gs._data.map]?.prefab?.[uid];
+            delete d.DB._prefabDB[id];
+        }
+        return out;
+    });
+    const S = (shape, parts, rect, ring = null) => JSON.stringify({shape, parts, rect, ring});
+    const ring = vis => ({has: true, vis, top: true});
+    t.eq('都沒標 outline：hover 描整個 _shape', JSON.stringify(o.t_ol_all.on), S(true, [false, false], false));
+    t.eq('有標 outline：原圖不掛，最上層疊標了的複本（藏著的狀態複本也藏）', JSON.stringify(o.t_ol_door.on), S(false, [false, false, false], false, ring([true, false])));
+    t.eq('有標 outline：瞄準紅框同一套', JSON.stringify(o.t_ol_door.tg), S(false, [false, false, false], false, ring([true, false])));
+    t.eq('hover 中切 look：複本跟著顯示／藏', JSON.stringify(o.t_ol_door.open), '[false,true]');
+    t.eq('hover 結束：複本層拿掉', JSON.stringify(o.t_ol_door.off), S(false, [false, false, false], false));
+    t.eq('沒 png：hover 畫 zone 方框', JSON.stringify(o.t_ol_none.on), S(false, [], true));
+    t.eq('沒 png：hover 結束方框藏', JSON.stringify(o.t_ol_none.off), S(false, [], false));
+    t.check('沒 png：移除時方框一起清掉', o.t_ol_none.rectGone, JSON.stringify(o.t_ol_none));
+
     // 放置道具（item.json 的 bb.prefab）：位置＝錨點、ghost 用零件、存檔重建不漂移、狀態跟著存
     const p = await t.eval(async d => {
         const gs = d.game.scene.getScene('GameScene');
@@ -392,4 +445,33 @@ run('prefab', async t => {
     t.eq('（前提）點火後 _shape 最後一個是粒子', w.last, 'ParticleEmitter');
     t.check('hover 著點火不會整塊變白', w.on.every(c => !c.every(x => x >= 250)), JSON.stringify(w));
     t.eq('hover 著點火的 png 顏色＝熄火時', JSON.stringify(w.on), JSON.stringify(w.off));
+
+    // 標了 outline 的 png 被 depth 高的 png 整個蓋住：外框照樣畫在最上面
+    const px = await t.eval(async d => {
+        const gs = d.game.scene.getScene('GameScene'), cam = gs.cameras.main;
+        const {default: Fixture} = await import('/src/items/fixture.js');
+        d.DB._prefabDB.t_ol_px = {lab: 'x', zone: {x: -16, y: -32, w: 32, h: 32},
+                                  parts: [{img: 'Barrel', outline: true}, {img: 'Crate', sx: 4, sy: 4, oy: 0.5, y: -16, depth: 1}]};
+        const p = d.GM.player;
+        const go = new Fixture(gs, p.x + 200, p.y + 200);
+        go.uid = 987663; go.bb.prefab = 't_ol_px'; go.init_prefab();
+        cam.stopFollow?.();
+        cam.centerOn(go.x, go.y - 16);
+        const src = gs.textures.get('Barrel').getSourceImage();
+        const wait = ms => new Promise(r => setTimeout(r, ms));
+        const pick = (x, y) => new Promise(res => d.game.renderer.snapshotPixel(Math.round(go.x + x - cam.worldView.x), Math.round(go.y + y - cam.worldView.y), c => res([c.r, c.g, c.b])));
+        const at = [src.width / 2 + 1.5, -src.height / 2];
+        await wait(200);
+        const off = await pick(...at);
+        go.view._setOutline(true);
+        await wait(200);
+        const on = await pick(...at);
+        go.view._setOutline(false);
+        go.emit('remove');
+        delete d.Record.game.scenes?.[gs._data.map]?.prefab?.[987663];
+        delete d.DB._prefabDB.t_ol_px;
+        cam.startFollow?.(d.GM.player);
+        return {off, on};
+    });
+    t.check('外框不被前面的 png 蓋掉：hover 時那點變白、平常不是白', px.on.every(c => c >= 240) && !px.off.every(c => c >= 240), JSON.stringify(px));
 });
