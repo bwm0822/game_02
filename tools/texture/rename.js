@@ -2,6 +2,7 @@
 // 資料 json／scenes.json／Tiled 地圖、template、tsj 的引用照字串位置原地換（其他位元組不動）；src/ 只列不改；沒有 undo＝改回原名
 import * as FS from '../common/fs.js';
 import * as SH from '../common/shell.js';
+import {$, h, ask} from '../common/dom.js';
 import {listTextures, eachDataFile, imgStrings, keyOf, scan} from './scan.js';
 
 const nameOf = (p) => p.slice(p.lastIndexOf('/') + 1);
@@ -160,6 +161,30 @@ export async function applyRename(root, e, to, plan)
         throw x;
     }
     return plan.edits.map(ed => ed.label);
+}
+
+// 問新名字（頁面上的 #dlgAsk）：列出 plan（planRename 的結果）會一起改的、src 要手動改的；回傳新名字｜null
+// keys：現有的 texture key（不含 .tbd）
+export async function askName(e, plan, keys)
+{
+    const list = (rows) => h('ul', {style: 'font-size: 13px; padding-left: 16px; margin: 4px 0; max-width: 560px; word-break: break-all'},
+        rows.slice(0, 20).map(t => h('li', null, t)), rows.length > 20 && h('li', {class: 'dim'}, `…還有 ${rows.length - 20} 處`));
+    const inp = h('input', {size: 28, value: e.key, dataset: {k: 'texName'}}), err = h('div', {style: 'color: #f88; min-height: 1.4em'});
+    const hits = plan.edits.flatMap(x => x.hits);
+    const kind = e.metas.some(m => m.endsWith('_sheet.json')) ? 'sheet' : e.metas.some(m => m.endsWith('_atlas.json')) ? 'atlas' : '';
+    const p = ask(`改名 ${e.key}`, [
+        h('div', {class: 'dim'}, `改檔名＝改 texture key${kind ? `（整張 ${kind}，格子編號不動）` : ''}；沒有 undo（改回原名）`),
+        h('label', null, '檔名 ', inp, extOf(e.path)), err,
+        h('div', {class: 'title'}, `會一起改（${hits.length} 處）`), hits.length ? list(hits) : h('div', {class: 'dim'}, '（沒有）'),
+        plan.src.length > 0 && [h('div', {class: 'title warn'}, `要手動改（src，${plan.src.length} 處）`), list(plan.src)],
+        plan.edits.some(x => x.label.endsWith('.tsj')) && h('div', {class: 'warn'}, '⚠ 有 tileset 用這張圖：會改 tsj 的 image（name 跟著改）'),
+    ], [['ok', '確定'], ['cancel', '取消']]);
+    const ok = $('dlgAsk').querySelector('.buttons button[value=ok]');
+    const check = () => {const v = inp.value.trim(); err.textContent = nameError(v, e.key, keys); ok.disabled = !!err.textContent || v === e.key;};
+    inp.oninput = check;
+    check();
+    inp.select();
+    return await p === 'ok' ? inp.value.trim() : null;
 }
 
 // 改完：廣播改過的檔、重產 textures.json（失敗回傳原因）

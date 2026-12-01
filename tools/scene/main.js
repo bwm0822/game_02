@@ -2082,21 +2082,6 @@ async function moveTex(from, to)
     await src.removeEntry(fn);
 }
 
-const texNameError = (name, from) => RN.nameError(name, from, [IC.IMAGES, IC.SHEETS, IC.ATLASES].flatMap(o => Object.keys(o)));
-
-async function askTexName(from)
-{
-    const inp = h('input', {size: 28, value: from, dataset: {k: 'texName'}}), err = h('div', {style: 'color: #f88; min-height: 1.4em'});
-    const p = ask(`改名 ${from}`, [h('div', {class: 'dim'}, '改 png 檔名＝改 texture key；所有資料 json、scenes.json、地圖、草稿的引用一起改，src/ 只列；沒有 undo（改回原名）'),
-        h('label', null, '檔名 ', inp, '.png'), err], [['ok', '確定'], ['cancel', '取消']]);
-    const ok = $('dlgAsk').querySelector('.buttons button[value=ok]');
-    const check = () => {err.textContent = texNameError(inp.value.trim(), from); ok.disabled = !!err.textContent;};
-    inp.oninput = check;
-    check();
-    inp.select();
-    return await p === 'ok' ? inp.value.trim() : null;
-}
-
 async function blocked(key, list, verb)
 {
     if (!list.length) return false;
@@ -2107,17 +2092,22 @@ async function blocked(key, list, verb)
 // 共用圖片分頁的改名（tools/texture/rename.js）：所有引用一起改、src 只列、沒有 undo（改回原名）；回傳 {to}｜null
 async function renameTex(key, to)
 {
-    const dir = pfTexDir(key);
-    if (!dir || !S.root) return null;
-    to ??= await askTexName(key);
+    if (!S.root) return null;
+    const all = await listTextures(await FS.resolveDir(S.root, 'public/assets'));
+    const e = all.find(x => !x.tbd && x.key === key), keys = all.filter(x => !x.tbd).map(x => x.key);
+    if (!e || !RN.canRename(e)) return null;
+    if (to === undefined)
+    {
+        status(`找 ${key} 的引用…`);
+        const preview = await RN.planRename(S.root, e, key);
+        status('');
+        to = await RN.askName(e, preview, keys);
+    }
     if (to === null || to === key) return null;
-    const err = texNameError(to, key);
+    const err = RN.nameError(to, key, keys);
     if (err) return status(err), null;
     let done = false;
     await queue(async () => {
-        const assets = await FS.resolveDir(S.root, 'public/assets');
-        const e = (await listTextures(assets)).find(x => !x.tbd && x.key === key);
-        if (!e) throw new Error(`${key} 不見了`);
         const plan = await RN.planRename(S.root, e, to);
         const files = await RN.applyRename(S.root, e, to, plan);
         for (const f of files) SH.notifySaved(f);
@@ -2159,11 +2149,26 @@ async function deleteTex(key, sure)
     return done ? {gone: true} : null;
 }
 
-// 選圖器（場景分頁的「textures 圖…」）右鍵
+// 改名：textures 裡的圖（不含 prefabs/ 底下直接放的 Tiled 縮圖 prefab-<id>.png）；sheet／atlas 改整張
+const canRenameTex = (key) => !!(IC.IMAGES[key] || IC.SHEETS[key] || IC.ATLASES[key]) && !(texDirOf(key) === `${TEX}/prefabs` && /^prefab-/i.test(key));
+// 擺設右鍵「改圖名…」：texture key 才有（file: 圖沒有）
+function propRenameItems(p)
+{
+    if (!p?.img || isFile(p.img)) return [];
+    const k = p.img.split(':')[0];
+    if (!canRenameTex(k)) return [];
+    const whole = IC.SHEETS[k] ? `（整張 sheet：${k}）` : IC.ATLASES[k] ? `（整張 atlas：${k}）` : '';
+    return [[`改圖名…${whole}`, () => renameTex(k)]];
+}
+
+// 選圖器（場景分頁的「textures 圖…」）右鍵：改名＝所有圖，刪除＝只有 prefabs/<id>/ 的
 function texMenu(key, e)
 {
-    if (!pfTexDir(key)) return null;
-    return new Promise(res => menu(e, [['改名…', async () => res(await renameTex(key))], ['刪除（搬到 .tbd）', async () => res(await deleteTex(key))]], $('dlgIcon')));
+    const items = [];
+    if (canRenameTex(key)) items.push(['改名…', () => renameTex(key)]);
+    if (pfTexDir(key)) items.push(['刪除（搬到 .tbd）', () => deleteTex(key)]);
+    if (!items.length) return null;
+    return new Promise(res => menu(e, items.map(([t, f]) => [t, async () => res(await f())]), $('dlgIcon')));
 }
 
 // 資料夾樹（懶載入，資料夾後面列 .png）：root＝相對專案的根，cur＝預設選的資料夾，self＝標灰的檔（擺設的原圖）；
@@ -2712,7 +2717,7 @@ function renderTree()
         ...itemInsts().map(o => row(o, IC.iconEl(S.refs.items[o.item]?.icon, 20), o.item, isHandItem(S.refs.items[o.item]) ? 'id' : 'id warn', handOf1(o.item),
             () => [['刪除', () => deleteObj(o.key)]])),
         ...props().map(p => row(p, imgEl(p.img, 20), propName(p), 'id', '',
-            (e) => [...(canCut(p) ? [['編輯圖片…', () => cutProp(p.key)]] : []), ['組成 prefab…', () => composePrefab(p.key)], ...addToItems(p.key, e), ['刪除', () => deleteObj(p.key)]])),
+            (e) => [...(canCut(p) ? [['編輯圖片…', () => cutProp(p.key)]] : []), ...propRenameItems(p), ['組成 prefab…', () => composePrefab(p.key)], ...addToItems(p.key, e), ['刪除', () => deleteObj(p.key)]])),
         ...emitters().map(e => row(e, h('span', null, '🔥'), e.def ? `${e.id} ✎` : e.id, defOf(e) ? 'id' : 'id warn', e.follow && `→ ${followName(e.follow)}`,
             (ev) => [['組成 prefab…', () => composePrefab(e.key)], ...addToItems(e.key, ev), ...toItemMenu(e.key, ev), ['刪除', () => deleteObj(e.key)]])),
         ...lights().map(l => row(l, h('span', {title: `光色 ${l.color ?? '#ffcc88'}`}, '💡'), l.key, 'id', l.follow && `→ ${followName(l.follow)}`,
@@ -3002,6 +3007,7 @@ addEventListener('message', (e) => {
         panel.close();
         const items = [];
         if (canCut(propOf(m.key))) items.push(['編輯圖片…', () => cutProp(m.key)]);
+        items.push(...propRenameItems(propOf(m.key)));
         if (m.key && (isProp(m.key) || isEm(m.key) || isLight(m.key))) items.push(['組成 prefab…', () => composePrefab(m.key)], ...addToItems(m.key, at));
         if (m.key) items.push(...toItemMenu(m.key, at));
         // 選取的零件上按右鍵：所有選取的一起移
@@ -3132,4 +3138,4 @@ refresh();
 // 給無頭測試用
 window.__sc = {S, setProject, addScene, dupScene, renameScene, deleteScene, select, undo, redo, addRole, setRole, setEquip, deleteRole, pickRole, toggleHide, arm, toGame, addProp, setProp, deleteObj, nudge, bakeProp, folderTree, exportProp: (key) => exportProp(propOf(key)), srcSize, addLight, setLight, addEmitter, setEmitter, setField, setPlaying,
                addInst, setInst, newPrefab, deletePrefab, toggleFold, setPf, setPart, addPart, movePart, delPart, delParts, openPart, moveParts, setPartOn, toggleBoxSel, togglePartSel, togglePtSel, setPt, pselOf, saveDraft, dropDraft, changePartParticle, forkPartParticle, particleUsers, pDef, composePrefab, renamePrefab, dupPrefab, cutProp, cutPart,
-               renameTex, deleteTex, texMenu, addToPrefab, partsToScene, thumbFor, regenThumbs, addItemInst, instOf, itemEquip, addToItem, panel, dropAt, TL, IC, flush: () => S.q};
+               renameTex, deleteTex, texMenu, propRenameItems,addToPrefab, partsToScene, thumbFor, regenThumbs, addItemInst, instOf, itemEquip, addToItem, panel, dropAt, TL, IC, flush: () => S.q};

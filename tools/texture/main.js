@@ -292,34 +292,13 @@ async function remove(list = selected().filter(e => e.tbd))
 }
 
 // ---------- 改名（沒有 undo：改回原名就是 undo） ----------
-const list20 = (list) => h('ul', {class: 'refs'}, list.slice(0, 20).map(t => h('li', null, t)), list.length > 20 && h('li', {class: 'dim'}, `…還有 ${list.length - 20} 處`));
-
-async function askName(e, plan)
-{
-    const keys = S.tex.filter(x => !x.tbd).map(x => x.key);
-    const inp = h('input', {size: 28, value: e.key}), err = h('div', {class: 'bad', style: 'min-height: 1.4em'});
-    const hits = plan.edits.flatMap(x => x.hits);
-    const p = ask(`改名 ${e.key}`, [
-        h('label', null, '檔名 ', inp, e.path.slice(e.path.lastIndexOf('.'))), err,
-        h('div', {class: 'title'}, `會一起改（${hits.length} 處）`), hits.length ? list20(hits) : h('div', {class: 'dim'}, '（沒有）'),
-        plan.src.length > 0 && [h('div', {class: 'title warn'}, `要手動改（src，${plan.src.length} 處）`), list20(plan.src)],
-        plan.edits.some(x => x.label.endsWith('.tsj')) && h('div', {class: 'warn'}, '⚠ 有 tileset 用這張圖：會改 tsj 的 image（name 跟著改）'),
-    ], [['ok', '確定'], ['cancel', '取消']]);
-    const ok = $('dlgAsk').querySelector('.buttons button[value=ok]');
-    const check = () => {const v = inp.value.trim(); err.textContent = RN.nameError(v, e.key, keys); ok.disabled = !!err.textContent || v === e.key;};
-    inp.oninput = check;
-    check();
-    inp.select();
-    return await p === 'ok' ? inp.value.trim() : null;
-}
-
 async function rename(e, to)
 {
     if (!S.root || !RN.canRename(e)) return null;
     status(`找 ${e.key} 的引用…`);
     let plan = await RN.planRename(S.root, e, e.key, S.refs);
     status('');
-    to ??= await askName(e, plan);
+    to ??= await RN.askName(e, plan, S.tex.filter(x => !x.tbd).map(x => x.key));
     if (!to || to === e.key) return null;
     try
     {

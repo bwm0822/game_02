@@ -124,6 +124,7 @@
 
 ## 擺設
 
+- 改圖名：擺設右鍵（畫面／左欄）「改圖名…」、選圖器單張圖右鍵「改名…」，共用圖片分頁的改名（所有引用一起改、src 只列、沒有 undo），見 [prefab.md](prefab.md)「圖改名／prefab 的圖刪除」。
 - 圖：「textures 圖…」（icon 選圖器 `IC.pickIcon`，支援 sheet／atlas frame）或「外部 png…」（`showOpenFilePicker`；在專案裡的直接記 `file:<相對專案路徑>`，專案外的先複製到 `images/scene/`，重名加 `-2`），不必先放進 textures/。拖檔進畫面沒做（iframe 會吃掉 drag 事件）。
 - sandbox 載外部圖：texture key 就是 `file:…` 字串，第一次用到才 `load.image`（完整網址 `location.origin/…`，不然 loader 會接在 Preloader 設的 `assets/` 後面；`public/` 底下的檔 vite 放在網址根目錄，要去掉 `public/`）；載不到提示「載不到圖」、不建。
 - 屬性：位置（錨點的世界座標 x／y，整數 px）、大小（見下）、左右翻轉、角度、錨點 ox／oy（預設 0.5／1）、深度偏移（depth＝y＋它）、一律 Light2D；要發光另外放光源跟著它（見「光源」）。

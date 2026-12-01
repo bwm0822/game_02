@@ -26,7 +26,11 @@ run('prefab-tex', async t => {
         await write(json, 'particle.json', JSON.stringify({smoke: {img: 'zz-b', mode: 'stream'}}));
         await write(json, 'prefab.json', JSON.stringify({tpf: {parts: [{img: 'zz-a'}, {img: 'zz-b', y: -4}]}, other: {parts: [{img: 'zz-a', x: 3}]}}, null, 2) + '\n');
         // 擺設放在沒選的場景（sandbox 不建，不會去載假的 key）
-        await write(await dir(proj, 'tools'), 'scenes.json', JSON.stringify({測試: {map: 'sandbox', prefabs: [{key: 'f1', prefab: 'other', x: 100, y: 100}]}, 別的: {map: 'sandbox', props: [{key: 'p1', img: 'zz-a', x: 0, y: 0}]}}, null, 2) + '\n');
+        // prefabs/ 以外的圖：sheet（擺設用格子 zz-s:2）
+        const props = await dir(proj, 'public', 'assets', 'textures', 'props');
+        await write(props, 'zz-s.png', png);
+        await write(props, 'zz-s_sheet.json', '{"w": 8}');
+        await write(await dir(proj, 'tools'), 'scenes.json', JSON.stringify({測試: {map: 'sandbox', prefabs: [{key: 'f1', prefab: 'other', x: 100, y: 100}]}, 別的: {map: 'sandbox', props: [{key: 'p1', img: 'zz-a', x: 0, y: 0}, {key: 'p2', img: 'zz-s:2', x: 0, y: 0}, {key: 'p3', img: 'file:images/x.png', x: 0, y: 0}]}}, null, 2) + '\n');
 
         const read = async (d, name) => {await sc.flush(); const fh = await d.getFileHandle(name).catch(() => null); return fh ? JSON.parse(await (await fh.getFile()).text()) : null;};
         const pfDisk = () => read(json, 'prefab.json');
@@ -45,15 +49,15 @@ run('prefab-tex', async t => {
         await sc.flush();
         sc.select('測試');
 
-        // 只有 prefabs/<id>/ 的單張圖有選單；prefabs/ 底下的 Tiled 縮圖、其他資料夾沒有
+        // 選單：改名＝所有圖（Tiled 縮圖除外），刪除＝只有 prefabs/<id>/ 的
         fake('zz-a', 'zz-b', 'zz-d');
         sc.IC.IMAGES['prefab-tpf'] = '/assets/textures/prefabs/prefab-tpf.png';
-        out.menuable = [sc.texMenu('zz-a', {clientX: 0, clientY: 0}) !== null, sc.texMenu('prefab-tpf', {}), sc.texMenu('Barrel', {})];
-        doc.querySelector('.ctxmenu')?.remove();
+        const menuText = (key) => {const m = sc.texMenu(key, {clientX: 0, clientY: 0}); const t = doc.querySelector('.ctxmenu')?.textContent ?? null; doc.querySelector('.ctxmenu')?.remove(); return m && t;};
+        out.menuable = [menuText('zz-a'), menuText('prefab-tpf'), menuText('Barrel')];
 
         // 檔名檢查
         const bad = [];
-        for (const n of ['', 'a b', 'prefab-x', 'ZZ-A', 'Barrel'])
+        for (const n of ['', 'a b', 'prefab-x', 'ZZ-A', 'zz-b'])
         {
             fake('zz-a');
             bad.push([await sc.renameTex('zz-a', n), statusText()]);
@@ -75,6 +79,17 @@ run('prefab-tex', async t => {
         // 別處（particle.json）的引用也一起改
         fake('zz-b');
         out.other = [await sc.renameTex('zz-b', 'zz-x'), await has(tpf, 'zz-x.png'), (await read(json, 'particle.json')).smoke.img, (await pfDisk()).tpf.parts[1].img];
+
+        // 對話框（共用圖片分頁的）：列出會一起改的；取消不改
+        const pd0 = sc.renameTex('zz-x');
+        const dt = await answer('cancel');
+        out.dlg = [dt.includes('會一起改（2 處）'), dt.includes('particle.json：smoke.img'), await pd0, await has(tpf, 'zz-x.png')];
+
+        // 擺設右鍵「改圖名…」：sheet 寫整張、file: 圖沒有；改 sheet＝_sheet.json 一起、key:frame 換前半
+        sc.IC.SHEETS['zz-s'] = {url: '/assets/textures/props/zz-s.png', fw: 8, fh: 8};
+        const props2 = (await scDisk()).別的.props;
+        out.propItems = [sc.propRenameItems(props2[1]).map(x => x[0]), sc.propRenameItems(props2[2]).length];
+        out.sheet = [await sc.renameTex('zz-s', 'zz-t'), await has(props, 'zz-t.png'), await has(props, 'zz-t_sheet.json'), await has(props, 'zz-s_sheet.json'), (await scDisk()).別的.props[1].img];
 
         // 刪除：有引用（prefab 零件）擋
         fake('zz-c');
@@ -101,13 +116,16 @@ run('prefab-tex', async t => {
         return out;
     });
 
-    t.eq('右鍵選單：只有 prefabs/<id>/ 的單張圖（縮圖、其他資料夾沒有）', JSON.stringify(r.menuable), JSON.stringify([true, null, null]));
+    t.eq('右鍵選單：prefabs/<id>/ 改名＋刪除、其他資料夾只有改名、Tiled 縮圖沒有', JSON.stringify(r.menuable), JSON.stringify(['改名…刪除（搬到 .tbd）', null, '改名…']));
     t.eq('檔名不合法：空白／有空白／prefab-／只差大小寫／撞 key 都擋', JSON.stringify(r.bad.map(([v]) => v)), JSON.stringify([null, null, null, null, null]));
     t.check('檔名不合法有說原因', r.bad.every(([, s]) => s), JSON.stringify(r.bad));
     t.eq('改名：png 改名、prefab.json 兩筆＋scenes.json 擺設一起改', JSON.stringify(r.rename), JSON.stringify([{to: 'zz-c'}, true, false, 'zz-c', 'zz-c', 'zz-c']));
     t.eq('改回原名：png、json 都回去', JSON.stringify(r.back), JSON.stringify([true, false, 'zz-a', 'zz-a']));
     t.eq('再改一次', JSON.stringify(r.again), JSON.stringify([true, 'zz-c']));
     t.eq('別處（particle.json）的引用一起改', JSON.stringify(r.other), JSON.stringify([{to: 'zz-x'}, true, 'zz-x', 'zz-x']));
+    t.eq('對話框列出會一起改的、取消不改', JSON.stringify(r.dlg), JSON.stringify([true, true, null, true]));
+    t.eq('擺設右鍵改圖名：sheet 寫整張、file: 圖沒有', JSON.stringify(r.propItems), JSON.stringify([['改圖名…（整張 sheet：zz-s）'], 0]));
+    t.eq('改 sheet：_sheet.json 一起、擺設的 key:frame 換前半', JSON.stringify(r.sheet), JSON.stringify([{to: 'zz-t'}, true, true, false, 'zz-t:2']));
     t.check('刪除有引用：擋下並列出', r.delBlockText);
     t.eq('刪除擋下：檔案還在', JSON.stringify(r.delBlock), JSON.stringify([null, true]));
     t.eq('刪除：搬到 .tbd/prefabs/<id>/', JSON.stringify(r.del), JSON.stringify([{gone: true}, false, true]));

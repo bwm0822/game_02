@@ -27,7 +27,7 @@
 
 ## 改名（2026-12-01，`rename.js`）
 
-右欄的「改名…」：只有單選、掃完引用時能按；`.tbd/`、`minimap/`、`prefabs/` 底下直接放的 Tiled 縮圖 `prefab-<id>.png` 沒有（`canRename()`）。場景分頁選圖器右鍵的改名也走這支。
+右欄的「改名…」：只有單選、掃完引用時能按；`.tbd/`、`minimap/`、`prefabs/` 底下直接放的 Tiled 縮圖 `prefab-<id>.png` 沒有（`canRename()`）。場景分頁（選圖器單張圖右鍵「改名…」、擺設右鍵「改圖名…」）也走這支，對話框 `askName()` 共用。
 
 - 只改檔名、留在原資料夾（換資料夾＝之後另做「搬到…」）；同名 `_sheet.json`／`_atlas.json` 一起改名，atlas 的 `meta.image` 是舊檔名就跟著換。
 - 檔名（`nameError()`）：不能空白／有空白或 `\ / : * ? " < > |`／`prefab-`（Tiled 縮圖）、`p-`（粒子內建形狀）開頭／只差大小寫／撞任何 texture key（不分大小寫、不含 `.tbd/`）；對話框即時標紅、確定反灰。
@@ -48,7 +48,7 @@
 | 檔案 | 內容 |
 |---|---|
 | `scan.js` | `listTextures(assets)` 列圖（`{path, key, dir, tbd, metas}`）、`scan(root)` 算引用（`{uses: key→[loc], paths: 路徑→[loc], scanned}`，`loc = {text, go?}`）、`eachDataFile()`／`imgStrings()` 引用判斷（改名共用） |
-| `rename.js` | 改名：`canRename()`、`nameError()`、`planRename()`、`applyRename()`、`afterRename()`、`stringSpans()`／`replaceStrings()`；場景分頁也 import |
+| `rename.js` | 改名：`canRename()`、`nameError()`、`planRename()`、`askName()`（對話框）、`applyRename()`、`afterRename()`、`stringSpans()`／`replaceStrings()`；場景分頁也 import |
 | `main.js` | 畫面、選取、搬移／刪除、改名對話框；`window.__tx` 給測試 |
 
 測試：`node scripts/test/texture.mjs`（OPFS 假專案：列圖、未使用、tbd 標紅、↗、選取、搬到 tbd／搬回／撞名／刪除、殼接線）、`node scripts/test/texture-rename.mjs`（改名：排版不動、src 只列、sheet／atlas／tsj、檔名檢查、改回原名、失敗還原）。
