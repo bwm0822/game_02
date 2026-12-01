@@ -7,17 +7,35 @@
  "margin":0,
  "name":"prefabs",
  "spacing":0,
- "tilecount":1,
+ "tilecount":4,
  "tiledversion":"1.11.0",
- "tileheight":48,
+ "tileheight":230,
  "tiles":[
         {
          "id":0,
          "image":"..\/textures\/prefabs\/prefab-forge.png",
          "imagewidth":64,
          "imageheight":48
+        }, 
+        {
+         "id":1,
+         "image":"..\/textures\/prefabs\/prefab-chair.png",
+         "imagewidth":32,
+         "imageheight":32
+        }, 
+        {
+         "id":2,
+         "image":"..\/textures\/prefabs\/prefab-table.png",
+         "imagewidth":96,
+         "imageheight":49
+        }, 
+        {
+         "id":3,
+         "image":"..\/textures\/prefabs\/prefab-inn.png",
+         "imagewidth":224,
+         "imageheight":230
         }],
- "tilewidth":64,
+ "tilewidth":224,
  "type":"tileset",
  "version":"1.10"
 }

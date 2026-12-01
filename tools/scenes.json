@@ -2,37 +2,20 @@
   "場景": {
     "map": "sandbox",
     "time": "05:14",
-    "prefabs": [
-      {
-        "key": "f1",
-        "prefab": "forge",
-        "x": 560,
-        "y": 336
-      }
-    ],
     "roles": [
       {
         "key": "r1",
         "id": "wick",
-        "tx": 3,
-        "ty": 10,
-        "equip": {
-          "CAT_WEAPON": "sword-1"
-        }
+        "tx": 12,
+        "ty": 3
       }
     ],
-    "items": [
+    "prefabs": [
       {
-        "key": "i1",
-        "item": "torch",
-        "x": 275,
-        "y": 283
-      },
-      {
-        "key": "i2",
-        "item": "sword-1",
-        "x": 359,
-        "y": 317
+        "key": "f1",
+        "prefab": "inn",
+        "x": 176,
+        "y": 352
       }
     ]
   }

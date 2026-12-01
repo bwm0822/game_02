@@ -218,6 +218,7 @@
                 {
                  "id":98,
                  "name":"sit-5",
+                 "rotation":0,
                  "template":"..\/..\/templates\/items\/chair.tj",
                  "x":192,
                  "y":272
@@ -249,6 +250,19 @@
                  "template":"..\/..\/templates\/point.tj",
                  "x":32,
                  "y":256
+                }, 
+                {
+                 "id":106,
+                 "template":"..\/..\/templates\/prefabs\/chair.tj",
+                 "visible":true,
+                 "x":384,
+                 "y":144
+                }, 
+                {
+                 "id":109,
+                 "template":"..\/..\/templates\/prefabs\/table.tj",
+                 "x":352,
+                 "y":192
                 }],
          "opacity":1,
          "type":"objectgroup",
@@ -257,7 +271,7 @@
          "y":0
         }],
  "nextlayerid":4,
- "nextobjectid":106,
+ "nextobjectid":110,
  "orientation":"orthogonal",
  "properties":[
         {

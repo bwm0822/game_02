@@ -595,8 +595,9 @@ run('scene-tool', async t => {
         await sc.deleteObj('l1');
         out.lightDel = await until(() => !lo('l1')) && [(await scDisk()).lights, nLights() === nl0];
 
-        // 切前後片（只有手繪、1px 對齊）：file: 圖照 pct 縮好再切、頂點吸整數像素、像素中心在圈內＝後片；
-        // 兩張 PNG 進 textures/props、原擺設變前片、後片新擺設插在前面、其他欄位照抄
+        // 編輯圖片（切割＝手繪、1px 對齊）：file: 圖照 pct 縮好再編、頂點吸整數像素、像素中心在圈內＝圈內；
+        // 兩張 PNG 進 textures/props、原擺設變圈外、圈內新擺設插在前面（預設排後面）、其他欄位照抄
+        for (const k of ['tools.scene.editDir', 'tools.scene.cutInFront', 'tools.scene.cutGrid']) win.localStorage.removeItem(k);
         await sc.setProp('p2', {pct: 50, depth: 2, flip: true});
         const texDir = await dir(proj, 'public', 'assets', 'textures', 'props');
         const cutDlg = async () => until(() => doc.getElementById('dlgCut')?.open && doc.getElementById('dlgCut').__cut && doc.getElementById('dlgCut'));
@@ -608,9 +609,13 @@ run('scene-tool', async t => {
         await raf2();
         const {width: CW, height: CH} = cd.__cut.src;
         const srcPx = cd.__cut.src.getContext('2d').getImageData(0, 0, CW, CH).data;
-        cd.querySelector('[data-k=cutName]').value = 'cutt';
+        out.cutDefName = cd.querySelector('[data-k=name]').value;
         const hx = Math.floor(CW / 2);
         for (const [x, y] of [[0.3, 0.2], [hx + 0.4, -0.3], [hx - 0.3, CH + 0.2], [0.2, CH - 0.1], [0.3, 0.2]]) cutPtr(cd, x, y);
+        await raf2();
+        out.cutNameRows = [cd.querySelector('[data-k=name]').closest('label').hidden, cd.querySelector('[data-k=nameIn]').closest('label').hidden];
+        cd.querySelector('[data-k=nameIn]').value = 'cutt-in';
+        cd.querySelector('[data-k=nameOut]').value = 'cutt-out';
         const P0 = cd.__cut.S.P;
         out.cutPoly = [[CW, CH], [Math.round(nat.w / 2), Math.round(nat.h / 2)], P0?.closed, P0?.pts.map(p => [p.x, p.y])];
         cd.querySelector('.buttons button').click();
@@ -622,7 +627,7 @@ run('scene-tool', async t => {
                 g.drawImage(bm, 0, 0);
                 return {w: bm.width, h: bm.height, d: g.getImageData(0, 0, bm.width, bm.height).data};
             };
-            const F = await px('cutt-front'), B = await px('cutt-back');
+            const F = await px('cutt-out'), B = await px('cutt-in');
             let exact = F.w === CW && B.w === CW && F.h === CH && B.h === CH, side = true, fN = 0, bN = 0;
             for (let i = 0; exact && i < CW * CH; i++)
             {
@@ -638,16 +643,57 @@ run('scene-tool', async t => {
         }
         await sc.undo();
         out.cutUndo = await until(async () => (await scDisk()).props.length === 1) && (await scDisk()).props[0];
-        // Shift 鎖 45°（再吸整數）；取消＝不動
+        // Ctrl 鎖 45°（再吸整數）；Shift 吸格線交點（沒勾格線也吸、從圖片左上角／世界格子）；取消＝不動
         cutDone = sc.cutProp('p2');
         cd = await cutDlg();
         await raf2();
         cutPtr(cd, 10, 10);
-        cutPtr(cd, 30.4, 12.6, {shiftKey: true});
+        cutPtr(cd, 30.4, 12.6, {ctrlKey: true});
         out.cutShift = cd.__cut.S.P.pts.map(p => [p.x, p.y]);
+        cd.querySelector('[data-k=gridStep]').value = 8;
+        cd.querySelector('[data-k=gridStep]').dispatchEvent(new win.Event('change'));
+        cutPtr(cd, 13.2, 21.7, {shiftKey: true});
+        {
+            // p2 翻面、ox .5、oy 1：格線 u ≡ CW/2 + x、v ≡ CH − y（mod 8）
+            const q = cd.__cut.S.P.pts.at(-1), p = (await scDisk()).props[0];
+            const near = (v, u0) => Math.round(u0 + Math.round((v - u0) / 8) * 8);
+            out.cutSnap = [[q.x, q.y], [near(13.2, CW / 2 + p.x), near(21.7, CH - p.y)]];
+        }
         cd.querySelectorAll('.buttons button')[1].click();
         await cutDone;
         out.cutCancel = [(await scDisk()).props.length, (await scDisk()).props[0].img];
+        // 只改圖框、不切割：存一張 <原名>-edit、尺寸＝圖框、錨點補位移（翻面中：左邊補 10 → x+5）；格線開關
+        {
+            const p0 = {...(await scDisk()).props[0]};
+            cutDone = sc.cutProp('p2');
+            cd = await cutDlg();
+            await raf2();
+            const setN = (k, v) => {const el = cd.querySelector(`[data-k=fr-${k}]`); el.value = v; el.dispatchEvent(new win.Event('change'));};
+            setN('l', 10);
+            setN('t', -2);
+            // 右邊把手（圖框外 10 螢幕 px）往右拖 3px
+            {
+                const cvs = cd.querySelector('canvas');
+                const K = cd.__cut.toClient(1, 0).clientX - cd.__cut.toClient(0, 0).clientX, hy = (2 + CH) / 2;
+                cvs.dispatchEvent(new win.PointerEvent('pointerdown', {bubbles: true, button: 0, ...cd.__cut.toClient(CW + 10 / K, hy)}));
+                cvs.dispatchEvent(new win.PointerEvent('pointermove', {bubbles: true, ...cd.__cut.toClient(CW + 10 / K + 3, hy)}));
+                cvs.dispatchEvent(new win.PointerEvent('pointerup', {bubbles: true}));
+            }
+            const gchk = cd.querySelector('[data-k=grid]');
+            gchk.checked = !gchk.checked;
+            gchk.dispatchEvent(new win.Event('change'));
+            const gOn = gchk.checked;
+            gchk.checked = !gchk.checked;
+            gchk.dispatchEvent(new win.Event('change'));
+            const nm = cd.querySelector('[data-k=name]').value;
+            cd.querySelector('.buttons button').click();
+            await cutDone;
+            const q = (await scDisk()).props;
+            const bm = await createImageBitmap(await (await texDir.getFileHandle(`${nm}.png`)).getFile());
+            out.cutFrame = {n: q.length, img: q[0].img, nm, pct: q[0].pct, dx: q[0].x - p0.x, dy: q[0].y - p0.y, w: bm.width - CW, h: bm.height - CH, gOn};
+            await sc.undo();
+            await until(async () => (await scDisk()).props[0].img.startsWith('file:'));
+        }
 
         // prefab png 零件切前後片：PNG 立刻寫（file: 圖存 textures/prefabs/<id>/）、零件進草稿，後片插在前面、全部照抄
         await sc.addProp(tkey, 400, 300);
@@ -661,12 +707,14 @@ run('scene-tool', async t => {
         cutDone = sc.cutPart('cutpf', 0);
         cd = await cutDlg();
         await raf2();
-        cd.querySelector('[data-k=cutName]').value = 'cutp';
         for (const [x, y] of [[0, 0], [hx, 0], [hx, CH], [0, CH], [0, 0]]) cutPtr(cd, x, y);
+        cd.querySelector('[data-k=nameIn]').value = 'cutp-in';
+        cd.querySelector('[data-k=nameOut]').value = 'cutp-out';
+        cd.querySelector('[data-k=inFront]').click();
         cd.querySelector('.buttons button').click();
         await cutDone;
         const pfDir = await dir(proj, 'public', 'assets', 'textures', 'prefabs', 'cutpf');
-        out.partCut = [pfP().map(p => ({...p})), sc.S.part, !!sc.S.draft, !!await pfDir.getFileHandle('cutp-front.png').catch(() => null), !!await pfDir.getFileHandle('cutp-back.png').catch(() => null),
+        out.partCut = [pfP().map(p => ({...p})), sc.S.part, !!sc.S.draft, !!await pfDir.getFileHandle('cutp-out.png').catch(() => null), !!await pfDir.getFileHandle('cutp-in.png').catch(() => null),
                        sc.S.prefabs.cutpf.parts.length];
         sc.dropDraft();
         await sc.undo();
@@ -973,28 +1021,36 @@ run('scene-tool', async t => {
     t.check('光源：刪除', r.lightDel && r.lightDel[0] == null && r.lightDel[1], JSON.stringify(r.lightDel));
     {
         const [size, want, closed, pts] = r.cutPoly;
-        t.eq('切前後片：file: 圖照 pct 縮好再切', JSON.stringify(size), JSON.stringify(want));
-        t.check('切前後片：頂點吸整數像素、點第一點閉合', closed && pts.length === 4 && pts.flat().every(Number.isInteger) && pts[0].join() === '0,0', JSON.stringify(pts));
+        t.eq('編輯圖片：file: 圖照 pct 縮好再編', JSON.stringify(size), JSON.stringify(want));
+        t.check('編輯圖片：頂點吸整數像素、點第一點閉合', closed && pts.length === 4 && pts.flat().every(Number.isInteger) && pts[0].join() === '0,0', JSON.stringify(pts));
     }
-    t.eq('切前後片：1px 對齊（每個像素只在一張、alpha 照原圖、後片＝圈的左半）', JSON.stringify(r.cutPng), JSON.stringify([true, true, true]));
+    t.check('編輯圖片：預設單張檔名 <原名>-edit；有切割換成圈內／圈外兩欄', r.cutDefName.endsWith('-edit') && JSON.stringify(r.cutNameRows) === '[true,false]', JSON.stringify([r.cutDefName, r.cutNameRows]));
+    t.eq('編輯圖片：1px 對齊（每個像素只在一張、alpha 照原圖、圈內＝圈的左半）', JSON.stringify(r.cutPng), JSON.stringify([true, true, true]));
     {
         const [B, F] = r.cutData;
-        t.check('切前後片：後片插在前面（新 key）、前片沿用原 key、img 換新、拿掉 pct、其他照抄（depth 一樣）',
-                r.cutData.length === 2 && F.key === 'p2' && B.key !== 'p2' && F.img === 'cutt-front' && B.img === 'cutt-back' && F.pct === undefined && B.pct === undefined &&
+        t.check('編輯圖片：圈內插在前面（新 key）、圈外沿用原 key、img 換新、拿掉 pct、其他照抄（depth 一樣）',
+                r.cutData.length === 2 && F.key === 'p2' && B.key !== 'p2' && F.img === 'cutt-out' && B.img === 'cutt-in' && F.pct === undefined && B.pct === undefined &&
                 F.x === B.x && F.y === B.y && F.flip === true && B.flip === true && F.depth === 2 && B.depth === 2 && !('of' in B) && !('cut' in F), JSON.stringify(r.cutData));
     }
-    t.check('切前後片：undo 回一個原圖擺設', r.cutUndo && r.cutUndo.key === 'p2' && r.cutUndo.img.startsWith('file:') && r.cutUndo.pct === 50, JSON.stringify(r.cutUndo));
-    t.eq('切前後片：Shift 鎖 45°（再吸整數）', JSON.stringify(r.cutShift), JSON.stringify([[10, 10], [30, 10]]));
-    t.check('切前後片：取消不動', r.cutCancel[0] === 1 && r.cutCancel[1].startsWith('file:'), JSON.stringify(r.cutCancel));
-    t.check('prefab 零件：展開的 png 表單有「切前後片…」', r.partBtn);
+    t.check('編輯圖片：undo 回一個原圖擺設', r.cutUndo && r.cutUndo.key === 'p2' && r.cutUndo.img.startsWith('file:') && r.cutUndo.pct === 50, JSON.stringify(r.cutUndo));
+    t.eq('編輯圖片：Ctrl 鎖 45°（再吸整數）', JSON.stringify(r.cutShift), JSON.stringify([[10, 10], [30, 10]]));
+    t.eq('編輯圖片：Shift 吸世界格線交點（沒勾格線也吸、再吸整數）', JSON.stringify(r.cutSnap[0]), JSON.stringify(r.cutSnap[1]));
+    t.check('編輯圖片：取消不動', r.cutCancel[0] === 1 && r.cutCancel[1].startsWith('file:'), JSON.stringify(r.cutCancel));
+    {
+        const f = r.cutFrame;
+        t.check('編輯圖片：只改圖框＝一張 <原名>-edit、尺寸＝圖框（左 +10、拖右把手 +3、上 −2）、拿掉 pct', f.n === 1 && f.img === f.nm && f.nm.endsWith('-edit') && f.pct === undefined && f.w === 13 && f.h === -2, JSON.stringify(f));
+        t.check('編輯圖片：內容留原地（翻面中：0.5×13−3 → 錨點 x+3.5、上面裁 2 → y 不動）', f.dx === 3.5 && f.dy === 0, JSON.stringify(f));
+        t.check('編輯圖片：格線勾選', f.gOn === true, JSON.stringify(f));
+    }
+    t.check('prefab 零件：展開的 png 表單有「編輯圖片…」', r.partBtn);
     {
         const [parts, part, draft, fOk, bOk, saved] = r.partCut;
-        const [B, F] = parts;
-        t.check('prefab 零件切前後片：後片插在前面、原零件變前片（拿掉 pct）、其他全部照抄（depth/look/fx）',
-                parts.length === 2 && B.img === 'cutp-back' && F.img === 'cutp-front' && F.pct === undefined && B.pct === undefined &&
+        const [F, B] = parts;
+        t.check('prefab 零件編輯圖片：圈內排前面＝插在後面、原零件變圈外（拿掉 pct）、其他全部照抄（depth/look/fx）',
+                parts.length === 2 && B.img === 'cutp-in' && F.img === 'cutp-out' && F.pct === undefined && B.pct === undefined &&
                 B.depth === 3 && F.depth === 3 && B.look === 'on' && F.look === 'on' && B.fx === 'zz' && F.fx === 'zz' && B.x === F.x && B.y === F.y, JSON.stringify(parts));
-        t.check('prefab 零件切前後片：在草稿（prefab.json 沒動）、展開的表單跟著前片', draft && saved === 1 && part === 1, JSON.stringify([draft, saved, part]));
-        t.check('prefab 零件切前後片：file: 圖的 PNG 存 textures/prefabs/<id>/', fOk && bOk, JSON.stringify([fOk, bOk]));
+        t.check('prefab 零件編輯圖片：在草稿（prefab.json 沒動）、展開的表單跟著原零件', draft && saved === 1 && part === 0, JSON.stringify([draft, saved, part]));
+        t.check('prefab 零件編輯圖片：file: 圖的 PNG 存 textures/prefabs/<id>/', fOk && bOk, JSON.stringify([fOk, bOk]));
     }
     t.eq('拖曳放開：寫檔、sandbox 跟著', JSON.stringify(r.moveProp), JSON.stringify([208, 224]));
     t.eq('方向鍵 1px、Shift＋方向鍵一格', JSON.stringify(r.nudge), JSON.stringify([209, 256]));

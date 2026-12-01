@@ -10,19 +10,20 @@ import * as IC from '../common/icons.js';
 import * as H from '../common/hist.js';
 import {str, setAt} from '../common/obj.js';
 import {createForm} from '../common/form.js';
+import * as JE from '../common/jsonedit.js';
 import {renderDatalists} from '../common/views.js';
 import {KINDS, KIND_NAMES} from '../role/schema.js';
 import {createPForm, easeNames} from '../particle/pform.js';
 import * as PSC from '../particle/schema.js';
 import * as ST from './store.js';
 import * as TL from './tiled.js';
-import {cutDialog, cutMask, cutPiece} from './cut.js';
+import {cutDialog, editPieces} from './cut.js';
 import * as P from './panel.js';
 import {thumbOf, thumbBoxImgs} from '../../src/core/prefab.js';
 import {scan} from '../texture/scan.js';
 
 const LS = {sel: 'tools.scene.sel', grid: 'tools.scene.grid', particle: 'tools.scene.lastParticle', panelTab: 'tools.scene.panelTab', fold: 'tools.scene.fold',
-            anchor: 'tools.scene.anchor', lightIcon: 'tools.scene.lightIcon', particleIcon: 'tools.scene.particleIcon', sizeLock: 'tools.scene.sizeLock', exportMode: 'tools.scene.exportMode', exportDir: 'tools.scene.exportDir'};
+            anchor: 'tools.scene.anchor', lightIcon: 'tools.scene.lightIcon', particleIcon: 'tools.scene.particleIcon', sizeLock: 'tools.scene.sizeLock', exportMode: 'tools.scene.exportMode', exportDir: 'tools.scene.exportDir', editDir: 'tools.scene.editDir'};
 const ls = {
     get: (k) => {try {return localStorage.getItem(k);} catch {return null;}},
     set: (k, v) => {try {localStorage.setItem(k, v);} catch { /* 私密視窗 */ }},
@@ -49,6 +50,8 @@ const S = {
     refs: {roles: {}, items: {}, abilities: {}, fx: {}, particles: {}, local: {}},
     part: null,                     // 選中 prefab 實例時右欄展開的零件（prefab.parts 的 index）
     psel: null,                     // 選中 prefab 實例時右鍵選取的方塊／零件 {key, boxes, parts}（pselOf()）
+    pfJson: false,                  // prefab 右欄整筆 JSON 模式（換實例保持）
+    pfJsonBad: null,                // 整筆 JSON 有錯沒套用 {id, text, msg}
     act: 'attack',                  // 動作下拉：attack／walk／ab:<技能 id>
     arm: null,                      // 指定目標中 {key, kind, id}
     maps: ['sandbox'],              // 底圖下拉
@@ -995,6 +998,7 @@ function prefabPanel(id)
     const defSel = h('select', {dataset: {k: 'defAct'}, onchange: () => setPf1({defAct: defSel.value || undefined})},
         h('option', {value: ''}, '（沒有：照遊戲預設）'), acts.map(([a]) => h('option', {value: a}, a)));
     defSel.value = pf.defAct ?? '';
+    const lb = (f) => h('span', {class: 'dim'}, ` ${f} `);
     const boxRow = ([k, name]) => {
         const b = pf[k];
         const n = (f) => h('input', {type: 'number', step: 1, value: b?.[f] ?? '', class: 'n', dataset: {k: `${k}.${f}`}, disabled: !b,
@@ -1007,7 +1011,7 @@ function prefabPanel(id)
         return h('tr', {class: picked ? 'picked' : '', dataset: {box: k}, title: b ? '左鍵：選取（sandbox 畫出來、拖四邊改大小），再點取消，可多選' : '',
             onclick: (e) => {if (!e.target.closest('input')) toggleBoxSel(k);}},
             h('td', {class: 'k'}, on, ' ', name, zw),
-            h('td', null, n('x'), n('y'), ' ', n('w'), '×', n('h')));
+            h('td', null, lb('x'), n('x'), lb('y'), n('y'), '  ', lb('w'), n('w'), lb('h'), n('h')));
     };
     const d = draftOf(id), t = d ? d.thumb : pf.thumb;
     const warn = (acts.some(([a]) => !S.refs.local[a]) || noZone(pf)) && h('span', {class: 'warn', title: '有動作 id 不在 local.json，或有右鍵動作／名字卻沒有 zone'}, ' ⚠');
@@ -1123,7 +1127,7 @@ function partRows(id, i, p)
     if (p.img) return [
         h('div', {class: 'row2'}, imgEl(p.img, 48), h('span', {class: 'dim', style: 'word-break: break-all'}, p.img),
             h('button', {onclick: async () => {const v = await askImg(p.img); if (v) set({img: v, pct: isFile(v) ? p.pct : undefined});}}, '換圖…'),
-            canCut(p) && h('button', {dataset: {k: 'cut'}, title: '手繪圈出後片，切成前片＋後片兩個零件（PNG 立刻寫進 textures/，零件改在草稿）', onclick: () => cutPart(id, i)}, '切前後片…')),
+            canCut(p) && h('button', {dataset: {k: 'cut'}, title: '改圖框、手繪切成圈內／圈外兩個零件（PNG 立刻寫進 textures/，零件改在草稿）', onclick: () => cutPart(id, i)}, '編輯圖片…')),
         h('table', {class: 'props'},
             pos,
             ...sizeRows(p, row, set, `${id}#${i}`),
@@ -1522,6 +1526,8 @@ function instPanel(o)
     const draft = d && h('span', {class: 'draft', dataset: {k: 'draft'}}, h('span', {class: 'warn'}, '● 未存 '),
         h('button', {dataset: {k: 'saveDraft'}, title: '寫進 prefab.json（Ctrl+S）', onclick: () => saveDraft()}, '儲存'), ' ',
         h('button', {dataset: {k: 'dropDraft'}, title: '丟掉沒存的改動', onclick: () => dropDraft()}, '放棄'));
+    const json = pf && h('button', {class: S.pfJson ? 'on' : '', dataset: {k: 'pfJson'}, title: '切換表單／整筆 prefab JSON（改了進草稿）',
+        onclick: (e) => {e.stopPropagation(); S.pfJson = !S.pfJson; renderRight();}}, S.pfJson ? '表單' : 'JSON');
     return foldSec('right.inst', [`實例 ${o.key}`, pf ? null : h('span', {class: 'warn'}, `　prefab.json 沒有 ${o.prefab}`)], () => [
         h('div', {class: 'row2'}, pfIcon(o.prefab, 48)),
         h('table', {class: 'props'},
@@ -1529,7 +1535,29 @@ function instPanel(o)
             row('位置', n('x'), ' ', n('y')),
             row('狀態', look)),
         h('div', {class: 'acts'}, h('button', {onclick: () => deleteObj(o.key)}, '刪除實例（Del）')),
-    ], draft || null);
+    ], h('span', {class: 'draft'}, draft || null, ' ', json || null));
+}
+
+// 整筆 prefab JSON（照草稿，不含自動算的 thumb）：失焦沒錯＝整筆換掉進草稿；有錯留原文（換 prefab 丟掉）
+function pfJsonPanel(id)
+{
+    const {thumb, ...pf} = pfOf(id) ?? {};
+    const bad = S.pfJsonBad?.id === id ? S.pfJsonBad : null;
+    return [
+        h('div', {class: 'row2 sechead'}, h('span', {class: 'sec grow'}, `prefab ${id}`, h('span', {class: 'dim'}, '（整筆 JSON，失焦套用到草稿；thumb 儲存時自動算）')),
+            bad && h('span', {class: 'warn', title: bad.msg}, '⚠ 有錯還沒套用')),
+        JE.jsonEdit({k: 'pfJsonText', text: bad?.text ?? JSON.stringify(pf, null, 2), placeholder: '{ }', maxRows: 200,
+            onApply: (v) => {
+                S.pfJsonBad = null;
+                editPf(id, (next) => {
+                    for (const k of Object.keys(next)) delete next[k];
+                    Object.assign(next, v, thumb !== undefined && !('thumb' in v) ? {thumb} : {});
+                    S.part = null;
+                    clearSel();
+                });
+            },
+            onDraft: (text, msg) => {S.pfJsonBad = {id, text, msg}; renderRight();}}),
+    ];
 }
 
 // 道具實例：換道具、位置（立刻寫 scenes.json）＋手上零件（草稿）
@@ -2264,15 +2292,40 @@ async function exportProp(p)
     catch (e) {status(e.message);}
 }
 
-// ---------- 切前後片（docs/scene-tool.md）：只有手繪、圈的＝後片、1px 對齊；兩張跟（縮好的）原圖同尺寸的 PNG 進 textures/，
-// 原擺設變前片（img 換新 key、拿掉 pct）、後片是新擺設插在前面、其他欄位照抄；兩個是獨立的擺設 ----------
+// ---------- 編輯圖片（docs/scene-tool.md）：改圖框＋可選的手繪切割（圈內／圈外、1px 對齊），PNG 進 textures/；
+// 原擺設／零件換成新圖（拿掉 pct、錨點補回圖框位移）、有切割＝圈外留原位、圈內是新的一筆插在前或後、其他欄位照抄 ----------
 const canCut = (p) => !!p && (isFile(p.img) || !!IC.IMAGES[p.img]);
 const texDirOf = (key) => {
     const u = IC.IMAGES[key];
     return u && `public${decodeURI(new URL(u, location.href).pathname).split('/').slice(0, -1).join('/')}`;
 };
 const texRel = (path, n) => (path === TEX ? n : `${path.slice(TEX.length + 1)}/${n}`);
-const cutNames = (base) => [`${base}-front`, `${base}-back`];
+const r2 = (v) => Math.round(v * 100) / 100;
+
+// 圖框改了，內容留在原地：ox/oy 不動、錨點 x/y 補回位移（翻面、角度、sx/sy 算進去；圖已照 pct 縮好＝縮好的像素×sx）
+function frameShift(q, fr)
+{
+    if (!fr.l && !fr.r && !fr.t && !fr.b) return null;
+    const ox = q.ox ?? 0.5, oy = q.oy ?? 1;
+    const dx = (ox * (fr.l + fr.r) - (q.flip ? fr.r : fr.l)) * (q.sx ?? 1), dy = (oy * (fr.t + fr.b) - fr.t) * (q.sy ?? 1);
+    const a = (q.angle ?? 0) * Math.PI / 180, c = Math.cos(a), s = Math.sin(a);
+    return {x: r2((q.x ?? 0) + dx * c - dy * s), y: r2((q.y ?? 0) + dx * s + dy * c)};
+}
+
+// 換成編好的圖：圈外／單張＝原本那筆（img 換新、拿掉 pct、錨點補位移）；圈內＝照抄（呼叫端插進陣列）
+function applyEdit(q, r)
+{
+    const sh = frameShift(q, r.fr);
+    if (sh) Object.assign(q, sh);
+    delete q.pct;
+    q.img = r.names.at(-1);
+    if (r.names.length < 2) return null;
+    const {img: _i, ...rest} = q;
+    return {img: r.names[0], ...structuredClone(rest)};
+}
+
+// 格線對齊世界格子用：角度≠0 不對齊（從圖片左上角）
+const worldOf = (q, ax, ay) => (q.angle ? null : {ax, ay, sx: q.sx ?? 1, sy: q.sy ?? 1, flip: !!q.flip, ox: q.ox ?? 0.5, oy: q.oy ?? 1});
 
 // 要切的圖：file: 圖先照 pct 縮好（跟「存檔…」烤出來的一樣），頂點對齊的是縮好後的像素
 async function cutSrc(p)
@@ -2287,98 +2340,104 @@ async function cutSrc(p)
     return c;
 }
 
-// 檔名檢查：texture key 不能撞到別的資料夾、不能是原圖；同資料夾已經有＝問覆蓋
-async function cutCheck(dir, base, srcImg)
+// 檔名檢查：texture key 不能撞到別的資料夾；同資料夾已經有（含原圖本身）＝問覆蓋
+async function cutCheck(dir, names, srcImg)
 {
-    if (!base) return '檔名不能空白';
-    if (/[\\/:*?"<>|]/.test(base)) return '檔名不能有 \\ / : * ? " < > |';
-    const root = await mkdirs(TEX), have = [];
-    for (const n of cutNames(base))
+    for (const n of names)
     {
-        if (n.toLowerCase() === srcImg.toLowerCase()) return `${n} 是原圖，換個檔名`;
+        if (!n) return '檔名不能空白';
+        if (/[\\/:*?"<>|]/.test(n)) return '檔名不能有 \\ / : * ? " < > |';
+    }
+    if (names.length > 1 && names[0].toLowerCase() === names[1].toLowerCase()) return '圈內跟圈外不能同名';
+    const root = await mkdirs(TEX), have = [];
+    for (const n of names)
+    {
         const hit = await findTexKey(root, n);
         if (hit && hit.toLowerCase() !== texRel(dir, n).toLowerCase()) return `textures/${hit}.png 已經有了（texture key 不能撞名），換個檔名`;
-        if (hit) have.push(`${n}.png`);
+        if (hit) have.push(n.toLowerCase() === srcImg.toLowerCase() ? `${n}.png（原圖，用到它的地方一起變）` : `${n}.png`);
     }
     if (have.length && !confirm(`${have.join('、')} 已經有了，要覆蓋嗎？`)) return '換個檔名，或確定覆蓋';
     return null;
 }
 
-// 開對話框切 o（擺設或 prefab 的 png 零件）、寫兩張 PNG：textures 圖存原資料夾、file: 圖存 fileDir；回傳 {F, B, dir, over（蓋掉既有檔）}｜null
-async function runCut(o, what, fileDir)
+// 開對話框編 o（擺設或 prefab 的 png 零件）、寫 PNG：預設 textures 圖存原資料夾、file: 圖存 fileDir（選過資料夾就用上次選的）；
+// world＝格線對齊世界格子用；回傳 {names: [一張]｜[圈內, 圈外], fr, inFront, dir, over（蓋掉既有檔）}｜null
+async function runCut(o, what, fileDir, world)
 {
     if (!S.root) return status('先在上方選擇專案資料夾'), null;
-    if (!canCut(o)) return status('只能切單張圖（sheet／atlas 的格子不行）'), null;
+    if (!canCut(o)) return status('只能編單張圖（sheet／atlas 的格子不行）'), null;
     const src = await cutSrc(o);
     if (!src) return status(`讀不到 ${o.img}`), null;
-    const dir = isFile(o.img) ? fileDir : texDirOf(o.img) ?? TEX;
-    const name = h('input', {size: 24, value: propName(o).replace(/\.png$/i, ''), dataset: {k: 'cutName'}});
-    const side = h('div', {class: 'cutsave'}, h('div', {class: 'dim', style: 'word-break: break-all'}, `存到 ${dir}/`),
-        h('label', null, '檔名 ', name, h('span', {class: 'dim'}, ' -front／-back.png')));
-    const base = () => bakeName(name.value);
-    const r = await cutDialog({src, title: `切前後片：${what}${pctOf(o) !== 1 ? `（照 ${o.pct}% 縮好再切）` : ''}`, side,
-                               check: () => cutCheck(dir, base(), o.img)});
+    const last = ls.get(LS.editDir);
+    const dir = last?.startsWith(TEX) ? last : isFile(o.img) ? fileDir : texDirOf(o.img) ?? TEX;
+    const r = await cutDialog({src, title: `編輯圖片：${what}${pctOf(o) !== 1 ? `（照 ${o.pct}% 縮好再編）` : ''}`,
+                               base: propName(o).replace(/\.png$/i, ''), dir, world,
+                               dirPicker: (cur, onPick) => folderTree(TEX, cur, (v) => onPick(v)).el,
+                               check: ({names, dir: d}) => cutCheck(d, names, o.img)});
     if (!r) return null;
-    const M = cutMask(src.width, src.height, r.pts), [F, B] = cutNames(base());
+    if (r.dir !== dir) ls.set(LS.editDir, r.dir);
     let over = false;
     try
     {
-        const out = await mkdirs(dir);
-        for (const [n, keep] of [[F, 0], [B, 1]])
+        const out = await mkdirs(r.dir);
+        const pcs = editPieces(src, r);
+        for (let k = 0; k < pcs.length; k++)
         {
-            over ||= !!await FS.tryFile(out, `${n}.png`);
-            await FS.writeFile(out, `${n}.png`, await new Promise(res => cutPiece(src, M, keep).toBlob(res, 'image/png')));
+            over ||= !!await FS.tryFile(out, `${r.names[k]}.png`);
+            await FS.writeFile(out, `${r.names[k]}.png`, await new Promise(res => pcs[k].toBlob(res, 'image/png')));
         }
     }
     catch (e) {return status(`寫不了 PNG：${e.message}`), null;}
     await updateTextures();
-    return {F, B, dir, over};
+    return {...r, over};
 }
 
 // 蓋掉既有的圖＝同 key 換內容，sandbox 要重開才會換
 const cutSync = (r) => (r.over ? reloadGame() : toGame({sb: 'textures'}));
+const cutMsg = (r) => (r.names.length > 1 ? `切成 圈內 ${r.names[0]}＋圈外 ${r.names[1]}` : `換成 ${r.names[0]}`);
 
 async function cutProp(key)
 {
     const p = propOf(key);
     if (!p) return;
-    const r = await runCut(p, propName(p), `${TEX}/props`);
+    const r = await runCut(p, propName(p), `${TEX}/props`, worldOf(p, p.x ?? 0, p.y ?? 0));
     if (!r) return;
     await editScene(sc => {
         const i = sc.props?.findIndex(x => x.key === key) ?? -1;
         if (i < 0) throw new Error(`場景裡沒有 ${key}`);
-        const q = sc.props[i];
+        const pin = applyEdit(sc.props[i], r);
+        if (!pin) return;
         let n = 1;
         while (sc.props.some(x => x.key === `p${n}`)) n++;
-        q.img = r.F;
-        delete q.pct;
-        const {key: _k, img: _i, ...rest} = q;
-        sc.props.splice(i, 0, {key: `p${n}`, img: r.B, ...rest});
+        sc.props.splice(r.inFront ? i + 1 : i, 0, {...pin, key: `p${n}`});
     }, key);
     cutSync(r);
-    status(`${key} 切成 ${r.F}＋${r.B}（${r.dir}）`);
+    status(`${key} ${cutMsg(r)}（${r.dir}）`);
 }
 
-// prefab png 零件（草稿）：原零件留原位變前片、後片插在前面、其他欄位全部照抄；file: 圖存 textures/prefabs/<id>/
+// prefab png 零件（草稿）：圈外／單張留原位、圈內插在前或後、其他欄位全部照抄；file: 圖預設存 textures/prefabs/<id>/；
+// 格線用選中實例的位置對齊世界格子
 async function cutPart(id, i)
 {
     const p = pfOf(id)?.parts?.[i];
     if (!p?.img) return;
-    const r = await runCut(p, `${id} 零件 ${i + 1}（${propName(p)}）`, `${TEX}/prefabs/${id}`);
+    const inst = instOf(S.pick);
+    const world = inst?.prefab === id ? worldOf(p, inst.x + (p.x ?? 0), inst.y + (p.y ?? 0)) : null;
+    const r = await runCut(p, `${id} 零件 ${i + 1}（${propName(p)}）`, `${TEX}/prefabs/${id}`, world);
     if (!r) return;
     if (pfOf(id)?.parts?.[i]?.img !== p.img) return status(`${id} 零件 ${i + 1} 已經變了，沒有改零件（PNG 已寫）`);
-    const sh = (j) => (j >= i ? j + 1 : j);
-    S.part = S.part === null ? null : sh(S.part);
-    remapSel(sh);
+    if (r.names.length > 1)
+    {
+        const sh = r.inFront ? (j) => (j > i ? j + 1 : j) : (j) => (j >= i ? j + 1 : j);
+        S.part = S.part === null ? null : sh(S.part);
+        remapSel(sh);
+    }
     await editPf(id, pf => {
-        const q = pf.parts[i];
-        q.img = r.F;
-        delete q.pct;
-        const {img: _i, ...rest} = q;
-        pf.parts.splice(i, 0, {img: r.B, ...structuredClone(rest)});
+        const pin = applyEdit(pf.parts[i], r);
+        if (pin) pf.parts.splice(r.inFront ? i + 1 : i, 0, pin);
     });
     cutSync(r);
-    status(`${id} 零件 ${i + 1} 切成 ${r.F}＋${r.B}（${r.dir}，存 prefab 才寫進 prefab.json）`);
+    status(`${id} 零件 ${i + 1} ${cutMsg(r)}（${r.dir}，存 prefab 才寫進 prefab.json）`);
 }
 
 function propPanel(p)
@@ -2394,7 +2453,7 @@ function propPanel(p)
         h('div', {class: 'row2'}, imgEl(p.img, 64), h('span', {class: 'dim', style: 'word-break: break-all'}, p.img),
             h('button', {onclick: async () => {const v = await askImg(p.img); if (v) setProp(p.key, {img: v, pct: isFile(v) ? p.pct : undefined});}}, '換圖…'),
             isFile(p.img) && h('button', {title: '把原圖縮成 % 另存一份 PNG（場景不動）', onclick: () => exportProp(p)}, '存檔…'),
-            canCut(p) && h('button', {dataset: {k: 'cut'}, title: '手繪圈出後片，切成前片＋後片兩個擺設（兩張 PNG 進 textures/）', onclick: () => cutProp(p.key)}, '切前後片…')),
+            canCut(p) && h('button', {dataset: {k: 'cut'}, title: '改圖框、手繪切成圈內／圈外兩個擺設（PNG 進 textures/）', onclick: () => cutProp(p.key)}, '編輯圖片…')),
         h('table', {class: 'props'},
             row('位置', n('x', 1), ' ', n('y', 1)),
             ...sizeRows(p, row),
@@ -2670,7 +2729,7 @@ function renderTree()
         ...itemInsts().map(o => row(o, IC.iconEl(S.refs.items[o.item]?.icon, 20), o.item, isHandItem(S.refs.items[o.item]) ? 'id' : 'id warn', handOf1(o.item),
             () => [['刪除', () => deleteObj(o.key)]])),
         ...props().map(p => row(p, imgEl(p.img, 20), propName(p), 'id', '',
-            (e) => [...(canCut(p) ? [['切前後片…', () => cutProp(p.key)]] : []), ['組成 prefab…', () => composePrefab(p.key)], ...addToItems(p.key, e), ['刪除', () => deleteObj(p.key)]])),
+            (e) => [...(canCut(p) ? [['編輯圖片…', () => cutProp(p.key)]] : []), ['組成 prefab…', () => composePrefab(p.key)], ...addToItems(p.key, e), ['刪除', () => deleteObj(p.key)]])),
         ...emitters().map(e => row(e, h('span', null, '🔥'), e.def ? `${e.id} ✎` : e.id, defOf(e) ? 'id' : 'id warn', e.follow && `→ ${followName(e.follow)}`,
             (ev) => [['組成 prefab…', () => composePrefab(e.key)], ...addToItems(e.key, ev), ...toItemMenu(e.key, ev), ['刪除', () => deleteObj(e.key)]])),
         ...lights().map(l => row(l, h('span', {title: `光色 ${l.color ?? '#ffcc88'}`}, '💡'), l.key, 'id', l.follow && `→ ${followName(l.follow)}`,
@@ -2734,7 +2793,8 @@ function drawRight()
     if (o?.item) return put(itemPanel(o));
     if (o)
     {
-        put(instPanel(o), pfOf(o.prefab) ? [prefabPanel(o.prefab), partsPanel(o)] : []);
+        if (S.pfJsonBad && S.pfJsonBad.id !== o.prefab) S.pfJsonBad = null;
+        put(instPanel(o), !pfOf(o.prefab) ? [] : S.pfJson ? pfJsonPanel(o.prefab) : [prefabPanel(o.prefab), partsPanel(o)]);
         return scrollOpened(o);
     }
     if (!r) return put(h('span', {class: 'dim'}, S.sel === null ? '' : '點畫面上的角色、或左邊清單選一個；右鍵畫面放角色'));
@@ -2958,7 +3018,7 @@ addEventListener('message', (e) => {
         }
         panel.close();
         const items = [];
-        if (canCut(propOf(m.key))) items.push(['切前後片…', () => cutProp(m.key)]);
+        if (canCut(propOf(m.key))) items.push(['編輯圖片…', () => cutProp(m.key)]);
         if (m.key && (isProp(m.key) || isEm(m.key) || isLight(m.key))) items.push(['組成 prefab…', () => composePrefab(m.key)], ...addToItems(m.key, at));
         if (m.key) items.push(...toItemMenu(m.key, at));
         // 選取的零件上按右鍵：所有選取的一起移

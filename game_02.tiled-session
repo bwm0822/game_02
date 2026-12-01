@@ -3,17 +3,17 @@
         "height": 4300,
         "width": 2
     },
-    "activeFile": "public/assets/maps/m/m_04x05.json",
+    "activeFile": "public/assets/maps/m_04x05/trump-inn-f1.json",
     "expandedProjectPaths": [
-        "public/assets/templates",
-        "public/assets/maps/m/m_04x05",
-        ".",
-        "public",
-        "public/assets/maps/m",
-        "public/assets/tiles",
         "public/assets",
+        "public/assets/maps/m/m_04x05",
+        "public/assets/tiles",
+        ".",
+        "public/assets/maps/m_04x05",
+        "public/assets/maps/m",
+        "public/assets/templates",
         "public/assets/templates/prefabs",
-        "public/assets/maps/m_04x05"
+        "public"
     ],
     "file.lastUsedOpenFilter": "全部檔案 (*)",
     "fileStates": {
@@ -379,14 +379,14 @@
         },
         "public/assets/maps/m/m_04x05.json": {
             "expandedObjectLayers": [
-                5,
-                3
+                3,
+                5
             ],
             "scale": 1.5,
-            "selectedLayer": 3,
+            "selectedLayer": 2,
             "viewCenter": {
-                "x": 1405,
-                "y": 1655.3333333333333
+                "x": 1600,
+                "y": 1600.3333333333333
             }
         },
         "public/assets/maps/m00x00.json": {
@@ -521,11 +521,11 @@
             "expandedObjectLayers": [
                 2
             ],
-            "scale": 1.1518749999999998,
+            "scale": 1.5,
             "selectedLayer": 2,
             "viewCenter": {
-                "x": 239.60933260987525,
-                "y": 239.60933260987528
+                "x": 244.33333333333331,
+                "y": 130.66666666666666
             }
         },
         "public/assets/maps/m_04x05/trump-inn-f2.json": {
@@ -896,6 +896,7 @@
             "scaleInDock": 1
         },
         "public/assets/tilesets/terrain_tiles_v2.tsj": {
+            "dynamicWrapping": false,
             "scaleInDock": 1
         },
         "public/assets/tilesets/tiles.tsj": {
@@ -980,7 +981,8 @@
     "openFiles": [
         "public/assets/maps/m/m_03x05.json",
         "public/assets/maps/m_04x05/trump-inn-f2.json",
-        "public/assets/maps/m/m_04x05.json"
+        "public/assets/maps/m/m_04x05.json",
+        "public/assets/maps/m_04x05/trump-inn-f1.json"
     ],
     "project": "game_02.tiled-project",
     "property.type": "string",
@@ -988,9 +990,9 @@
         "public/assets/maps/m/m_03x05.json",
         "public/assets/maps/m_04x05/trump-inn-f2.json",
         "public/assets/maps/m/m_04x05.json",
+        "public/assets/maps/m_04x05/trump-inn-f1.json",
         "public/assets/maps/m/m_00x09.json",
         "public/assets/maps/m_04x05/house-01.json",
-        "public/assets/maps/m_04x05/trump-inn-f1.json",
         "public/assets/maps/village-01.json",
         "public/assets/maps/m_04x05/karen-home.json",
         "public/assets/maps/forest-01.json",

@@ -554,6 +554,27 @@ run('prefab-tool', async t => {
         out.prio.push(downAt(ins().go.x, ins().go.y));
         await sc.undo();
         await until(() => sc.S.draft?.pf.parts[1].x === -10);
+        // ---------- 整筆 JSON：切換、不含 thumb、有錯留原文不套用、沒錯整筆換進草稿（thumb 保留）、undo、切回表單 ----------
+        const jb = () => doc.querySelector('#right [data-k="pfJson"]');
+        const jt = () => doc.querySelector('#right [data-k="pfJsonText"]');
+        const jset = (v) => {const ta = jt(); ta.value = v; ta.dispatchEvent(new win.Event('input')); ta.dispatchEvent(new win.Event('change'));};
+        const lab0 = sc.S.draft.pf.lab, jth0 = JSON.stringify(sc.S.draft.pf.thumb), nu0 = sc.S.draft.undo.length;
+        jb().click();
+        await until(() => jt());
+        const j0 = JSON.parse(jt().value);
+        out.pfJson = [jb().textContent, 'thumb' in j0, !!doc.querySelector('#right .part'), JSON.stringify(j0.parts) === JSON.stringify(sc.S.draft.pf.parts)];
+        jset('{ "lab": ');
+        await until(() => sc.S.pfJsonBad);
+        out.pfJsonBad = [sc.S.draft.undo.length === nu0, jt().value, !!doc.querySelector('#right .sechead .warn')];
+        jset(JSON.stringify({...j0, lab: 'JSON改'}));
+        await until(() => sc.S.draft?.pf.lab === 'JSON改');
+        out.pfJsonApply = [JSON.stringify(sc.S.draft.pf.thumb) === jth0, sc.S.pfJsonBad, (await pfDisk()).fire_pit.lab === 'JSON改', JSON.parse(jt().value).lab];
+        await sc.undo();
+        await until(() => sc.S.draft?.pf.lab === lab0);
+        out.pfJsonUndo = (JSON.parse(jt().value).lab ?? null) === (lab0 ?? null);
+        jb().click();
+        await until(() => !jt() && doc.querySelector('#right .part'));
+        out.pfJsonOff = jb().textContent;
         // ---------- 互動點／weight：weight 欄寫草稿；＋點＝{0,0} 並選取、sandbox 畫；拖（Shift 吸格子中心）放開寫草稿；
         //  pts 在 grid 裡且 weight≥1000 標 ⚠、改 10 不標；✕ 拿掉＋選取跟著；Esc 清選取 ----------
         const wIn = () => doc.querySelector('#right [data-k="weight"]');
@@ -826,6 +847,11 @@ run('prefab-tool', async t => {
     t.eq('拖方塊一筆 undo', r.boxUndo, 32);
     t.eq('零件選取才拖得動', JSON.stringify(r.editPart), JSON.stringify([null, 0]));
     t.eq('點選順序：錨點＞選取的 png（png 蓋住錨點）、選取的粒子點＞錨點、沒選的點不搶', JSON.stringify(r.prio), JSON.stringify([true, 'inst', 'part1', 'inst']));
+    t.eq('JSON 鈕：切成整筆 JSON（不含 thumb、零件清單藏起來）', JSON.stringify(r.pfJson), JSON.stringify(['表單', false, false, true]));
+    t.eq('JSON 有錯：不套用、留原文、標 ⚠', JSON.stringify(r.pfJsonBad), JSON.stringify([true, '{ "lab": ', true]));
+    t.eq('JSON 沒錯：整筆換進草稿、thumb 保留、清掉錯誤、prefab.json 不動', JSON.stringify(r.pfJsonApply), JSON.stringify([true, null, false, 'JSON改']));
+    t.check('JSON 改了 undo：退草稿一步、框跟著', r.pfJsonUndo);
+    t.eq('再按：切回表單', r.pfJsonOff, 'JSON');
     t.eq('weight 欄寫草稿、＋點＝{0,0} 自動選取、sandbox 畫、列反白', JSON.stringify(r.ptAdd), JSON.stringify([10, [{x: 0, y: 0}], 1, true]));
     t.eq('按住選取的互動點＝拖它', r.ptGrab, 0);
     t.eq('拖互動點 Shift 吸格子中心、放開寫草稿（prefab.json 不動）', JSON.stringify(r.ptDrag), JSON.stringify([true, null, null]));

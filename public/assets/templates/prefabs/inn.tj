@@ -1,0 +1,22 @@
+{ "object":{
+         "id":1,
+         "name":"",
+         "type":"fixture",
+         "rotation":0,
+         "visible":true,
+         "gid":4,
+         "width":224,
+         "height":230,
+         "properties":[
+                {
+                 "name":"prefab",
+                 "type":"string",
+                 "value":"inn"
+                }]
+        },
+ "tileset":{
+         "firstgid":1,
+         "source":"..\/..\/tilesets\/prefabs.tsj"
+        },
+ "type":"template"
+}
