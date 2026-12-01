@@ -6,7 +6,7 @@
 import * as FS from '../common/fs.js';
 import * as IC from '../common/icons.js';
 import {stringify, eolOf} from '../common/tiledjson.js';
-import {roleRefs, renameRoleRefs} from '../common/maproles.js';
+import {roleRefs, renameRoleRefs, refsWith} from '../common/maproles.js';
 import {joinPath} from '../../src/data/navgrid.js';
 import {thumbImgs} from '../../src/core/prefab.js';
 
@@ -139,6 +139,13 @@ export async function prefabRefs(root, id)
     if (!assets) return {maps: [], tpls: []};
     const refs = await roleRefs(assets, id, 'prefab');
     return refs;
+}
+
+// 地圖／template 上自己寫了 json_pts（相對錨點）的這個 prefab 的物件：搬錨點後會偏
+export async function ptsUsers(root, id)
+{
+    const assets = await tryPath(root, ASSETS);
+    return assets ? refsWith(assets, id, 'prefab', 'json_pts') : [];
 }
 
 export const own = (id) => `templates/prefabs/${id}.tj`;

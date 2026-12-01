@@ -797,20 +797,22 @@ export class ItemView extends View
         this._applyLook(false);
     }
 
-    // prefab：沒 png＝zone 方框；png 都沒標 outline＝整個 _shape；有標＝只描那幾片(_outline_ring)
+    // prefab：沒 png＝zone 方框；png 都沒標 outline＝整個 _shape；有標＝只描那幾片(_outline_ring)；
+    // hover:"fill"＝外框＋剪影半透明填色，一律走 _outline_ring（沒標＝所有 png）
     _drawOutline(color)
     {
         if(!this._pf) {return super._drawOutline(color);}
         const imgs = (this._parts ?? []).filter(e=>e.holder);
         const marked = imgs.filter(e=>e.p.outline);
+        const fill = this._pf.hover==='fill';
         if(!imgs.length) {this._outline_rect(color!==null);}
-        else if(!marked.length) {this._outline_shape(color);}
-        else {this._outline_ring(color, marked);}
+        else if(!marked.length && !fill) {this._outline_shape(color);}
+        else {this._outline_ring(color, marked.length ? marked : imgs, fill ? GM.HOVER_FILL : 0);}
     }
 
     // 標了的 png 在 _shape 上面疊一層複本、只畫外圈(OutlineOnly)：框線不被 depth 高的 png 蓋掉，標了的幾片合成一圈；
-    // 複本每幀照 holder 的位置／大小／角度／透明度／顯示(fx tween、切 look)同步
-    _outline_ring(color, marked)
+    // fill＞0＝剪影本身也塗外框色 × fill；複本每幀照 holder 的位置／大小／角度／透明度／顯示(fx tween、切 look)同步
+    _outline_ring(color, marked, fill = 0)
     {
         if(color===null) {this._removeRing(); return;}
         if(!this._ring)
@@ -833,7 +835,7 @@ export class ItemView extends View
             scene.events.on('postupdate', sync);
             this._ring = {layer, sync};
         }
-        this._ring.layer.getPostPipeline(OUTLINE_ONLY).setOutline(3, color);
+        this._ring.layer.getPostPipeline(OUTLINE_ONLY).setOutline(3, color, fill);
     }
 
     _removeRing()

@@ -726,6 +726,12 @@
                  "template":"..\/..\/templates\/point.tj",
                  "x":2304,
                  "y":2144
+                }, 
+                {
+                 "id":193,
+                 "template":"..\/..\/templates\/prefabs\/inn.tj",
+                 "x":1440,
+                 "y":1856
                 }],
          "opacity":1,
          "type":"objectgroup",
@@ -734,7 +740,7 @@
          "y":0
         }],
  "nextlayerid":6,
- "nextobjectid":193,
+ "nextobjectid":194,
  "orientation":"orthogonal",
  "renderorder":"right-down",
  "tiledversion":"1.11.0",

@@ -21,6 +21,7 @@ const ZOOM = [0.25, 8];
 const GRID_DEPTH = 1e7;
 const HANDLE = 6;   // 擺設大小把手（螢幕 px）
 const SEL_COLOR = 0xffffff;   // 選中的記號（不能跟占地方塊 grid/zone 撞色）
+const ANCHOR_EDIT_COLOR = 0xff8800;   // 「✥ 編輯錨點」開著時的準星
 const FOCUS_PAN = 250, FLASH_MS = 600, FLASH_N = 3, FLASH_COLOR = 0xffdd33;
 const DEFAULT_TIME = '08:00';   // 同 Record.game_def 的開局時間
 
@@ -1217,8 +1218,10 @@ export class Sandbox extends GameScene
             for(const [k, fi] of Object.entries(this._insts ?? {})) {if(fi.go.active && k!==this._sel) {this._drawInstAnchor(g, z, fi.go, 0.5);}}
         }
         this._drawInstHover(g, z);
-        const a = this._anchorPt();
-        if(a) {this._insts?.[this._sel]?.go.active ? this._drawInstAnchor(g, z, a, 1) : this._drawAnchor(g, z, a, 1);}
+        const ae = this._anchorEditInst();
+        const a = ae ? null : this._anchorPt();
+        if(ae) {this._drawInstAnchor(g, z, this._drag?.anchor ? this._drag.cur : ae.go, 1, ANCHOR_EDIT_COLOR);}
+        else if(a) {this._insts?.[this._sel]?.go.active ? this._drawInstAnchor(g, z, a, 1) : this._drawAnchor(g, z, a, 1);}
         this._drawInspect(g, z);   // 占地方塊畫在選取框上面，重疊的邊才看得到
         this._drawFlash(g, z);
     }
@@ -1278,10 +1281,10 @@ export class Sandbox extends GameScene
     }
 
     // prefab 實例的錨點＝準星（空心圓＋穿出圓的長十字，黃線黑邊）：可以點、可以拖，跟擺設／角色的黃點分開
-    _drawInstAnchor(g, z, a, alpha)
+    _drawInstAnchor(g, z, a, alpha, color = 0xffdd33)
     {
         const r = 5/z, c = 9/z;
-        for(const [w, col] of [[2.5/z, 0x000000], [1.5/z, 0xffdd33]])
+        for(const [w, col] of [[2.5/z, 0x000000], [1.5/z, color]])
         {
             g.lineStyle(w, col, alpha).strokeCircle(a.x, a.y, r)
                 .lineBetween(a.x-c, a.y, a.x+c, a.y).lineBetween(a.x, a.y-c, a.x, a.y+c);
@@ -1297,6 +1300,19 @@ export class Sandbox extends GameScene
         if(fi?.go.active) {return {x:fi.go.x, y:fi.go.y};}
         if(p?.visible) {return {x:p.x, y:p.y};}
         return null;
+    }
+
+    // 分頁「✥ 編輯錨點」開著的選中實例：準星一定畫（橘色，不管工具列「錨點」），拖它＝搬錨點（內容不動，放開送 moveAnchor）
+    _anchorEditInst()
+    {
+        const ins = this._inspected();
+        return ins && this._inspect.anchorEdit ? ins : null;
+    }
+
+    _anchorEditAt(wx, wy)
+    {
+        const ins = this._anchorEditInst();
+        return ins && Math.hypot(ins.go.x-wx, ins.go.y-wy)<=8/this.cameras.main.zoom ? ins : null;
     }
 
     // 點到的 prefab 實例錨點（8 螢幕 px 內，重疊取 depth 最高）；工具列「錨點」沒勾＝點不到
@@ -1410,6 +1426,7 @@ export class Sandbox extends GameScene
             case 'home': this._home(); break;
             case 'inspect': if(m.inspect?.key!==this._inspect?.key) {this._pzsel = null;} this._inspect = m.inspect ?? null; break;
             case 'focus': this._focus(m.key, m.at); break;
+            case 'hoverPreview': this._insts?.[m.key]?.go.view?._setOutline(!!m.on); break;   // 分頁「👁 預覽」按住：照遊戲的 hover 畫法
             case 'select': this._sel = m.key ?? null; this._size = {lock:m.lock ?? 'pct', ratio:m.ratio ?? true}; break;
             case 'arm': this._arm = m.act ?? null; this._drawSel(); this._cursor(); break;
             case 'do': this._do(m.act); break;
@@ -1517,6 +1534,13 @@ export class Sandbox extends GameScene
             if(zh) {this._startZone(zh, p); return;}
             // 已選中的 prefab 實例：edit 方塊的把手＞edit 零件（拖零件）＞錨點或 show 零件＝拖實例，沒拖動就回報點到的零件
             const ins = p.leftButtonDown() && this._inspected();
+            const ae = ins && this._anchorEditAt(p.worldX, p.worldY);
+            if(ae)
+            {
+                this._drag = {anchor:true, inst:ae, key:this._sel, dx:ae.go.x-p.worldX, dy:ae.go.y-p.worldY, cur:{x:ae.go.x, y:ae.go.y}};
+                this._cursor(p);
+                return;
+            }
             const bh = ins && this._boxHandleAt(p.worldX, p.worldY);
             if(bh)
             {
@@ -1603,6 +1627,12 @@ export class Sandbox extends GameScene
             {
                 if(!p.leftButtonDown()) {this._endDrag(); return;}
                 this._resizeTo(this._drag, p.worldX, p.worldY, p.event.shiftKey);
+            }
+            else if(this._drag?.anchor)
+            {
+                if(!p.leftButtonDown()) {this._endDrag(); return;}
+                const d = this._drag, snap = (v)=>(p.event.shiftKey ? Math.round(v/16)*16 : Math.round(v));
+                d.cur = {x:snap(p.worldX + d.dx), y:snap(p.worldY + d.dy)};
             }
             else if(this._drag?.box)
             {
@@ -1698,6 +1728,7 @@ export class Sandbox extends GameScene
         else if(d || this._pan) {c = 'grabbing';}
         else
         {
+            if(this._anchorEditAt(p.worldX, p.worldY)) {this.game.canvas.style.cursor = 'move'; return;}
             const hd = this._handleAt(p.worldX, p.worldY), zh = !hd && this._zoneHandleAt(p.worldX, p.worldY);
             const bh = !hd && !zh && this._inspected() && this._boxHandleAt(p.worldX, p.worldY);
             const lh = !hd && !zh && !bh && this._inspected() && (this._ptAt(p.worldX, p.worldY) || this._partLightHandleAt(p.worldX, p.worldY));
@@ -1723,6 +1754,12 @@ export class Sandbox extends GameScene
         const d = this._drag;
         this._drag = null;
         if(d?.live) {this._send({sb:'dragLive', key:d.key, end:true});}
+        if(d?.anchor)
+        {
+            const dx = d.cur.x - d.inst.go.x, dy = d.cur.y - d.inst.go.y;
+            if(dx || dy) {this._send({sb:'moveAnchor', key:d.key, dx, dy});}
+            return;
+        }
         if(d?.pt!==undefined)
         {
             if(d.cur.x!==d.q0.x || d.cur.y!==d.q0.y)

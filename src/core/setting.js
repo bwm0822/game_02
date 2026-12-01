@@ -29,6 +29,7 @@ export const GM =
         BAR_GREEN : 0x00ff00,
         TARGET : 0xff4040,
     },
+    HOVER_FILL: 0.3,    // prefab hover:"fill" 半透明填色的透明度（顏色跟外框同色）
 
     // 原文語言(zh-TW)的字型；其他語言由翻譯檔 _meta.font 覆蓋（Lang.load）
     FONT : 'Arial, "Microsoft JhengHei", sans-serif',

@@ -9,7 +9,7 @@
  "spacing":0,
  "tilecount":4,
  "tiledversion":"1.11.0",
- "tileheight":230,
+ "tileheight":246,
  "tiles":[
         {
          "id":0,
@@ -33,7 +33,7 @@
          "id":3,
          "image":"..\/textures\/prefabs\/prefab-inn.png",
          "imagewidth":224,
-         "imageheight":230
+         "imageheight":246
         }],
  "tilewidth":224,
  "type":"tileset",

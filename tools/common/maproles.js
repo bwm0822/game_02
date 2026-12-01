@@ -46,6 +46,34 @@ export async function roleRefs(assets, rid, prop = 'id')
     return {maps, tpls: [...tpls].map(([rel, m]) => ({rel, maps: m}))};
 }
 
+// 指到 rid（prop）而且自己有 need 屬性的地圖物件／template：['maps/x.json：物件 3', 'templates/y.tj（template）']
+export async function refsWith(assets, rid, prop, need)
+{
+    const out = [], tpls = new Set();
+    const td = await FS.tryDir(assets, 'templates');
+    for (const f of td ? await walk(td, 'templates/', '.tj') : [])
+    {
+        let o;
+        try {o = JSON.parse(await (await f.fh.getFile()).text()).object;} catch {continue;}
+        if (String(propOf(o, prop)?.value) !== rid) continue;
+        tpls.add(f.rel);
+        if (propOf(o, need)) out.push(`${f.rel}（template）`);
+    }
+    const md = await FS.tryDir(assets, 'maps');
+    for (const f of md ? await walk(md, 'maps/', '.json') : [])
+    {
+        let map;
+        try {map = JSON.parse(await (await f.fh.getFile()).text());} catch {continue;}
+        const oids = objects(map).filter(o => {
+            const own = propOf(o, prop);
+            const mine = own ? String(own.value) === rid : !!o.template && tpls.has(joinPath(dirOf(f.rel), o.template));
+            return mine && propOf(o, need);
+        }).map(o => o.id);
+        if (oids.length) out.push(`${f.rel}：物件 ${oids.join('、')}`);
+    }
+    return out;
+}
+
 export const refLines = (refs) => [
     ...refs.maps.map(m => `${m.rel}：物件 ${m.oids.join('、')}`),
     ...refs.tpls.map(t => `${t.rel}（template${t.maps.length ? `，${t.maps.join('、')} 在用` : '，沒有地圖在用'}）`),

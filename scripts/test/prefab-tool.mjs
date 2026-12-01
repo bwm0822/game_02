@@ -359,6 +359,52 @@ run('prefab-tool', async t => {
         await sc.deletePrefab('fire_pit-copy', true);
         out.delCopy = [Object.keys(await pfDisk()).includes('fire_pit-copy'), await has('templates/prefabs', 'fire_pit-copy.tj'), await has('textures/prefabs', 'prefab-fire_pit-copy.png'),
             (await read(await dir(assets, 'tilesets'), 'prefabs.tsj')).tiles.some(t => t.image.includes('copy'))];
+        // undo／redo 刪除：Tiled 三樣照 prefab.json 重產／清掉
+        const copyTiled = async () => [Object.keys(await pfDisk()).includes('fire_pit-copy'), await has('templates/prefabs', 'fire_pit-copy.tj'), await has('textures/prefabs', 'prefab-fire_pit-copy.png'),
+            (await read(await dir(assets, 'tilesets'), 'prefabs.tsj')).tiles.some(t => t.image.includes('copy'))];
+        await sc.undo();
+        await sc.flush();
+        out.delUndoTiled = await copyTiled();
+        await sc.redo();
+        await sc.flush();
+        out.delRedoTiled = await copyTiled();
+
+        // item.json 的 bb.prefab：刪除擋、改名連動（undo 回去）
+        const items0 = sc.S.refs.items, itemText0 = await (await (await json.getFileHandle('item.json')).getFile()).text();
+        await sc.dupPrefab('fire_pit', 'ip');
+        await write(json, 'item.json', JSON.stringify({lamp_x: {bb: {prefab: 'ip'}}}, null, 2));
+        sc.S.refs.items = {lamp_x: {bb: {prefab: 'ip'}}};
+        await sc.deletePrefab('ip', true);
+        out.itemBlock = [Object.keys(await pfDisk()).includes('ip'), doc.getElementById('status').textContent.includes('lamp_x')];
+        await sc.renamePrefab('ip', 'ip2');
+        out.itemRename = [(await read(json, 'item.json')).lamp_x.bb.prefab, sc.S.refs.items.lamp_x?.bb?.prefab];
+        await sc.undo();
+        await sc.flush();
+        out.itemRenameUndo = (await read(json, 'item.json')).lamp_x.bb.prefab;
+        await write(json, 'item.json', itemText0);
+        sc.S.refs.items = items0;
+        await sc.deletePrefab('ip', true);
+
+        // 零件圖：textures/prefabs/<id>/ 自己用的搬到 .tbd、別處（另一個 prefab）在用的留著；undo 搬回、redo 再搬
+        const hasIn = async (d, n) => !!await d.getFileHandle(n).catch(() => null);
+        const tdc = await dir(assets, 'textures', 'prefabs', 'dc');
+        const dcPng = await (await fetch('/assets/textures/props/Barrel.png')).blob();
+        await write(tdc, 'dc-a.png', dcPng);
+        await write(tdc, 'dc-b.png', dcPng);
+        const dcPf0 = await pfDisk();
+        await write(json, 'prefab.json', JSON.stringify({...dcPf0, dc: {parts: [{img: 'dc-a'}, {img: 'dc-b'}]}, dc2: {parts: [{img: 'dc-b'}]}}, null, 2) + '\n');
+        await sc.deletePrefab('dc', true);
+        await sc.flush();
+        const tbdDc = await dir(assets, 'textures', '.tbd', 'prefabs', 'dc');
+        out.dcDel = [!('dc' in await pfDisk()), await hasIn(tdc, 'dc-a.png'), await hasIn(tbdDc, 'dc-a.png'), await hasIn(tdc, 'dc-b.png'), await hasIn(tbdDc, 'dc-b.png')];
+        await sc.undo();
+        await sc.flush();
+        out.dcUndo = ['dc' in await pfDisk(), await hasIn(tdc, 'dc-a.png'), await hasIn(tbdDc, 'dc-a.png'), await has('templates/prefabs', 'dc.tj')];
+        await sc.redo();
+        await sc.flush();
+        out.dcRedo = [!('dc' in await pfDisk()), await hasIn(tdc, 'dc-a.png'), await hasIn(tbdDc, 'dc-a.png'), await has('templates/prefabs', 'dc.tj')];
+        await sc.deletePrefab('dc2', true);
+        await sc.flush();
 
         // ---------- 縮圖規則：圖＝沒寫 look 的 png、範圍＝所有狀態的 png（含角度）、畫不出東西＝框 ----------
         const tb = (pf) => sc.thumbFor(pf);
@@ -680,6 +726,52 @@ run('prefab-tool', async t => {
         await sc.delPart('fire_pit', nP);
         await sc.saveDraft();
 
+        // ---------- ✥ 編輯錨點：拖準星＝搬錨點（內容不動）、零件／方塊／pts 反向挪進草稿、實例畫在 存檔位置＋ad；方向鍵；undo；儲存補 scenes.json；Esc 關 ----------
+        const aeBtn = () => doc.querySelector('#right [data-k="anchorEdit"]');
+        const curDisk = async () => (await read(await dir(proj, 'tools'), 'scenes.json'))[sc.S.sel].prefabs.find(o => o.key === 'f1');
+        const fp0 = structuredClone((await pfDisk()).fire_pit), i0 = await curDisk(), ag0 = {x: ins().go.x, y: ins().go.y};
+        const dOf = (a, b, k) => (a?.[k] ?? 0) - (b?.[k] ?? 0);
+        aeBtn().click();
+        await until(() => sb()._inspect?.anchorEdit);
+        out.aeOn = [aeBtn().classList.contains('on'), !!sb()._anchorEditAt(ag0.x, ag0.y)];
+        sb().input.emit('pointerdown', fake(ag0.x, ag0.y));
+        out.aeDrag = sb()._drag?.anchor === true;
+        sb().input.emit('pointermove', fake(ag0.x + 5.4, ag0.y - 3));
+        sb().input.emit('pointerup', fake(ag0.x + 5.4, ag0.y - 3));
+        await until(() => sc.S.draft?.ad.x === 5 && ins()?.go.x === ag0.x + 5);
+        const dp = sc.S.draft.pf;
+        out.aeDraft = [sc.S.draft.ad, dp.parts.map((p, i) => [dOf(p, fp0.parts[i], 'x'), dOf(p, fp0.parts[i], 'y')]), dOf(dp.grid, fp0.grid, 'x'),
+            (dp.pts ?? []).map((q, i) => dOf(q, fp0.pts[i], 'x')), ins().go.y - ag0.y, (await curDisk()).x === i0.x,
+            [...doc.querySelectorAll('#right [data-k="x"]')].find(e => !e.closest('.partform'))?.value === String(i0.x + 5), !!doc.querySelector('#right [data-k="anchorAd"]')];
+        await key('ArrowLeft');
+        out.aeKey = sc.S.draft.ad.x;
+        await sc.undo();
+        out.aeUndo = sc.S.draft.ad.x;
+        await sc.saveDraft();
+        const f1 = await curDisk();
+        out.aeSave = [sc.S.draft, f1.x - i0.x, f1.y - i0.y, (await pfDisk()).fire_pit.thumb.x - fp0.thumb.x, await until(() => ins()?.go.x === ag0.x + 5)];
+        await sc.undo();
+        out.aeSaveUndo = [(await curDisk()).x === i0.x, JSON.stringify((await pfDisk()).fire_pit) === JSON.stringify(fp0)];
+        await key('Escape');
+        await until(() => !sb()._inspect?.anchorEdit);
+        out.aeOff = [sb()._inspect?.anchorEdit, aeBtn()?.classList.contains('on'), sc.S.pick];
+
+        // ---------- hover 樣式：下拉寫草稿 hover:"fill"、sandbox 照草稿；👁 預覽按住＝遊戲的 hover（ring＋填色 GM.HOVER_FILL）、放開拿掉；外框＝沒寫 ----------
+        const hvSel = () => doc.querySelector('#right [data-k="hover"]');
+        const hvBtn = () => doc.querySelector('#right [data-k="hoverPreview"]');
+        const ring = () => sb()._insts.f1?.go.view._ring;
+        hvSel().value = 'fill';
+        hvSel().dispatchEvent(new win.Event('change'));
+        await until(() => sc.S.draft?.pf.hover === 'fill' && game().__dbg.DB.prefab('fire_pit')?.hover === 'fill' && sb()._insts.f1?.go.view);
+        hvBtn().dispatchEvent(new win.PointerEvent('pointerdown'));
+        out.hvOn = await until(() => ring()) && [ring().layer.getPostPipeline('OutlineOnly').fill, game().__dbg.GM?.HOVER_FILL ?? 0.3];
+        hvBtn().dispatchEvent(new win.PointerEvent('pointerup'));
+        out.hvOff = await until(() => !ring());
+        hvSel().value = '';
+        hvSel().dispatchEvent(new win.Event('change'));
+        out.hvNone = await until(() => sc.S.draft && !('hover' in sc.S.draft.pf)) && [!!hvSel(), (await pfDisk()).fire_pit.hover ?? null];
+        sc.dropDraft();
+
         brow('grid').click();
         await until(() => bsNow() === '["grid"]');
 
@@ -807,6 +899,14 @@ run('prefab-tool', async t => {
     t.check('刪除：地圖在用就擋、列出來', r.delBlocked[0] && r.delBlocked[1].includes('maps/t.json'), JSON.stringify(r.delBlocked));
     t.eq('複製：一模一樣的新一筆＋template＋縮圖', JSON.stringify(r.dup), JSON.stringify([['forge', 'fire_pit', 'fire_pit-copy'], true, true, true]));
     t.eq('刪除沒人用的：prefab.json、template、縮圖、tsj 那格都拿掉', JSON.stringify(r.delCopy), JSON.stringify([false, false, false, false]));
+    t.eq('undo 刪除：template、縮圖、tsj 那格照 prefab.json 重產', JSON.stringify(r.delUndoTiled), JSON.stringify([true, true, true, true]));
+    t.eq('redo 刪除：再清掉', JSON.stringify(r.delRedoTiled), JSON.stringify([false, false, false, false]));
+    t.eq('道具（item.json bb.prefab）在用：擋下、列出道具', JSON.stringify(r.itemBlock), JSON.stringify([true, true]));
+    t.eq('改名：道具的 bb.prefab 一起改（寫 item.json）', JSON.stringify(r.itemRename), JSON.stringify(['ip2', 'ip2']));
+    t.eq('undo 改名：道具的 bb.prefab 回去', r.itemRenameUndo, 'ip');
+    t.eq('刪除：自己的零件圖搬到 .tbd/prefabs/<id>/、別處在用的留著', JSON.stringify(r.dcDel), JSON.stringify([true, false, true, true, false]));
+    t.eq('undo 刪除：零件圖搬回、template 重產', JSON.stringify(r.dcUndo), JSON.stringify([true, true, false, true]));
+    t.eq('redo 刪除：零件圖再搬走、template 清掉', JSON.stringify(r.dcRedo), JSON.stringify([true, false, true, false]));
     const [tBarrel, tLook, tRot, tNone] = r.thumbRule;
     t.check('縮圖範圍：包含別的狀態的 png', tLook.h > tBarrel.h && tLook.y < tBarrel.y, JSON.stringify(r.thumbRule));
     t.check('縮圖範圍：算旋轉後的外接框（轉 90° 寬高對調）', tRot.w === tBarrel.h && tRot.h === tBarrel.w, JSON.stringify(r.thumbRule));
@@ -816,8 +916,8 @@ run('prefab-tool', async t => {
     t.check('重產縮圖：範圍變了、地圖在用 → 提示偏移、一筆 undo', r.regen[0] && r.regen[1].includes('⚠ fire_pit') && r.regen[1].includes('maps/t.json') && r.regen[2] === 1, JSON.stringify(r.regen));
     t.check('重產縮圖：undo 回到舊範圍', r.regenUndo);
 
-    // 錨點編輯已拿掉
-    t.eq('沒有移動錨點：右欄沒欄位／模式下拉／標題、草稿沒有 dx、沒有 moveAnchor', JSON.stringify(r.noAnchorEdit), JSON.stringify([null, null, false, false, 'undefined']));
+    // 11-22 拿掉的舊版移動錨點沒回來（新的是 ✥ 編輯錨點，見下面 ae*）
+    t.eq('舊版移動錨點沒回來：右欄沒 dx 欄／模式下拉／標題、草稿沒有 dx、沒有 moveAnchor()', JSON.stringify(r.noAnchorEdit), JSON.stringify([null, null, false, false, 'undefined']));
     t.eq('草稿中拖實例：直接寫畫面位置、還在草稿、右欄 x 跟著', JSON.stringify(r.draftDrag), JSON.stringify([true, true, '230']));
     t.eq('儲存：prefab.json 寫草稿、實例位置不動', JSON.stringify(r.draftSave), JSON.stringify([[[-10, 0], [-10, -30]], -26, 230, null, true]));
 
@@ -857,7 +957,23 @@ run('prefab-tool', async t => {
     t.eq('拖互動點 Shift 吸格子中心、放開寫草稿（prefab.json 不動）', JSON.stringify(r.ptDrag), JSON.stringify([true, null, null]));
     t.eq('互動點在 grid 裡：weight 10 不標、沒寫（1000）標 ⚠（weight 欄＋互動點標題）', JSON.stringify(r.ptWarn), JSON.stringify([false, true, true]));
     t.eq('✕ 拿掉一點、選取跟著往前', JSON.stringify(r.ptDel), JSON.stringify([[{x: 0, y: 0}], true]));
-    t.check('Esc 清互動點選取', r.ptEsc);    t.eq('（前置）屬性區摺起來', r.propsFolded, true);
+    t.check('Esc 清互動點選取', r.ptEsc);
+    t.eq('✥ 編輯錨點：按下亮起、sandbox 準星點得到', JSON.stringify(r.aeOn), JSON.stringify([true, true]));
+    t.check('編輯錨點：按準星＝搬錨點（不是拖實例）', r.aeDrag);
+    {
+        const [ad, parts, gx, pts, gy, diskSame, xField, adLab] = r.aeDraft;
+        t.check('編輯錨點：草稿 ad (5,-3)、零件 x-5 y+3、grid／pts x-5、實例畫在 +ad、scenes.json 不動、位置欄＝畫面位置、標草稿搬了',
+            JSON.stringify(ad) === '{"x":5,"y":-3}' && parts.every(([x, y]) => x === -5 && y === 3) && gx === -5 && pts.every(x => x === -5) && gy === -3 && diskSame && xField && adLab,
+            JSON.stringify(r.aeDraft));
+    }
+    t.eq('編輯錨點：方向鍵 ←＝ad.x 4，undo 回 5', JSON.stringify([r.aeKey, r.aeUndo]), JSON.stringify([4, 5]));
+    t.eq('編輯錨點：儲存＝scenes.json 實例 +ad、thumb 跟著挪、畫面不動', JSON.stringify(r.aeSave), JSON.stringify([null, 5, -3, -5, true]));
+    t.eq('編輯錨點：undo 儲存＝scenes.json＋prefab.json 一起回去', JSON.stringify(r.aeSaveUndo), JSON.stringify([true, true]));
+    t.eq('編輯錨點：Esc 關（實例還選著）', JSON.stringify(r.aeOff), JSON.stringify([false, false, 'f1']));
+    t.eq('hover 外框＋填色：👁 預覽按住＝ring 帶填色 0.3', JSON.stringify(r.hvOn), JSON.stringify([0.3, 0.3]));
+    t.check('hover 預覽放開：ring 拿掉', r.hvOff);
+    t.eq('hover 選外框＝拿掉欄位、prefab.json 不動（草稿）', JSON.stringify(r.hvNone), JSON.stringify([true, null]));
+    t.eq('（前置）屬性區摺起來', r.propsFolded, true);
     t.eq('拖方塊下邊中：屬性自動打開、h 跟著變＋黃框（w 不亮）、草稿還沒寫', JSON.stringify(r.boxLive), JSON.stringify(['24', true, false, 16]));
     t.eq('放開：黃框拿掉、草稿寫進去', JSON.stringify(r.boxLiveEnd), JSON.stringify([0, 24]));
     t.eq('拖 edit 零件中：自動展開、x/y 跟著變＋黃框、草稿還沒寫', JSON.stringify(r.partLive), JSON.stringify([0, '2', '5', true, -5]));
