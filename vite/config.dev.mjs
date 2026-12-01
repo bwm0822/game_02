@@ -6,7 +6,8 @@ import { run as genNavgraph } from '../scripts/navgraph.js';
 const norm = (p) => p.replace(/\\/g, '/').toLowerCase();
 const TEX = norm(resolve('public/assets/textures')) + '/';
 const WATCH = /\.(png|jpe?g)$|_(sheet|atlas)\.json$/i;
-const SKIP = /^(\.tbd|minimap|maps)\//;
+const SKIP = /^(\.tbd|minimap)\//;
+const TSJ = norm(resolve('public/assets/tilesets')) + '/';
 const IMG = norm(resolve('images')) + '/';
 const IMG_WATCH = /\.png$|\.pdproj\.json$/i;
 
@@ -16,7 +17,7 @@ function gen()
     catch (e) {return {ok: false, errors: [e.message]};}
 }
 
-// 工具殼「更新圖片清單」按鈕＋textures/ 有變動自動重跑 scripts/textures.js，結果用 ws 'tools:textures' 推給殼
+// 工具殼「更新圖片清單」按鈕＋textures/ 或 tilesets/*.tsj 有變動自動重跑 scripts/textures.js，結果用 ws 'tools:textures' 推給殼
 const toolsApi = {
     name: 'tools-api',
     configureServer(server)
@@ -38,7 +39,9 @@ const toolsApi = {
         let timer;
         const onFile = (file) => {
             file = norm(file);
-            if (!file.startsWith(TEX) || !WATCH.test(file) || SKIP.test(file.slice(TEX.length))) return;
+            const tex = file.startsWith(TEX) && WATCH.test(file) && !SKIP.test(file.slice(TEX.length));
+            const tsj = file.startsWith(TSJ) && file.endsWith('.tsj');   // maps 區的格子照 tsj
+            if (!tex && !tsj) return;
             clearTimeout(timer);
             timer = setTimeout(() => server.ws.send({type: 'custom', event: 'tools:textures', data: gen()}), 300);
         };

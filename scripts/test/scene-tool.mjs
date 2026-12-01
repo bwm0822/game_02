@@ -288,6 +288,12 @@ run('scene-tool', async t => {
         await sc.addProp('no-such-tex', 0, 0);
         out.badTex = await until(() => doc.getElementById('status').textContent.includes('載不到圖')) && !prop('p3');
         await sc.deleteObj('p3');
+        // textures/maps/ 的圖：sandbox 用到才載（遊戲平常進地圖才照 tsj 載）
+        const mkey = Object.keys(tex.maps.image).find(k => !sb().textures.exists(k));
+        const mprop = () => Object.values(sb()._props).find(o => o.data.img === mkey);
+        if (mkey) await sc.addProp(mkey, 100, 100);
+        out.mapsProp = [mkey ?? null, mkey && await until(() => mprop()) && [sb().textures.exists(mkey), mprop().sp.texture.key]];
+        if (mprop()) await sc.deleteObj(mprop().data.key);
 
         // 屬性
         await sc.setProp('p1', {sx: 2, sy: 2, flip: true, angle: 30, ox: 0, oy: 0.5, depth: 5});
@@ -902,6 +908,7 @@ run('scene-tool', async t => {
     t.eq('錨點：勾回來', r.anchorOn, '1');
     t.check('外部 png：用網址載入', r.file?.[0]?.startsWith('file:') && r.file[1], JSON.stringify(r.file));
     t.check('載不到的圖：提示、不建', r.badTex);
+    t.check('textures/maps/ 的圖：sandbox 用到才載、擺設建出來', r.mapsProp[0] && JSON.stringify(r.mapsProp[1]) === JSON.stringify([true, r.mapsProp[0]]), JSON.stringify(r.mapsProp));
     t.eq('屬性：翻轉、角度、錨點、深度＝y＋偏移', JSON.stringify(r.attrs), JSON.stringify([true, 30, 0, 0.5, 205]));
     t.eq('大小：sx／sy 分開；textures 圖不吃 pct', JSON.stringify(r.sxy), JSON.stringify([2, 3]));
     t.eq('大小：file: 圖畫面＝pct% × sx/sy', r.pct, 1);

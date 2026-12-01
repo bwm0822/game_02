@@ -2,7 +2,7 @@ import { Scene } from 'phaser';
 import Map from '../manager/map.js';
 import Record from '../infra/record.js';
 import Lang from '../infra/lang.js';
-import { queueTextures } from '../core/texlist.js';
+import { queueTextures, queueMaps, prefabKeys } from '../core/texlist.js';
 
 export class Preloader extends Scene
 {
@@ -39,8 +39,14 @@ export class Preloader extends Scene
         //  Load the assets for the game - Replace with your own assets
         this.load.setPath('assets');
 
-        // 圖片清單由 scripts/textures.js 掃 textures/ 產生，json 載完才排入圖
-        this.load.once('filecomplete-json-textures', (key, type, tex) => queueTextures(this.load, tex));
+        // 圖片清單由 scripts/textures.js 掃 textures/ 產生，json 載完才排入圖；
+        // maps/ 的圖平常進地圖才載，prefab.json 用到的要等兩個 json 都到了才知道、先排
+        const maps = ()=>{
+            const tex = this.cache.json.get('textures'), pf = this.cache.json.get('prefab');
+            if(tex && pf) {queueMaps(this.load, tex, prefabKeys(pf));}
+        };
+        this.load.once('filecomplete-json-textures', (key, type, tex) => {queueTextures(this.load, tex); maps();});
+        this.load.once('filecomplete-json-prefab', maps);
         this.load.json('textures', 'json/textures.json');
 
         // this.load.plugin('rexbbcodetextplugin', 'https://raw.githubusercontent.com/rexrainbow/phaser3-rex-notes/master/dist/rexbbcodetextplugin.min.js', true);

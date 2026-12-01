@@ -11,7 +11,7 @@ import Fixture from '../items/fixture.js'
 import DB from '../data/db.js'
 import {playParticle} from '../core/particle.js'
 import {setSpot, setFlicker} from '../core/spotlight.js'
-import {queueTextures} from '../core/texlist.js'
+import {queueTextures, queueMaps} from '../core/texlist.js'
 import {equipParts} from '../core/equip.js'
 import {shapeOf, zoneEditable, rectOf, handlesOf, hitZone, edgeZone, zoneArea, dragZone, ZONE_CURSOR} from '../core/pzone.js'
 
@@ -116,6 +116,7 @@ export class Sandbox extends GameScene
         const t = scene.time ?? DEFAULT_TIME;
         if(force || t!==this._sceneTime) {this._sceneTime = t; this._setTime(t);}
         else {this._ambient();}
+        await this._loadMaps([...(scene.props ?? []).map(p=>p.img), ...(scene.prefabs ?? []).flatMap(i=>(DB.prefab(i.prefab)?.parts ?? []).map(p=>p.img))]);
         await this._applyProps(scene.props ?? []);
         await this._loadPartFiles(scene.prefabs ?? []);
         if(this._scene!==scene) {return;}   // 載外部圖的期間又來了新的場景
@@ -216,6 +217,15 @@ export class Sandbox extends GameScene
             return {...q, img:`file|${p.img.slice(5)}`, sx:(p.sx ?? 1)*k, sy:(p.sy ?? 1)*k};
         };
         return Object.fromEntries(Object.entries(pfs).map(([id, pf])=>[id, pf.parts?.some(p=>p.img?.startsWith('file:')) ? {...pf, parts:pf.parts.map(conv)} : pf]));
+    }
+
+    // maps/ 的圖（遊戲平常進地圖才照 tsj 載）：擺設、prefab 零件用到才載；imgs＝key 或 key:frame，不是 maps 的跳過
+    async _loadMaps(imgs)
+    {
+        const keys = new Set(imgs.filter(Boolean).map(v=>v.split(':')[0]));
+        this.load.setPath('assets');
+        if(!queueMaps(this.load, this._texList ?? this.cache.json.get('textures'), keys, (k)=>this.textures.exists(k))) {return;}
+        await new Promise((res)=>{this.load.once('complete', res); this.load.start();});
     }
 
     async _loadPartFiles(insts)
@@ -1366,6 +1376,7 @@ export class Sandbox extends GameScene
     {
         const tex = await (await fetch(`assets/json/textures.json?t=${Date.now()}`)).json();
         if(!this.scene.isActive()) {return;}
+        this._texList = tex;
         const has = (k)=>this.textures.exists(k);
         const missTex = (o)=>o.texture?.key==='__MISSING' || (o.list ?? []).some(missTex);
         const stalePuppets = this.roles.filter(missTex);

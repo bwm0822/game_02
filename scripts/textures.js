@@ -1,6 +1,6 @@
 // 掃 public/assets/textures/ 產生 textures.json（Preloader 開機載入清單、工具選圖器也讀它）
 // key 是檔名（去副檔名），整個 textures/ 不能撞名；同資料夾有 <key>_atlas.json 的是 atlas，有 <key>_sheet.json 的是 spritesheet，其他是單張圖
-// .tbd/、minimap/ 不收；maps/ 只檢查撞名，不進清單（由 tilemap 進地圖時照 *.tsj 載）
+// .tbd/、minimap/ 不收；maps/ 放另一區 maps:{image, sheet}（格子照 tsj），遊戲由 tilemap 進地圖時照 *.tsj 載、Preloader 只預載 prefab 用到的
 import { readdirSync, readFileSync, writeFileSync, existsSync } from 'fs';
 import { join, relative, dirname, basename, extname, resolve } from 'path';
 import { fileURLToPath, pathToFileURL } from 'url';
@@ -59,12 +59,13 @@ export function run({assets = join(ROOT, 'public/assets'), write = true} = {})
         (meta[base] ??= {})[kind] = p;
     }
 
-    const out = {image: {}, sheet: {}, atlas: {}};
+    const out = {image: {}, sheet: {}, atlas: {}, maps: {image: {}, sheet: {}}};
     const pathKey = {};
+    const lazy = [];
     for (const [key, [p]] of Object.entries(byKey))
     {
         pathKey[rel(p)] = key;
-        if (isLazy(p)) continue;
+        if (isLazy(p)) {lazy.push([key, p]); continue;}
         const m = meta[join(dirname(p), key)] ?? {};
         if (m.atlas && m.sheet) errors.push(`「${key}」同時有 ${rel(m.atlas)} 跟 ${rel(m.sheet)}`);
         else if (m.atlas) out.atlas[key] = {url: rel(p), json: rel(m.atlas)};
@@ -73,6 +74,7 @@ export function run({assets = join(ROOT, 'public/assets'), write = true} = {})
     }
 
     const tsDir = join(assets, 'tilesets');
+    const tsGrid = {};   // maps/ 底下被 tsj 當 tileset 的圖：key → 格子（照 tsj）
     for (const f of readdirSync(tsDir).filter(f => f.endsWith('.tsj')))
     {
         const ts = JSON.parse(readFileSync(join(tsDir, f), 'utf8'));
@@ -83,14 +85,26 @@ export function run({assets = join(ROOT, 'public/assets'), write = true} = {})
             if (!key) {errors.push(`${f}：圖 ${p} 不存在或不在收錄範圍`); continue;}
             if (ts.name !== key) errors.push(`${f}：name「${ts.name}」要跟檔名「${key}」一樣`);
             const g = grid({w: ts.tilewidth, h: ts.tileheight, margin: ts.margin, spacing: ts.spacing});
-            if (out.image[key]) errors.push(`${f}：「${key}」被當 tileset 用，要加 ${key}_sheet.json 寫格子 ${fmt(g)}`);
+            if (p.startsWith(`textures/${LAZY}/`))
+            {
+                if (tsGrid[key] && !same(tsGrid[key], g)) errors.push(`${f}：格子 ${fmt(g)} 跟別的 tsj 用同一張「${key}」的 ${fmt(tsGrid[key])} 不一樣`);
+                tsGrid[key] = g;
+            }
+            else if (out.image[key]) errors.push(`${f}：「${key}」被當 tileset 用，要加 ${key}_sheet.json 寫格子 ${fmt(g)}`);
             else if (out.sheet[key] && !same(out.sheet[key], g)) errors.push(`${f}：格子 ${fmt(g)} 跟 ${key}_sheet.json 的 ${fmt(out.sheet[key])} 不一樣`);
         }
         for (const t of ts.tiles ?? [])
             if (t.image && !pathKey[img(t.image)]) errors.push(`${f}：圖 ${img(t.image)} 不存在或不在收錄範圍`);
     }
 
-    const count = `image ${Object.keys(out.image).length}、sheet ${Object.keys(out.sheet).length}、atlas ${Object.keys(out.atlas).length}`;
+    // maps/：遊戲進地圖才照 tsj 載，Preloader 只預載 prefab.json 用到的；工具（場景分頁）的選圖器也讀這區
+    for (const [key, p] of lazy.sort(([a], [b]) => a.localeCompare(b)))
+    {
+        if (tsGrid[key]) out.maps.sheet[key] = {url: rel(p), ...tsGrid[key]};
+        else out.maps.image[key] = rel(p);
+    }
+
+    const count = `image ${Object.keys(out.image).length}、sheet ${Object.keys(out.sheet).length}、atlas ${Object.keys(out.atlas).length}、maps ${lazy.length}`;
     const file = join(assets, 'json/textures.json');
     const text = JSON.stringify(out, null, 2) + '\n';
     const changed = !errors.length && (!existsSync(file) || readFileSync(file, 'utf8') !== text);

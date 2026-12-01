@@ -45,9 +45,11 @@ run('textures', async t => {
     t.check('單張圖被當 tileset 用報錯', !r.ok && /要加 x_sheet\.json/.test(r.errors[0]), r.errors.join('；'));
     r = fake({'textures/a/x.png': '', 'textures/a/x_sheet.json': sheet, 'tilesets/x.tsj': JSON.stringify({name: 'y', image: '../textures/a/x.png', tilewidth: 32, tileheight: 32})});
     t.check('tsj name 跟檔名不一樣報錯', !r.ok && /name「y」/.test(r.errors[0]), r.errors.join('；'));
-    r = fake({'textures/maps/m.png': '', 'textures/a/x.png': '', 'textures/a/s.png': '', 'textures/a/s_sheet.json': JSON.stringify({w: 16, margin: 1})}, true);
+    r = fake({'textures/maps/m.png': '', 'textures/maps/t/g.png': '', 'textures/a/x.png': '', 'textures/a/s.png': '', 'textures/a/s_sheet.json': JSON.stringify({w: 16, margin: 1}),
+              'tilesets/g.tsj': JSON.stringify({name: 'g', image: '../textures/maps/t/g.png', tilewidth: 16, tileheight: 8, margin: 2, spacing: 1})}, true);
     const out = r.ok && JSON.parse(fs.readFileSync(`${TMP}/json/textures.json`, 'utf8'));
-    t.check('maps/ 不進清單', out && out.image.x && !out.image.m, r.errors.join('；'));
+    t.check('maps/ 不進一般清單', out && out.image.x && !out.image.m && !out.sheet.g, r.errors.join('；'));
+    t.eq('maps/ 放 maps 區：單張圖＋tileset（格子照 tsj）', JSON.stringify(out?.maps), JSON.stringify({image: {m: 'textures/maps/m.png'}, sheet: {g: {url: 'textures/maps/t/g.png', w: 16, h: 8, margin: 2, spacing: 1}}}));
     t.eq('_sheet.json 讀成 spritesheet', JSON.stringify(out?.sheet?.s), JSON.stringify({url: 'textures/a/s.png', w: 16, h: 16, margin: 1, spacing: 0}));
     t.check('清單沒變回報 changed:false', r.changed && gen({assets: TMP}).changed === false);
     fs.rmSync(TMP, {recursive: true, force: true});
@@ -61,12 +63,30 @@ run('textures', async t => {
             frames: Object.entries(tex.sheet).filter(([k, s]) => tm.get(k).frameTotal - 1 < 1).map(([k]) => k),
             lazy: ['terrain_tiles_v2', 'Full', 'well_01'].filter(k => tm.exists(k)),
             cursors: tm.get('cursors').frameTotal - 1,
+            pfMaps: Object.values(d.DB._prefabDB).flatMap(pf => (pf.parts ?? []).map(p => p.img?.split(':')[0]))
+                .filter(k => k && (tex.maps.image[k] || tex.maps.sheet[k]) && !tm.exists(k)),
         };
     }, committed);
     t.eq('textures.json 的圖開機都載好', boot.missing.join(','), '');
+    t.eq('prefab.json 用到的 maps 圖開機就載好', boot.pfMaps.join(','), '');
     t.eq('spritesheet 都有切格', boot.frames.join(','), '');
     t.eq('textures/maps/ 的圖開機不載', boot.lazy.join(','), '');
     t.eq('cursors 補邊後 14×13 格', boot.cursors, 182);
+
+    // queueMaps（Preloader／sandbox 共用）：只排 maps 區有、還沒載的（Barrel 是一般圖、不排）
+    const ml = await t.eval(async (d, tex) => {
+        const sc = d.game.scene.getScene('MainMenu'), tm = d.game.textures;
+        const {queueMaps, prefabKeys} = await import('/src/core/texlist.js');
+        const img = 'well_01', sheet = Object.keys(tex.maps.sheet).find(k => k !== 'terrain_tiles_v2' && !tm.exists(k));
+        const keys = prefabKeys({t_mp: {parts: [{img}, {img: `${sheet}:3`}, {img: 'Barrel'}, {light: {}}]}});
+        sc.load.setPath('assets');
+        const n = queueMaps(sc.load, tex, keys, k => tm.exists(k));
+        await new Promise(res => {sc.load.once('complete', res); sc.load.start();});
+        return {img, sheet, n, keys: [...keys], ok: [tm.exists(img), tm.exists(sheet) && tm.get(sheet).frameTotal > 4]};
+    }, committed);
+    t.eq('prefabKeys：png 零件的 key（去掉 :frame）', JSON.stringify(ml.keys), JSON.stringify([ml.img, ml.sheet, 'Barrel']));
+    t.eq('queueMaps 只排 maps 區、沒載過的', ml.n, 2);
+    t.eq('載完：單張圖＋tileset 切格', JSON.stringify(ml.ok), '[true,true]');
 
     await t.newGame();
     for (const map of [TOWN, INN])
@@ -88,6 +108,22 @@ run('textures', async t => {
         t.eq(`${map}：物件的圖都存在`, m.bad.join(','), '');
     }
     t.check('進城後 textures/maps/ 的圖載進來了', await t.eval(d => d.game.textures.exists('terrain_tiles_v2')));
+
+    // 載完 prefab 用 maps 單張圖跟 tileset 格子都畫得出來（圖在主選單時用 queueMaps 載的）
+    const lm = await t.eval(async (d, ml) => {
+        const gs = d.game.scene.getScene('GameScene');
+        const {img, sheet, n, keys} = ml;
+        d.DB._prefabDB.t_mp = {parts: [{img}, {img: `${sheet}:3`}, {img: 'Barrel'}]};
+        const {default: Fixture} = await import('/src/items/fixture.js');
+        const go = new Fixture(gs, d.GM.player.x + 96, d.GM.player.y);
+        go.uid = 987670; go.bb.prefab = 't_mp'; go.init_prefab();
+        const built = go.view._parts.filter(e => e.holder).map(e => e.holder.list[0].texture.key + (e.holder.list[0].frame.name !== '__BASE' ? `:${e.holder.list[0].frame.name}` : ''));
+        go.emit('remove');
+        delete d.Record.game.scenes?.[gs._data.map]?.prefab?.[987670];
+        delete d.DB._prefabDB.t_mp;
+        return {img, sheet, n, built, keys};
+    }, ml);
+    t.eq('載完 prefab 的 maps 單張圖／tileset 格子都建出來', JSON.stringify(lm.built), JSON.stringify([lm.img, `${lm.sheet}:3`, 'Barrel']));
 
     const before = fs.readFileSync('./public/assets/json/textures.json', 'utf8');
     await t.page.goto(new URL('tools/', t.page.url()).href);
@@ -131,6 +167,26 @@ run('textures', async t => {
         re.S.view = 'form';
         re.render();
     });
+    // 選圖器：maps 分頁只在 {maps:true}（場景分頁）出現；maps 圖照樣認得（畫得出來），check() 提醒遊戲平常不預載
+    const pk = await t.page.evaluate(async () => {
+        const w = window.__tools.S.frames.role.contentWindow;
+        const IC = await new w.Function('return import("/tools/common/icons.js")')();
+        const tabs = async (opt) => {
+            const p = IC.pickIcon('well_01', opt);
+            const dlg = w.document.getElementById('dlgIcon');
+            const r = {tabs: [...dlg.querySelectorAll('.tabs button')].map(b => b.textContent), on: dlg.querySelector('.tabs button.on')?.textContent,
+                       cells: [...dlg.querySelectorAll('.body .imgCell')].map(c => c.textContent)};
+            dlg.close('cancel');
+            await p;
+            return r;
+        };
+        return {plain: await tabs({}), maps: await tabs({maps: true}), kind: IC.resolve('well_01').kind, sheet: IC.resolve('terrain_tiles_v2:3').kind, check: IC.check('well_01')};
+    });
+    t.check('一般選圖器沒有 maps 分頁、停在別的分頁', !pk.plain.tabs.includes('maps') && pk.plain.on !== 'maps', JSON.stringify(pk.plain));
+    t.check('{maps:true}：有 maps 分頁、現在的圖在 maps 就停在那（buildings 資料夾）', pk.maps.tabs.includes('maps') && pk.maps.on === 'maps' && pk.maps.cells.includes('well_01'), JSON.stringify(pk.maps));
+    t.eq('maps 圖認得：單張圖／tileset 格子', `${pk.kind}/${pk.sheet}`, 'image/sheet');
+    t.check('check()：maps 圖提醒遊戲平常不預載', /textures\/maps\//.test(pk.check), pk.check);
+
     const iconWarn = (want) => t.page.waitForFunction((want) => {
         const warns = window.__tools.S.frames.role.contentWindow.document.querySelector('.warns');
         return !!warns?.textContent.includes('「__watch_test」') === want;

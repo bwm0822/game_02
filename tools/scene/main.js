@@ -1840,7 +1840,7 @@ async function askImg(cur)
 {
     const v = await ask('擺設的圖', h('div', {class: 'hint'}, 'textures 的圖（遊戲已經有的）或專案裡任一張 png（還沒放進 textures/ 也行；專案外的會複製到 images/scene/）'),
         [['tex', 'textures 圖…'], ['file', '外部 png…'], ['cancel', '取消']]);
-    if (v === 'tex') return IC.pickIcon(cur?.startsWith(FILE) ? '' : cur, {menu: texMenu});
+    if (v === 'tex') return IC.pickIcon(cur?.startsWith(FILE) ? '' : cur, {menu: texMenu, maps: true});
     if (v === 'file') return pickFile();
     return null;
 }
@@ -2597,7 +2597,7 @@ function propRows(q, c)
     const fileRow = (f) => (f.kind === 'image'
         ? P.row({icon: IC.iconEl(f.key, 20), id: f.key, data: {prop: f.key}, drag: DROP.prop + f.key, title: '點一下放在右鍵的位置（Shift＝連放）；拖到畫面任意位置', pick: pickDrop(DROP.prop + f.key, c)})
         : P.row({icon: IC.iconEl(f.key, 20), id: `${f.key} ▦`, data: {prop: f.key}, title: '點一下開選圖器挑格子',
-            pick: async () => {panel.close(); const v = await IC.pickIcon(f.key, {menu: texMenu}); if (v) await addProp(v, c.wx, c.wy);}}));
+            pick: async () => {panel.close(); const v = await IC.pickIcon(f.key, {menu: texMenu, maps: true}); if (v) await addProp(v, c.wx, c.wy);}}));
     if (q)
     {
         const all = [];

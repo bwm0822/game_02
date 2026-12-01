@@ -6,6 +6,8 @@ export const SHEETS = {};      // key → {url, fw, fh, margin, space}
 export const IMAGES = {};      // key → url
 export const ATLASES = {};     // key → {url, frames: Map<name, {x, y, w, h}>}
 export const TREE = {dirs: {}, files: []};   // textures/ 底下的資料夾結構，files: [{key, kind}]
+// textures.json 的 maps 區（textures/maps/）：遊戲只有 prefab 會預載，所以選圖器只在傳 {maps:true}（場景分頁）時出 maps 分頁
+export const MAPS = new Set();
 
 const base = '/assets/';
 let ver = 0;
@@ -15,6 +17,7 @@ async function loadList()
     const atlases = await Promise.all(Object.entries(tex.atlas).map(async ([k, a]) => [k, a, await (await fetch(base + a.json, {cache: 'no-store'})).json()]));
     for (const o of [SHEETS, IMAGES, ATLASES]) for (const k in o) delete o[k];
     Object.assign(TREE, {dirs: {}, files: []});
+    MAPS.clear();
     ver++;
     const url = (u) => `${base}${u}?v=${ver}`;
     const place = (u, key, kind) => {
@@ -31,6 +34,8 @@ async function loadList()
         ATLASES[k] = {url: url(a.url), frames: new Map(list.map(f => [String(f.filename), f.frame]))};
         place(a.url, k, 'atlas');
     }
+    for (const [k, u] of Object.entries(tex.maps?.image ?? {})) {IMAGES[k] = url(u); place(u, k, 'image'); MAPS.add(k);}
+    for (const [k, s] of Object.entries(tex.maps?.sheet ?? {})) {SHEETS[k] = {url: url(s.url), fw: s.w, fh: s.h, margin: s.margin, space: s.spacing}; place(s.url, k, 'sheet'); MAPS.add(k);}
 }
 await loadList();
 const reloadFns = [];
@@ -61,7 +66,8 @@ function load(url)
     return c;
 }
 
-export const ready = Promise.all([...Object.values(SHEETS), ...Object.values(ATLASES)].map(s => s.url).concat(Object.values(IMAGES)).map(u => load(u).p));
+export const ready = Promise.all([...Object.entries(SHEETS), ...Object.entries(ATLASES)].map(([k, s]) => [k, s.url]).concat(Object.entries(IMAGES))
+    .filter(([k]) => !MAPS.has(k)).map(([, u]) => load(u).p));
 
 // 跟 Phaser 的 spritesheet 一樣只扣一次 margin（tileset 才扣兩次）
 function grid(s, img)
@@ -116,6 +122,7 @@ export function check(v)
     const r = resolve(v);
     if (r.kind === 'none') return '沒有 icon';
     if (r.kind === 'unknown') return `textures.json 沒有「${r.key}」（新圖要按殼的「更新圖片清單」）`;
+    if (MAPS.has(r.key)) return `「${r.key}」是 textures/maps/ 的圖，遊戲平常進地圖才載（只有 prefab 會預載）`;
     if (r.kind === 'sheet')
     {
         const img = load(r.url).img;
@@ -191,7 +198,8 @@ async function sizeText(key)
 // 分頁是 textures/ 第一層資料夾，裡面像檔案總管：子資料夾點進去、sheet／atlas 點進去選格子
 // 點圖只是選中（填進輸入框），按確定才回傳；取消回傳 null
 // menu(key, e)：單張圖右鍵（呼叫端自己出選單；場景分頁用來改名／刪除 prefab 的圖），回傳 {to}＝改名、{gone}＝刪了、其他＝沒動
-export function pickIcon(cur, {menu} = {})
+// maps：true＝多一個 maps 分頁（textures/maps/，場景分頁用）
+export function pickIcon(cur, {menu, maps = false} = {})
 {
     const dlg = document.getElementById('dlgIcon');
     const tabs = dlg.querySelector('.tabs'), body = dlg.querySelector('.body'), txt = dlg.querySelector('input'), info = dlg.querySelector('.info');
@@ -203,9 +211,10 @@ export function pickIcon(cur, {menu} = {})
         for (const [d, c] of Object.entries(n.dirs)) {const p = find(key, c, [...path, d]); if (p) return p;}
         return null;
     };
-    const top = Object.keys(TREE.dirs).sort();
-    let path = (r.key && find(r.key)) || [top.includes('icons') ? 'icons' : top[0]];
-    let open = r.kind === 'sheet' || r.kind === 'atlas' ? r.key : null;
+    const top = Object.keys(TREE.dirs).filter(d => maps || d !== 'maps').sort();
+    const found = r.key && find(r.key);
+    let path = (found && top.includes(found[0]) && found) || [top.includes('icons') ? 'icons' : top[0]];
+    let open = (r.kind === 'sheet' || r.kind === 'atlas') && path === found ? r.key : null;
 
     const choose = (v) => {txt.value = v; r = resolve(v);};
     const node = () => path.reduce((n, d) => n.dirs[d], TREE);
@@ -299,7 +308,7 @@ export function pickIcon(cur, {menu} = {})
     const show = () => {
         // 資料夾的圖刪光了（清單裡就沒有那層）：退到還在的那層
         while (path.length > 1 && !path.reduce((n, d) => n?.dirs[d], TREE)) path = path.slice(0, -1);
-        if (!TREE.dirs[path[0]]) path = [top[0]];
+        if (!TREE.dirs[path[0]] || !top.includes(path[0])) path = [top[0]];
         tabs.replaceChildren(...top.map(d => {
             const b = document.createElement('button');
             b.type = 'button';

@@ -457,5 +457,78 @@
       "url": "textures/roles/npcs/roles_v12.png",
       "json": "textures/roles/npcs/roles_v12_atlas.json"
     }
+  },
+  "maps": {
+    "image": {
+      "barrel_01": "textures/maps/buildings/barrel_01.png",
+      "bench_01": "textures/maps/buildings/bench_01.png",
+      "bush_berry_01": "textures/maps/buildings/bush_berry_01.png",
+      "bush_green_01": "textures/maps/buildings/bush_green_01.png",
+      "cabin_log_01": "textures/maps/buildings/cabin_log_01.png",
+      "chest_01": "textures/maps/buildings/chest_01.png",
+      "chest_02": "textures/maps/buildings/chest_02.png",
+      "chest_03": "textures/maps/buildings/chest_03.png",
+      "chest_04": "textures/maps/buildings/chest_04.png",
+      "crate_open_01": "textures/maps/buildings/crate_open_01.png",
+      "flower_bed_01": "textures/maps/buildings/flower_bed_01.png",
+      "flower_bush_purple": "textures/maps/buildings/flower_bush_purple.png",
+      "flower_bush_white": "textures/maps/buildings/flower_bush_white.png",
+      "fountain_01": "textures/maps/buildings/fountain_01.png",
+      "house_cottage_01": "textures/maps/buildings/house_cottage_01.png",
+      "house_cottage_02": "textures/maps/buildings/house_cottage_02.png",
+      "house_cottage_03": "textures/maps/buildings/house_cottage_03.png",
+      "house_manor_turret": "textures/maps/buildings/house_manor_turret.png",
+      "house_small_01": "textures/maps/buildings/house_small_01.png",
+      "house_thatched_cottage": "textures/maps/buildings/house_thatched_cottage.png",
+      "house_timber_chimney": "textures/maps/buildings/house_timber_chimney.png",
+      "hut_mossy_01": "textures/maps/buildings/hut_mossy_01.png",
+      "hut_wood_01": "textures/maps/buildings/hut_wood_01.png",
+      "potted_plant_01": "textures/maps/buildings/potted_plant_01.png",
+      "potted_plant_02": "textures/maps/buildings/potted_plant_02.png",
+      "potted_plant_03": "textures/maps/buildings/potted_plant_03.png",
+      "potted_plant_04": "textures/maps/buildings/potted_plant_04.png",
+      "potted_plant_05": "textures/maps/buildings/potted_plant_05.png",
+      "sapling_01": "textures/maps/buildings/sapling_01.png",
+      "shed_01": "textures/maps/buildings/shed_01.png",
+      "sign_free_01": "textures/maps/buildings/sign_free_01.png",
+      "well_01": "textures/maps/buildings/well_01.png"
+    },
+    "sheet": {
+      "32x32GridItemsAll": {
+        "url": "textures/maps/tiles/32x32GridItemsAll.png",
+        "w": 32,
+        "h": 32,
+        "margin": 0,
+        "spacing": 0
+      },
+      "Full": {
+        "url": "textures/maps/tiles/Full.png",
+        "w": 32,
+        "h": 32,
+        "margin": 0,
+        "spacing": 0
+      },
+      "spr_fencePost": {
+        "url": "textures/maps/tiles/spr_fencePost.png",
+        "w": 32,
+        "h": 32,
+        "margin": 0,
+        "spacing": 0
+      },
+      "terrain_tiles_v2": {
+        "url": "textures/maps/tiles/terrain_tiles_v2.png",
+        "w": 32,
+        "h": 32,
+        "margin": 0,
+        "spacing": 0
+      },
+      "tiles": {
+        "url": "textures/maps/tiles/32rogues/tiles.png",
+        "w": 32,
+        "h": 32,
+        "margin": 0,
+        "spacing": 0
+      }
+    }
   }
 }
