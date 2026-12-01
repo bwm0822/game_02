@@ -1,5 +1,5 @@
 // 場景分頁選圖器右鍵：textures/prefabs/<id>/ 的圖改名／刪除（docs/prefab.md「prefab 的圖改名／刪除」）
-// 引用 prefab.json／scenes.json／草稿一起改、別處有引用擋、刪除＝搬到 .tbd、檔案動作跟 json 同一筆 undo
+// 改名共用圖片分頁的（所有引用一起改、沒有 undo）＋草稿跟著換；刪除＝搬到 .tbd、有引用擋、檔案動作跟 json 同一筆 undo
 import {run} from './harness.mjs'
 
 run('prefab-tex', async t => {
@@ -64,18 +64,17 @@ run('prefab-tex', async t => {
         fake('zz-a');
         out.rename = [await sc.renameTex('zz-a', 'zz-c'), await has(tpf, 'zz-c.png'), await has(tpf, 'zz-a.png'),
                       (await pfDisk()).tpf.parts[0].img, (await pfDisk()).other.parts[0].img, (await scDisk()).別的.props[0].img];
-        await sc.undo();
-        await sc.flush();
-        out.undo = [await has(tpf, 'zz-a.png'), await has(tpf, 'zz-c.png'), (await pfDisk()).tpf.parts[0].img, (await scDisk()).別的.props[0].img];
-        await sc.redo();
-        await sc.flush();
-        out.redo = [await has(tpf, 'zz-c.png'), (await pfDisk()).other.parts[0].img];
+        // 沒有 undo：改回原名再改回來
+        fake('zz-c');
+        await sc.renameTex('zz-c', 'zz-a');
+        out.back = [await has(tpf, 'zz-a.png'), await has(tpf, 'zz-c.png'), (await pfDisk()).tpf.parts[0].img, (await scDisk()).別的.props[0].img];
+        fake('zz-a');
+        await sc.renameTex('zz-a', 'zz-c');
+        out.again = [await has(tpf, 'zz-c.png'), (await pfDisk()).other.parts[0].img];
 
-        // 別處（particle.json）有引用：擋、列出來、檔案不動
+        // 別處（particle.json）的引用也一起改
         fake('zz-b');
-        const p = sc.renameTex('zz-b', 'zz-x');
-        out.blockText = (await answer('ok')).includes('particle.json');
-        out.block = [await p, await has(tpf, 'zz-b.png')];
+        out.other = [await sc.renameTex('zz-b', 'zz-x'), await has(tpf, 'zz-x.png'), (await read(json, 'particle.json')).smoke.img, (await pfDisk()).tpf.parts[1].img];
 
         // 刪除：有引用（prefab 零件）擋
         fake('zz-c');
@@ -106,10 +105,9 @@ run('prefab-tex', async t => {
     t.eq('檔名不合法：空白／有空白／prefab-／只差大小寫／撞 key 都擋', JSON.stringify(r.bad.map(([v]) => v)), JSON.stringify([null, null, null, null, null]));
     t.check('檔名不合法有說原因', r.bad.every(([, s]) => s), JSON.stringify(r.bad));
     t.eq('改名：png 改名、prefab.json 兩筆＋scenes.json 擺設一起改', JSON.stringify(r.rename), JSON.stringify([{to: 'zz-c'}, true, false, 'zz-c', 'zz-c', 'zz-c']));
-    t.eq('undo：png 改回原名、json 回去', JSON.stringify(r.undo), JSON.stringify([true, false, 'zz-a', 'zz-a']));
-    t.eq('redo：再改一次', JSON.stringify(r.redo), JSON.stringify([true, 'zz-c']));
-    t.check('別處有引用：擋下並列出', r.blockText);
-    t.eq('擋下：沒改名', JSON.stringify(r.block), JSON.stringify([null, true]));
+    t.eq('改回原名：png、json 都回去', JSON.stringify(r.back), JSON.stringify([true, false, 'zz-a', 'zz-a']));
+    t.eq('再改一次', JSON.stringify(r.again), JSON.stringify([true, 'zz-c']));
+    t.eq('別處（particle.json）的引用一起改', JSON.stringify(r.other), JSON.stringify([{to: 'zz-x'}, true, 'zz-x', 'zz-x']));
     t.check('刪除有引用：擋下並列出', r.delBlockText);
     t.eq('刪除擋下：檔案還在', JSON.stringify(r.delBlock), JSON.stringify([null, true]));
     t.eq('刪除：搬到 .tbd/prefabs/<id>/', JSON.stringify(r.del), JSON.stringify([{gone: true}, false, true]));

@@ -25,9 +25,9 @@ const GOTO = {
 };
 
 const add = (map, key, loc) => {const a = map.get(key) ?? []; a.push(loc); map.set(key, a);};
-const keyOf = (s) => s.split(':')[0];
+export const keyOf = (s) => s.split(':')[0];
 // a/b/../c → a/c
-const norm = (p) => p.split('/').reduce((s, seg) => seg === '..' ? s.slice(0, -1) : seg === '.' ? s : [...s, seg], []).join('/');
+export const norm =(p) => p.split('/').reduce((s, seg) => seg === '..' ? s.slice(0, -1) : seg === '.' ? s : [...s, seg], []).join('/');
 
 async function walk(dir, path, fn, skip)
 {
@@ -72,38 +72,49 @@ export async function scan(root)
         });
     }, (p) => p === 'src/old');
 
-    // fields：算 key 的欄位名（陣列裡的看上一層）；base：tsj 所在資料夾，image 欄照它解析成路徑
-    const visit = (file, data, fields, base = null) => {
-        const go = GOTO[file];
-        const rec = (v, at, parent) => {
-            if (typeof v === 'string')
-            {
-                const loc = {text: `${file}：${at.join('.')}`, go: go?.(at)};
-                if (base && at.at(-1) === 'image') add(paths, norm(`${base}/${v}`), loc);
-                else if (fields.has(at.findLast(s => typeof s === 'string')) && !(fields === TILED && NOT_IMG.has(parent?.name))) add(uses, keyOf(v), loc);
-            }
-            else if (v && typeof v === 'object')
-                for (const [k, c] of Object.entries(v)) rec(c, [...at, Array.isArray(v) ? +k : k], v);
-        };
-        rec(data, []);
-    };
-
     const assets = await FS.tryDir(await FS.tryDir(root, 'public'), 'assets');
-    const json = assets && await FS.tryDir(assets, 'json');
-    if (json) for await (const fh of json.values())
-    {
-        if (fh.kind !== 'file' || !fh.name.endsWith('.json') || SKIP_JSON.includes(fh.name)) continue;
+    if (assets) await eachDataFile(assets, async (fh, label, opt) => {
         const data = await readJson(fh);
-        if (data) visit(fh.name, data, FIELDS);
-    }
+        if (!data) return;
+        const go = GOTO[label];
+        for (const s of imgStrings(data, opt))
+        {
+            const loc = {text: `${label}：${s.at.join('.')}`, go: go?.(s.at)};
+            s.path ? add(paths, s.path, loc) : add(uses, keyOf(s.v), loc);
+        }
+    });
+    return {uses, paths, scanned: !!src};
+}
+
+// 會引用圖的資料檔：fn(fh, label, opt)；label＝json/ 的只有檔名、其他相對 assets；opt 給 imgStrings()
+export async function eachDataFile(assets, fn)
+{
+    const json = await FS.tryDir(assets, 'json');
+    if (json) for await (const fh of json.values())
+        if (fh.kind === 'file' && fh.name.endsWith('.json') && !SKIP_JSON.includes(fh.name)) await fn(fh, fh.name, {});
     for (const [dir, ext] of [['maps', '.json'], ['templates', '.tj'], ['tilesets', '.tsj']])
     {
-        const d = assets && await FS.tryDir(assets, dir);
+        const d = await FS.tryDir(assets, dir);
         if (d) await walk(d, dir, async (fh, p) => {
-            if (!fh.name.endsWith(ext)) return;
-            const data = await readJson(fh);
-            if (data) visit(p, data, TILED, ext === '.tsj' ? p.slice(0, p.lastIndexOf('/')) : null);
+            if (fh.name.endsWith(ext)) await fn(fh, p, {tiled: true, base: ext === '.tsj' ? p.slice(0, p.lastIndexOf('/')) : null});
         });
     }
-    return {uses, paths, scanned: !!src};
+}
+
+// data 裡放圖的字串：[{at, v, path?}]，at 的陣列索引是數字；有 path＝tsj 的 image（相對 assets），沒有＝texture key（v 的冒號前）
+// tiled：看 Tiled 屬性 value，不然看 FIELDS（陣列裡的看上一層）；base：tsj 所在資料夾
+export function imgStrings(data, {tiled = false, base = null} = {})
+{
+    const fields = tiled ? TILED : FIELDS, out = [];
+    const rec = (v, at, parent) => {
+        if (typeof v === 'string')
+        {
+            if (base && at.at(-1) === 'image') out.push({at, v, path: norm(`${base}/${v}`)});
+            else if (fields.has(at.findLast(s => typeof s === 'string')) && !(tiled && NOT_IMG.has(parent?.name))) out.push({at, v});
+        }
+        else if (v && typeof v === 'object')
+            for (const [k, c] of Object.entries(v)) rec(c, [...at, Array.isArray(v) ? +k : k], v);
+    };
+    rec(data, []);
+    return out;
 }

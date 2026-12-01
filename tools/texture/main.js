@@ -4,6 +4,7 @@ import * as SH from '../common/shell.js';
 import '../common/splitter.js';
 import {createFold} from '../common/fold.js';
 import {listTextures, scan} from './scan.js';
+import * as RN from './rename.js';
 
 // 整理 textures/：看哪些圖沒人引用；一般資料夾的「刪除」是搬進 .tbd/（保留相對路徑），.tbd/ 裡才真的刪
 const UNUSED = '#unused', TBD = 'textures/.tbd';
@@ -166,6 +167,8 @@ function renderDetail()
         big,
         h('div', {class: 'path'}, e.path),
         e.metas.length > 0 && h('div', {class: 'dim'}, `＋ ${e.metas.join('、')}`),
+        RN.canRename(e) && h('button', {id: 'btnRename', disabled: S.sel.size !== 1 || !S.sel.has(e.path) || !S.refs,
+            title: '改檔名＝改 texture key；資料 json、scenes.json、地圖／template／tsj 的引用一起改，src/ 只列出來', onclick: () => rename(e)}, '改名…'),
         info,
         S.sel.size > 1 && h('div', {class: 'dim'}, `（共選了 ${S.sel.size} 張）`),
         h('div', {class: 'title'}, `引用（${S.refs ? refs.length : '…'}）`),
@@ -288,6 +291,60 @@ async function remove(list = selected().filter(e => e.tbd))
     }, '刪除');
 }
 
+// ---------- 改名（沒有 undo：改回原名就是 undo） ----------
+const list20 = (list) => h('ul', {class: 'refs'}, list.slice(0, 20).map(t => h('li', null, t)), list.length > 20 && h('li', {class: 'dim'}, `…還有 ${list.length - 20} 處`));
+
+async function askName(e, plan)
+{
+    const keys = S.tex.filter(x => !x.tbd).map(x => x.key);
+    const inp = h('input', {size: 28, value: e.key}), err = h('div', {class: 'bad', style: 'min-height: 1.4em'});
+    const hits = plan.edits.flatMap(x => x.hits);
+    const p = ask(`改名 ${e.key}`, [
+        h('label', null, '檔名 ', inp, e.path.slice(e.path.lastIndexOf('.'))), err,
+        h('div', {class: 'title'}, `會一起改（${hits.length} 處）`), hits.length ? list20(hits) : h('div', {class: 'dim'}, '（沒有）'),
+        plan.src.length > 0 && [h('div', {class: 'title warn'}, `要手動改（src，${plan.src.length} 處）`), list20(plan.src)],
+        plan.edits.some(x => x.label.endsWith('.tsj')) && h('div', {class: 'warn'}, '⚠ 有 tileset 用這張圖：會改 tsj 的 image（name 跟著改）'),
+    ], [['ok', '確定'], ['cancel', '取消']]);
+    const ok = $('dlgAsk').querySelector('.buttons button[value=ok]');
+    const check = () => {const v = inp.value.trim(); err.textContent = RN.nameError(v, e.key, keys); ok.disabled = !!err.textContent || v === e.key;};
+    inp.oninput = check;
+    check();
+    inp.select();
+    return await p === 'ok' ? inp.value.trim() : null;
+}
+
+async function rename(e, to)
+{
+    if (!S.root || !RN.canRename(e)) return null;
+    status(`找 ${e.key} 的引用…`);
+    let plan = await RN.planRename(S.root, e, e.key, S.refs);
+    status('');
+    to ??= await askName(e, plan);
+    if (!to || to === e.key) return null;
+    try
+    {
+        plan = await RN.planRename(S.root, e, to, S.refs);
+        const files = await RN.applyRename(S.root, e, to, plan);
+        const warn = await RN.afterRename(files);
+        const n = plan.edits.reduce((s, x) => s + x.hits.length, 0);
+        const path = `${e.dir}/${to}${e.path.slice(e.path.lastIndexOf('.'))}`;
+        S.sel = new Set([path]);
+        S.cur = S.anchor = path;
+        await relist();
+        await rescan();
+        status(`${e.key} → ${to}（改了 ${n} 處` + (plan.src.length ? `，src 有 ${plan.src.length} 處要手動改` : '') + '）'
+            + (files.some(f => f.startsWith('maps/') || f.startsWith('templates/') || f.startsWith('tilesets/')) ? '；Tiled 開著的地圖要重新載入' : '')
+            + (warn ? `；${warn}` : ''));
+        return {to, files, src: plan.src};
+    }
+    catch (x)
+    {
+        await relist();
+        status(`改名失敗（已還原）：${x.message}`);
+        return null;
+    }
+}
+
 // ---------- 接線 ----------
 $('btnScan').onclick = rescan;
 $('btnTbd').onclick = () => toTbd();
@@ -302,4 +359,4 @@ SH.onProject((dir) => setRoot(dir).catch(e => status(e.message)));
 render();
 
 // 給無頭測試用
-window.__tx = {S, setRoot, relist, rescan, render, click, refsOf, isUnused, isBad, toTbd, back, remove};
+window.__tx = {S, setRoot, relist, rescan, render, click, refsOf, isUnused, isBad, toTbd, back, remove, rename, RN};

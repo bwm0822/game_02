@@ -8,7 +8,7 @@ import * as SH from '../common/shell.js';
 import * as FS from '../common/fs.js';
 import * as IC from '../common/icons.js';
 import * as H from '../common/hist.js';
-import {str, setAt} from '../common/obj.js';
+import {str, setAt, getAt} from '../common/obj.js';
 import {createForm} from '../common/form.js';
 import * as JE from '../common/jsonedit.js';
 import {renderDatalists} from '../common/views.js';
@@ -20,7 +20,8 @@ import * as TL from './tiled.js';
 import {cutDialog, editPieces} from './cut.js';
 import * as P from './panel.js';
 import {thumbOf, thumbBoxImgs} from '../../src/core/prefab.js';
-import {scan} from '../texture/scan.js';
+import {scan, listTextures} from '../texture/scan.js';
+import * as RN from '../texture/rename.js';
 
 const LS = {sel: 'tools.scene.sel', grid: 'tools.scene.grid', particle: 'tools.scene.lastParticle', panelTab: 'tools.scene.panelTab', fold: 'tools.scene.fold',
             anchor: 'tools.scene.anchor', lightIcon: 'tools.scene.lightIcon', particleIcon: 'tools.scene.particleIcon', sizeLock: 'tools.scene.sizeLock', exportMode: 'tools.scene.exportMode', exportDir: 'tools.scene.exportDir', editDir: 'tools.scene.editDir'};
@@ -2033,11 +2034,13 @@ function swapImg(pf, from, to)
     for (const p of pf?.parts ?? []) if (p.img === from) p.img = to;
 }
 
+// 草稿裡的 prefab（含 undo 快照、base）跟粒子草稿 ps 放圖的欄位
 function swapDraft(d, from, to)
 {
     for (const s of [d, ...d.undo, ...d.redo]) swapImg(s.pf, from, to);
     const b = JSON.parse(d.base ?? 'null');
     if (b) {swapImg(b, from, to); d.base = str(b);}
+    for (const p of imgRefs(d.ps, from)) setAt(d.ps, p.split('.'), to + getAt(d.ps, p.split('.')).slice(from.length));
 }
 
 // 引用：auto＝改名會跟著改的（prefab 零件、場景擺設、草稿零件），block＝別處（改名、刪除都擋）
@@ -2079,22 +2082,12 @@ async function moveTex(from, to)
     await src.removeEntry(fn);
 }
 
-function texNameError(name, from)
-{
-    if (!name) return '檔名不能空白';
-    if (/[\\/:*?"<>|\s]/.test(name)) return '檔名不能有空白或 \\ / : * ? " < > |';
-    if (/^prefab-/i.test(name)) return 'prefab- 開頭是 Tiled 縮圖專用的';
-    if (name === from) return '';
-    if (name.toLowerCase() === from.toLowerCase()) return '只差大小寫不支援';
-    const hit = [IC.IMAGES, IC.SHEETS, IC.ATLASES].flatMap(o => Object.keys(o)).find(k => k.toLowerCase() === name.toLowerCase());
-    if (hit) return `textures 已經有 ${hit}（texture key 不能撞名）`;
-    return '';
-}
+const texNameError = (name, from) => RN.nameError(name, from, [IC.IMAGES, IC.SHEETS, IC.ATLASES].flatMap(o => Object.keys(o)));
 
 async function askTexName(from)
 {
     const inp = h('input', {size: 28, value: from, dataset: {k: 'texName'}}), err = h('div', {style: 'color: #f88; min-height: 1.4em'});
-    const p = ask(`改名 ${from}`, [h('div', {class: 'dim'}, '改 png 檔名＝改 texture key；prefab.json、scenes.json、草稿的引用一起改（可以 undo）'),
+    const p = ask(`改名 ${from}`, [h('div', {class: 'dim'}, '改 png 檔名＝改 texture key；所有資料 json、scenes.json、地圖、草稿的引用一起改，src/ 只列；沒有 undo（改回原名）'),
         h('label', null, '檔名 ', inp, '.png'), err], [['ok', '確定'], ['cancel', '取消']]);
     const ok = $('dlgAsk').querySelector('.buttons button[value=ok]');
     const check = () => {err.textContent = texNameError(inp.value.trim(), from); ok.disabled = !!err.textContent;};
@@ -2111,42 +2104,32 @@ async function blocked(key, list, verb)
     return true;
 }
 
-// 回傳 {to}｜null
+// 共用圖片分頁的改名（tools/texture/rename.js）：所有引用一起改、src 只列、沒有 undo（改回原名）；回傳 {to}｜null
 async function renameTex(key, to)
 {
     const dir = pfTexDir(key);
     if (!dir || !S.root) return null;
-    status(`找 ${key} 的引用…`);
-    const refs = await texRefs(key);
-    status('');
-    if (await blocked(key, refs.block, '改名')) return null;
     to ??= await askTexName(key);
     if (to === null || to === key) return null;
     const err = texNameError(to, key);
     if (err) return status(err), null;
     let done = false;
     await queue(async () => {
-        const hit = await findTexKey(await FS.resolveDir(S.root, TEX), to);
-        if (hit) throw new Error(`textures/${hit}.png 已經有了（texture key 不能撞名）`);
-        const from = `${dir}/${key}.png`, dest = `${dir}/${to}.png`;
-        await moveTex(from, dest);
-        let r;
-        try
-        {
-            r = await ST.edit((scenes, pfs) => {
-                for (const sc of Object.values(scenes)) for (const p of sc.props ?? []) if (p.img === key) p.img = to;
-                for (const pf of Object.values(pfs)) swapImg(pf, key, to);
-            }, PREFAB_FILES);
-        }
-        catch (e) {await moveTex(dest, from); throw e;}
-        S.undo.push({files: r?.files ?? {}, sel: [S.sel, S.sel], pick: [S.pick, S.pick], fops: [{from, to: dest}]});
-        S.redo = [];
-        if (r) gotData(r.data);
+        const assets = await FS.resolveDir(S.root, 'public/assets');
+        const e = (await listTextures(assets)).find(x => !x.tbd && x.key === key);
+        if (!e) throw new Error(`${key} 不見了`);
+        const plan = await RN.planRename(S.root, e, to);
+        const files = await RN.applyRename(S.root, e, to, plan);
+        for (const f of files) SH.notifySaved(f);
+        S.data = await ST.read();
+        S.prefabs = await ST.read(ST.PREFAB);
+        await loadRefs();
         if (S.draft) swapDraft(S.draft, key, to);
         await updateTextures();
         reloadGame();
         refresh();
-        status(`${key} 改名成 ${to}` + (refs.auto.length ? `（引用 ${refs.auto.length} 處一起改）` : ''));
+        const n = plan.edits.reduce((s, x) => s + x.hits.length, 0);
+        status(`${key} 改名成 ${to}（引用 ${n} 處一起改` + (plan.src.length ? `，src 有 ${plan.src.length} 處要手動改` : '') + '）');
         done = true;
     });
     return done ? {to} : null;
