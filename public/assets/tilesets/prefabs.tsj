@@ -39,7 +39,7 @@
          "id":4,
          "image":"..\/textures\/prefabs\/prefab-house-01.png",
          "imagewidth":129,
-         "imageheight":175
+         "imageheight":152
         }],
  "tilewidth":224,
  "type":"tileset",
