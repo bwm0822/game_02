@@ -1,6 +1,6 @@
 // 地圖分頁：左樹（世界（室內地圖掛在所屬世界地圖底下）／其他，徽章＝角色數、@群組數）、中間沒選＝世界縮圖總覽／選了＝地圖（角色照 role.json 合成、作息 point 淡色，拖曳／右鍵改 point）、右欄圖層／群組＋角色清單＋選取的角色
 // 地圖先讀專案資料夾、讀不到走 dev server（tools/common/mapview.js）；見 docs/map-tool.md
-import {$, h, ask, status} from '../common/dom.js';
+import {$, h, ask, status, showWarn} from '../common/dom.js';
 import * as ED from './edit.js';
 import * as FS from '../common/fs.js';
 import * as SH from '../common/shell.js';
@@ -832,7 +832,7 @@ function landAt(st, view, port)
 {
     const n = MV.spotOf(st.data, port);
     if (n) DR.flashAt(st, view, n.rect);
-    else status(`⚠ ${st.name} 找不到落腳點「${port}」，照原本的視角打開`);
+    else showWarn(`⚠ ${st.name} 找不到落腳點「${port}」，照原本的視角打開`);
 }
 
 // 點路線上的「→ 地圖／從 地圖 進來」標籤：同點門（記 ← 返回），鏡頭移到那段路在那張圖的端點
@@ -1027,7 +1027,7 @@ function mapEl(name)
         if (hit?.npc) {SH.gotoTab('role', [hit.npc]); return;}
         if (hit?.door)
         {
-            if (hit.door.issue?.level === 'error') status(`⚠ ${hit.door.issue.msg}`);
+            if (hit.door.issue?.level === 'error') showWarn(`⚠ ${hit.door.issue.msg}`);
             else enterDoor(name, hit.door);
             return;
         }
@@ -1173,7 +1173,7 @@ function doorMenu(e, st, door)
     const nm = door.o.name, bad = door.issue?.level === 'error';
     menu(e, [
         nm && [`改名 ${nm}…`, () => act(renamePoint(st.name, nm))],
-        [`↗ 進去 ${DR.targetOf(door).map}`, () => (bad ? status(`⚠ ${door.issue.msg}`) : enterDoor(st.name, door))],
+        [`↗ 進去 ${DR.targetOf(door).map}`, () => (bad ? showWarn(`⚠ ${door.issue.msg}`) : enterDoor(st.name, door))],
     ].filter(Boolean));
 }
 
@@ -1185,8 +1185,8 @@ async function askPointName(title, value, taken)
     inp.select();
     if (await p !== 'ok') return null;
     const v = inp.value.trim();
-    if (!ID_RE.test(v)) {status(`名稱只能用英數、- 和 _：${v}`); return null;}
-    if (taken.has(v)) {status(`這張圖已經有 ${v}`); return null;}
+    if (!ID_RE.test(v)) {showWarn(`名稱只能用英數、- 和 _：${v}`); return null;}
+    if (taken.has(v)) {showWarn(`這張圖已經有 ${v}`); return null;}
     return v;
 }
 
@@ -1244,7 +1244,7 @@ async function updateNav()
     S.navMsg = (await PE.updateNavgraph()).msg;
     await loadRefs();
     render();
-    status(S.navMsg.split('\n')[0]);
+    (/\n|失敗/.test(S.navMsg) ? showWarn(S.navMsg) : status(S.navMsg));
 }
 
 // ---------- 寫地圖、undo ----------
@@ -1255,7 +1255,7 @@ const NAMED_WARN = '⚠ 具名 NPC 是作息產生的，地圖上再放一個遊
 const mapOfRel = (rel) => (rel.startsWith('maps/') ? rel.slice(5).replace(/\.json$/, '') : null);
 
 // 寫完：地圖丟掉快取、重算徽章；story.json 重讀 spawns；每個檔都廣播（file＝相對 public/assets/json，地圖是 maps/…）
-async function afterWrite(rels, text)
+async function afterWrite(rels, text, isWarn = false)
 {
     const maps = rels.map(mapOfRel).filter(Boolean);
     for (const m of maps) MV.forget(m);
@@ -1263,7 +1263,7 @@ async function afterWrite(rels, text)
     if (rels.includes(STORY)) await loadSpawns();
     if (rels.includes(ROLE)) await loadRefs();
     await resummarize(maps);
-    status(text);
+    (isWarn ? showWarn : status)(text);
     render();
 }
 
@@ -1273,13 +1273,13 @@ async function writeFiles(rels, fn, msg, warn = '', map = S.sel)
 {
     let r;
     try {r = await ED.editFiles(S.assets.dir, rels, fn);}
-    catch (e) {status(e.message); return false;}
+    catch (e) {showWarn(e.message); return false;}
     if (!r) return false;
     S.hist.length = S.hi;
     S.hist.push({map, files: r, msg});
     S.hi++;
     const where = r.map(f => f.rel.replace(/^json\//, '')).join('、');
-    await afterWrite(r.map(f => f.rel), `${msg}：已寫入 ${where}${r.some(f => f.rel.startsWith('maps/')) ? '（Tiled 開著這張圖要重新載入）' : ''}${warn ? `　${warn}` : ''}`);
+    await afterWrite(r.map(f => f.rel), `${msg}：已寫入 ${where}${r.some(f => f.rel.startsWith('maps/')) ? '（Tiled 開著這張圖要重新載入）' : ''}${warn ? `　${warn}` : ''}`, !!warn);
     return true;
 }
 
@@ -1385,9 +1385,9 @@ async function newGroup()
     name.focus();
     if (await p !== 'ok') return;
     const g = name.value.trim(), sp = S.spawns[g];
-    if (!GID_RE.test(g)) return status(`群組名稱只能用英數、- 和 _：${g}`);
-    if (st.data.map.layers.some(l => l.name === `@${g}`)) return status(`${map} 已經有 @${g}`);
-    if (!sp && !line.value) return status('story.json 沒有劇情線，先到任務分頁建一條');
+    if (!GID_RE.test(g)) return showWarn(`群組名稱只能用英數、- 和 _：${g}`);
+    if (st.data.map.layers.some(l => l.name === `@${g}`)) return showWarn(`${map} 已經有 @${g}`);
+    if (!sp && !line.value) return showWarn('story.json 沒有劇情線，先到任務分頁建一條');
     try {localStorage.setItem(LINE_KEY, line.value);} catch {}
     const mf = ED.mapFile(map);
     const ok = await writeFiles(sp ? [mf] : [mf, STORY], d => {
@@ -1417,8 +1417,8 @@ async function renameGroup(from)
     if (await p !== 'ok') return;
     const to = name.value.trim();
     if (to === from) return;
-    if (!GID_RE.test(to)) return status(`群組名稱只能用英數、- 和 _：${to}`);
-    if (S.spawns[to] || mapsWithGroup(to).length) return status(`已經有 @${to}`);
+    if (!GID_RE.test(to)) return showWarn(`群組名稱只能用英數、- 和 _：${to}`);
+    if (S.spawns[to] || mapsWithGroup(to).length) return showWarn(`已經有 @${to}`);
     const rels = [...used.map(ED.mapFile), ...(S.spawns[from] ? [STORY] : [])];
     const ok = await writeFiles(rels, d => {
         for (const m of used) ED.renameGroupLayer(d[ED.mapFile(m)], from, to);
@@ -1560,7 +1560,7 @@ function pickedEl(it, d)
         h('td', null, h('input', {class: 'pv', value: String(p.value), title: p.type ?? 'string',
             onchange: e => {
                 const v = parseProp(p.type ?? 'string', e.target.value);
-                if (!propOk(p.type, v)) {status(`${p.name} 要是數字`); e.target.value = String(p.value); return;}
+                if (!propOk(p.type, v)) {showWarn(`${p.name} 要是數字`); e.target.value = String(p.value); return;}
                 act(setProp(map, it, p.name, p.type ?? 'string', v));
             }}),
             h('button', {type: 'button', class: 'del', title: '拿掉這個屬性', onclick: () => act(setProp(map, it, p.name, p.type ?? 'string', undefined))}, '✕')));
@@ -1568,8 +1568,8 @@ function pickedEl(it, d)
     const nVal = h('input', {class: 'pv', placeholder: '值', size: 8});
     const addProp = () => {
         const n = nName.value.trim(), v = parseProp(nType.value, nVal.value);
-        if (!n || n === 'id') return status('屬性名稱不能空白，也不能是 id（換角色用上面的下拉）');
-        if (!propOk(nType.value, v)) return status(`${n} 要是數字`);
+        if (!n || n === 'id') return showWarn('屬性名稱不能空白，也不能是 id（換角色用上面的下拉）');
+        if (!propOk(nType.value, v)) return showWarn(`${n} 要是數字`);
         act(setProp(map, it, n, nType.value, v));
     };
     return h('div', {class: 'picked'},
@@ -1605,7 +1605,7 @@ $('onlyRoles').onchange = (e) => {
     try {localStorage.setItem(ONLY_KEY, S.only ? '1' : '0');} catch {}
     renderList();
 };
-const act = (p) => Promise.resolve(p).catch(e => status(e.message));
+const act = (p) => Promise.resolve(p).catch(e => showWarn(e.message));
 $('btnUndo').onclick = () => act(undo());
 $('btnRedo').onclick = () => act(redo());
 const TYPING = 'input:not([type=checkbox]), textarea, select';

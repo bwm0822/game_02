@@ -1,4 +1,4 @@
-import {$, h, ask, status} from '../common/dom.js';
+import {$, h, ask, status, showWarn} from '../common/dom.js';
 import {createDoc} from '../common/doc.js';
 import * as FS from '../common/fs.js';
 import * as SH from '../common/shell.js';
@@ -179,15 +179,15 @@ async function switchLang(code)
 
 async function askLang()
 {
-    if (!S.langDir) return status('先在上方選擇專案資料夾');
+    if (!S.langDir) return showWarn('先在上方選擇專案資料夾');
     const code = h('input', {size: 12, placeholder: 'ja、zh-CN…'});
     const p = ask('新增語言', [h('div', null, 'BCP 47 語系代碼：'), code,
         h('div', {class: 'hint'}, `會建立 public/assets/lang/<代碼>.json（只有 _meta.font），遊戲的語言選單要另外加`)], [['ok', '建立'], ['cancel', '取消']]);
     code.focus();
     if (await p !== 'ok') return;
     const c = code.value.trim();
-    if (!LANG_RE.test(c) || NOT_LANG.includes(c)) return status(`「${c}」不是可用的語系代碼`);
-    if (S.langs.includes(c)) return status(`已經有 ${c}`);
+    if (!LANG_RE.test(c) || NOT_LANG.includes(c)) return showWarn(`「${c}」不是可用的語系代碼`);
+    if (S.langs.includes(c)) return showWarn(`已經有 ${c}`);
     const meta = DEFAULT_META[c] ?? {font: 'Arial, sans-serif'};
     await FS.writeFile(S.langDir, `${c}.json`, new Blob([JSON.stringify({[META]: meta}, null, 2)]));
     await listLangs(S.langDir);
@@ -469,7 +469,7 @@ async function copyTodo()
     const text = exportText();
     if (!text) return status('表格裡沒有 new／error 的列');
     try {await navigator.clipboard.writeText(text); status(`已複製 ${visibleRows().filter(isTodo).length} 句待翻＋提示詞`);}
-    catch (e) {status(`複製失敗：${e.message}`);}
+    catch (e) {showWarn(`複製失敗：${e.message}`);}
 }
 
 // 貼回 {情境:{原文:譯文}}（可以包在 ``` 裡）→ 分類預覽 → 套用（審核標 mt）
@@ -507,7 +507,7 @@ async function pasteDone()
     ta.focus();
     if (await p !== 'ok' || !ta.value.trim()) return;
     let res;
-    try {res = parsePaste(ta.value);} catch (e) {return status(`不是 JSON：${e.message}`);}
+    try {res = parsePaste(ta.value);} catch (e) {return showWarn(`不是 JSON：${e.message}`);}
     if (!res.apply.length) return status(`沒有要套用的（一樣 ${res.same.length}、對不到 ${res.unknown.length}、空的 ${res.empty}）`);
     const errs = res.apply.filter(x => x.err).length;
     const r = await ask(`套用 ${res.apply.length} 句譯文`, [

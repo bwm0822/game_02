@@ -1,4 +1,4 @@
-import {$, h, ask, status} from '../common/dom.js';
+import {$, h, ask, status, showWarn} from '../common/dom.js';
 import {createDoc} from '../common/doc.js';
 import {createViews, renderDatalists} from '../common/views.js';
 import '../common/combo.js';
@@ -89,8 +89,8 @@ async function addNode(npc)
 {
     const nid = await askId('新節點', '節點 id（ASCII，習慣用 n_ 開頭）', 'n_');
     if (!nid) return;
-    if (!/^[\x21-\x7e]+$/.test(nid)) return status('節點 id 要是 ASCII');
-    if (S.data[npc].nodes?.[nid]) return status(`已經有 ${nid}`);
+    if (!/^[\x21-\x7e]+$/.test(nid)) return showWarn('節點 id 要是 ASCII');
+    if (S.data[npc].nodes?.[nid]) return showWarn(`已經有 ${nid}`);
     S.open[SF.keyOf([npc, 'nodes', nid])] = true;
     commit(() => {(S.data[npc].nodes ??= {})[nid] = {texts: {true: ''}, choices: [{label: '', next: 'n_default'}]};});
 }

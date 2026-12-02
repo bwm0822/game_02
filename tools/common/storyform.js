@@ -1,6 +1,6 @@
 // 任務／對話工具共用：唯讀參考資料、條件／指令的自動完成選項、輸入框、節點編輯器、欄位標紅、檢查面板
 // 欄位的 data-k 一律是資料路徑的 keyOf()（[紀錄 id, ...json 路徑]），檢查結果靠它找到要標紅、要跳過去的欄位
-import {$, h, ul, ask, status} from './dom.js';
+import {$, h, ul, ask, status, showWarn} from './dom.js';
 import * as SH from './shell.js';
 import {getAt, parseNum} from './obj.js';
 import {mergeDialog, COMMON} from '../../src/data/storydata.js';
@@ -64,7 +64,7 @@ export function createStoryForm(D, opt = {})
     const renameKey = (path, to) => {
         const parent = get(path.slice(0, -1)), from = path.at(-1);
         if (!to || to === from) return render();
-        if (to in parent) {status(`「${to}」已經有了`); return render();}
+        if (to in parent) {showWarn(`「${to}」已經有了`); return render();}
         commit(() => {
             const e = Object.entries(parent);
             for (const k of Object.keys(parent)) delete parent[k];
@@ -112,7 +112,7 @@ export function createStoryForm(D, opt = {})
         const setCond = (from, to) => {
             to = to.trim() || 'true';
             if (to === from) return;
-            if (to in t) {status(`已經有條件「${to}」的台詞`); return render();}
+            if (to in t) {showWarn(`已經有條件「${to}」的台詞`); return render();}
             commit(() => {
                 const o = get(path), e = Object.entries(o);
                 for (const k of Object.keys(o)) delete o[k];
@@ -201,7 +201,7 @@ export async function renameWithRefs(D, {what, from, to, file, apply, error})
     const {S, render, commit} = D;
     if (!to || to === from) return render();
     const err = !/^[\x21-\x7e]+$/.test(to) ? '只能用 ASCII（英數字、底線…）' : error?.(to);
-    if (err) {status(err); return render();}
+    if (err) {showWarn(err); return render();}
     const inner = apply(structuredClone(S.data));
     const outer = S.assets ? await D.scanRefs(from) : [];
     const r = await ask(`改名 ${what} ${from} → ${to}`, [
@@ -212,7 +212,7 @@ export async function renameWithRefs(D, {what, from, to, file, apply, error})
     ], [['ok', '改名'], ['cancel', '取消']]);
     if (r !== 'ok') return render();
     commit(() => apply(S.data));
-    status(`已改名 ${from} → ${to}，一起改了 ${inner.length} 處${outer.length ? `，其他檔案還有 ${outer.length} 處引用` : ''}`);
+    (outer.length ? showWarn : status)(`已改名 ${from} → ${to}，一起改了 ${inner.length} 處${outer.length ? `，其他檔案還有 ${outer.length} 處引用` : ''}`);
 }
 
 // ---------- 檢查結果 ----------

@@ -3,7 +3,7 @@
 //                               ← ready（剛開好、還沒載場景）／loaded {map}／error {msg}／select {key}／move {key,tx,ty}／ctx {tx,ty,key,cx,cy}／key {key,ctrl,shift,alt}／dismiss
 import '../common/splitter.js';
 import '../common/combo.js';
-import {$, h, status, ask} from '../common/dom.js';
+import {$, h, status, ask, showWarn} from '../common/dom.js';
 import * as SH from '../common/shell.js';
 import * as FS from '../common/fs.js';
 import * as IC from '../common/icons.js';
@@ -70,7 +70,7 @@ const roles = () => scene()?.roles ?? [];
 const roleOf = (key) => roles().find(r => r.key === key);
 
 // 寫檔一個接一個，不會兩次讀到同一份
-const queue = (fn) => (S.q = S.q.then(fn).catch(e => status(e.message)));
+const queue = (fn) => (S.q = S.q.then(fn).catch(e => showWarn(e.message)));
 
 // ---------- 編輯（立刻寫檔＋undo） ----------
 // files：要一起改的檔（預設只有 scenes.json；有 prefab.json 時 fn(scenes, prefabs)），多檔一筆 undo
@@ -108,7 +108,7 @@ function gotData(data)
 // 改目前場景：fn(場景)；場景被別處刪了就擋
 const editScene = (fn, pick) => {
     const name = S.sel;
-    if (name === null) {status('還沒有場景'); return Promise.resolve();}
+    if (name === null) {showWarn('還沒有場景'); return Promise.resolve();}
     return commit(d => {
         if (!(name in d)) throw new Error(`找不到場景「${name}」`);
         return fn(d[name]);
@@ -151,7 +151,7 @@ async function syncTiled(ids0)
         await updateTextures();
         renderIcons();
     }
-    catch (e) {status(`Tiled 的縮圖／template 沒跟上：${e.message}`);}
+    catch (e) {showWarn(`Tiled 的縮圖／template 沒跟上：${e.message}`);}
 }
 // 有 prefab 草稿時退／重做的是草稿裡的步驟
 const undo = () => (S.draft ? draftStep('undo', 'redo') : step(S.undo, S.redo, 0));
@@ -179,7 +179,7 @@ async function addScene(name)
     name ??= await askName('新場景', uniq('場景'));
     if (name === null) return;
     const err = nameError(name);
-    if (err) return status(err);
+    if (err) return showWarn(err);
     await commit(d => {d[name] = ST.newScene();}, name, null);
 }
 
@@ -188,7 +188,7 @@ async function dupScene(from, name)
     name ??= await askName(`複製 ${from}`, uniq(`${from}-複製`));
     if (name === null) return;
     const err = nameError(name);
-    if (err) return status(err);
+    if (err) return showWarn(err);
     await commit(d => {
         if (!(from in d)) throw new Error(`找不到「${from}」`);
         d[name] = structuredClone(d[from]);
@@ -200,7 +200,7 @@ async function renameScene(from, to)
     to ??= await askName(`改名 ${from}`, from);
     if (to === null || to === from) return;
     const err = nameError(to, from);
-    if (err) return status(err);
+    if (err) return showWarn(err);
     await commit(d => {
         if (!(from in d)) throw new Error(`找不到「${from}」`);
         ST.renameKey(d, from, to);
@@ -227,7 +227,7 @@ const roleLab = (id) => S.refs.roles[id]?.lab ?? '';
 
 function addRole(id, tx, ty)
 {
-    if (!S.refs.roles[id]) {status(`role.json 沒有 ${id}`); return Promise.resolve();}
+    if (!S.refs.roles[id]) {showWarn(`role.json 沒有 ${id}`); return Promise.resolve();}
     const key = roleKey();
     return editScene(sc => {(sc.roles ??= []).push({key, id, tx, ty});}, key);
 }
@@ -332,8 +332,8 @@ const sceneMsg = (sc) => {
 
 function addItemInst(item, x, y)
 {
-    if (S.sel === null) {status('還沒有場景'); return Promise.resolve();}
-    if (!isHandItem(S.refs.items[item])) {status(`${item} 不是拿在手上的道具（要有 equip 的武器／CAT_EQUIP）`); return Promise.resolve();}
+    if (S.sel === null) {showWarn('還沒有場景'); return Promise.resolve();}
+    if (!isHandItem(S.refs.items[item])) {showWarn(`${item} 不是拿在手上的道具（要有 equip 的武器／CAT_EQUIP）`); return Promise.resolve();}
     const key = itemInstKey();
     return editScene(sc => {(sc.items ??= []).push({key, item, x, y});}, key);
 }
@@ -372,8 +372,8 @@ const pfIcon = (id, size) => {
 
 function addInst(prefab, x, y)
 {
-    if (S.sel === null) {status('還沒有場景'); return Promise.resolve();}
-    if (!S.prefabs[prefab]) {status(`prefab.json 沒有 ${prefab}`); return Promise.resolve();}
+    if (S.sel === null) {showWarn('還沒有場景'); return Promise.resolve();}
+    if (!S.prefabs[prefab]) {showWarn(`prefab.json 沒有 ${prefab}`); return Promise.resolve();}
     const key = instKey();
     return editScene(sc => {(sc.prefabs ??= []).push({key, prefab, x, y});}, key);
 }
@@ -399,7 +399,7 @@ function prefabIdError(id)
 // 新增空白 prefab；有選場景就放一個實例（at＝{x,y}，沒有＝畫面中間）、選起來
 async function newPrefab(id, at)
 {
-    if (!S.root) return status('先在上方選擇專案資料夾');
+    if (!S.root) return showWarn('先在上方選擇專案資料夾');
     if (id === undefined)
     {
         let n = 'prefab';
@@ -408,7 +408,7 @@ async function newPrefab(id, at)
     }
     if (id === null) return;
     const err = prefabIdError(id);
-    if (err) return status(err);
+    if (err) return showWarn(err);
     const name = S.sel, key = name !== null ? instKey() : null;
     const {x, y} = at ?? {x: S.center[0] * 32 + 16, y: S.center[1] * 32 + 32};
     await commit((scenes, pf) => {
@@ -442,9 +442,9 @@ async function deletePrefab(id, sure)
 {
     if (S.draft?.id === id && !await leaveDraft()) return;
     const used = TL.usedBy(await TL.prefabRefs(S.root, id), id);
-    if (used.length) return status(`prefab ${id} 還有地圖在用，不能刪：${used.join('；')}`);
+    if (used.length) return showWarn(`prefab ${id} 還有地圖在用，不能刪：${used.join('；')}`);
     const items = itemPrefabUses(id);
-    if (items.length) return status(`prefab ${id} 還有道具在用（item.json 的 bb.prefab），不能刪：${items.join('、')}`);
+    if (items.length) return showWarn(`prefab ${id} 還有道具在用（item.json 的 bb.prefab），不能刪：${items.join('、')}`);
     const uses = prefabUses(id);
     const tex = await prefabTexFiles(id);
     const texMsg = tex.move.length || tex.keep.length
@@ -471,11 +471,11 @@ async function deletePrefab(id, sure)
             for (const o of fops) await checkMove(o.from, o.to);
             for (const o of fops) {await moveTex(o.from, o.to); done.push(o);}
         }
-        catch (e) {status(`零件圖沒搬完到 .tbd：${e.message}`);}
+        catch (e) {showWarn(`零件圖沒搬完到 .tbd：${e.message}`);}
         if (done.length) S.undo.at(-1).fops = done;
     });
     try {await TL.dropPrefab(S.root, id); await updateTextures();}
-    catch (e) {status(`Tiled 的縮圖／template 沒刪完：${e.message}`);}
+    catch (e) {showWarn(`Tiled 的縮圖／template 沒刪完：${e.message}`);}
 }
 
 // ---------- prefab 內容（選中實例時右欄：prefab 欄位＋零件清單；docs/prefab.md） ----------
@@ -540,7 +540,7 @@ function newDraft(id, src)
 function editPf(id, fn, dAd)
 {
     const src = pfOf(id);
-    if (!src) {status(`prefab.json 沒有 ${id}`); return Promise.resolve();}
+    if (!src) {showWarn(`prefab.json 沒有 ${id}`); return Promise.resolve();}
     const ps0 = draftOf(id)?.ps ?? {};
     const next = structuredClone(src), ps = structuredClone(ps0);
     if (fn(next, ps) === false || (str(next) === str(src) && str(ps) === str(ps0))) {renderRight(); return Promise.resolve();}
@@ -614,7 +614,7 @@ async function saveDraft()
     {
         const n0 = S.undo.length;
         try {await finishEdit(d.id, d.ad);}
-        catch (e) {status(`prefab 收尾失敗：${e.message}`);}
+        catch (e) {showWarn(`prefab 收尾失敗：${e.message}`);}
         mergeUndo(n0);
     }
     refresh();
@@ -648,8 +648,8 @@ async function draftConflict()
     const itemChanged = !!iid && eqParts(S.refs.items[iid]?.equip) !== d.ibase;
     const pids = livePs(d).map(([pid]) => pid).filter(pid => str(S.refs.particles[pid] ?? null) !== d.pbase[pid]);
     if (!pfChanged && !itemChanged && !pids.length) return;
-    if (!syn && !S.prefabs[d.id]) {status(`prefab ${d.id} 在別處被刪了，草稿丟掉`); return dropDraft();}
-    if (iid && !S.refs.items[iid]?.equip) {status(`道具 ${iid} 在別處被刪了，草稿丟掉`); return dropDraft();}
+    if (!syn && !S.prefabs[d.id]) {showWarn(`prefab ${d.id} 在別處被刪了，草稿丟掉`); return dropDraft();}
+    if (iid && !S.refs.items[iid]?.equip) {showWarn(`道具 ${iid} 在別處被刪了，草稿丟掉`); return dropDraft();}
     const what = [pfChanged && `prefab ${d.id}`, itemChanged && `道具 ${iid} 的手上`, ...pids.map(pid => `粒子 ${pid}`)].filter(Boolean).join('、');
     const v = await ask('在別處改了', `${what} 在別處改過了（你還有沒存的草稿）`, [['keep', '保留我的草稿'], ['theirs', '放棄草稿用新的']]);
     if (S.draft !== d) return;
@@ -693,7 +693,7 @@ async function askParticleId(title, def, pid)
     pid ??= await askName(title, def);
     if (pid === null) return null;
     const err = particleIdError(pid);
-    if (err) {status(err); return null;}
+    if (err) {showWarn(err); return null;}
     return pid;
 }
 
@@ -894,7 +894,7 @@ async function finishEdit(id, ad = NO_AD)
         if (thumb) p.thumb = thumb; else delete p.thumb;
     }, undefined, undefined, PREFAB_FILES);
     if (files.length) reloadGame();
-    if (warn) status(warn);
+    if (warn) showWarn(warn);
     return warn;
 }
 
@@ -920,7 +920,7 @@ async function regenThumbs(ids = Object.keys(S.prefabs))
     }
     while (S.undo.length > n0 + 1) mergeUndo(S.undo.length - 1);
     renderIcons();
-    status(warns.length ? warns.join('　') : `重產了 ${ids.length} 個 prefab 的縮圖`);
+    (warns.length ? showWarn : status)(warns.length ? warns.join('　') : `重產了 ${ids.length} 個 prefab 的縮圖`);
 }
 
 async function mkdirs(path)
@@ -959,7 +959,7 @@ function lookSelect(id, value, set, none = '（永遠出現）')
         if (sel.value !== '__new') return set(sel.value || undefined);
         const v = (await askName('新狀態（英數字、_、-）', ''))?.trim();
         if (!v) return renderRight();
-        if (!PREFAB_ID.test(v)) {status('狀態名只能用英數字、_、-'); return renderRight();}
+        if (!PREFAB_ID.test(v)) {showWarn('狀態名只能用英數字、_、-'); return renderRight();}
         set(v);
     }}, h('option', {value: ''}, none), looks.map(v => h('option', {value: v}, v)), h('option', {value: '__new'}, '＋ 新狀態…'));
     if (value && !looks.includes(value)) sel.insertBefore(h('option', {value}, value), sel.lastChild);
@@ -1095,7 +1095,7 @@ function prefabPanel(id)
     const opRow = (list, set, key, menu) => ([a, v], i) => h('tr', {dataset: {[key]: a}},
         h('td', null, h('input', {size: 10, value: a, dataset: {k: `${key}${i}`}, onchange: (e) => {
             const n = e.target.value.trim();
-            if (!PREFAB_ID.test(n)) {status('動作 id 只能用英數字、_、-'); return renderRight();}
+            if (!PREFAB_ID.test(n)) {showWarn('動作 id 只能用英數字、_、-'); return renderRight();}
             set(list.map((x, j) => (j === i ? [n, x[1]] : x)));
         }}), !menu || S.refs.local[a] ? null : h('span', {class: 'warn', title: 'local.json 沒有這個 key：遊戲選單會顯示紅字（到文字分頁補）'}, ' ⚠')),
         h('td', null, '→ ', lookSelect(id, v, (nv) => set(list.map((x, j) => (j === i ? [a, nv ?? ''] : x))), '（選狀態）')),
@@ -1136,7 +1136,7 @@ function prefabPanel(id)
                 row('類別', h('input', {size: 12, value: pf.kind ?? '', dataset: {k: 'kind'}, list: 'pfKinds', placeholder: '如 forge／chair（作息 do 找要用的物件）',
                     onchange: (e) => {
                         const v = e.target.value.trim();
-                        if (v && !PREFAB_ID.test(v)) {status('類別只能用英數字、_、-'); return renderRight();}
+                        if (v && !PREFAB_ID.test(v)) {showWarn('類別只能用英數字、_、-'); return renderRight();}
                         setPf1({kind: v || undefined});
                     }}),
                     h('datalist', {id: 'pfKinds'}, [...new Set(Object.values(S.prefabs).map(p => p.kind).filter(Boolean))].sort().map(k => h('option', {value: k})))),
@@ -1320,7 +1320,7 @@ async function renamePrefab(from, to)
     to ??= await askName(`改名 prefab ${from}`, from);
     if (to === null || to === from) return;
     const err = prefabIdError(to);
-    if (err) return status(err);
+    if (err) return showWarn(err);
     // item.json 的 bb.prefab 指到它的一起改（有才讀寫 item.json）
     const withItems = itemPrefabUses(from).length > 0;
     await commit((scenes, pf, items) => {
@@ -1338,7 +1338,7 @@ async function renamePrefab(from, to)
         await updateTextures();
         if (done.length) status(`連帶改了：${done.join('、')}`);
     }
-    catch (e) {status(`地圖／template 沒改完：${e.message}`);}
+    catch (e) {showWarn(`地圖／template 沒改完：${e.message}`);}
 }
 
 async function dupPrefab(from, to)
@@ -1351,14 +1351,14 @@ async function dupPrefab(from, to)
     }
     if (to === null) return;
     const err = prefabIdError(to);
-    if (err) return status(err);
+    if (err) return showWarn(err);
     await commit((scenes, pf) => {
         if (!(from in pf)) throw new Error(`prefab.json 沒有 ${from}`);
         pf[to] = structuredClone(pf[from]);
     }, undefined, undefined, PREFAB_FILES);
     if (!S.prefabs[to]) return;
     try {await TL.syncPrefab(S.root, to, S.prefabs[to]); await updateTextures();}
-    catch (e) {status(`Tiled 的縮圖／template 沒產生：${e.message}`);}
+    catch (e) {showWarn(`Tiled 的縮圖／template 沒產生：${e.message}`);}
 }
 
 // ---------- 組成 prefab：場景裡挑擺設／粒子／光源 → prefab.json 一筆＋原地換成一個實例 ----------
@@ -1367,11 +1367,11 @@ async function dupPrefab(from, to)
 // opt（測試用）＝{keys, id, particles?: {發射點 key: {mode: 'new'|'over', id?}}}，沒給的 ✎ 照預設另存新 id
 async function composePrefab(start, opt)
 {
-    if (S.sel === null) return status('還沒有場景');
+    if (S.sel === null) return showWarn('還沒有場景');
     const sc = scene();
     const all = [...props().map(o => ['props', o, `擺設 ${o.key}　${propName(o)}`]), ...emitters().map(o => ['particles', o, `粒子 ${o.key}　${o.id}${o.def ? ' ✎' : ''}`]),
                  ...lights().map(o => ['lights', o, `光源 ${o.key}`])];
-    if (!all.length) return status('場景裡沒有擺設／粒子／光源可以組');
+    if (!all.length) return showWarn('場景裡沒有擺設／粒子／光源可以組');
     const own = emitters().filter(o => o.def);
     const defPid = (pfId, o) => freePid(`${pfId}-${o.id}`);
     let pick, id, pmode = {};
@@ -1410,9 +1410,9 @@ async function composePrefab(start, opt)
         pmode = Object.fromEntries(rows.map(r => [r.o.key, {mode: r.sel.value, id: r.inp.value.trim()}]));
     }
     const err = prefabIdError(id);
-    if (err) return status(err);
+    if (err) return showWarn(err);
     const chosen = all.filter(([, o]) => pick.includes(o.key));
-    if (!chosen.length) return status('至少勾一個');
+    if (!chosen.length) return showWarn('至少勾一個');
     // ✎ 的發射點 → particle.json 的 id（另存的不能撞名、彼此也不能重複）
     const writes = {}, pidOf = {};
     for (const [k, o] of chosen)
@@ -1423,7 +1423,7 @@ async function composePrefab(start, opt)
         if (m.mode !== 'over')
         {
             const perr = particleIdError(pid) ?? (pid in writes ? `粒子 id「${pid}」重複了` : null);
-            if (perr) return status(perr);
+            if (perr) return showWarn(perr);
         }
         writes[pid] = structuredClone(o.def);
         pidOf[o.key] = pid;
@@ -1445,7 +1445,7 @@ async function composePrefab(start, opt)
     if (!S.prefabs[id]) return;
     const n0 = S.undo.length;
     try {await finishEdit(id);}
-    catch (e) {status(`prefab 收尾失敗：${e.message}`);}
+    catch (e) {showWarn(`prefab 收尾失敗：${e.message}`);}
     mergeUndo(n0);
     S.pick = key;
     refresh();
@@ -1498,11 +1498,11 @@ async function addToPrefab(start, fkey)
 {
     if (S.draft && !await leaveDraft()) return;
     const sc = scene(), o = instOf(fkey), id = o?.prefab;
-    if (!o) return status(`場景裡沒有 ${fkey}`);
-    if (!S.prefabs[id]) return status(`prefab.json 沒有 ${id}`);
+    if (!o) return showWarn(`場景裡沒有 ${fkey}`);
+    if (!S.prefabs[id]) return showWarn(`prefab.json 沒有 ${id}`);
     const all = [...props().map(x => ['props', x]), ...emitters().map(x => ['particles', x]), ...lights().map(x => ['lights', x])];
     const chosen = all.filter(([, x]) => x.key === start || (isProp(start) && x.follow === start));
-    if (!chosen.length) return status(`場景裡沒有 ${start}`);
+    if (!chosen.length) return showWarn(`場景裡沒有 ${start}`);
     const writes = {}, pidOf = {};
     for (const [, x] of chosen.filter(([k, x]) => k === 'particles' && x.def))
     {
@@ -1526,14 +1526,14 @@ async function addToPrefab(start, fkey)
     const u0 = S.undo.length;
     let warn = '';
     try {warn = await finishEdit(id);}
-    catch (e) {status(`prefab 收尾失敗：${e.message}`);}
+    catch (e) {showWarn(`prefab 收尾失敗：${e.message}`);}
     mergeUndo(u0);
     S.pick = fkey;
     S.part = null;
     S.psel = {key: fkey, boxes: [], parts: parts.map((_, j) => n0 + j), pts: []};
     if (isFolded('right.parts')) toggleFold('right.parts');
     refresh();
-    status(`加到 ${fkey}（${id}）：${chosen.map(([, x]) => x.key).join('、')}` + (pw.length ? `；粒子另存成 ${pw.map(([pid]) => pid).join('、')}` : '') + (warn ? `　${warn}` : ''));
+    (warn ? showWarn : status)(`加到 ${fkey}（${id}）：${chosen.map(([, x]) => x.key).join('、')}` + (pw.length ? `；粒子另存成 ${pw.map(([pid]) => pid).join('、')}` : '') + (warn ? `　${warn}` : ''));
 }
 
 // 右鍵選單的「加到 prefab ▸」：子選單列場景裡的實例
@@ -1549,10 +1549,10 @@ async function addToItem(key, ikey)
 {
     if (S.draft && !await leaveDraft()) return;
     const sc = scene(), io = itemInsts().find(x => x.key === ikey), id = io?.item;
-    if (!io) return status(`場景裡沒有 ${ikey}`);
-    if (!S.refs.items[id]?.equip) return status(`item.json 沒有 ${id} 的 equip`);
+    if (!io) return showWarn(`場景裡沒有 ${ikey}`);
+    if (!S.refs.items[id]?.equip) return showWarn(`item.json 沒有 ${id} 的 equip`);
     const e = emOf(key), l = !e && lightOf(key);
-    if (!e && !l) return status(`${key} 不是發射點或光源`);
+    if (!e && !l) return showWarn(`${key} 不是發射點或光源`);
     let pid = e?.id, write = null;
     if (e?.def)
     {
@@ -1590,14 +1590,14 @@ async function partsToScene(fkey, idxs)
 {
     idxs = [...new Set(idxs)].sort((a, b) => a - b);
     const o0 = instOf(fkey), id = o0?.prefab;
-    if (!o0) return status(`場景裡沒有 ${fkey}`);
+    if (!o0) return showWarn(`場景裡沒有 ${fkey}`);
     const want = idxs.map(i => str(pfOf(id)?.parts?.[i]));
     if (!idxs.length || want.includes(undefined)) return;
     if (S.draft && !await leaveDraft()) return;
     const iid = isSyn(id) ? id.slice(SYN.length) : null, o = instOf(fkey), pf = iid ? (S.refs.items[iid]?.equip && diskPf(id)) : S.prefabs[id];
-    if (!o || o.prefab !== id || !pf) return status(`${fkey} 不見了`);
+    if (!o || o.prefab !== id || !pf) return showWarn(`${fkey} 不見了`);
     // 放棄草稿後零件可能不一樣了：不一樣就不搬
-    if (idxs.some((i, j) => str(pf.parts?.[i]) !== want[j])) return status(`${id} 的零件變了（草稿放棄了），沒有移`);
+    if (idxs.some((i, j) => str(pf.parts?.[i]) !== want[j])) return showWarn(`${id} 的零件變了（草稿放棄了），沒有移`);
     const sc = scene(), taken = new Set(), dropped = [];
     const free = (pre, list) => {let i = 1; while (taken.has(`${pre}${i}`) || (sc?.[list] ?? []).some(x => x.key === `${pre}${i}`)) i++; taken.add(`${pre}${i}`); return `${pre}${i}`;};
     const adds = idxs.filter(i => !oldDef(pf.parts[i])).map(i => {
@@ -1609,7 +1609,7 @@ async function partsToScene(fkey, idxs)
         if (particle) return [i, 'particles', {key: free('e', 'particles'), id: particle, ...pos, ...rest}];
         return [i, 'lights', {key: free('l', 'lights'), ...pos, ...LIGHT, ...light, ...rest}];
     });
-    if (!adds.length) return status('零件自己的粒子（已不支援）不能移');
+    if (!adds.length) return showWarn('零件自己的粒子（已不支援）不能移');
     const name = S.sel, gone = new Set(adds.map(([i]) => i));
     await commit((scenes, pfs) => {
         const s = scenes[name], p = iid ? pfs[iid]?.equip : pfs[id];
@@ -1626,12 +1626,12 @@ async function partsToScene(fkey, idxs)
     if (!iid)
     {
         try {warn = await finishEdit(id);}
-        catch (e) {status(`prefab 收尾失敗：${e.message}`);}
+        catch (e) {showWarn(`prefab 收尾失敗：${e.message}`);}
     }
     mergeUndo(u0);
     S.pick = adds[0][2].key;
     refresh();
-    status(`${id} 的 ${adds.length} 個零件移到場景：${adds.map(([, , x]) => x.key).join('、')}` + (left ? '' : `（${id} 沒有零件了）`) +
+    ((dropped.length || warn) ? showWarn : status)(`${id} 的 ${adds.length} 個零件移到場景：${adds.map(([, , x]) => x.key).join('、')}` + (left ? '' : `（${id} 沒有零件了）`) +
            (dropped.length ? `；場景沒有、沒帶過去：${dropped.join('；')}` : '') + (warn ? `　${warn}` : ''));
 }
 
@@ -1723,7 +1723,7 @@ const LIGHT = {r: 120, color: '#ffcc88'};
 
 function addLight(x, y)
 {
-    if (S.sel === null) {status('還沒有場景'); return Promise.resolve();}
+    if (S.sel === null) {showWarn('還沒有場景'); return Promise.resolve();}
     const key = lightKey();
     return editScene(sc => {(sc.lights ??= []).push({key, x, y, ...LIGHT});}, key);
 }
@@ -1978,7 +1978,7 @@ function deleteObj(key)
 // 外部 png：專案裡的直接記路徑；專案外的先複製到 images/scene/
 async function pickFile()
 {
-    if (!S.root) {status('先在上方選擇專案資料夾'); return null;}
+    if (!S.root) {showWarn('先在上方選擇專案資料夾'); return null;}
     let fh;
     try {[fh] = await showOpenFilePicker({types: [{description: 'PNG', accept: {'image/png': ['.png']}}]});}
     catch {return null;}
@@ -2128,9 +2128,9 @@ async function updateTextures()
     {
         const r = await (await fetch('/__tools/textures', {method: 'POST'})).json();
         if (r.ok) {SH.notifySaved('textures.json'); await IC.reloadList();}
-        else status(`圖片清單沒更新：${r.errors.join('；')}`);
+        else showWarn(`圖片清單沒更新：${r.errors.join('；')}`);
     }
-    catch (e) {status(`圖片清單沒更新：${e.message}`);}
+    catch (e) {showWarn(`圖片清單沒更新：${e.message}`);}
 }
 
 // ---------- 圖改名／刪除：選圖器、放置面板擺設分頁右鍵（docs/prefab.md） ----------
@@ -2228,7 +2228,7 @@ async function renameTex(key, to)
     }
     if (to === null || to === key) return null;
     const err = RN.nameError(to, key, keys);
-    if (err) return status(err), null;
+    if (err) return showWarn(err), null;
     let done = false;
     await queue(async () => {
         const plan = await RN.planRename(S.root, e, to);
@@ -2242,7 +2242,7 @@ async function renameTex(key, to)
         reloadGame();
         refresh();
         const n = plan.edits.reduce((s, x) => s + x.hits.length, 0);
-        status(`${key} 改名成 ${to}（引用 ${n} 處一起改` + (plan.src.length ? `，src 有 ${plan.src.length} 處要手動改` : '') + '）');
+        (plan.src.length ? showWarn : status)(`${key} 改名成 ${to}（引用 ${n} 處一起改` + (plan.src.length ? `，src 有 ${plan.src.length} 處要手動改` : '') + '）');
         done = true;
     });
     return done ? {to} : null;
@@ -2359,7 +2359,7 @@ function folderTree(root, cur, onPick, self = '')
 
 async function exportProp(p)
 {
-    if (!S.root) return status('先在上方選擇專案資料夾');
+    if (!S.root) return showWarn('先在上方選擇專案資料夾');
     const src = p.img.slice(FILE.length), home = src.split('/').slice(0, -1).join('/');
     const base = src.split('/').pop().replace(/\.png$/i, '');
     let mode = ls.get(LS.exportMode) === 'home' ? 'home' : 'tex', path = '';
@@ -2384,7 +2384,7 @@ async function exportProp(p)
     }}), t);
     build();
     const k = (p.pct ?? 100) / 100, img = await loadImg(fileUrl(p.img));
-    if (!img) return status(`讀不到 ${src}`);
+    if (!img) return showWarn(`讀不到 ${src}`);
     const p0 = ask(`存檔：烤成 ${p.pct ?? 100}%（${Math.max(1, Math.round(img.naturalWidth * k))}×${Math.max(1, Math.round(img.naturalHeight * k))}）`, [
         h('div', {class: 'row2'}, radio('tex', '存到 textures'), ' ', radio('home', '存到原始路徑')),
         box, shown,
@@ -2402,7 +2402,7 @@ async function exportProp(p)
         const r = await bakeProp(p.key, path, name.value, !!dup);
         status(`已存 ${r.path}（${r.w}×${r.h}）`);
     }
-    catch (e) {status(e.message);}
+    catch (e) {showWarn(e.message);}
 }
 
 // ---------- 編輯圖片（docs/scene-tool.md）：改圖框＋可選的手繪切割（圈內／圈外、1px 對齊），PNG 進 textures/；
@@ -2477,10 +2477,10 @@ async function cutCheck(dir, names, srcImg)
 // world＝格線對齊世界格子用；回傳 {names: [一張]｜[圈內, 圈外], fr, inFront, dir, over（蓋掉既有檔）}｜null
 async function runCut(o, what, fileDir, world)
 {
-    if (!S.root) return status('先在上方選擇專案資料夾'), null;
-    if (!canCut(o)) return status('只能編單張圖（sheet／atlas 的格子不行）'), null;
+    if (!S.root) return showWarn('先在上方選擇專案資料夾'), null;
+    if (!canCut(o)) return showWarn('只能編單張圖（sheet／atlas 的格子不行）'), null;
     const src = await cutSrc(o);
-    if (!src) return status(`讀不到 ${o.img}`), null;
+    if (!src) return showWarn(`讀不到 ${o.img}`), null;
     const last = ls.get(LS.editDir);
     const dir = last?.startsWith(TEX) ? last : isFile(o.img) ? fileDir : texDirOf(o.img) ?? TEX;
     const r = await cutDialog({src, title: `編輯圖片：${what}${pctOf(o) !== 1 ? `（照 ${o.pct}% 縮好再編）` : ''}`,
@@ -2500,7 +2500,7 @@ async function runCut(o, what, fileDir, world)
             await FS.writeFile(out, `${r.names[k]}.png`, await new Promise(res => pcs[k].toBlob(res, 'image/png')));
         }
     }
-    catch (e) {return status(`寫不了 PNG：${e.message}`), null;}
+    catch (e) {return showWarn(`寫不了 PNG：${e.message}`), null;}
     await updateTextures();
     return {...r, over};
 }
@@ -2538,7 +2538,7 @@ async function cutPart(id, i)
     const world = inst?.prefab === id ? worldOf(p, inst.x + (p.x ?? 0), inst.y + (p.y ?? 0)) : null;
     const r = await runCut(p, `${id} 零件 ${i + 1}（${propName(p)}）`, `${TEX}/prefabs/${id}`, world);
     if (!r) return;
-    if (pfOf(id)?.parts?.[i]?.img !== p.img) return status(`${id} 零件 ${i + 1} 已經變了，沒有改零件（PNG 已寫）`);
+    if (pfOf(id)?.parts?.[i]?.img !== p.img) return showWarn(`${id} 零件 ${i + 1} 已經變了，沒有改零件（PNG 已寫）`);
     if (r.names.length > 1)
     {
         const sh = r.inFront ? (j) => (j > i ? j + 1 : j) : (j) => (j >= i ? j + 1 : j);
@@ -2705,7 +2705,7 @@ async function gotoItem(id)
         refresh();
         return focusOn(S.pick);
     }
-    if (S.sel === null) return status('還沒有場景');
+    if (S.sel === null) return showWarn('還沒有場景');
     await addItemInst(id, S.center[0] * 32 + 16, S.center[1] * 32 + 16);
 }
 
@@ -2975,7 +2975,7 @@ function refresh()
     // 永遠選著一個場景：沒選／被刪了＝第一個
     if (S.sel === null || !(S.sel in S.data)) select(Object.keys(S.data)[0] ?? null, false);
     if (S.pick &&!roleOf(S.pick) && !propOf(S.pick) && !emOf(S.pick) && !lightOf(S.pick) && !instOf(S.pick)) S.pick = null;
-    if (S.draft && (S.pick !== S.draft.key || instOf(S.pick)?.prefab !== S.draft.id)) {status(`prefab ${S.draft.id} 的實例不見了，草稿丟掉`); S.draft = null;}
+    if (S.draft && (S.pick !== S.draft.key || instOf(S.pick)?.prefab !== S.draft.id)) {showWarn(`prefab ${S.draft.id} 的實例不見了，草稿丟掉`); S.draft = null;}
     if (S.part !== null && !(S.part < (pfOf(instOf(S.pick)?.prefab)?.parts?.length ?? 0))) S.part = null;
     renderList();
     renderTree();
@@ -3089,7 +3089,7 @@ addEventListener('message', (e) => {
     const m = e.data;
     if (m.sb === 'ready') {S.ready = true; syncGame();}
     else if (m.sb === 'loaded') S.center = [Math.floor(m.w / 2), Math.floor(m.h / 2)];
-    else if (m.sb === 'error') status(m.msg);
+    else if (m.sb === 'error') showWarn(m.msg);
     else if (m.sb === 'select') pickRole(m.key);
     else if (m.sb === 'disarm') {S.arm = null; renderRight();}
     else if (m.sb === 'time' && S.playing) {S.liveTime = m.t; renderBar();}
@@ -3115,7 +3115,7 @@ addEventListener('message', (e) => {
     else if (m.sb === 'moveAnchor' && isInst(m.key) && instOf(m.key)) shiftAnchor(instOf(m.key).prefab, m.dx, m.dy);
     else if (m.sb === 'dropPrefab')
     {
-        if (S.sel === null) return status('還沒有場景');
+        if (S.sel === null) return showWarn('還沒有場景');
         dropAt(m.id, m);
     }
     else if (m.sb === 'dismiss') panel.close();
@@ -3138,7 +3138,7 @@ addEventListener('message', (e) => {
     else if (m.sb === 'ctx')
     {
         const b = frame.getBoundingClientRect(), at = {clientX: b.left + m.cx, clientY: b.top + m.cy};
-        if (S.sel === null) return status('還沒有場景');
+        if (S.sel === null) return showWarn('還沒有場景');
         const onPart = m.part !== null && m.part !== undefined && m.part < (pfOf(instOf(S.pick)?.prefab)?.parts?.length ?? 0);
         // 空地＝放置面板；點到東西＝它的動作選單
         if (!m.key && !onPart)
@@ -3232,16 +3232,16 @@ function setProject(root)
         S.undo = [];
         S.redo = [];
         try {await loadRefs();}
-        catch (e) {status(`role.json／item.json 讀不了：${e.message}`);}
+        catch (e) {showWarn(`role.json／item.json 讀不了：${e.message}`);}
         try
         {
             S.data = await ST.load(root);
             // 一個場景都沒有：建一個（分頁不能新增場景；不進 undo）
             if (!Object.keys(S.data).length) gotData((await ST.edit(d => {d['場景'] = ST.newScene();})).data);
         }
-        catch (e) {S.data = {}; status(`${ST.FILE} 讀不了：${e.message}`);}
+        catch (e) {S.data = {}; showWarn(`${ST.FILE} 讀不了：${e.message}`);}
         try {S.prefabs = await ST.read(ST.PREFAB);}
-        catch (e) {S.prefabs = {}; status(`${ST.PREFAB} 讀不了：${e.message}`);}
+        catch (e) {S.prefabs = {}; showWarn(`${ST.PREFAB} 讀不了：${e.message}`);}
         refresh();
     });
 }
@@ -3252,7 +3252,7 @@ SH.onGoto(async ([id] = []) => {
     // 道具分頁「↗ 場景」：item:<道具>＝選第一個放了它的場景的道具實例；都沒有就放在目前場景（沒選＝第一個）中間
     if (id.startsWith(ITEM_DRAG)) return gotoItem(id.slice(ITEM_DRAG.length));
     const name = Object.keys(S.data).find(n => S.data[n].prefabs?.some(o => o.prefab === id));
-    if (name === undefined) return status(`prefab ${id} 還沒放在任何場景（畫面空地按右鍵放）`);
+    if (name === undefined) return showWarn(`prefab ${id} 還沒放在任何場景（畫面空地按右鍵放）`);
     select(name, false);
     S.pick = S.data[name].prefabs.find(o => o.prefab === id).key;
     refresh();

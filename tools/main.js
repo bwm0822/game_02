@@ -1,6 +1,6 @@
 // 工具殼：分頁切換各工具的 iframe（第一次點才載入），專案資料夾在這裡選一次、傳給每個工具
 import * as FS from './common/fs.js';
-import {$, status} from './common/dom.js';
+import {$, status, showWarn} from './common/dom.js';
 import {notifySaved} from './common/shell.js';
 
 const DIRS = FS.dirStore('tools');
@@ -74,28 +74,28 @@ addEventListener('beforeunload', (e) => {if (Object.values(S.dirty).some(Boolean
 
 $('btnProject').onclick = async () => {
     try {await setProject(await DIRS.pick('root'));}
-    catch (e) {if (e.name !== 'AbortError') status(e.message);}
+    catch (e) {if (e.name !== 'AbortError') showWarn(e.message);}
 };
 // 不用專案資料夾：dev server 跑 scripts/textures.js（vite/config.dev.mjs）；清單沒變也廣播，讓選圖器重載被覆蓋的圖
 function texturesDone(r, manual)
 {
     if (r.ok) {notifySaved('textures.json'); if (manual || r.changed) status(`圖片清單已更新：${r.count}`);}
-    else status(`圖片清單沒更新：${r.errors.join('；')}`);
+    else showWarn(`圖片清單沒更新：${r.errors.join('；')}`);
 }
 $('btnTextures').onclick = async () => {
     status('更新圖片清單中…');
     try {texturesDone(await (await fetch('/__tools/textures', {method: 'POST'})).json(), true);}
-    catch (e) {status(`圖片清單沒更新：${e.message}`);}
+    catch (e) {showWarn(`圖片清單沒更新：${e.message}`);}
 };
 import.meta.hot?.on('tools:textures', (r) => texturesDone(r, false));
 $('btnReauth').onclick = async () => {
-    if (S.pending && await FS.askPermission(S.pending)) setProject(S.pending).catch(e => status(e.message));
+    if (S.pending && await FS.askPermission(S.pending)) setProject(S.pending).catch(e => showWarn(e.message));
 };
 
 (async () => {
     show(location.hash.slice(1));
     const dir = await DIRS.saved('root');
-    if (dir && await FS.hasPermission(dir)) await setProject(dir).catch(e => status(e.message));
+    if (dir && await FS.hasPermission(dir)) await setProject(dir).catch(e => showWarn(e.message));
     else if (dir)
     {
         S.pending = dir;

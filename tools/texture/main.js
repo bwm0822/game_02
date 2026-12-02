@@ -1,4 +1,4 @@
-import {$, h, ask, status} from '../common/dom.js';
+import {$, h, ask, status, showWarn} from '../common/dom.js';
 import * as FS from '../common/fs.js';
 import * as SH from '../common/shell.js';
 import '../common/splitter.js';
@@ -35,7 +35,7 @@ async function setRoot(dir)
 {
     S.root = dir;
     S.assets = await FS.tryDir(await FS.tryDir(dir, 'public'), 'assets');
-    if (!S.assets) return status(`「${dir.name}」裡沒有 public/assets`);
+    if (!S.assets) return showWarn(`「${dir.name}」裡沒有 public/assets`);
     await relist();
     await rescan();
 }
@@ -58,7 +58,7 @@ async function rescan()
     S.refs = await scan(S.root);
     render();
     const n = S.tex.filter(isUnused).length, bad = S.tex.filter(isBad).length;
-    status(S.refs.scanned ? `${S.tex.length} 張、未使用 ${n}` + (bad ? `、.tbd 裡還被引用 ${bad}` : '') : '沒有 src/，未使用不準');
+    (!S.refs.scanned ? showWarn : status)(S.refs.scanned ? `${S.tex.length} 張、未使用 ${n}` + (bad ? `、.tbd 裡還被引用 ${bad}` : '') : '沒有 src/，未使用不準');
 }
 
 function imgEl(e, cls)
@@ -252,7 +252,7 @@ async function run(list, fn, verb)
         catch (err) {errs.push(`${e.key}：${err.message}`);}
     }
     await relist();
-    status(`${verb} ${n} 張` + (errs.length ? `；失敗 ${errs.length}：${errs.join('；')}` : ''));
+    (errs.length ? showWarn : status)(`${verb} ${n} 張` + (errs.length ? `；失敗 ${errs.length}：${errs.join('；')}` : ''));
     return {n, errs};
 }
 
@@ -311,7 +311,7 @@ async function rename(e, to)
         S.cur = S.anchor = path;
         await relist();
         await rescan();
-        status(`${e.key} → ${to}（改了 ${n} 處` + (plan.src.length ? `，src 有 ${plan.src.length} 處要手動改` : '') + '）'
+        (plan.src.length ? showWarn : status)(`${e.key} → ${to}（改了 ${n} 處` + (plan.src.length ? `，src 有 ${plan.src.length} 處要手動改` : '') + '）'
             + (files.some(f => f.startsWith('maps/') || f.startsWith('templates/') || f.startsWith('tilesets/')) ? '；Tiled 開著的地圖要重新載入' : '')
             + (warn ? `；${warn}` : ''));
         return {to, files, src: plan.src};
@@ -319,7 +319,7 @@ async function rename(e, to)
     catch (x)
     {
         await relist();
-        status(`改名失敗（已還原）：${x.message}`);
+        showWarn(`改名失敗（已還原）：${x.message}`);
         return null;
     }
 }
@@ -334,7 +334,7 @@ SH.onSaved((file) => {
     if (file === 'textures.json') relist();
     else if (file.endsWith('.json')) rescan();
 });
-SH.onProject((dir) => setRoot(dir).catch(e => status(e.message)));
+SH.onProject((dir) => setRoot(dir).catch(e => showWarn(e.message)));
 render();
 
 // 給無頭測試用

@@ -1,4 +1,4 @@
-import {$, h, ask, status} from '../common/dom.js';
+import {$, h, ask, status, showWarn} from '../common/dom.js';
 import {createDoc} from '../common/doc.js';
 import {createViews, renderDatalists} from '../common/views.js';
 import '../common/combo.js';
@@ -90,7 +90,7 @@ async function askNew()
     id.focus();
     if (await p !== 'ok') return;
     const err = D.idError(id.value.trim());
-    if (err) return status(err);
+    if (err) return showWarn(err);
     commit(() => {S.data[id.value.trim()] = {title: title.value.trim() || id.value.trim(), threads: {}, storylets: [], nodes: {}, spawns: {}}; S.sel = id.value.trim();});
 }
 
@@ -104,8 +104,8 @@ async function askNode(line)
     id.focus();
     if (await p !== 'ok') return;
     const nid = id.value.trim();
-    if (!/^[\x21-\x7e]+$/.test(nid)) return status('節點 id 要是 ASCII');
-    if (S.data[line].nodes?.[npc.value]?.[nid]) return status(`${npc.value} 已經有 ${nid}`);
+    if (!/^[\x21-\x7e]+$/.test(nid)) return showWarn('節點 id 要是 ASCII');
+    if (S.data[line].nodes?.[npc.value]?.[nid]) return showWarn(`${npc.value} 已經有 ${nid}`);
     S.open[SF.keyOf([line, 'nodes', npc.value, nid])] = true;
     commit(() => {((S.data[line].nodes ??= {})[npc.value] ??= {})[nid] = {texts: {true: ''}, choices: [{label: '', next: 'n_default'}]};});
 }
@@ -120,7 +120,7 @@ function renderQualities()
         name.focus();
         if (await p !== 'ok') return;
         const n = name.value.trim();
-        if (!n || n in qs) return status(n ? `「${n}」已經有了` : '不能是空的');
+        if (!n || n in qs) return showWarn(n ? `「${n}」已經有了` : '不能是空的');
         commit(() => {S.data[Q][n] = {scope: 'global', default: 0, show: false, label: n};});
     };
     return h('div', null,

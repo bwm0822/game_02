@@ -1,6 +1,6 @@
 // 部位（part.json）總覽與整理：左樹（照 kind 分組）、中間沒選＝縮圖總覽／選了＝詳細、右欄合成；壞的／沒人用的標出來；改名、改 kind、換圖、新增、複製、刪除都立刻寫檔＋廣播
 // 擺放數字（scale/x/y/a/ox/oy，女版改 f）也在詳細裡改，一樣立刻寫檔；欄位區可切整筆 JSON；擺放跟 JSON 有 undo（條目層級，undo 也立刻寫）
-import {$, h, ask, status} from '../common/dom.js';
+import {$, h, ask, status, showWarn} from '../common/dom.js';
 import * as JE from '../common/jsonedit.js';
 import {str, isObj, parseNum} from '../common/obj.js';
 import * as FS from '../common/fs.js';
@@ -77,7 +77,7 @@ async function setRoot(dir)
     if (!json || !await FS.tryFile(json, 'part.json')) throw new Error(`「${dir.name}」裡沒有 public/assets/json/part.json`);
     S.assets = {dir: assets, json, root};
     // 數字欄的步進看 tools/settings.json，讀不到用內建值
-    if (root) await ST.load(root).catch(e => status(`tools/settings.json 讀不到：${e.message}`));
+    if (root) await ST.load(root).catch(e => showWarn(`tools/settings.json 讀不到：${e.message}`));
     await reload();
 }
 
@@ -204,7 +204,7 @@ function numTable(pid)
             onmousedown: (e) => {if (e.offsetX > e.target.clientWidth - 20) fromPh(e.target);},
             onchange: (e) => {
                 const n = parseNum(e.target.value);
-                if (typeof n === 'string') {status(`${k} 要是數字`); return render();}
+                if (typeof n === 'string') {showWarn(`${k} 要是數字`); return render();}
                 act(edit(pid, (q) => setVals(q, {[k]: n})));
             }}));
     };
@@ -282,7 +282,7 @@ function pivotTable(pid)
         value: p[k]?.[c] ?? '', placeholder: String(pivotOf(p, k)[c]), dataset: {k: `part.json|${pid}|${k}.${c}`, step: c},
         onchange: (e) => {
             const n = parseNum(e.target.value);
-            if (typeof n === 'string') {status(`${k}.${c} 要是數字`); return render();}
+            if (typeof n === 'string') {showWarn(`${k}.${c} 要是數字`); return render();}
             act(edit(pid, (q) => setPivot(q, k, {[c]: n})));
         }}));
     return [
@@ -303,7 +303,7 @@ function edit(pid, fn)
 {
     return enqueue(async () => {
         const parts = await PT.readParts(S.assets.json);
-        if (!parts[pid]) {status(`part.json 已經沒有 ${pid}`); return reload();}
+        if (!parts[pid]) {showWarn(`part.json 已經沒有 ${pid}`); return reload();}
         const before = structuredClone(parts[pid]);
         fn(parts[pid]);
         if (str(before) === str(parts[pid])) return render();
@@ -318,7 +318,7 @@ function putBack(e, v, msg)
 {
     return enqueue(async () => {
         const parts = await PT.readParts(S.assets.json);
-        if (!parts[e.pid]) {status(`part.json 已經沒有 ${e.pid}`); return reload();}
+        if (!parts[e.pid]) {showWarn(`part.json 已經沒有 ${e.pid}`); return reload();}
         parts[e.pid] = structuredClone(v);
         await save(parts, e.pid, `${msg} ${e.pid}`);
     });
@@ -368,7 +368,7 @@ function applyJson(pid, text, v, base)
     return enqueue(async () => {
         await released();
         const parts = await PT.readParts(S.assets.json), cur = parts[pid];
-        if (!cur) {status(`part.json 已經沒有 ${pid}`); return reload();}
+        if (!cur) {showWarn(`part.json 已經沒有 ${pid}`); return reload();}
         const stay = (msg, conflict) => {S.drafts[pid] = {text, msg, base: base ?? str(cur), conflict}; render();};
         if (str(v) === str(cur)) {delete S.drafts[pid]; return render();}
         if (base !== null && str(cur) !== base) return stay('別的分頁改過這筆，要覆蓋還是捨棄草稿？', true);
@@ -497,7 +497,7 @@ function draw()
 }
 
 // ---------- 動作（立刻寫檔） ----------
-const act = (p) => p.catch(e => status(e.message));
+const act = (p) => p.catch(e => showWarn(e.message));
 
 // 照 entries 排好的新 part.json 寫檔、選到 sel
 async function save(parts, sel, msg)
@@ -610,9 +610,9 @@ async function askEntry(src)
     id.focus();
     if (await p !== 'ok') return;
     const nid = id.value.trim(), parts = await PT.readParts(S.assets.json);
-    if (!ID_RE.test(nid)) return status('id 只能用英數字、底線、減號');
-    if (parts[nid]) return status(`part.json 已經有 ${nid}`);
-    if (!sprite) return status('要選一張圖');
+    if (!ID_RE.test(nid)) return showWarn('id 只能用英數字、底線、減號');
+    if (parts[nid]) return showWarn(`part.json 已經有 ${nid}`);
+    if (!sprite) return showWarn('要選一張圖');
     let v;
     if (base) v = {...structuredClone(base), kind: kind.value, sprite};
     else

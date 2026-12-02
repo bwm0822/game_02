@@ -48,6 +48,7 @@ run('tools', async t => {
         await write(json, 'item.json', JSON.stringify({...items, plum: {cat: 'CAT_FOOD'}, fig: {cat: 'CAT_FOOD'}}, null, 2));
         chan.postMessage({type: 'saved', file: 'item.json'});
         out.keep = await until(() => win('item').document.getElementById('status').textContent.includes('合併')) && [ie.S.items.apple.gold, !ie.S.items.fig];
+        out.keepWarn = (win('item').__warns ?? []).some(m => m.includes('合併'));
 
         // 道具分頁存檔：合併外部的 fig、廣播給其他分頁、圓點消失
         const heard = new Promise(res => chan.addEventListener('message', e => res(e.data.file), {once: true}));
@@ -78,6 +79,27 @@ run('tools', async t => {
         T.show('item');
         grip('item').dispatchEvent(new (win('item').MouseEvent)('dblclick', {bubbles: true}));
         out.left = [w1 - w0, w2 === w1, pdMax, leftW('item') === w0, win('item').localStorage.getItem('tools.left.item')];
+
+        // 警告彈窗（showWarn）：無頭測試預設不彈、記 __warns；__warnModal＝true 才真的彈：模態、連續的併在同一個視窗、狀態列也寫、按「知道了」關掉清空
+        {
+            const w = win('item'), d = w.document;
+            const {showWarn} = await w.eval(`import('/tools/common/dom.js')`);
+            w.__warns = [];
+            showWarn('測試一');
+            out.warnQuiet = [w.__warns.join(), !d.getElementById('dlgWarn')?.open, d.getElementById('status').textContent];
+            w.__warnModal = true;
+            showWarn('測試二');
+            showWarn('測試三');
+            const dlg = d.getElementById('dlgWarn');
+            out.warnModal = [dlg.open, dlg.matches(':modal'), [...dlg.querySelector('.body').children].map(c => c.textContent).join(), d.querySelectorAll('#dlgWarn').length,
+                             d.getElementById('status').textContent, d.activeElement === dlg.querySelector('[data-k=warnOk]')];
+            dlg.querySelector('[data-k=warnOk]').click();
+            out.warnClosed = [dlg.open];
+            showWarn('測試四');
+            out.warnAgain = [dlg.open, dlg.querySelector('.body').textContent];
+            dlg.close();
+            w.__warnModal = false;
+        }
         return out;
     });
 
@@ -95,6 +117,11 @@ run('tools', async t => {
     t.eq('存檔合併外部修改', JSON.stringify(r.saved), JSON.stringify([9, true]));
     t.check('存完圓點消失', r.undot);
     t.eq('左欄拖拉改寬度、重開還記得、最寬 60vw 且各工具分開記、雙擊恢復預設', JSON.stringify(r.left), JSON.stringify([100, true, true, true, null]));
+    t.eq('警告：無頭測試不彈、記 __warns、狀態列照寫', JSON.stringify(r.warnQuiet), JSON.stringify(['測試一', true, '測試一']));
+    t.eq('警告：模態彈窗、連續的併在同一個、狀態列最新一條、焦點在「知道了」', JSON.stringify(r.warnModal), JSON.stringify([true, true, '測試二,測試三', 1, '測試三', true]));
+    t.eq('警告：按「知道了」關掉', JSON.stringify(r.warnClosed), JSON.stringify([false]));
+    t.eq('警告：再來一條重新彈、舊的清掉只有新的', JSON.stringify(r.warnAgain), JSON.stringify([true, '測試四']));
+    t.check('別分頁存過、有未存修改：彈警告', r.keepWarn);
 
     await t.page.goto(new URL('/tools/item/', t.page.url()).href);
     t.check('單獨開工具頁會提示從 /tools/ 開', await t.page.waitForFunction(() => document.body.firstElementChild.textContent.includes('/tools/'), {timeout: 5000}).then(() => true, () => false));

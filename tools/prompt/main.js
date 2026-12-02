@@ -1,7 +1,7 @@
 // 提示詞：管理給 AI 生圖用的提示詞（{items: {分類路徑: [{name, file, desc, common}]}, common: {名稱: 文字}}），組好按複製貼到外面
 import * as FS from '../common/fs.js';
 import * as SH from '../common/shell.js';
-import {$, h, ul, ask, status} from '../common/dom.js';
+import {$, h, ul, ask, status, showWarn} from '../common/dom.js';
 import {str, merge3} from '../common/obj.js';
 import '../common/splitter.js';
 
@@ -170,7 +170,7 @@ async function load()
     if (!S.root) return;
     S.data = null;
     const dir = await fileDir(false), name = segs().at(-1);
-    if (!name) {render(); return status('檔案路徑是空的');}
+    if (!name) {render(); return showWarn('檔案路徑是空的');}
     if (!dir || !await FS.tryFile(dir, name))
     {
         render();
@@ -178,7 +178,7 @@ async function load()
         await FS.writeFile(await fileDir(true), name, new Blob([JSON.stringify(SKELETON, null, 2)]));
     }
     try {loaded(await FS.readText(await fileDir(false), name));}
-    catch (e) {render(); return status(`${S.path} 讀不了：${e.message}`);}
+    catch (e) {render(); return showWarn(`${S.path} 讀不了：${e.message}`);}
     status(`讀入 ${Object.values(S.data.items).flat().length} 個物品、${Object.keys(S.data.common).length} 個共用`);
     render();
 }
@@ -302,7 +302,7 @@ async function askName(title, value)
     return await p === 'ok' ? inp.value.trim() : null;
 }
 
-const badName = (name) => name.includes('/') && (status('分類名稱不能有 /'), true);
+const badName = (name) => name.includes('/') && (showWarn('分類名稱不能有 /'), true);
 
 // parent 空的＝頂層
 async function addCat(parent = '')
@@ -310,7 +310,7 @@ async function addCat(parent = '')
     const name = await askName(parent ? `新子分類（${parent}）` : '新分類', uniqueName('新分類', n => join(parent, n) in S.data.items));
     if (!name || badName(name)) return;
     const p = join(parent, name);
-    if (p in S.data.items) return status(`分類「${p}」已經有了`);
+    if (p in S.data.items) return showWarn(`分類「${p}」已經有了`);
     if (parent) openGroup(parent);
     commit(() => {S.data.items = normItems({...S.data.items, [p]: []});});
 }
@@ -330,7 +330,7 @@ async function renameCat(from)
     if (!name || badName(name)) return;
     const to = join(parentOf(from), name);
     if (to === from) return;
-    if (to in S.data.items) return status(`分類「${to}」已經有了`);
+    if (to in S.data.items) return showWarn(`分類「${to}」已經有了`);
     commit(() => {
         S.data.items = Object.fromEntries(Object.entries(S.data.items).map(([k, v]) => [rebase(k, from, to), v]));
         repath(from, to);
@@ -356,7 +356,7 @@ function moveCat(from, target, where)
 {
     if (under(target, from)) return;
     const to = join(where === 'in' ? target : parentOf(target), leafOf(from));
-    if (to !== from && to in S.data.items) return status(`分類「${to}」已經有了`);
+    if (to !== from && to in S.data.items) return showWarn(`分類「${to}」已經有了`);
     commit(() => {
         const all = Object.entries(S.data.items);
         const moving = all.filter(([k]) => under(k, from)).map(([k, v]) => [rebase(k, from, to), v]);
@@ -390,7 +390,7 @@ function renameCommon(from, to)
 {
     to = to.trim();
     if (!to || to === from) return render();
-    if (to in S.data.common) {render(); return status(`共用「${to}」已經有了`);}
+    if (to in S.data.common) {render(); return showWarn(`共用「${to}」已經有了`);}
     commit(() => {
         S.data.common = renameKey(S.data.common, from, to);
         for (const it of Object.values(S.data.items).flat()) if (it.common === from) it.common = to;
@@ -620,7 +620,7 @@ function commentArea(props)
 
 function copy(text)
 {
-    navigator.clipboard.writeText(text).then(() => status('已複製'), e => status(`複製失敗：${e.message}`));
+    navigator.clipboard.writeText(text).then(() => status('已複製'), e => showWarn(`複製失敗：${e.message}`));
 }
 
 function drawItem()
@@ -746,10 +746,10 @@ addEventListener('keydown', (e) => {
 
 SH.onSaved((file) => {
     if (file !== S.path || !S.data) return;
-    if (isDirty()) status(`${file} 在別的分頁存過了，存檔時會合併`);
-    else load().then(() => status(`${file} 在別的分頁存過了，已重讀`)).catch(e => status(e.message));
+    if (isDirty()) showWarn(`${file} 在別的分頁存過了，存檔時會合併`);
+    else load().then(() => status(`${file} 在別的分頁存過了，已重讀`)).catch(e => showWarn(e.message));
 });
-SH.onProject(dir => setRoot(dir).catch(e => status(e.message)));
+SH.onProject(dir => setRoot(dir).catch(e => showWarn(e.message)));
 render();
 
 // 給無頭測試用

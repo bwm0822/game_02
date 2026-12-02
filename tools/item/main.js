@@ -1,4 +1,4 @@
-import {h, ask, status} from '../common/dom.js';
+import {h, ask, status, showWarn} from '../common/dom.js';
 import {str, isObj, replaceRaw, parseNum} from '../common/obj.js';
 import {createDoc} from '../common/doc.js';
 import {fieldInput, createForm} from '../common/form.js';
@@ -120,7 +120,7 @@ const validateAll = () => Object.keys(S.items).flatMap(id => validate(id).map(w 
 function add(id, cat)
 {
     const err = D.idError(id);
-    if (err) return status(err);
+    if (err) return showWarn(err);
     const keys = Object.keys(S.items);
     const last = keys.findLastIndex(k => (S.items[k].cat ?? '') === (cat ?? ''));
     commit(() => {D.insertAt(last < 0 ? keys.length : last + 1, id, SC.template(cat)); S.sel = id;});

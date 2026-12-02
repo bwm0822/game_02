@@ -6,6 +6,7 @@ import * as ST from '../common/settings.js';
 import {WCLS} from '../common/settings.js';
 import {equipFor, flatPart, unflatPart, handOf} from '../../src/core/equip.js';
 import {DEPTH, BACK_DEPTH} from '../role/schema.js';
+import {showWarn} from '../common/dom.js';
 
 const $ = (id) => document.getElementById(id);
 const el = (tag, cls) => {const e = document.createElement(tag); if (cls) e.className = cls; return e;};
@@ -142,7 +143,7 @@ function toBottom(L)
 function duplicateLayer()
 {
     const L = S.active;
-    if (!L) return status('先選一個圖層');
+    if (!L) return showWarn('先選一個圖層');
     cancelMode();
     hist.push(hist.snapList(S));
     const C = cloneAbove(L, `${L.name}-copy`);
@@ -182,16 +183,16 @@ const canPastePose = (L) => !!(L && poseClip && S.mode.type === 'move' && !pinne
 function mergeDown()
 {
     const L = S.active, below = S.layers[S.layers.indexOf(L) - 1];
-    if (!L || !below) return status('向下合併需要選取的圖層下面還有一層');
-    if (!L.visible || !below.visible) return status('向下合併需要兩層都顯示');
-    if (L.locked || below.locked) return status('有鎖定的圖層，不能合併');
+    if (!L || !below) return showWarn('向下合併需要選取的圖層下面還有一層');
+    if (!L.visible || !below.visible) return showWarn('向下合併需要兩層都顯示');
+    if (L.locked || below.locked) return showWarn('有鎖定的圖層，不能合併');
     mergeLayers([below, L]);
 }
 
 function mergeVisible()
 {
     const layers = S.layers.filter(L => L.visible && !L.locked);
-    if (layers.length < 2) return status('顯示中、沒鎖定的圖層不到兩層');
+    if (layers.length < 2) return showWarn('顯示中、沒鎖定的圖層不到兩層');
     mergeLayers(layers);
 }
 
@@ -976,7 +977,7 @@ function autoEnter(L, use = S.doll.sex)
     const g = autoGroup(splitNew(L)?.O ?? L);
     if (!g)
     {
-        if (hasPaint(L)) return alert('這層有像素修補，縮放／變形會讓修補對不上；要先到「像素」模式按「清除修補」'), null;
+        if (hasPaint(L)) return showWarn('這層有像素修補，縮放／變形會讓修補對不上；要先到「像素」模式按「清除修補」'), null;
         const kind = S.auto.kind, {T, plan, skipped} = autoPlan(L, kind);
         if (kind === 'weapon') autoSet({...S.auto, cls: wclsOf(L.name)});
         const m = {type: 'auto', kind, layer: L, parts: null, T, plan, skipped, sp: null, hist: [], fut: [], use};
@@ -984,7 +985,7 @@ function autoEnter(L, use = S.doll.sex)
         return m;
     }
     const m = autoOpen(g);
-    if (typeof m === 'string') return status(m), null;
+    if (typeof m === 'string') return showWarn(m), null;
     autoSet({...S.auto, kind: m.kind});
     status(`調整 ${m.parts.map(p => p.C.name).join('、')}`);
     return m;
@@ -1011,13 +1012,13 @@ function autoOpen(g)
 function autoSplit(m)
 {
     const L = m.layer, {T, plan, skipped} = m;
-    if (!plan.length) return status(`${isWpn(m.kind) ? '清除透明' : '去綠'}之後找不到零件`);
+    if (!plan.length) return showWarn(`${isWpn(m.kind) ? '清除透明' : '去綠'}之後找不到零件`);
     const open = Object.entries(m.sps ?? {}).find(([, sp]) => sp.method === 'hand' && !sp.poly?.closed);
     if (open)
     {
         [m.spKey, m.sp] = open;
         spSet(m.sp);
-        return status(`${AUTO_PARTS.find(P => P.key === open[0]).name}的手繪${m.sp.poly ? '還沒閉合' : '還沒畫'}`);
+        return showWarn(`${AUTO_PARTS.find(P => P.key === open[0]).name}的手繪${m.sp.poly ? '還沒閉合' : '還沒畫'}`);
     }
     const undo = {group: [hist.snapList(S), hist.snap(L, true)]};
     const gid = L.autoSrc ?? autoGid();
@@ -1052,7 +1053,7 @@ function autoSplit(m)
     m.sp = m.sps = null;
     m.snap = autoSnap(parts);
     const skip = !skipped.length ? '' : m.kind === 'head' ? '；只有一邊有東西，全部當頭、沒有頭髮' : `；${skipped.join('、')} 的象限是空的，略過`;
-    status(`自動拆出 ${parts.map(p => p.C.name).join('、')}${skip}${fails.join('')}`);
+    (fails.length ? showWarn : status)(`自動拆出 ${parts.map(p => p.C.name).join('、')}${skip}${fails.join('')}`);
 }
 
 // 拆了前後片的手套：有人偶身體或武器層就照遊戲深度（後片＜武器＜前片，後手整組在身體後面、前手在最上面），沒有就後片貼在前片正下方
@@ -1288,12 +1289,12 @@ function spSwatch(px = null)
 function splitStart(L)
 {
     const g = splitGroup(L);
-    if (g && splitOld(g)) return status('舊格式的前後片（前片就是原圖），要重拆請先 undo 或刪掉前後片'), null;
+    if (g && splitOld(g)) return showWarn('舊格式的前後片（前片就是原圖），要重拆請先 undo 或刪掉前後片'), null;
     const O = g ? g.O : L;
-    if (!O) return status(`${L.name} 的原圖被刪掉了，不能再調前後片`), null;
-    if (O.locked) return status(`${O.name} 鎖定中`), null;
+    if (!O) return showWarn(`${L.name} 的原圖被刪掉了，不能再調前後片`), null;
+    if (O.locked) return showWarn(`${O.name} 鎖定中`), null;
     const own = [g?.F, g?.B].find(M => M && splitOwn(M));
-    if (own) return status(`${own.name} 拆完後又加了步驟，不能再調前後片；要重拆先 undo`), null;
+    if (own) return showWarn(`${own.name} 拆完後又加了步驟，不能再調前後片；要重拆先 undo`), null;
     const at = splitAt(O), img = at < O.ops.length ? PX.replay(O.src, O.ops.slice(0, at)) : O.canvas;
     const view = {canvas: img, get x() {return O.x;}, get y() {return O.y;}, get a() {return O.a;}, get ox() {return O.ox;}, get oy() {return O.oy;},
                   get scale() {return O.scale;}};
@@ -1435,7 +1436,7 @@ function splitMoveStart(m, w)
 function spDelPt(m, i)
 {
     const sp = editSp(), P = sp.poly;
-    if (P.closed && P.pts.length <= 3) return status('多邊形最少要 3 點');
+    if (P.closed && P.pts.length <= 3) return showWarn('多邊形最少要 3 點');
     spCommit(m, spBefore(m));
     sp.poly = P.pts.length > 1 ? {...P, pts: P.pts.filter((_, k) => k !== i), vert: null, edge: null} : null;
 }
@@ -1764,27 +1765,27 @@ function setMode(type)
     const L = S.active;
     if (type !== 'move' && type !== 'sl' && (!L || L.locked))
     {
-        status('先選一個沒鎖定的圖層');
+        showWarn('先選一個沒鎖定的圖層');
         type = 'move';
     }
     else if (type === 'pixel' && !L.visible)
     {
-        status('選取的圖層隱藏中，先打開顯示');
+        showWarn('選取的圖層隱藏中，先打開顯示');
         type = 'move';
     }
     else if (type === 'scale' && pinned(L))
     {
-        status(`${L.name} 照 part.json 擺放，大小去部位／試穿分頁改`);
+        showWarn(`${L.name} 照 part.json 擺放，大小去部位／試穿分頁改`);
         type = 'move';
     }
     else if ((type === 'scale' && !autoOwner(L) || type === 'warp') && hasPaint(L))
     {
-        alert('這層有像素修補，縮放／變形會讓修補對不上；要先到「像素」模式按「清除修補」');
+        showWarn('這層有像素修補，縮放／變形會讓修補對不上；要先到「像素」模式按「清除修補」');
         type = 'move';
     }
     else if (type === 'scale' && !autoOwner(L) && splitNew(L) && splitScaleBlock(splitNew(L)))
     {
-        status(splitScaleBlock(splitNew(L)));
+        showWarn(splitScaleBlock(splitNew(L)));
         type = 'move';
     }
     if (type === 'crop') S.mode = {type, layer: L, rect: null, poly: null};
@@ -1899,7 +1900,7 @@ function applyMode()
     }
     else if (m.type === 'split')
     {
-        if (!m.poly?.closed) return status(m.err ?? (m.poly ? '多邊形還沒閉合' : '還沒有後片的範圍'));
+        if (!m.poly?.closed) return showWarn(m.err ?? (m.poly ? '多邊形還沒閉合' : '還沒有後片的範圍'));
         splitApply(m);
     }
     else return;
@@ -3176,7 +3177,7 @@ function renameLayer(L, raw)
     if (!to || to === renameBase(L)) return;
     const pairs = g ? [[g.O, to], [g.F, `${to}-front`], [g.B, `${to}-back`]].filter(([M]) => M) : [[L, to]];
     const mine = pairs.map(([M]) => M), dup = pairs.map(([, n]) => n).find(n => S.layers.some(M => !mine.includes(M) && M.name === n));
-    if (dup) return status(`已經有 ${dup} 這層了，沒有改名`);
+    if (dup) return showWarn(`已經有 ${dup} 這層了，沒有改名`);
     hist.push({group: mine.flatMap(M => [hist.snapProp(M, 'name'), hist.snapProp(M, 'poolId')])});
     for (const [M, n] of pairs)
     {
@@ -3439,24 +3440,24 @@ const PROJ_EXT = '.pdproj.json';
 const isProj = (name) => name.toLowerCase().endsWith(PROJ_EXT);
 
 const treeOpt = {
-    onFile: (fh, dir, path) => (isProj(fh.name) ? openProject(fh, dir, path) : loadHandle(fh, dir, path)).catch(e => status(e.message)),
+    onFile: (fh, dir, path) => (isProj(fh.name) ? openProject(fh, dir, path) : loadHandle(fh, dir, path)).catch(e => showWarn(e.message)),
     // 一般位置的「刪除」是移到 .tbd（保留相對路徑），.tbd 裡才真的刪、可以搬回原位
     menu: (e, f) => ctxMenu(e.clientX, e.clientY, [
         ['改名', () => startRename(f)],
         ...(inDir(f.path, TBD)
-            ? [['刪除', () => deleteFile(f).catch(err => status(err.message))], ['搬回原位', () => fileBack(f).catch(err => status(err.message))]]
-            : [[`移到 ${TBD}`, () => fileToTbd(f).catch(err => status(err.message))]]),
+            ? [['刪除', () => deleteFile(f).catch(err => showWarn(err.message))], ['搬回原位', () => fileBack(f).catch(err => showWarn(err.message))]]
+            : [[`移到 ${TBD}`, () => fileToTbd(f).catch(err => showWarn(err.message))]]),
         // 右鍵在已選的列上＝整批，在沒選的列上＝只有那一張
-        ...(/\.png$/i.test(f.fh.name) ? [['批次存武器到 item…', () => saveBatch(picked.has(f.row) ? [...picked].map(r => r.file) : [f]).catch(err => status(err.message))]] : []),
+        ...(/\.png$/i.test(f.fh.name) ? [['批次存武器到 item…', () => saveBatch(picked.has(f.row) ? [...picked].map(r => r.file) : [f]).catch(err => showWarn(err.message))]] : []),
     ]),
     // 根節點、.tbd 本身只能新增資料夾
     dirMenu: (e, w) => ctxMenu(e.clientX, e.clientY, [
-        ['新增資料夾', () => startNewDir(w).catch(err => status(err.message))],
+        ['新增資料夾', () => startNewDir(w).catch(err => showWarn(err.message))],
         ...(!w.dataset.path || sameSrc(w.dataset.path, TBD) ? [] : [
             ['改名', () => startRenameDir(w)],
             ...(inDir(w.dataset.path, TBD)
-                ? [['刪除', () => deleteDir(w).catch(err => status(err.message))], ['搬回原位', () => dirBack(w).catch(err => status(err.message))]]
-                : [[`移到 ${TBD}`, () => dirToTbd(w).catch(err => status(err.message))]]),
+                ? [['刪除', () => deleteDir(w).catch(err => showWarn(err.message))], ['搬回原位', () => dirBack(w).catch(err => showWarn(err.message))]]
+                : [[`移到 ${TBD}`, () => dirToTbd(w).catch(err => showWarn(err.message))]]),
         ]),
     ]),
     move: true,
@@ -3571,7 +3572,7 @@ async function imagesChanged({dirs = [], changed = []})
     await Promise.all(nodes.map(w => w.reload().catch(() => {})));
     if (changed.length) await refreshThumbs();
 }
-import.meta.hot?.on('tools:images', (r) => imagesChanged(r).catch(e => status(e.message)));
+import.meta.hot?.on('tools:images', (r) => imagesChanged(r).catch(e => showWarn(e.message)));
 
 const refreshThumbs = () => Promise.all([...document.querySelectorAll('.tree canvas.thumb')].filter(c => c.loaded).map(drawThumb));
 
@@ -3647,8 +3648,8 @@ function treeNode(dir, label, path, depth, opt, open)
             row.classList.remove('drop');
             const rows = dragFiles, w = dragDir;
             dragFiles = dragDir = null;
-            if (rows) moveFiles(rows.map(x => x.file), {dir, path, node: wrap}).catch(err => status(err.message));
-            else if (w) moveDir(w, wrap).catch(err => status(err.message));
+            if (rows) moveFiles(rows.map(x => x.file), {dir, path, node: wrap}).catch(err => showWarn(err.message));
+            else if (w) moveDir(w, wrap).catch(err => showWarn(err.message));
         };
     }
     // listing 是列目錄的 promise：剛展開還沒列完時 expand() 也要等到它
@@ -3674,7 +3675,7 @@ function treeNode(dir, label, path, depth, opt, open)
 async function readJson(file)
 {
     try {return JSON.parse(await file.text());}
-    catch {status(`${file.name} 不是合法的 JSON，略過`); return null;}
+    catch {showWarn(`${file.name} 不是合法的 JSON，略過`); return null;}
 }
 
 async function loadHandle(fh, dir, path)
@@ -3863,7 +3864,7 @@ async function dirToTbd(w)
     const msg = [...(over.length ? [`會覆蓋 ${over.length} 個檔案：${over.slice(0, 10).join('、')}${over.length > 10 ? '…' : ''}`] : []), ...usersMsg(users)];
     if (msg.length && !confirm(`移到 ${toPath}？\n${msg.join('\n')}`)) return;
     try {await FS.copyDir(w.fsDir, await mkDir(S.root, toPath));}
-    catch (e) {return status(`複製到 ${toPath} 失敗，${from} 沒有動：${e.message}`);}
+    catch (e) {return showWarn(`複製到 ${toPath} 失敗，${from} 沒有動：${e.message}`);}
     let left = '';
     try {await up.fsDir.removeEntry(w.dataset.name, {recursive: true});}
     catch (e) {left = `；${from} 刪不掉（${e.message}），要自己刪`;}
@@ -3881,7 +3882,7 @@ async function fileBack({fh, dir, path})
     const names = [fh.name, ...(side ? [side.name] : [])];
     const old = await tryResolve(toPath);
     const clash = old ? (await Promise.all(names.map(async n => await FS.tryFile(old, n) && join(toPath, n)))).filter(Boolean) : [];
-    if (clash.length) return status(`${clash.join('、')} 已經存在，沒有搬回`);
+    if (clash.length) return showWarn(`${clash.join('、')} 已經存在，沒有搬回`);
     const to = await mkDir(S.root, toPath);
     for (const n of names) await FS.moveFile(dir, n, to);
     thumbs.delete(join(path, fh.name));
@@ -3895,12 +3896,12 @@ async function dirBack(w)
 {
     const from = w.dataset.path, up = w.parentElement.closest('.tdir'), toPath = backPath(from), toUp = parentOf(toPath);
     const parent = await tryResolve(toUp);
-    if (parent && await dirHas(parent, w.dataset.name)) return status(`${toPath} 已經存在，沒有搬回`);
+    if (parent && await dirHas(parent, w.dataset.name)) return showWarn(`${toPath} 已經存在，沒有搬回`);
     try {await FS.copyDir(w.fsDir, await mkDir(await mkDir(S.root, toUp), w.dataset.name));}
     catch (e)
     {
         await (await tryResolve(toUp))?.removeEntry(w.dataset.name, {recursive: true}).catch(() => {});
-        return status(`複製到 ${toPath} 失敗，沒有搬回：${e.message}`);
+        return showWarn(`複製到 ${toPath} 失敗，沒有搬回：${e.message}`);
     }
     let left = '';
     try {await up.fsDir.removeEntry(w.dataset.name, {recursive: true});}
@@ -3925,7 +3926,7 @@ function startRename({fh, dir, path, row, node})
         if (done) return;
         done = true;
         inp.replaceWith(name);
-        if (go) renameFile({fh, dir, path, node}, inp.value.trim()).catch(e => status(e.message));
+        if (go) renameFile({fh, dir, path, node}, inp.value.trim()).catch(e => showWarn(e.message));
     };
     inp.onclick = (e) => e.stopPropagation();
     inp.onkeydown = (e) => {
@@ -3964,7 +3965,7 @@ async function startNewDir(w, done)
     inp.onkeydown = (e) => {
         e.stopPropagation();
         if (e.key === 'Enter' || e.key === 'Escape') e.preventDefault();
-        if (e.key === 'Enter') end(true).catch(err => status(err.message));
+        if (e.key === 'Enter') end(true).catch(err => showWarn(err.message));
         else if (e.key === 'Escape') end(false);
     };
     inp.onblur = () => end(false);
@@ -3976,8 +3977,8 @@ const dirHas = async (dir, name) => {const {dirs, files} = await FS.listDir(dir)
 async function createDir(w, name)
 {
     const at = join(w.dataset.path, name);
-    if (badDirName(name)) return status(`資料夾名稱不合法：「${name}」`), false;
-    if (await dirHas(w.fsDir, name)) return status(`${at} 已經存在，沒有新增`), false;
+    if (badDirName(name)) return showWarn(`資料夾名稱不合法：「${name}」`), false;
+    if (await dirHas(w.fsDir, name)) return showWarn(`${at} 已經存在，沒有新增`), false;
     await w.fsDir.getDirectoryHandle(name, {create: true});
     status(`已新增資料夾 ${at}`);
     return true;
@@ -4022,7 +4023,7 @@ function startRenameDir(w)
         if (ended) return;
         ended = true;
         row.textContent = text;
-        if (go) renameDir(w, inp.value.trim()).catch(e => status(e.message));
+        if (go) renameDir(w, inp.value.trim()).catch(e => showWarn(e.message));
     };
     inp.onclick = (e) => e.stopPropagation();
     inp.onkeydown = (e) => {
@@ -4037,22 +4038,22 @@ async function renameDir(w, to)
 {
     const name = w.dataset.name, from = w.dataset.path, up = w.parentElement.closest('.tdir'), dest = join(up.dataset.path, to);
     if (to === name) return;
-    if (badDirName(to)) return status(`資料夾名稱不合法：「${to}」`);
-    if (to.toLowerCase() === name.toLowerCase()) return status('只改大小寫不支援（Windows 檔案系統分不出來）');
-    if (await dirHas(up.fsDir, to)) return status(`${dest} 已經存在，沒有改名`);
+    if (badDirName(to)) return showWarn(`資料夾名稱不合法：「${to}」`);
+    if (to.toLowerCase() === name.toLowerCase()) return showWarn('只改大小寫不支援（Windows 檔案系統分不出來）');
+    if (await dirHas(up.fsDir, to)) return showWarn(`${dest} 已經存在，沒有改名`);
     const r = await relocateDir(w, up, to);
-    status(r.err ? `${r.err}，沒有改名` : `已改名 ${from} → ${dest}${r.msg}`);
+    (r.err ? showWarn : status)(r.err ? `${r.err}，沒有改名` : `已改名 ${from} → ${dest}${r.msg}`);
 }
 
 // 拖資料夾列到別的資料夾列上：不能拖進自己（或底下）、原本就在那裡的不動、目的地有同名就拒絕；引用同改名
 async function moveDir(w, to)
 {
     const from = w.dataset.path, up = w.parentElement.closest('.tdir'), dest = join(to.dataset.path, w.dataset.name);
-    if (inDir(to.dataset.path, from)) return status(`${from} 不能搬進自己裡面`);
+    if (inDir(to.dataset.path, from)) return showWarn(`${from} 不能搬進自己裡面`);
     if (sameSrc(up.dataset.path, to.dataset.path)) return;
-    if (await dirHas(to.fsDir, w.dataset.name)) return status(`${dest} 已經存在，沒有移動`);
+    if (await dirHas(to.fsDir, w.dataset.name)) return showWarn(`${dest} 已經存在，沒有移動`);
     const r = await relocateDir(w, to, w.dataset.name);
-    status(r.err ? `${r.err}，沒有移動` : `已移動 ${from} 到 ${to.dataset.path || S.root.name}${r.msg}`);
+    (r.err ? showWarn : status)(r.err ? `${r.err}，沒有移動` : `已移動 ${from} 到 ${to.dataset.path || S.root.name}${r.msg}`);
 }
 
 // FS Access 沒有搬資料夾：在 to 底下建 name → 整棵複製 → 刪舊的；複製失敗就刪掉複製一半的、舊的不動，刪舊的失敗就留著兩份、引用照樣改成新的
@@ -4120,11 +4121,11 @@ async function renameFile({fh, dir, path, node}, to)
 {
     const {proj, base, ext} = fileParts(fh.name);
     if (to === base) return;
-    if (!to || /[\\/:*?"<>|]/.test(to)) return status(`檔名不合法：「${to}」`);
-    if (to.toLowerCase() === base.toLowerCase()) return status('只改大小寫不支援（Windows 檔案系統分不出來）');
+    if (!to || /[\\/:*?"<>|]/.test(to)) return showWarn(`檔名不合法：「${to}」`);
+    if (to.toLowerCase() === base.toLowerCase()) return showWarn('只改大小寫不支援（Windows 檔案系統分不出來）');
     const side = proj ? null : await FS.tryFile(dir, `${base}.json`);
     const clash = [to + ext, ...(side ? [`${to}.json`] : [])];
-    for (const n of clash) if (await FS.tryFile(dir, n)) return status(`${join(path, n)} 已經存在，沒有改名`);
+    for (const n of clash) if (await FS.tryFile(dir, n)) return showWarn(`${join(path, n)} 已經存在，沒有改名`);
     const from = join(path, fh.name), dest = join(path, to + ext);
     const wasClean = !isUnsaved();
     await FS.renameFile(dir, fh.name, to + ext);
@@ -4168,7 +4169,7 @@ async function moveFiles(files, to)
         if (taken.has(n.toLowerCase())) clash.push(n);
         taken.add(n.toLowerCase());
     }
-    if (clash.length) return status(`${where} 撞名，沒有移動：${clash.join('、')}`);
+    if (clash.length) return showWarn(`${where} 撞名，沒有移動：${clash.join('、')}`);
     const wasClean = !isUnsaved(), done = [];
     let err = null;
     for (const p of plan)
@@ -4208,7 +4209,7 @@ async function moveFiles(files, to)
     refreshAll();
     updateTitle();
     const msg = done.length ? `已移動 ${done.map(p => p.fh.name).join('、')} 到 ${where}${fixed.length ? `；更新了專案 ${fixed.join('、')}` : ''}` : '';
-    status(err ? `${err}${msg ? `；${msg}` : ''}` : msg);
+    (err ? showWarn : status)(err ? `${err}${msg ? `；${msg}` : ''}` : msg);
 }
 
 async function setRoot(h)
@@ -4219,7 +4220,7 @@ async function setRoot(h)
 
 function needRoot()
 {
-    if (!S.root) status('先在上方選擇專案資料夾（工作資料夾是裡面的 images/）');
+    if (!S.root) showWarn('先在上方選擇專案資料夾（工作資料夾是裡面的 images/）');
     return !!S.root;
 }
 
@@ -4262,7 +4263,7 @@ function saveDialog(title, dir, path, name, ext = '.png', bake = null, note = nu
     // 建在目前的目的地底下，建好就選它
     $('dlgNewDir').onclick = () => treeDir(box, sel.path, sel.tex ? texRoot : undefined)
         .then(w => w && startNewDir(w, k => {pick(k.fsDir,k.dataset.path, k.firstChild); $('dlgName').focus();}))
-        .catch(e => status(e.message));
+        .catch(e => showWarn(e.message));
     $('dlgName').value = name;
     showPath();
     dlg.returnValue = '';
@@ -4277,7 +4278,7 @@ function saveDialog(title, dir, path, name, ext = '.png', bake = null, note = nu
                 const hit = [...await texKeys()].find(([k]) => k.toLowerCase() === n.toLowerCase());
                 if (hit && hit[1].toLowerCase() !== sel.path.toLowerCase())
                 {
-                    alert(`textures/${join(hit[1], hit[0])}.png 已經有了（texture key 不能撞名），換個檔名`);
+                    showWarn(`textures/${join(hit[1], hit[0])}.png 已經有了（texture key 不能撞名），換個檔名`);
                     dlg.returnValue = '';
                     dlg.showModal();
                     $('dlgName').select();
@@ -4363,7 +4364,7 @@ async function saveIcon()
     const r = await saveDialog(`存 icon（${o.size}×${o.size}）`, L.dir ?? S.root, L.dir ? L.path : '', `${L.name}-icon`, '.png', bake, null, true);
     if (!r) return;
     const c = iconOf(r.bake ? PX.fade(m.src, L.opacity) : m.src, o);
-    if (!c) return status('沒有不透明的像素');
+    if (!c) return showWarn('沒有不透明的像素');
     await FS.writeFile(r.dir, `${r.name}.png`, await PX.toPng(c));
     refreshThumbs();
     status(`${r.tex ? '已匯出 textures/' : '已存 '}${join(r.path, r.name)}.png`);
@@ -4766,7 +4767,7 @@ async function loadItems()
         sexed.push([part.P, base, fem && female]);
         rows.push([part, {...cur, ...(autoFemale(part.P) ? female : base)}, e0.sprite]);
     }
-    if (!hit.length) return status(`${miss.join('、')} 找不到對應的 item`);
+    if (!hit.length) return showWarn(`${miss.join('、')} 找不到對應的 item`);
     femFlags(m, fems);
     // 手套的數字不寫回全域預設（那組只給拆圖用）
     const keepG = pickKeys(S.auto, ['handF', 'handB']);
@@ -4774,7 +4775,7 @@ async function loadItems()
     if (gl) autoSet({...S.auto, ...keepG});
     sexedSet(sexed);
     if (m.hist.length) hist.push(m.snap);
-    status([`載入 ${hit.join('、')}`, miss.length && `${miss.join('、')} 找不到 item`, warn.length && `注意：${warn.join('、')}`].filter(Boolean).join('；'));
+    ((miss.length || warn.length) ? showWarn : status)([`載入 ${hit.join('、')}`, miss.length && `${miss.join('、')} 找不到 item`, warn.length && `注意：${warn.join('、')}`].filter(Boolean).join('；'));
     refreshAll();
 }
 
@@ -4879,7 +4880,7 @@ function slGroup(kinds)
 function slAuto(kinds)
 {
     const g = slGroup(kinds), m = g && autoOpen(g);
-    if (typeof m === 'string') return status(m), null;
+    if (typeof m === 'string') return showWarn(m), null;
     return m;
 }
 
@@ -4933,7 +4934,7 @@ async function commitItems(rows, bake, all = false)
     let items = await readGameJson('item.json');
     const keys = await texKeys(), act = itemCheck(rows, items, keys);
     const bad = act.filter(r => r.err);
-    if (bad.length) return alert(`沒有存檔：\n${bad.map(r => `${tag(r)}：${r.err}`).join('\n')}`);
+    if (bad.length) return showWarn(`沒有存檔：\n${bad.map(r => `${tag(r)}：${r.err}`).join('\n')}`);
     // 有男女兩組的（護具）一定存男版、零件有女版才寫 f；其他照目前人偶；限定性別的照那個性別寫基準（限女的護具用女模式顯示的那組）
     // 自動拆的手套換性別不換身體（圖層上一直是男身體的數字），一律照男身體換算
     const pjson = await readParts(), rowSex = (r) => r.only ?? (AUTO_SEXED.includes(r.P.kind) || r.P === GLOVE_P ? 'm' : S.doll.sex);
@@ -5005,7 +5006,7 @@ async function commitItems(rows, bake, all = false)
     }
     await FS.writeFile(A.json, 'item.json', new Blob([JSON.stringify(items, null, 2)]));
     SH.notifySaved('item.json');
-    status(`已存 item.json：${done.join('、')}${fresh.length ? `；新圖 ${fresh.join('、')} 要按上方「更新圖片清單」遊戲才載得到` : ''}`);
+    (fresh.length ? showWarn : status)(`已存 item.json：${done.join('、')}${fresh.length ? `；新圖 ${fresh.join('、')} 要按上方「更新圖片清單」遊戲才載得到` : ''}`);
 }
 
 // ---------- 手套 ----------
@@ -5136,7 +5137,7 @@ async function commitGloves(r, bake)
     let items = await readGameJson('item.json');
     const keys = await texKeys();
     gloveCheck(r, items, keys);
-    if (r.err) return alert(`沒有存檔：\n${r.err}`);
+    if (r.err) return showWarn(`沒有存檔：\n${r.err}`);
     const pjson = await readParts(), note = dollNote(pjson, [S.doll.sex]);
     if ((r.ask || note.length) && !confirm(`請確認：\n${[r.ask && `會覆蓋 ${r.ask}`, ...note].filter(Boolean).join('\n')}\n要繼續嗎？`)) return;
     const rows = gloveRows(r.name), fresh = rows.map(([n]) => n).filter(n => !keys.has(n));
@@ -5158,7 +5159,7 @@ async function commitGloves(r, bake)
     await FS.writeFile(A.json, 'item.json', new Blob([JSON.stringify(items, null, 2)]));
     SH.notifySaved('item.json');
     refreshAll();
-    status(`已存 item.json：${F.gloveId}${fresh.length ? `；新圖 ${fresh.join('、')} 要按上方「更新圖片清單」遊戲才載得到` : ''}`);
+    (fresh.length ? showWarn : status)(`已存 item.json：${F.gloveId}${fresh.length ? `；新圖 ${fresh.join('、')} 要按上方「更新圖片清單」遊戲才載得到` : ''}`);
 }
 
 // 存讀 item 對話框的手套列（護具＋手拆出來的）：r.F／r.B 是前手／後手零件
@@ -5197,7 +5198,7 @@ async function loadGloves()
 {
     const F = gloveLayer('F'), B = gloveLayer('B'), items = await readGameJson('item.json');
     const id = F.gloveId && items[F.gloveId]?.equip ? F.gloveId : Object.keys(items).find(k => items[k].cat === 'CAT_GLOVES' && splitBase(items[k].equip?.sprite) === F.name);
-    if (!id) return status(`${F.name} 在 item.json 找不到手套`);
+    if (!id) return showWarn(`${F.name} 在 item.json 找不到手套`);
     const Ms = [F, B].filter(Boolean).flatMap(linked), undo = {group: Ms.map(M => hist.snap(M, true))};
     const pjson = await readParts(), eq = equipFor(items[id].equip, S.doll.sex, items[id].sex);
     for (const [L, w] of [[F, 'F'], [B, 'B']].filter(([L]) => L))
@@ -5368,7 +5369,7 @@ async function commitPool(rows, bake)
     let parts = await readParts();
     const keys = await texKeys(), act = poolCheck(rows, parts, await readGameJson('role.json'), keys);
     const bad = act.filter(r => r.err);
-    if (bad.length) return alert(`沒有存檔：\n${bad.map(r => `${r.L.name}：${r.err}`).join('\n')}`);
+    if (bad.length) return showWarn(`沒有存檔：\n${bad.map(r => `${r.L.name}：${r.err}`).join('\n')}`);
     const shifted = act.filter(r => PART_NODE[r.L.pool] !== null);
     const fem = (r) => femAble(r.L) && hasFem(r.L) && !r.only;
     const note = dollNote(parts, shifted.flatMap(r => [poolSex(r.L, r.only), ...(fem(r) ? ['f'] : [])]));
@@ -5404,7 +5405,7 @@ async function commitPool(rows, bake)
     SH.notifySaved('part.json');
     await dollLoad();
     refreshAll();
-    status(`已存 part.json：${act.map(r => r.id).join('、')}${fresh.length ? `；新圖 ${fresh.join('、')} 要按上方「更新圖片清單」遊戲才載得到` : ''}`);
+    (fresh.length ? showWarn : status)(`已存 part.json：${act.map(r => r.id).join('、')}${fresh.length ? `；新圖 ${fresh.join('、')} 要按上方「更新圖片清單」遊戲才載得到` : ''}`);
 }
 
 // 標了 pool 的層照 id（存過的 poolId，不然圖層名）找條目，載入基準：
@@ -5461,7 +5462,7 @@ async function loadPool()
     }
     if (hit.length) hist.push(undo);
     refreshAll();
-    status([hit.length && `載入 ${hit.join('、')}`, miss.length && `${miss.join('、')} 在 part.json 找不到`, warn.length && `注意：${warn.join('、')}`].filter(Boolean).join('；'));
+    ((miss.length || warn.length) ? showWarn : status)([hit.length && `載入 ${hit.join('、')}`, miss.length && `${miss.join('、')} 在 part.json 找不到`, warn.length && `注意：${warn.join('、')}`].filter(Boolean).join('；'));
 }
 
 // ---------- 批次存武器 ----------
@@ -5606,7 +5607,7 @@ function batchDialog(rows, items, keys)
 // fs：檔案樹列的 file（{fh, path}）
 async function saveBatch(fs)
 {
-    if (!S.assets) return status('先在上方選擇專案資料夾（要有 public/assets/json/item.json）');
+    if (!S.assets) return showWarn('先在上方選擇專案資料夾（要有 public/assets/json/item.json）');
     const files = fs.filter(x => /\.png$/i.test(x.fh.name))
         .sort((a, b) => join(a.path, a.fh.name).localeCompare(join(b.path, b.fh.name)));
     if (!files.length) return status('沒有選到 PNG');
@@ -5682,9 +5683,9 @@ async function saveProject()
 {
     if (!needRoot()) return;
     const layers = S.layers.filter(L => L.save);
-    if (!layers.length) return status('沒有 💾 打勾的圖層');
+    if (!layers.length) return showWarn('沒有 💾 打勾的圖層');
     const loose = layers.filter(L => !L.srcPath);
-    if (loose.length) return alert(`這些圖層是拖進來的，沒有原圖路徑，先「存檔…」存進工作資料夾：\n${loose.map(L => L.name).join('\n')}`);
+    if (loose.length) return showWarn(`這些圖層是拖進來的，沒有原圖路徑，先「存檔…」存進工作資料夾：\n${loose.map(L => L.name).join('\n')}`);
     cancelMode();
     const ps = projects(), p = ps.length === 1 ? ps[0] : null;
     const differs = (path, name) => {
@@ -5714,7 +5715,7 @@ async function openProject(fh, dir, path)
     const how = S.layers.length ? await askOpen(join(path, fh.name)) : 'replace';
     if (how !== 'add' && how !== 'replace') return;
     const add = how === 'add';
-    if (add && projLayers(projKey(path, name)).length) return status(`${name} 已經開著了`);
+    if (add && projLayers(projKey(path, name)).length) return showWarn(`${name} 已經開著了`);
     if (!add && isUnsaved() && !confirm('目前有沒存的修改，要放棄嗎？')) return;
     const data = await readJson(await fh.getFile());
     if (!data?.layers) return;
@@ -5768,7 +5769,7 @@ async function openProject(fh, dir, path)
     refreshAll();
     if (!add) fitView();
     status(`${add ? '加入' : '開啟'}專案 ${join(path, fh.name)}`);
-    if (warns.length) alert(warns.join('\n'));
+    if (warns.length) showWarn(warns.join('\n'));
 }
 
 // 合成圖的 scale 取最小的那層（像素最密），那層照原尺寸畫、不失真
@@ -5797,7 +5798,7 @@ function flatten(layers, bake)
 // ---------- 綁定 ----------
 
 $('btnRefresh').onclick = () => {thumbs.clear(); buildTree($('tree'), treeOpt);};
-$('btnSaveProj').onclick = () => saveProject().catch(e => status(e.message));
+$('btnSaveProj').onclick = () => saveProject().catch(e => showWarn(e.message));
 $('btnClose').onclick = closeAll;
 $('dollM').onclick = () => setDoll({sex: 'm'});
 $('dollF').onclick = () => setDoll({sex: 'f'});
@@ -5812,10 +5813,10 @@ $('btnMergeVisible').onclick = mergeVisible;
 $('btnUndo').onclick = undo;
 $('btnRedo').onclick = redo;
 $('btnFit').onclick = fitView;
-$('btnSave').onclick = () => saveLayer().catch(e => status(e.message));
+$('btnSave').onclick = () => saveLayer().catch(e => showWarn(e.message));
 $('btnTrim').onclick = () => {
     const L = S.active;
-    if (!L || L.locked) return status('先選一個沒鎖定的圖層');
+    if (!L || L.locked) return showWarn('先選一個沒鎖定的圖層');
     cancelMode();
     if (!trimLayer(L)) status('四周沒有透明邊可以裁');
     refreshAll();
@@ -6137,10 +6138,10 @@ document.querySelectorAll('[name=auSpAt]').forEach(r => {r.onchange = () => {
 };});
 $('auCancel').onclick = autoRevoke;
 $('auLeave').onclick = cancelMode;
-$('slItem').onclick = () => saveItems().catch(e => status(e.message));
-$('slItemLoad').onclick = () => loadItems().catch(e => status(e.message));
-$('slPool').onclick = () => savePool().catch(e => status(e.message));
-$('slPoolLoad').onclick = () => loadPool().catch(e => status(e.message));
+$('slItem').onclick = () => saveItems().catch(e => showWarn(e.message));
+$('slItemLoad').onclick = () => loadItems().catch(e => showWarn(e.message));
+$('slPool').onclick = () => savePool().catch(e => showWarn(e.message));
+$('slPoolLoad').onclick = () => loadPool().catch(e => showWarn(e.message));
 
 S.icon = iconLoad();
 for (const [id, f, ok] of [['icSize', 'size', v => v >= 1], ['icA', 'a', () => true], ['icFill', 'fill', v => v > 0 && v <= 100]])
@@ -6153,7 +6154,7 @@ for (const [id, f, ok] of [['icSize', 'size', v => v >= 1], ['icA', 'a', () => t
         refreshModePanel();
     };
 }
-$('icSave').onclick = () => saveIcon().catch(e => status(e.message));
+$('icSave').onclick = () => saveIcon().catch(e => showWarn(e.message));
 
 $('stage').addEventListener('dragover', e => e.preventDefault());
 $('stage').addEventListener('drop', async e => {
@@ -6190,17 +6191,17 @@ splitter($('splitR'), $('right'), 'paperdoll.rightW', 290, -1);
     S.view.py = cv.clientHeight / 2;
     refreshAll();
     SH.onProject(async (dir) => {
-        await setAssets(dir).catch(e => status(e.message));
+        await setAssets(dir).catch(e => showWarn(e.message));
         // 第一次沒有 settings.json：把 localStorage 裡舊的數字（開頁時已讀進 S.auto）寫過去
-        const had = await ST.load(dir).catch(e => {status(`tools/settings.json 讀不到：${e.message}`); return null;});
+        const had = await ST.load(dir).catch(e => {showWarn(`tools/settings.json 讀不到：${e.message}`); return null;});
         if (had !== null) autoSet(had ? {...S.auto, ...ST.get('auto')} : S.auto);
         ST.applySteps();
         refreshAll();
         const img = await FS.tryDir(dir, 'images');
         if (img) setRoot(img);
-        else status(`「${dir.name}」裡沒有 images/（紙娃娃的工作資料夾）`);
+        else showWarn(`「${dir.name}」裡沒有 images/（紙娃娃的工作資料夾）`);
     });
-    SH.onSaved((file) => {if (file === 'part.json' || file === 'textures.json') partsChanged().catch(e => status(e.message));});
+    SH.onSaved((file) => {if (file === 'part.json' || file === 'textures.json') partsChanged().catch(e => showWarn(e.message));});
 })();
 
 // 別的分頁存了 part.json：參考人偶照新的重擺，其他零件不動（畫布是絕對位置），擺放基準變了就提醒
@@ -6211,7 +6212,7 @@ async function partsChanged()
     await dollLoad();
     refreshAll();
     if (dollSig() !== before && S.layers.some(L => !L.tag))
-        status('part.json 改了：參考人偶已照新的重擺，其他零件還是舊位置；要照遊戲現在的樣子就到存讀按「載入 item／載入 pool」');
+        showWarn('part.json 改了：參考人偶已照新的重擺，其他零件還是舊位置；要照遊戲現在的樣子就到存讀按「載入 item／載入 pool」');
 }
 
 // 給無頭測試用

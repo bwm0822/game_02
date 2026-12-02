@@ -386,7 +386,7 @@ run('paperdoll', async t => {
         const types = () => L.ops.map(o => o.type).join();
         const {alert, confirm} = window;
         let alerts = 0, asked = 0;
-        window.alert = () => {alerts++;};
+        window.__warns = [];
         window.confirm = () => (asked++, true);
 
         $('pxPen').checked = true;
@@ -428,7 +428,7 @@ run('paperdoll', async t => {
         pd.setMode('scale');
         const s1 = pd.S.mode.type;
         pd.setMode('warp');
-        out.blocked = [s1, pd.S.mode.type, alerts];
+        out.blocked = [s1, pd.S.mode.type, window.__warns.length];
 
         pd.setMode('crop');
         pd.S.mode.rect = {ax: 0, ay: 0, bx: 6, by: 6};
@@ -681,8 +681,7 @@ run('paperdoll', async t => {
         const L = pd.S.active, before = JSON.stringify([L.srcPath, L.path, L.ops.length]);
         const box = $('dlgTree');
         const kid = (w, name) => [...w.lastChild.children].find(k => k.classList.contains('tdir') && k.dataset.name === name);
-        const alerts = [], alert0 = window.alert;
-        window.alert = (s) => alerts.push(s);
+        const alerts = window.__warns = [];
         let q = pd.saveLayer();
         await until(() => $('dlgSave').open);
         const roots = [...box.children].map(w => w.firstChild.textContent);
@@ -700,7 +699,6 @@ run('paperdoll', async t => {
         $('dlgSave').close('ok');
         await q;
         out.texSaved = [await has(equips, 'a-tex.png'), await has(equips, 'a-tex.json'), JSON.stringify([L.srcPath, L.path, L.ops.length]) === before, $('status').textContent];
-        window.alert = alert0;
         for (const n of ['.tbd', 'minimap', 'icons']) await tex.removeEntry(n, {recursive: true});
         await equips.removeEntry('a-tex.png');
         return out;
@@ -2573,7 +2571,7 @@ run('paperdoll', async t => {
         const close = async ({p}, v) => {$('dlgItems').close(v); await p;};
         const conf = window.confirm, alt = window.alert;
         window.confirm = () => true;
-        window.alert = (s) => {out.alert = (out.alert ?? '') + s;};
+        window.__warns = [];
         await put(json, 'item.json', JSON.stringify({g_old: {cat: 'CAT_GLOVES', equip: {sprite: 'zz'}}}, null, 2));
         await pd.setAssets(assets);
         const c = document.createElement('canvas'); c.width = 300; c.height = 120;
@@ -2653,7 +2651,7 @@ run('paperdoll', async t => {
         out.onlyB = [$('di-gloves-on').checked, $('di-gloves-msg').textContent];
         await close(p, '');
         window.confirm = conf;
-        window.alert = alt;
+        out.alert = window.__warns.filter(m => /沒有存檔/.test(m)).join('');
         Object.assign(pd.S, {layers: [], active: null, mode: {type: 'move'}});
         pd.autoSet({...ui, kind: 'armor'});
         await json.removeEntry('part.json');
@@ -4488,12 +4486,10 @@ run('paperdoll', async t => {
         $('dollHand').click();
         out.on = [HF.visible, HB.visible];
 
-        const alert0 = window.alert;
-        let msg = '';
-        window.alert = (s) => {msg = s;};
+        window.__warns = [];
         pd.setPool(HF, 'handF');
         await pd.commitPool([{L: HF, id: 'handF', on: true}], false);
-        window.alert = alert0;
+        const msg = window.__warns.join();
         out.save = msg.includes('唯讀');
         HF.alt = {sex: 'f', scale: 9, x: 9, y: 9};
         pd.setDoll({sex: 'f'});

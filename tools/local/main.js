@@ -1,4 +1,4 @@
-import {$, h, ul, ask, status} from '../common/dom.js';
+import {$, h, ul, ask, status, showWarn} from '../common/dom.js';
 import {createDoc} from '../common/doc.js';
 import * as FS from '../common/fs.js';
 import * as SH from '../common/shell.js';
@@ -72,7 +72,7 @@ function guessGrp(k)
 
 async function askNew(key = '')
 {
-    if (!S.assets) return status('先在上方選擇專案資料夾');
+    if (!S.assets) return showWarn('先在上方選擇專案資料夾');
     const id = h('input', {size: 24, value: key}), lab = h('input', {size: 32});
     const grp = h('select', null, Object.entries(GROUPS).map(([g, t]) => h('option', {value: g, selected: g === guessGrp(key)}, `${g}　${t}`)));
     const p = ask(key ? `補上 ${key}` : '新增文字', [h('div', {class: 'fields'},
@@ -81,7 +81,7 @@ async function askNew(key = '')
     (key ? lab : id).focus();
     if (await p !== 'ok') return;
     const k = id.value.trim(), err = D.idError(k);
-    if (err) return status(err);
+    if (err) return showWarn(err);
     insert(k, {lab: lab.value.trim(), grp: grp.value});
     S.node = grp.value;
     S.search = $('search').value = '';

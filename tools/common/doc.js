@@ -2,7 +2,7 @@
 // 頁面要有的元素：btnReload btnSave dirty btnUndo btnRedo btnForm btnTable status search btnNew view dlgAsk
 import * as FS from './fs.js';
 import * as SH from './shell.js';
-import {$, h, ul, ask, status} from './dom.js';
+import {$, h, ul, ask, status, showWarn} from './dom.js';
 import {str, setAt, merge3} from './obj.js';
 import * as H from './hist.js';
 import * as ST from './settings.js';
@@ -176,7 +176,7 @@ export function createDoc(opt)
 
     async function save()
     {
-        if (!S.assets) return status('先在上方選擇專案資料夾');
+        if (!S.assets) return showWarn('先在上方選擇專案資料夾');
         const disk = await FS.readText(S.assets.json, opt.file);
         if (disk !== S.diskText)
         {
@@ -240,7 +240,7 @@ export function createDoc(opt)
     {
         if (from === to) return;
         const err = idError(to);
-        if (err) return status(err);
+        if (err) return showWarn(err);
         const inner = opt.innerRefs(from), outer = await scanRefs(from);
         // opt.ext：會連帶改的其他檔案（角色分頁＝地圖／template），{refs(id) → {lines, n, data}, title, rename(from, to, data), blockDelete}
         const ext = opt.ext && await opt.ext.refs(from);
@@ -259,7 +259,7 @@ export function createDoc(opt)
             S.sel = to;
         });
         if (ext?.n > 0) return opt.ext.rename(from, to, ext.data);
-        status(`已改名 ${from} → ${to}${outer.length ? `，其他檔案還有 ${outer.length} 處引用` : ''}`);
+        (outer.length ? showWarn : status)(`已改名 ${from} → ${to}${outer.length ? `，其他檔案還有 ${outer.length} 處引用` : ''}`);
     }
 
     async function remove(id)
@@ -321,8 +321,8 @@ export function createDoc(opt)
     {
         if (file === opt.file && S.assets)
         {
-            if (isDirty()) status(`${file} 在別的分頁存過了，存檔時會合併`);
-            else reload().then(() => status(`${file} 在別的分頁存過了，已重讀`)).catch(e => status(e.message));
+            if (isDirty()) showWarn(`${file} 在別的分頁存過了，存檔時會合併`);
+            else reload().then(() => status(`${file} 在別的分頁存過了，已重讀`)).catch(e => showWarn(e.message));
         }
         opt.onSaved?.(file);
     }
@@ -331,14 +331,14 @@ export function createDoc(opt)
     // 預設先讀 tools/settings.json（數字欄步進）再讀資料
     async function loadAll(dir)
     {
-        await ST.load(dir).catch(e => status(`tools/settings.json 讀不到：${e.message}`));
+        await ST.load(dir).catch(e => showWarn(`tools/settings.json 讀不到：${e.message}`));
         await setAssets(dir);
     }
 
     function start(onProject = loadAll)
     {
         SH.onSaved(onSaved);
-        SH.onProject(dir => onProject(dir).catch(e => status(e.message)));
+        SH.onProject(dir => onProject(dir).catch(e => showWarn(e.message)));
     }
 
     // 別的分頁叫我們選某一筆（翻譯分頁的 ↗）：path = [id]；還沒讀檔就先記在 S.sel，reload 時找得到會留著

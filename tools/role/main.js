@@ -1,4 +1,4 @@
-import {$, h, ask, status} from '../common/dom.js';
+import {$, h, ask, status, showWarn} from '../common/dom.js';
 import * as FS from '../common/fs.js';
 import * as SH from '../common/shell.js';
 import * as ST from '../common/settings.js';
@@ -48,7 +48,7 @@ const D = createDoc({
         rename: async (from, to, data) => {
             let files;
             try {files = await MR.renameRoleRefs(S.assets.dir, data, from, to);}
-            catch (e) {status(`地圖沒改完：${e.message}`); return;}
+            catch (e) {showWarn(`地圖沒改完：${e.message}`); return;}
             await D.save();
             for (const f of files) {SH.notifySaved(f); if (f.startsWith('maps/')) forgetMap(f.slice(5).replace(/\.json$/, ''));}
             status(`已改名 ${from} → ${to}：role.json 跟 ${files.join('、')} 都寫好了`);
@@ -239,7 +239,7 @@ async function newGrp(kind, name)
     const g = name ?? await askGrp(`新增子分類（${SC.KIND_NAMES[kind] ?? (kind || '無分類')}）`, '', '新增');
     if (g === null) return;
     const err = grpNameError(kind, g);
-    if (err) return status(err);
+    if (err) return showWarn(err);
     (S.grpNew[kind] ??= []).push(g);
     render();
 }
@@ -249,7 +249,7 @@ async function renameGrp(kind, from, name)
 {
     const to = name ?? await askGrp(`子分類改名：${from}`, from, '改名');
     if (to === null || to === from) return;
-    if (!to) return status('不能是空的');
+    if (!to) return showWarn('不能是空的');
     const users = grpUsers(kind, from);
     if (grpsOf(kind).includes(to)
         && await ask(`合併到「${to}」？`, h('div', null, `「${from}」的 ${users.length} 個角色會移到「${to}」`), [['ok', '合併'], ['cancel', '取消']]) !== 'ok') return;
@@ -367,7 +367,7 @@ function dropRole(id, tgt)
 {
     if (!tgt) return;
     const r = S.data[id];
-    if (tgt.kind !== kindOf(r)) return status(`${id} 是「${SC.KIND_NAMES[kindOf(r)] ?? (kindOf(r) || '無分類')}」，不能拖到別的分類；要改 kind 請到表單改`);
+    if (tgt.kind !== kindOf(r)) return showWarn(`${id} 是「${SC.KIND_NAMES[kindOf(r)] ?? (kindOf(r) || '無分類')}」，不能拖到別的分類；要改 kind 請到表單改`);
     if ((r.grp ?? '') === (tgt.grp ?? '')) return;
     setGrp(id, tgt.grp);
 }
@@ -377,7 +377,7 @@ function dropRole(id, tgt)
 function add(id, kind, sex, grp)
 {
     const err = D.idError(id);
-    if (err) return status(err);
+    if (err) return showWarn(err);
     const keys = Object.keys(S.data);
     const same = (k) => kindOf(S.data[k]) === (kind ?? '');
     const at = grp ? keys.findLastIndex(k => same(k) && S.data[k].grp === grp) : -1;
@@ -457,7 +457,7 @@ function fieldRow(id, r, k)
     if (def.type === 'part') return [lab, F.withDrop(partField(id, k, v), id, k, v)];
     const inp = fieldInput(def, v, val => (k === 'sex' ? setSex(id, val) : k === 'grp' ? setGrp(id, val) : k === 'kind' ? setKind(id, val) : set(id, [k], val)), k);
     if (k === 'icon') inp.append(h('button', {type: 'button', disabled: !canPortrait(r), title: '頭＋頭髮照遊戲擺放疊起來，存成 textures/roles/portraits/portrait-<id>.png',
-        onclick: () => genPortrait(id).catch(e => status(e.message))}, '由頭+髮產生'));
+        onclick: () => genPortrait(id).catch(e => showWarn(e.message))}, '由頭+髮產生'));
     return [lab, F.withDrop(inp, id, k, v)];
 }
 
@@ -540,9 +540,9 @@ async function genPortrait(id)
 {
     const r = S.data[id], name = `portrait-${id}`;
     const url = IC.IMAGES[name];
-    if (url && !url.includes(`/${PORTRAIT_DIR.join('/')}/`)) return status(`textures 別的資料夾已經有 ${name}，換不了`);
+    if (url && !url.includes(`/${PORTRAIT_DIR.join('/')}/`)) return showWarn(`textures 別的資料夾已經有 ${name}，換不了`);
     const c = await portraitOf(headParts(r), ST.get('portrait'));
-    if (!c) return status('頭／頭髮的圖讀不到或是全透明');
+    if (!c) return showWarn('頭／頭髮的圖讀不到或是全透明');
     let dir = S.assets.dir;
     for (const seg of PORTRAIT_DIR) dir = await dir.getDirectoryHandle(seg, {create: true});
     if (r.icon !== name && await FS.tryFile(dir, `${name}.png`)
@@ -703,7 +703,7 @@ function nowSch(id, i)
 function jumpSch(id, i)
 {
     const p = planOf(id).plan?.[i];
-    if (!p?.from) {SM.focusSch(S.data[id].schedule[i]); status('時刻表排不出，對準目的地'); return;}
+    if (!p?.from) {SM.focusSch(S.data[id].schedule[i]); showWarn('時刻表排不出，對準目的地'); return;}
     const k = p.from.indexOf(':');
     SM.focusKey(p.from.slice(0, k), p.from.slice(k + 1));
     GT.setT(p.dep);
@@ -739,7 +739,7 @@ function insertSch(id, t, map, dest)
     const a = Array.isArray(S.data[id].schedule) ? S.data[id].schedule : [];
     const pl = planOf(id), m = SP.mod(t);
     const same = a.findIndex((_, k) => pl.plan?.[k]?.arr === m);
-    if (same >= 0) return status(`已經有一筆是 ${SP.hhmm(m)} 抵達`);
+    if (same >= 0) return showWarn(`已經有一筆是 ${SP.hhmm(m)} 抵達`);
     const at = a.length ? SE.stayAt(SB.daySegs(pl.plan, a, pl.warns), m, a.length) : -1;
     S.secOpen['作息'] = true;
     S.open.schedule = true;
@@ -904,9 +904,9 @@ async function newType(id, i)
     const nameIn = h('input', {size: 10, dataset: {k: 'typeName'}, placeholder: '中文，例如 禱告'});
     if (await ask('新類型（寫進 local.json 的 sch.<id>）', [h('label', null, 'id ', idIn), ' ', h('label', null, '名稱 ', nameIn)], [['ok', '新增'], ['cancel', '取消']]) !== 'ok') return;
     const tid = idIn.value.trim(), lab = nameIn.value.trim();
-    if (!/^[a-z][a-z0-9_-]*$/.test(tid)) return status('id 只能小寫英數 _ -，英文字母開頭');
-    if (!lab) return status('要填名稱');
-    if (SC.schTypes(S.ext.local).includes(tid)) return status(`已經有 ${tid}`);
+    if (!/^[a-z][a-z0-9_-]*$/.test(tid)) return showWarn('id 只能小寫英數 _ -，英文字母開頭');
+    if (!lab) return showWarn('要填名稱');
+    if (SC.schTypes(S.ext.local).includes(tid)) return showWarn(`已經有 ${tid}`);
     try
     {
         const local = JSON.parse(await FS.readText(S.assets.json, 'local.json'));
@@ -915,7 +915,7 @@ async function newType(id, i)
         SH.notifySaved('local.json');
         S.ext.local = local;
     }
-    catch (e) {return status(`local.json 寫不進去：${e.message}`);}
+    catch (e) {return showWarn(`local.json 寫不進去：${e.message}`);}
     set(id, ['schedule', i, 'type'], tid);
     status(`新類型 ${tid}（${lab}）寫進 local.json`);
 }
@@ -970,7 +970,7 @@ async function writeMaps(maps, fn, msg)
 {
     let done;
     try {done = await ME.editMaps(S.assets.dir, maps, fn);}
-    catch (e) {status(e.message); return false;}
+    catch (e) {showWarn(e.message); return false;}
     if (done === false) return false;
     for (const m of done) {forgetMap(m); SH.notifySaved(`maps/${m}.json`);}
     status(`${msg}：已寫入 ${done.map(m => `maps/${m}.json`).join('、')}（Tiled 開著這張圖的話要重新載入，不然 Tiled 存檔會蓋掉）`);
@@ -986,8 +986,8 @@ async function askPointName(title, value, taken)
     inp.select();
     if (await p !== 'ok') return null;
     const v = inp.value.trim();
-    if (!ID_RE.test(v)) {status(`名稱只能用英數、- 和 _：${v}`); return null;}
-    if (taken.has(v)) {status(`這張圖已經有 ${v}`); return null;}
+    if (!ID_RE.test(v)) {showWarn(`名稱只能用英數、- 和 _：${v}`); return null;}
+    if (taken.has(v)) {showWarn(`這張圖已經有 ${v}`); return null;}
     return v;
 }
 
@@ -1034,7 +1034,7 @@ async function updateNav()
 {
     status('路網更新中…');
     S.navMsg = (await ME.updateNavgraph()).msg;
-    status(S.navMsg.split('\n')[0]);
+    (/\n|失敗/.test(S.navMsg) ? showWarn(S.navMsg) : status(S.navMsg));
     await loadRefs();
     S.stale = null;
     await checkStale();
@@ -1096,7 +1096,7 @@ function routeToggleMark(idx)
 function routeAdd(id, map, name)
 {
     const i = S.routeEdit?.i, s = S.data[id].schedule[i];
-    if (map !== s.map) return status(`巡邏路線只能用 ${s.map} 的點`);
+    if (map !== s.map) return showWarn(`巡邏路線只能用 ${s.map} 的點`);
     const m = routeMark();
     if (m != null) S.routeEdit.mark = m + 1;
     commit(() => {
@@ -1244,8 +1244,8 @@ function stayTo(id, i, m)
     const max = Math.max(SE.MIN_STAY, now + (r?.[1] ?? 0));
     const v = Math.max(SE.MIN_STAY, Math.min(max, m));
     if (v !== now) set(id, ['schedule', j, 't'], SE.shiftT(S.data[id].schedule[j].t, v - now));
-    if (v < m) status(`最多待到 ${SP.hhmm(SP.mod(pl.plan[i].arr + max))}（下一筆至少停 ${SE.MIN_STAY} 分）`);
-    else if (v > m) status(`最少待 ${SE.MIN_STAY} 分`);
+    if (v < m) showWarn(`最多待到 ${SP.hhmm(SP.mod(pl.plan[i].arr + max))}（下一筆至少停 ${SE.MIN_STAY} 分）`);
+    else if (v > m) showWarn(`最少待 ${SE.MIN_STAY} 分`);
 }
 
 // 右鍵選單的「待多久 [HH 時 MM 分]」：點時／分＝timePick，選了就寫（stayTo），選單不關、數字照寫完的重畫
@@ -1595,7 +1595,7 @@ async function loadRefs()
     IC.ready.then(render);
     SH.onGoto(([id, k, i]) => {if (k === 'schedule') openSch(id, i); else {S.sel = id; S.view = 'form'; render();}});
     D.start(async (dir) => {
-        await ST.load(dir).catch(e => status(`tools/settings.json 讀不到：${e.message}`));
+        await ST.load(dir).catch(e => showWarn(`tools/settings.json 讀不到：${e.message}`));
         await D.setAssets(dir);
     });
 })();

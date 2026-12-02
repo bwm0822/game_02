@@ -1,6 +1,6 @@
 // 粒子條目（particle.json 的一筆）的表單、檢查、圖示：粒子分頁跟場景分頁（發射點自己那份 def）共用
 // createPForm({S, F, set, commit, render})：S＝{data:{id: 條目}, open, json, drafts}，F＝form.js 的 createForm(同一個 S)，set(id, path, v) 改一個欄位
-import {h, status} from '../common/dom.js';
+import {h, status, showWarn} from '../common/dom.js';
 import {str, isObj, replaceRaw, parseNum} from '../common/obj.js';
 import {fieldInput, numInput} from '../common/form.js';
 import * as IC from '../common/icons.js';
@@ -107,7 +107,7 @@ export function createPForm({S, F, set, commit, render})
     function jsonIn(v, k, put)
     {
         return h('input', {size: 34, dataset: {k}, value: str(v), onchange: e => {
-            try {put(JSON.parse(e.target.value));} catch {status(`${k} 不是合法的 JSON`); render();}
+            try {put(JSON.parse(e.target.value));} catch {showWarn(`${k} 不是合法的 JSON`); render();}
         }});
     }
 

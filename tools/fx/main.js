@@ -1,4 +1,4 @@
-import {h, ask, status} from '../common/dom.js';
+import {h, ask, status, showWarn} from '../common/dom.js';
 import {str, isObj, getAt, replaceRaw, parseNum} from '../common/obj.js';
 import {createDoc} from '../common/doc.js';
 import {fieldInput, createForm} from '../common/form.js';
@@ -84,7 +84,7 @@ const validateAll = () => Object.keys(S.data).flatMap(id => validate(id).map(w =
 function add(id)
 {
     const err = D.idError(id);
-    if (err) return status(err);
+    if (err) return showWarn(err);
     commit(() => {S.data[id] = SC.template(); S.sel = id;});
 }
 
@@ -168,7 +168,7 @@ function propVal(id, k, p, v)
             num(v.from, `${dk}.from`, x => put(x === undefined ? {to: v.to} : {from: x, to: v.to})), h('span', {class: 'dim'}, '→'),
             num(v.to, `${dk}.to`, x => put({...v, to: x ?? 0}))];
     return [sel, h('input', {size: 30, dataset: {k: dk}, value: str(v), onchange: e => {
-        try {put(JSON.parse(e.target.value));} catch {status(`${dk} 不是合法的 JSON`); render();}
+        try {put(JSON.parse(e.target.value));} catch {showWarn(`${dk} 不是合法的 JSON`); render();}
     }})];
 }
 

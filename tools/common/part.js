@@ -2,7 +2,7 @@
 // role.json 的引用由呼叫端改（角色分頁進自己的 undo 再存檔，部位分頁直接寫檔）；程式碼（src/、tools/、scripts/）裡寫死的只列不改
 import * as FS from './fs.js';
 import * as SH from './shell.js';
-import {h, ul, ask, status} from './dom.js';
+import {h, ul, ask, status, showWarn} from './dom.js';
 import {ID_RE} from './doc.js';
 import {ROLE_PARTS} from '../../src/core/equip.js';
 
@@ -58,7 +58,7 @@ async function scanCode(root, id)
 // 問新 id、列出影響範圍再確認一次；回傳新 id，取消或不合法回傳 null（原因寫在 status）
 export async function askRename(json, root, from, users)
 {
-    const fail = (msg) => {status(msg); return null;};
+    const fail = (msg) => {showWarn(msg); return null;};
     const inp = h('input', {size: 24, value: from});
     const p = ask(`改名 ${from}`, [h('div', null, '新的 id（sprite 不變）：'), inp], [['ok', '下一步'], ['cancel', '取消']]);
     inp.select();

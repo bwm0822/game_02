@@ -5,7 +5,7 @@ import * as FS from '../common/fs.js';
 import * as SH from '../common/shell.js';
 import '../common/splitter.js';
 import '../common/combo.js';
-import {$, h, ul, ask, status} from '../common/dom.js';
+import {$, h, ul, ask, status, showWarn} from '../common/dom.js';
 import {str, setAt, replaceRaw, merge3} from '../common/obj.js';
 import {fieldInput, createForm} from '../common/form.js';
 import {renderDatalists} from '../common/views.js';
@@ -121,7 +121,7 @@ async function reload()
 
 async function save()
 {
-    if (!S.assets) return status('先在上方選擇專案資料夾');
+    if (!S.assets) return showWarn('先在上方選擇專案資料夾');
     const warns = [...Object.entries(S.drafts).map(([k, d]) => `${S.sel}：JSON 有錯還沒套用（${k}）${d.msg}`), ...validateAll()];
     if (warns.length)
     {
@@ -165,7 +165,7 @@ async function onSaved(file)
     if (file === 'fx.json') {S.fx = await loadFx(); return render();}
     if (file === 'particle.json') {S.particles = await loadParticles(); return render();}
     if (!FILES.includes(file) || !S.assets) return;
-    if (dirtyOf(file)) return status(`${file} 在別的分頁存過了，存檔時會合併`);
+    if (dirtyOf(file)) return showWarn(`${file} 在別的分頁存過了，存檔時會合併`);
     await load(file);
     resetHist();
     render();
@@ -339,7 +339,7 @@ function selectTree(t)
 function moveNode(id, x, y)
 {
     const nodes = trees()[S.tree], n = nodes.find(m => m.id === id), hit = nodes.find(m => m !== n && m.x === x && m.y === y);
-    if (hit) {status(`${x},${y} 已經有 ${hit.id}`); return render();}
+    if (hit) {showWarn(`${x},${y} 已經有 ${hit.id}`); return render();}
     if (n.x === x && n.y === y) return render();
     commit(() => {n.x = x; n.y = y; S.sel = id; S.link = null;});
 }
@@ -348,7 +348,7 @@ function addRef(child, parent)
 {
     const a = abs()[child];
     if (!a || child === parent) return render();
-    if (Array.isArray(a.refs) && a.refs.includes(parent)) {status(`${parent} 已經是 ${child} 的前置`); return render();}
+    if (Array.isArray(a.refs) && a.refs.includes(parent)) {showWarn(`${parent} 已經是 ${child} 的前置`); return render();}
     commit(() => {
         if (Array.isArray(a.refs)) a.refs.push(parent);
         else a.refs = [parent];
@@ -417,9 +417,9 @@ function bottomCell(t, except)
 function add(id, lab, at)
 {
     const err = idError(id, abs()[id]);
-    if (err) return status(err);
+    if (err) return showWarn(err);
     const t = isTree(S.tree) ? S.tree : null, p = t && (at ?? bottomCell(t));
-    if (t && !isFree(t, p.x, p.y)) return status(`${p.x},${p.y} 已經有技能了`);
+    if (t && !isFree(t, p.x, p.y)) return showWarn(`${p.x},${p.y} 已經有技能了`);
     commit(() => {
         insertAbility(id, {...SC.template(), ...(lab && {lab})});
         if (t) trees()[t].push({id, ...p});
@@ -445,7 +445,7 @@ function moveTo(id, t, at)
     if (t === UNCAT) return from ? unplace(id) : render();
     if (from === t) return at ? moveNode(id, at.x, at.y) : render();
     const p = at ?? bottomCell(t);
-    if (!isFree(t, p.x, p.y)) {status(`${p.x},${p.y} 已經有技能了`); return render();}
+    if (!isFree(t, p.x, p.y)) {showWarn(`${p.x},${p.y} 已經有技能了`); return render();}
     commit(() => {
         if (from) trees()[from] = trees()[from].filter(n => n.id !== id);
         trees()[t].push({id, x: p.x, y: p.y});
@@ -567,7 +567,7 @@ async function rename(from, to)
 {
     if (from === to) return;
     const err = idError(to, abs()[to]);
-    if (err) return status(err);
+    if (err) return showWarn(err);
     const inner = innerRefs(from), outer = await scanRefsIn(S.assets, from, p => OWN.includes(p));
     const r = await ask(`改名 ${from} → ${to}`, [
         h('div', {class: 'title'}, '會一起改的'),
@@ -587,7 +587,7 @@ async function rename(from, to)
         if (S.link) S.link = null;
         S.sel = to;
     });
-    status(`已改名 ${from} → ${to}${outer.length ? `，其他檔案還有 ${outer.length} 處引用` : ''}`);
+    (outer.length ? showWarn : status)(`已改名 ${from} → ${to}${outer.length ? `，其他檔案還有 ${outer.length} 處引用` : ''}`);
 }
 
 async function askRename(from)
@@ -634,7 +634,7 @@ function setTreeLab(t, lab)
 function addTree(id, lab)
 {
     const err = idError(id, trees()[id]);
-    if (err) return status(err);
+    if (err) return showWarn(err);
     commit(() => {
         trees()[id] = [];
         if (lab) setTreeLab(id, lab);
@@ -655,7 +655,7 @@ async function renameTree(from, to)
 {
     if (from === to) return;
     const err = idError(to, trees()[to]) || (locals()[to] ? `local.json 已經有「${to}」` : '');
-    if (err) return status(err);
+    if (err) return showWarn(err);
     const outer = await scanRefsIn(S.assets, from, p => p === 'json/ab_tree.json' || p === 'json/local.json');
     const r = await ask(`樹改名 ${from} → ${to}`, [
         h('div', null, 'ab_tree.json 的 key 跟 local.json 的樹名 key 會一起改'),
@@ -1021,8 +1021,8 @@ addEventListener('keydown', (e) => {
     // 翻譯分頁的 ↗：path = [技能 id]；還沒讀檔就等 reload
     SH.onGoto(([id]) => {if (abs()[id]) select(id); else S.goto = id;});
     SH.onProject(async dir => {
-        await ST.load(dir).catch(e => status(`tools/settings.json 讀不到：${e.message}`));
-        await setAssets(dir).catch(e => status(e.message));
+        await ST.load(dir).catch(e => showWarn(`tools/settings.json 讀不到：${e.message}`));
+        await setAssets(dir).catch(e => showWarn(e.message));
     });
 })();
 

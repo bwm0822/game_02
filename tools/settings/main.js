@@ -3,7 +3,7 @@
 import * as SH from '../common/shell.js';
 import * as ST from '../common/settings.js';
 import {WCLS} from '../common/settings.js';
-import {$, h, ask, status} from '../common/dom.js';
+import {$, h, ask, status, showWarn} from '../common/dom.js';
 import {str, getAt, setAt} from '../common/obj.js';
 
 const STEP_COLS = [['pct', '存檔%'], ['scale', 'scale'], ['xy', 'x / y（含方向鍵、拖曳吸附）'], ['o', 'ox / oy'], ['a', 'a（角度）']];
@@ -84,7 +84,7 @@ function numCell(path)
         onchange: (e) => {
             const s = e.target.value.trim(), n = Number(s);
             if (s === '') return edit(path, undefined);
-            if (!Number.isFinite(n) || POS.has(f) && !(n > 0)) {status(`${path.join('.')} 要是${POS.has(f) ? '大於 0 的' : ''}數字`); return render();}
+            if (!Number.isFinite(n) || POS.has(f) && !(n > 0)) {showWarn(`${path.join('.')} 要是${POS.has(f) ? '大於 0 的' : ''}數字`); return render();}
             edit(path, n);
         }}));
 }
@@ -170,7 +170,7 @@ addEventListener('keydown', (e) => {
 ST.onChange(() => {resetHist(); render();});
 SH.onProject(async (dir) => {
     try {await ST.load(dir); status('');}
-    catch (e) {status(`tools/settings.json 讀不到：${e.message}`);}
+    catch (e) {showWarn(`tools/settings.json 讀不到：${e.message}`);}
     resetHist();
     render();
 });

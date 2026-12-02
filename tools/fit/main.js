@@ -6,7 +6,7 @@ import * as FS from '../common/fs.js';
 import * as SH from '../common/shell.js';
 import * as ST from '../common/settings.js';
 import '../common/splitter.js';
-import {$, h, ask, status} from '../common/dom.js';
+import {$, h, ask, status, showWarn} from '../common/dom.js';
 import {str, isObj, getAt, setAt, parseNum, merge3} from '../common/obj.js';
 import * as IC from '../common/icons.js';
 import {createFold} from '../common/fold.js';
@@ -170,7 +170,7 @@ async function setRoot(dir)
     S.json = json;
     for (const f of FILES) await load(f);
     // 數字欄的步進看 tools/settings.json，讀不到用內建值
-    await ST.load(dir).catch(e => status(`tools/settings.json 讀不到：${e.message}`));
+    await ST.load(dir).catch(e => showWarn(`tools/settings.json 讀不到：${e.message}`));
     resetHist();
     if (!role() || !isDoll(role())) select(null);
     else render();
@@ -193,7 +193,7 @@ async function reload()
 
 async function save()
 {
-    if (!S.json) return status('先在上方選擇專案資料夾');
+    if (!S.json) return showWarn('先在上方選擇專案資料夾');
     const done = [];
     for (const file of FILES)
     {
@@ -225,7 +225,7 @@ async function save()
 async function onSaved(file)
 {
     if (!FILES.includes(file) || !S.json) return;
-    if (dirtyOf(file)) return status(`${file} 在別的分頁存過了，存檔時會合併`);
+    if (dirtyOf(file)) return showWarn(`${file} 在別的分頁存過了，存檔時會合併`);
     await load(file);
     resetHist();
     select(S.rid);
@@ -274,7 +274,7 @@ function setSlot(cat, id)
 function weaponAnim()
 {
     const wid = S.slots.CAT_WEAPON, a = wid ? animOf(items()[wid]) : null;
-    if (a && !anims()[a]) status(`${wid} 的 anim ${a} 不存在`);
+    if (a && !anims()[a]) showWarn(`${wid} 的 anim ${a} 不存在`);
     const aid = anims()[a] ? a : null;
     if (aid !== S.aid) {S.aid = aid; setMs(0);}
 }
@@ -349,8 +349,8 @@ function numInput(file, id, path, ph, {req, after, pre, lock} = {})
         onmousedown: (e) => {if (e.offsetX > e.target.clientWidth - 20) fromPh(e.target);},
         onchange: (e) => {
             const n = parseNum(e.target.value);
-            if (typeof n === 'string') {status(`${path.join('.')} 要是數字`); return render();}
-            if (req && n === undefined) {status(`${path.join('.')} 不能空白`); return render();}
+            if (typeof n === 'string') {showWarn(`${path.join('.')} 要是數字`); return render();}
+            if (req && n === undefined) {showWarn(`${path.join('.')} 不能空白`); return render();}
             commit(() => {const b = pre?.(); setAt(S.doc[file].data[id], path, n); after?.(n, b);});
         }});
 }
@@ -583,7 +583,7 @@ function addKey(row = 'keys')
     const ms = i >= 0 ? Math.round(((keys[i - 1]?.t ?? 0) + keys[i].t) / 2)
         : last ? last.t + Math.round(an.back ? an.back / 2 : 100)
         : row === 'otherKeys' ? Math.round(S.ms) || an.keys[0]?.t || 100 : 100;
-    if (keys.some(k => k.t === ms) || ms <= 0) {status(`#${i + 1} 跟前一格間隔太小，插不進去`); return render();}
+    if (keys.some(k => k.t === ms) || ms <= 0) {showWarn(`#${i + 1} 跟前一格間隔太小，插不進去`); return render();}
     const tr = rowTrack(row), p = tr ? trackPose(tr, ms) : restOf(row), q = unrotPt(an, p);
     commit(() => {
         an[row] ??= [];
@@ -628,15 +628,15 @@ function renameAnim(to)
 {
     to = to.trim();
     if (to === S.aid) return;
-    if (!/^[A-Za-z0-9_]+$/.test(to)) {status('動畫名稱只能用英數字跟底線'); return render();}
-    if (anims()[to]) {status(`已經有 ${to}`); return render();}
+    if (!/^[A-Za-z0-9_]+$/.test(to)) {showWarn('動畫名稱只能用英數字跟底線'); return render();}
+    if (anims()[to]) {showWarn(`已經有 ${to}`); return render();}
     const from = S.aid, d = S.doc['anim.json'], users = animUsers(from);
     commit(() => {
         d.data = Object.fromEntries(Object.entries(d.data).map(([k, v]) => [k === from ? to : k, v]));
         for (const id of users) items()[id].anim = to;
         S.aid = to;
     });
-    status(`${from} 改名成 ${to}${users.length ? `，道具 ${users.join('、')} 的 anim 一起改了` : ''}：技能 anim、com_action.js 的預設（chop／sweep／aim）用到的要自己改`);
+    showWarn(`${from} 改名成 ${to}${users.length ? `，道具 ${users.join('、')} 的 anim 一起改了` : ''}：技能 anim、com_action.js 的預設（chop／sweep／aim）用到的要自己改`);
 }
 
 const animUsers = (aid) => Object.keys(items()).filter(id => items()[id].anim === aid);
@@ -919,7 +919,7 @@ function onDown(e)
     else if (near(geo.pv, 8)) kind = 'pivot';
     else if (near(wr, 6) || geo.grp.some(it => inSprite(it.p, it.f, {x: it.p.x ?? 0, y: it.p.y ?? 0, angle: it.p.a ?? 0}, u.x, u.y))) kind = 'move';
     if (!kind) return;
-    if (kind !== 'pivot' && !key) return status('先選一個影格（時間軸 ◆ 或表格列），或按「新增影格」');
+    if (kind !== 'pivot' && !key) return showWarn('先選一個影格（時間軸 ◆ 或表格列），或按「新增影格」');
     if (e.isTrusted) e.currentTarget.setPointerCapture(e.pointerId);
     drag = {kind, l, an, key, orig: structuredClone(kind === 'pivot' ? an.pivot ?? {x: 0, y: 0} : key),
         a0: Math.atan2(l.y - wr.y, l.x - wr.x), o: {x: wr.x, y: wr.y}};
@@ -1145,8 +1145,8 @@ addEventListener('keydown', (e) => {
     if (e.ctrlKey && k === 'z' && !e.shiftKey) {e.preventDefault(); undo();}
     if (e.ctrlKey && (k === 'y' || (k === 'z' && e.shiftKey))) {e.preventDefault(); redo();}
 });
-SH.onSaved((file) => onSaved(file).catch(e => status(e.message)));
-IC.onReload(() => drawPreview().catch(e => status(e.message)));
+SH.onSaved((file) => onSaved(file).catch(e => showWarn(e.message)));
+IC.onReload(() => drawPreview().catch(e => showWarn(e.message)));
 // 部位分頁改名：還沒存的檔先在記憶體跟著改（沒改過的會因為存檔通知重讀）
 SH.onPartRenamed((from, to) => {
     const pd = dirtyOf('part.json'), rd = dirtyOf('role.json');
@@ -1164,7 +1164,7 @@ SH.onGoto(([rid, k]) => {
     if (pid) document.querySelector(`[data-k^="${CSS.escape(`part.json|${pid}|`)}"]`)?.focus();
 });
 ST.onChange(render);
-SH.onProject(dir => setRoot(dir).catch(e => status(e.message)));
+SH.onProject(dir => setRoot(dir).catch(e => showWarn(e.message)));
 render();
 
 // 給無頭測試用

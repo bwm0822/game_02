@@ -1,4 +1,4 @@
-import {h, ask, status} from '../common/dom.js';
+import {h, ask, status, showWarn} from '../common/dom.js';
 import {str, isObj, getAt} from '../common/obj.js';
 import {createDoc} from '../common/doc.js';
 import {createForm} from '../common/form.js';
@@ -32,7 +32,7 @@ const D = createDoc({
             const lines = Object.entries(S.ext.items ?? {}).filter(([, it]) => it?.equip?.parts?.some?.(p => p?.particle === id)).map(([k]) => `道具 ${k}`);
             return {lines, n: lines.length, data: null};
         },
-        rename: () => status('拿在手上的道具還指著舊 id：到場景分頁改'),
+        rename: () => showWarn('拿在手上的道具還指著舊 id：到場景分頁改'),
     },
 });
 const {S, render, commit, set} = D;
@@ -56,7 +56,7 @@ const validateAll = () => Object.keys(S.data).flatMap(id => validate(id).map(w =
 function add(id)
 {
     const err = D.idError(id);
-    if (err) return status(err);
+    if (err) return showWarn(err);
     commit(() => {S.data[id] = SC.template(); S.sel = id;});
 }
 
