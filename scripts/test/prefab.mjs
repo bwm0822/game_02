@@ -172,6 +172,7 @@ run('prefab', async t => {
         const go = new Fixture(gs, p.x + 96, p.y);
         go.uid = 987655;
         go.bb.prefab = 't_brazier';
+        go.bb.interactive = true;
         go.init_prefab();
         const acts = () => Object.fromEntries(Object.entries(go.acts).map(([k, v]) => [k, v === d.GM.EN ? 'en' : v === d.GM.HIDE ? 'hide' : v]));
         out.interactive = !!go.view._zone;
@@ -214,9 +215,9 @@ run('prefab', async t => {
         delete d.DB._prefabDB.t_lamp;
         return out;
     });
-    t.check('有 acts 的 item 變成可互動', a.interactive);
+    t.check('class 設 bb.interactive 才可互動（有 zone）', a.interactive);
     t.eq('zone 照 prefab 寫的（相對錨點）', JSON.stringify(a.zone), '{"x":-16,"y":-32,"w":32,"h":32}');
-    t.eq('有 acts 沒 zone：可互動但沒有 zone（點不到）', JSON.stringify(a.noZone), '[true,null]');
+    t.eq('有 acts 不會自動可互動（沒有 zone）', JSON.stringify(a.noZone), '[false,null]');
     t.eq('off：只出 t_fan', JSON.stringify(a.acts0), '{"t_fan":"en","t_douse":"hide"}');
     t.eq('左鍵＝defAct', a.def0, 't_fan');
     t.eq('觸發 t_fan → on', a.look1, 'on');
@@ -240,7 +241,7 @@ run('prefab', async t => {
         });
         const p = d.GM.player;
         const has = x => !!x?.postPipelines?.length;
-        const make = (id, uid) => {const go = new Fixture(gs, p.x + 96, p.y); go.uid = uid; go.bb.prefab = id; go.init_prefab(); return go;};
+        const make = (id, uid) => {const go = new Fixture(gs, p.x + 96, p.y); go.uid = uid; go.bb.prefab = id; go.bb.interactive = true; go.init_prefab(); return go;};
         const state = v => ({shape: has(v._shape), parts: v._parts.filter(e => e.holder).map(e => has(e.holder)), rect: !!v._rect?.visible,
                              ring: v._ring ? {has: has(v._ring.layer), vis: v._ring.layer.list.map(c => c.visible), top: v.list.indexOf(v._ring.layer) > v.list.indexOf(v._shape)} : null});
         const out = {};
@@ -458,7 +459,7 @@ run('prefab', async t => {
     }, forge);
     t.check('forge 建成 Fixture、isBlock', s.cls && s.isBlock, JSON.stringify(s));
     t.eq('prefab 的 kind 掛到 root、occlude:"device" 蓋掉 Fixture 的 solid', JSON.stringify(s.kind), '["forge",true]');
-    t.eq('有 lab：可 hover（有 zone）、右鍵只有觀察（api 不進選單）', JSON.stringify([s.acts, s.interactive]), '[["observe"],[true,true]]');
+    t.eq('有 lab：不自動可 hover（Fixture 沒設 interactive）、右鍵只有觀察（api 不進選單）', JSON.stringify([s.acts, s.interactive]), '[["observe"],[false,false]]');
     t.eq('觀察：左鍵不預設觀察、名字／說明＝prefab 的 lab/des', JSON.stringify(s.observe), JSON.stringify([true, null, '鍛造爐', '燒得通紅的爐子，鐵匠用來加熱、鍛打金屬。']));
     t.eq('觀察面板：物件（沒有 total）只顯示名字＋說明、不噴錯', s.panel, true);
     t.eq('一開始＝prefab 的預設狀態 off', JSON.stringify(s.dflt), '["off","off"]');

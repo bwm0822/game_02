@@ -28,7 +28,7 @@
 - `kind`：選填，類別（ASCII 自由文字，如 `forge`／`chair`／`lamp`，一個 prefab 一個，不用宣告）。ItemView 掛到 `root.kind`；作息 `do` 的值＝要找的 kind（work.json 寫怎麼用），玩家互動、kind 決定遮擋另開題目。
 - `saveLook`：選填，`false`＝狀態不存也不讀（進地圖一律預設 `look`），沒寫＝存。**物件 class 有寫 `saveLook` 就照 class**、沒寫才看 prefab。
 - `occlude`：選填，`none`／`drop`／`device`／`solid`（`GM.OCCLUDE`），有寫就蓋掉物件 class 的 `occludeType`（`Fixture`＝solid），沒寫照 class。
-- `lab`／`des`：選填，名字＋說明（原文，情境 `prefab.<id>`，`DB.load` 只翻有寫 `lab` 的）。**有 `lab`＝可互動＋右鍵「觀察」**（`GM.OBSERVE`，不搶左鍵；`root.label`／`root.des`），觀察面板 `UiObserve` 對沒有 `total` 的物件只顯示名字＋說明；一樣要有 `zone` 才 hover／點得到（場景分頁有 lab 沒 zone 標 ⚠）。forge 靠這個才 hover 得到（它只有 `api`，2026-11-28）。
+- `lab`／`des`：選填，名字＋說明（原文，情境 `prefab.<id>`，`DB.load` 只翻有寫 `lab` 的）。有 `lab` 就有右鍵「觀察」（`GM.OBSERVE`，不搶左鍵；`root.label`／`root.des`），觀察面板 `UiObserve` 對沒有 `total` 的物件只顯示名字＋說明。**2026-12-02 起 prefab 不會因為 `lab`／`acts` 自動可互動**（`ItemView._setData()` 那行拿掉），要物件 class 自己設 `bb.interactive` 才 hover／點得到（還要有 `zone`）；`Fixture` 沒設＝不可互動。
 - `grid`／`zone`：占地方塊（相對錨點的 `{x,y,w,h}`，見 [anchor.md](anchor.md)），**沒寫＝沒有**（沒 grid＝不佔格、沒 zone＝點不到）；Tiled 物件寫了量邊的 `gl…`／`zl…`（量縮圖外框）就整組蓋掉。body 已拿掉。
 - `weight`：選填，有 grid 時佔格的尋路成本（`GM.W`，沒寫＝1000＝`BLOCK`）；Tiled 物件屬性 `weight` 優先。椅子寫 10：大家會繞開，但當終點走得上去，`isStandable()` 也還是 true（<1000），所以座位點能放在 grid 格上。下限 −1（2026-12-02）：weight 是**加**在格子上的（tile 的 weight＋佔格物件的 weight，`map.updateGrid()`），−1 蓋在一般地面（1）上＝0＝牆（A* 完全不走，例如柵欄）；照字面相加，所以 tile 本身比較貴的（泥巴 5）不會變牆、同格又疊了別的物件會加回去、兩個 −1 疊會變負的（自己注意）；只管走路、不擋視線（視線照舊看 `isBlock`）；作息路網（`navgrid.js`）本來就不讀 prefab weight、一律當 1000＝牆，結果一致。
 - `pts`：選填，互動點 `[{x,y}]`（相對錨點）＝`root._pts`（同 Tiled 的 `json_pts`，Tiled 有寫優先），`getPts()`／`isAt()`／尋路照用；椅子的座位、長凳寫幾個就幾個位子。NPC 作息怎麼挑點見 [schedule-architecture.md](schedule-architecture.md)「用 prefab」。
@@ -49,7 +49,7 @@
 - `ItemView`（`src/components/view.js`）看到 `bb.prefab` 就整個接手（不另開 com，所有掛 ItemView 的物件自動支援）：`_setData()` 套縮圖大小、錨點、沒被 Tiled 覆寫的占地方塊；`_addShape()` 不建單張圖，`_shape`＝放在錨點的 container，png 零件各包一個 holder（fx tween 動 holder）照 `depth` 排；粒子 `playParticle({target:root, parent:_shape, followDepth:true})`：local 的 emitter 進 `_shape`，`_sortParts()` 照零件順序 `bringToTop` 排回去（一開始就有的跟切 look 才出現的同一個位置；以前加進 root 時 view 還沒加進 root，所以被 png 蓋住、切 look 出現的又跑到上面），world 的 depth 每幀跟著 root；光源 `scene.lights.addLight`＋`setSpot`＋`setFlicker`（`i` 沒寫＝`GM.LIGHT`）。outline／遮擋半透明照舊作用在 `_shape`。`root.setTexture`／`setShape` 對 prefab 無效。
 - `root.setLook(x)`／`root.getLook()` 切狀態（遊戲中切換播 fx 的 spawn／end，讀檔直接建不播）；ItemView 的 `save()`／`load()` 存讀 `look`（`Fixture` 也補了 `this.load()`）。
 - 純裝飾的 prefab 用 `type:"fixture"`（`Fixture`：不可互動、SOLID 遮擋；2026-11-29 從 `type:"item"`／`Item` 改名，免得跟 item.json 的道具搞混）。
-- `acts`：ItemView `_bindActs()` 用 `_setAct` 註冊、`root.on(<act>)` → `setLook`；有 acts 的 prefab 自動 `interactive`（純裝飾的 `item` 也點得到）。`defAct` 存 `root._defAct`，`GameObject.act`（左鍵／游標）先看它可用就用，否則照舊 `ORDER`（所以 acts 預設不搶左鍵）。
+- `acts`：ItemView `_bindActs()` 用 `_setAct` 註冊、`root.on(<act>)` → `setLook`；acts 不會讓 prefab 自動 `interactive`（2026-12-02 拿掉），物件不可互動時右鍵選單出不來。`defAct` 存 `root._defAct`，`GameObject.act`（左鍵／游標）先看它可用就用，否則照舊 `ORDER`（所以 acts 預設不搶左鍵）。
 - 操作表：`acts`＋`api` 合成一張，`root.ops()`＝目前能做的操作 id（兩組都列、目標狀態＝目前狀態的不列）、`root.op(id)`＝執行（切狀態，查不到回 false＋dlog）；玩家選單只拿 `acts`。NPC 用 `op()`（`com_schedule.js` 的 `_target`／`_op`）。
 - 有 prefab 的 lamp：光源跟開關都由 prefab 管，`com_lamp` 看到 `bb.prefab` 整個不動作（`lit` 也忽略，初始狀態看 prefab 的 `look`／Tiled 的 `look`），prefab 要自己寫 `acts:{turn_on, turn_off}`。
 - `UiOption.checkItem()`：沒見過的 act key 第一次要顯示時才建按鈕（建一次重用），文字 `key.lab()`（local.json 沒有＝紅字 key）；游標沒對應圖示＝預設游標。
