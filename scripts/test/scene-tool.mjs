@@ -742,7 +742,7 @@ run('scene-tool', async t => {
             cutDone = sc.cutPart('cutpf', 0);
             cd = await cutDlg();
             await raf2();
-            const aBtn = cd.querySelector('[data-k=anchorEdit]');
+            const aBtn = cd.querySelector('[data-k=mode-anchor]');
             aBtn.click();
             // 零件沒翻面、ox .5、oy 1、沒有 x/y：像素 (u, v) → 世界 (u − CW/2, v − CH)
             cutPtr(cd, CW / 2 + 3.4, CH - 5.6);
@@ -759,7 +759,7 @@ run('scene-tool', async t => {
             const snapA = {...cd.__cut.S.A}, sn = (b, w) => Math.round((b + w) / st) * st - b;
             const want = {x: sn(inst.x, 3.4), y: sn(inst.y, -5.6)};
             cd.dispatchEvent(new win.Event('cancel', {cancelable: true}));
-            const escOff = [cd.open, cd.__cut.S.aOn, aBtn.classList.contains('on')];
+            const escOff = [cd.open, cd.__cut.S.mode !== 'cut', aBtn.classList.contains('on')];
             const onlyRow = !cd.querySelector('.cutsave .dim:not(span)')?.hidden;
             cd.querySelector('.buttons button').click();
             await cutDone;
@@ -774,7 +774,7 @@ run('scene-tool', async t => {
             const fl = cd.querySelector('[data-k=fr-l]');
             fl.value = 10;
             fl.dispatchEvent(new win.Event('change'));
-            cd.querySelector('[data-k=anchorEdit]').click();
+            cd.querySelector('[data-k=mode-anchor]').click();
             key('ArrowDown');
             const nm = 'cutp-anchor';
             cd.querySelector('[data-k=name]').value = nm;
@@ -783,6 +783,40 @@ run('scene-tool', async t => {
             const q2 = pfP()[0];
             out.cutAnchorFr = {nm, img: q2.img, dx: (q2.x ?? 0) - (p1.x ?? 0), dy: (q2.y ?? 0) - (p1.y ?? 0), ad: sc.S.draft.ad, ad1, steps: sc.S.draft.undo.length - nu,
                                png: !!await pfDir.getFileHandle(`${nm}.png`).catch(() => null)};
+            // ✋ 移 png：拖＝照距離移（整數世界 px）、不加頂點、方向鍵連按一步 undo、Shift＝圖框的邊吸世界格線；只移位置＝不存圖、只改這片 x/y
+            {
+                await sc.setPart('cutpf', 0, {img: `file:public/assets/${turl}`, pct: 50});
+                const q0 = {...pfP()[0]}, ad0 = {...sc.S.draft.ad}, nu2 = sc.S.draft.undo.length;
+                cutDone = sc.cutPart('cutpf', 0);
+                cd = await cutDlg();
+                await raf2();
+                cd.querySelector('[data-k=mode-move]').click();
+                const cvs = cd.querySelector('canvas');
+                const ptr = (ty, x, y, o = {}) => cvs.dispatchEvent(new win.PointerEvent(ty, {bubbles: true, button: 0, ...cd.__cut.toClient(x, y), ...o}));
+                ptr('pointerdown', 10, 10);
+                ptr('pointermove', 13.4, 7.6);
+                ptr('pointerup', 13.4, 7.6);
+                const m1 = {...cd.__cut.S.M}, noPoly = cd.__cut.S.P === null;
+                key('ArrowLeft');
+                key('ArrowLeft');
+                const m2 = {...cd.__cut.S.M};
+                key('z', {ctrlKey: true});
+                const m3 = {...cd.__cut.S.M};
+                ptr('pointerdown', 10, 10, {shiftKey: true});
+                ptr('pointermove', 10.3, 10.2, {shiftKey: true});
+                ptr('pointerup', 10.3, 10.2);
+                const ms = {...cd.__cut.S.M}, W2 = cd.__cut.src.width, H2 = cd.__cut.src.height;
+                const st = Number(cd.querySelector('[data-k=gridStep]').value);
+                cd.dispatchEvent(new win.Event('cancel', {cancelable: true}));
+                const escMode = [cd.open, cd.__cut.S.mode];
+                cd.querySelector('.buttons button').click();
+                await cutDone;
+                const q1 = pfP()[0], on = (v) => Math.abs(v / st - Math.round(v / st)) < 1e-6;
+                const left = inst.x + ad0.x + (q0.x ?? 0) + ms.x - W2 / 2, bottom = inst.y + ad0.y + (q0.y ?? 0) + ms.y;
+                out.cutMove = {m1, m2, m3, ms, noPoly, escMode, img: q1.img === q0.img, ad: sc.S.draft.ad, ad0, steps: sc.S.draft.undo.length - nu2,
+                               dx: Math.round(((q1.x ?? 0) - (q0.x ?? 0)) * 100) / 100, dy: Math.round(((q1.y ?? 0) - (q0.y ?? 0)) * 100) / 100,
+                               edgeX: on(left) || on(left + W2), edgeY: on(bottom) || on(bottom - H2)};
+            }
             sc.dropDraft();
         }
         await sc.undo();
@@ -1132,6 +1166,13 @@ run('scene-tool', async t => {
         const f = r.cutAnchorFr, fs = JSON.stringify(f);
         t.check('編輯圖片 ✥ 錨點＋圖框：寫 PNG、圖框補位移再減錨點位移、同一步草稿、ad 累加',
                 f.png && f.img === f.nm && f.dx === -5 && f.dy === -1 && f.steps === 1 && f.ad.x === f.ad1.x && f.ad.y === f.ad1.y + 1, fs);
+        const m = r.cutMove, ms = JSON.stringify(m);
+        t.check('編輯圖片 ✋ 移 png：拖＝照距離移（整數世界 px）、不加頂點', m.m1.x === 3 && m.m1.y === -2 && m.noPoly, ms);
+        t.check('編輯圖片 ✋ 移 png：方向鍵連按一步 undo', m.m2.x === 1 && m.m2.y === -2 && m.m3.x === 3 && m.m3.y === -2, ms);
+        t.check('編輯圖片 ✋ 移 png：Shift＝圖框的邊吸世界格線', m.edgeX && m.edgeY, ms);
+        t.check('編輯圖片 ✋ 移 png：Esc 回切割、對話框不關', m.escMode[0] === true && m.escMode[1] === 'cut', ms);
+        t.check('編輯圖片 ✋ 移 png：只移位置＝不存圖、這片 x/y 加位移、錨點不動、一步草稿',
+                m.img && m.dx === m.ms.x && m.dy === m.ms.y && m.ad.x === m.ad0.x && m.ad.y === m.ad0.y && m.steps === 1, ms);
     }
     t.eq('拖曳放開：寫檔、sandbox 跟著', JSON.stringify(r.moveProp), JSON.stringify([208, 224]));
     t.eq('方向鍵 1px、Shift＋方向鍵一格', JSON.stringify(r.nudge), JSON.stringify([209, 256]));

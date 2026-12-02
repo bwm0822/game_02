@@ -113,27 +113,34 @@ export function anchorMap(pl, W, H)
 const grid = toInt;
 const ANCHOR_COLOR = '#f80';
 const ANCHOR_SNAP = 16;
+const r2 = (v) => Math.round(v * 100) / 100;
 
 let dlg = null;
 
 // src：要編的圖（canvas，已經照 pct 縮好）；base：原圖名（不含 .png）；dir：預設存檔資料夾；dirPicker(cur, onPick)→資料夾樹元素；
 // world：格線對齊世界格子用的擺放（沒有＝從圖片左上角）；check：async ({names, dir}) → 錯誤字串｜null；
-// anchor：prefab 零件才給＝{place: 零件擺放, base: 錨點在世界的位置｜null}，出「✥ 錨點」
-// → {pts: [[x,y]…]｜null, fr: {l,t,r,b}, names: [一張]｜[圈內, 圈外]｜null（只搬錨點）, dir, inFront, ad: 錨點搬了多少}｜null（取消）
+// anchor：prefab 零件才給＝{place: 零件擺放, base: 錨點在世界的位置｜null}，出模式列「✎ 切割｜✥ 錨點｜✋ 移 png」
+// → {pts: [[x,y]…]｜null, fr: {l,t,r,b}, names: [一張]｜[圈內, 圈外]｜null（只搬錨點／移位置）, dir, inFront, ad: 錨點搬了多少, pd: png 移了多少}｜null（取消）
+// 畫布座標＝原圖在原本擺放時的像素（跟世界綁在一起：錨點準星、世界格線不動）；png 移了 M＝圖／圖框／多邊形畫在 off()，多邊形與圖框存的是圖自己的像素
 export function cutDialog({src, title, base, dir, dirPicker, world, check, anchor})
 {
     dlg ??= document.body.appendChild(h('dialog', {id: 'dlgCut'}));
     const W = src.width, H = src.height;
-    const S = {P: null, F: {l: 0, t: 0, r: 0, b: 0}, A: {x: 0, y: 0}, aOn: false, err: null, dir};
+    const S = {P: null, F: {l: 0, t: 0, r: 0, b: 0}, A: {x: 0, y: 0}, M: {x: 0, y: 0}, mode: 'cut', err: null, dir};
     const AM = anchor && anchorMap(anchor.place, W, H);
     const aMoved = () => !!(S.A.x || S.A.y);
+    const mMoved = () => !!(S.M.x || S.M.y);
     const frMoved = () => !!(S.F.l || S.F.t || S.F.r || S.F.b);
+    // 世界位移 ↔ 畫布像素位移（線性部分）
+    const pxOf = (d) => {if (!AM) return {x: 0, y: 0}; const a = AM.toPx(d), z = AM.toPx({x: 0, y: 0}); return {x: a.x - z.x, y: a.y - z.y};};
+    const wOf = (d) => {const a = AM.toWorld(d.x, d.y), z = AM.toWorld(0, 0); return {x: a.x - z.x, y: a.y - z.y};};
+    const off = () => pxOf(S.M);
     let arrowRun = false;
     let pv = ['src', 'in', 'out'].includes(ls.get(LS_PV)) ? ls.get(LS_PV) : 'src';
     const gs = (() => {try {return JSON.parse(ls.get(LS_GRID)) ?? {};} catch {return {};}})();
     const G = {on: !!gs.on, step: gs.step > 0 ? gs.step : 32};
     const undo = [], redo = [];
-    const snap = () => ({P: S.P && {...S.P, pts: S.P.pts.map(p => ({...p}))}, F: {...S.F}, A: {...S.A}});
+    const snap = () => ({P: S.P && {...S.P, pts: S.P.pts.map(p => ({...p}))}, F: {...S.F}, A: {...S.A}, M: {...S.M}});
     const commit = (before = snap()) => {undo.push(before); redo.length = 0; arrowRun = false;};
     const cv = h('canvas', {class: 'cutcv'}), g = cv.getContext('2d');
     const msg = h('span', {class: 'cutmsg'});
@@ -186,17 +193,43 @@ export function cutDialog({src, title, base, dir, dirPicker, world, check, ancho
         if (!tree.hidden) tree.replaceChildren(dirPicker(S.dir, (v) => {S.dir = v; dirTxt.textContent = `存到 ${v}/`;}));
     }}, '選資料夾…');
     dirTxt.textContent = `存到 ${S.dir}/`;
-    const onlyA = h('div', {class: 'dim'}, '只搬了錨點：不存圖');
-    const aTxt = h('span', {class: 'dim'});
-    const setAOn = (v) => {S.aOn = v; arrowRun = false; draw();};
-    const aBtn = h('button', {type: 'button', dataset: {k: 'anchorEdit'}, title: '開著時拖準星／點圖＝搬 prefab 錨點（內容不動）、方向鍵 1px（Shift 32）；Esc 關',
-                              onclick: () => setAOn(!S.aOn)}, '✥ 錨點');
-    const aZero = h('button', {type: 'button', dataset: {k: 'anchorZero'}, onclick: () => {
-        if (!aMoved()) return;
+    const onlyA = h('div', {class: 'dim'}, '只移了位置：不存圖');
+    const aTxt = h('span', {class: 'dim'}), mTxt = h('span', {class: 'dim'});
+    const setMode = (v) => {S.mode = v; arrowRun = false; drag = null; draw();};
+    const MODES = [['cut', '✎ 切割', '點頂點切割、拖黃色把手改圖框'],
+                   ['anchor', '✥ 錨點', '拖準星／點圖＝搬 prefab 錨點（內容不動），Shift 吸格線，方向鍵 1px（Shift 32）；Esc 回切割'],
+                   ['move', '✋ 移 png', '拖＝這片 png 跟著移（改零件 x/y），Shift 圖框的邊吸格線，方向鍵 1px（Shift 32）；Esc 回切割']];
+    const modeBtns = MODES.map(([v, t, tip]) => h('button', {type: 'button', dataset: {k: `mode-${v}`}, title: tip, onclick: () => setMode(v)}, t));
+    const zero = (k) => h('button', {type: 'button', dataset: {k: `${k === 'A' ? 'anchor' : 'move'}Zero`}, onclick: () => {
+        if (!S[k].x && !S[k].y) return;
         commit();
-        S.A = {x: 0, y: 0};
+        S[k] = {x: 0, y: 0};
         draw();
     }}, '歸零');
+    // png 位移：整數世界 px（保留零件原本的小數）；Shift＝圖框最近的邊吸世界格線（兩軸各自挑邊），沒有世界格線＝位移吸 16
+    const moveTo = (M0, dp, e) => {
+        const w = wOf(dp);
+        let d = {x: M0.x + Math.round(w.x), y: M0.y + Math.round(w.y)};
+        if (e.shiftKey)
+        {
+            if (world && anchor.base)
+            {
+                const B = box(), st = G.step, b = anchor.base;
+                const edge = (vals) => {
+                    let best = null;
+                    for (const v of vals) {const s = Math.round(v / st) * st - v; if (best === null || Math.abs(s) < Math.abs(best)) best = s;}
+                    return best;
+                };
+                const xs = [B.x0, B.x1].map(u => b.x + AM.toWorld(u, 0).x + M0.x + w.x);
+                const ys = [B.y0, B.y1].map(v => b.y + AM.toWorld(0, v).y + M0.y + w.y);
+                d = {x: r2(M0.x + w.x + edge(xs)), y: r2(M0.y + w.y + edge(ys))};
+            }
+            else d = {x: M0.x + Math.round(w.x / ANCHOR_SNAP) * ANCHOR_SNAP, y: M0.y + Math.round(w.y / ANCHOR_SNAP) * ANCHOR_SNAP};
+        }
+        if (d.x === S.M.x && d.y === S.M.y) return false;
+        S.M = d;
+        return true;
+    };
     // 錨點吸整數世界 px；Shift＝有世界格線吸格線交點、沒有吸 16px（知道錨點在世界哪裡就照絕對座標吸）
     const anchorTo = (p, e) => {
         let w = AM.toWorld(p.x, p.y);
@@ -215,7 +248,7 @@ export function cutDialog({src, title, base, dir, dirPicker, world, check, ancho
     const drawAnchor = (K) => {
         const p = AM.toPx(S.A), r = 5 / K, R = 9 / K;
         g.save();
-        g.globalAlpha = S.aOn ? 1 : 0.5;
+        g.globalAlpha = S.mode === 'anchor' ? 1 : 0.5;
         for (const [c, lw] of [['#000', 3.5], [ANCHOR_COLOR, 1.5]])
         {
             g.strokeStyle = c;
@@ -230,8 +263,11 @@ export function cutDialog({src, title, base, dir, dirPicker, world, check, ancho
     };
     const draw = () => {
         const {K, cw, ch, o} = pz.begin(g, (gg, w, hh) => {gg.fillStyle = '#202226'; gg.fillRect(0, 0, w, hh);});
-        const B = box();
+        const B = box(), D = off();
         g.translate(-W / 2, -H / 2);
+        // 圖這層（png 移了就整層挪 D）：圖、圖框外蓋暗、像素格線
+        g.save();
+        g.translate(D.x, D.y);
         g.imageSmoothingEnabled = K < 2;
         g.drawImage(pvImg(), 0, 0);
         // 圖框外（會被裁掉的）蓋暗
@@ -240,20 +276,21 @@ export function cutDialog({src, title, base, dir, dirPicker, world, check, ancho
         g.rect(0, 0, W, H);
         g.rect(B.x0, B.y0, B.x1 - B.x0, B.y1 - B.y0);
         g.fill('evenodd');
-        // 看得到的範圍（原圖座標）
+        // 看得到的範圍（畫布座標）
         const vx0 = -o.x / K + W / 2, vx1 = (cw - o.x) / K + W / 2, vy0 = -o.y / K + H / 2, vy1 = (ch - o.y) / K + H / 2;
         const ax0 = Math.min(0, B.x0), ax1 = Math.max(W, B.x1), ay0 = Math.min(0, B.y0), ay1 = Math.max(H, B.y1);
         g.lineWidth = 1 / K;
         if (K >= GRID_K)
         {
-            const x0 = Math.max(ax0, Math.floor(vx0)), x1 = Math.min(ax1, Math.ceil(vx1));
-            const y0 = Math.max(ay0, Math.floor(vy0)), y1 = Math.min(ay1, Math.ceil(vy1));
+            const x0 = Math.max(ax0, Math.floor(vx0 - D.x)), x1 = Math.min(ax1, Math.ceil(vx1 - D.x));
+            const y0 = Math.max(ay0, Math.floor(vy0 - D.y)), y1 = Math.min(ay1, Math.ceil(vy1 - D.y));
             g.strokeStyle = 'rgba(255,255,255,.12)';
             g.beginPath();
             for (let x = x0; x <= x1; x++) {g.moveTo(x, y0); g.lineTo(x, y1);}
             for (let y = y0; y <= y1; y++) {g.moveTo(x0, y); g.lineTo(x1, y);}
             g.stroke();
         }
+        g.restore();
         if (G.on || shiftOn)
         {
             const L = gridLines(world, W, H, G.step);
@@ -264,6 +301,8 @@ export function cutDialog({src, title, base, dir, dirPicker, world, check, ancho
             if (L.y.step * K >= 3) for (let v = L.y.u0 + Math.ceil((y0 - L.y.u0) / L.y.step) * L.y.step; v <= y1; v += L.y.step) {g.moveTo(x0, v); g.lineTo(x1, v);}
             g.stroke();
         }
+        g.save();
+        g.translate(D.x, D.y);
         g.setLineDash([4 / K, 4 / K]);
         g.strokeStyle = 'rgba(255,255,255,.35)';
         g.strokeRect(0, 0, W, H);
@@ -272,45 +311,53 @@ export function cutDialog({src, title, base, dir, dirPicker, world, check, ancho
         g.setLineDash([]);
         const P = S.P;
         poly.paint(g, K);
-        // 圖框把手（黃底黑框；畫多邊形中不作用＝不畫）
+        // 圖框把手（黃底黑框；畫多邊形中／不是切割模式不作用＝不畫）
         g.lineWidth = 1 / K;
         g.strokeStyle = '#000';
-        if (!drawing() && !S.aOn) for (const k of HANDLES)
+        if (!drawing() && S.mode === 'cut') for (const k of HANDLES)
         {
             const p = handlePt(k), r = (k === hover ? 5 : 4) / K;
             g.fillStyle = k === hover ? '#fff' : '#fc4';
             g.fillRect(p.x - r, p.y - r, r * 2, r * 2);
             g.strokeRect(p.x - r, p.y - r, r * 2, r * 2);
         }
+        g.restore();
         if (AM) drawAnchor(K);
         for (const k in nums) if (document.activeElement !== nums[k]) nums[k].value = S.F[k];
         size.textContent = `→ ${B.x1 - B.x0}×${B.y1 - B.y0}`;
-        const cut = !!S.P, only = aMoved() && !cut && !frMoved();
+        const cut = !!S.P, only = (aMoved() || mMoved()) && !cut && !frMoved();
         rowOne.hidden = cut || only;
         onlyA.hidden = !only;
         rowIn.hidden = rowOut.hidden = front.hidden = !cut;
         if (AM)
         {
-            aBtn.classList.toggle('on', S.aOn);
-            aTxt.textContent = aMoved() ? `搬了 (${S.A.x}, ${S.A.y})` : '沒搬';
+            modeBtns.forEach((b, i) => b.classList.toggle('on', MODES[i][0] === S.mode));
+            aTxt.textContent = aMoved() ? `錨點搬了 (${S.A.x}, ${S.A.y})` : '錨點沒搬';
+            mTxt.textContent = mMoved() ? `png 移了 (${S.M.x}, ${S.M.y})` : 'png 沒移';
         }
-        msg.textContent = S.err ?? (S.aOn ? '✥ 拖準星／點圖＝搬錨點（內容不動），Shift 吸格線，方向鍵 1px（Shift 32），Esc 關' :
+        msg.textContent = S.err ?? (S.mode !== 'cut' ? MODES.find(m => m[0] === S.mode)[2] :
             P?.closed ? `切割 ${P.pts.length} 點（圈內／圈外兩張）` : P ? '還沒閉合（點第一點或雙擊）' : '沒切割＝存一張；點頂點圍出圈內就是切成兩張');
     };
     // 置中裝滿：原圖＋圖框（＋錨點）的聯集（世界原點＝原圖中心）
     const pz = panzoom(cv, {frame: () => {
-        const B = box(), a = AM?.toPx(S.A);
-        const x0 = Math.min(0, B.x0, a?.x ?? 0), x1 = Math.max(W, B.x1, a?.x ?? 0), y0 = Math.min(0, B.y0, a?.y ?? 0), y1 = Math.max(H, B.y1, a?.y ?? 0);
+        const B = box(), D = off(), a = AM?.toPx(S.A);
+        const x0 = Math.min(D.x, B.x0 + D.x, a?.x ?? 0), x1 = Math.max(W + D.x, B.x1 + D.x, a?.x ?? 0);
+        const y0 = Math.min(D.y, B.y0 + D.y, a?.y ?? 0), y1 = Math.max(H + D.y, B.y1 + D.y, a?.y ?? 0);
         return {w: 2.2 * Math.max(W / 2 - x0, x1 - W / 2), h: 2.2 * Math.max(H / 2 - y0, y1 - H / 2)};
     }, redraw: draw, view});
-    // 多邊形畫到一半：點擊都是加頂點，把手不作用；✥ 開著也不作用
+    // 多邊形畫到一半：點擊都是加頂點，把手不作用；不是切割模式也不作用
     const drawing = () => poly.drawing();
-    const handleAt = (p) => drawing() || S.aOn ? null : HANDLES.find(k => {const q = handlePt(k); return Math.abs(q.x - p.x) < tol() && Math.abs(q.y - p.y) < tol();}) ?? null;
+    const handleAt = (p) => drawing() || S.mode !== 'cut' ? null : HANDLES.find(k => {const q = handlePt(k); return Math.abs(q.x - p.x) < tol() && Math.abs(q.y - p.y) < tol();}) ?? null;
 
+    // raw＝畫布座標（錨點、世界格線用）；img＝圖自己的像素（多邊形、圖框用）
     const raw = (e) => {const p = pz.toWorld(e); return {x: p.x + W / 2, y: p.y + H / 2};};
-    // Shift＝吸最近的格線（沒勾格線也吸），再吸整數像素
+    const img = (e) => {const p = raw(e), D = off(); return {x: p.x - D.x, y: p.y - D.y};};
+    // Shift＝吸最近的格線（沒勾格線也吸），再吸整數像素；p 是圖的像素，格線在畫布上
     const lineSnap = (v, L) => L.u0 + Math.round((v - L.u0) / L.step) * L.step;
-    const gridSnap = (p) => {const L = gridLines(world, W, H, G.step); return {x: lineSnap(p.x, L.x), y: lineSnap(p.y, L.y)};};
+    const gridSnap = (p) => {
+        const L = gridLines(world, W, H, G.step), D = off();
+        return {x: lineSnap(p.x + D.x, L.x) - D.x, y: lineSnap(p.y + D.y, L.y) - D.y};
+    };
     // 新頂點：Shift 吸格線交點、Ctrl 從 from 鎖 45°（Shift 優先），再吸整數像素
     const place = (p, from, e) => grid(e.shiftKey ? gridSnap(p) : e.ctrlKey && from ? snap45(from, p) : p);
 
@@ -331,16 +378,17 @@ export function cutDialog({src, title, base, dir, dirPicker, world, check, ancho
     cv.onpointerdown = (e) => {
         if (e.button !== 0) return;
         if (e.isTrusted) cv.setPointerCapture(e.pointerId);
-        const p = raw(e);
         S.err = null;
         arrowRun = false;
-        if (S.aOn)
+        if (S.mode === 'anchor')
         {
             const before = snap();
             drag = {anchor: true, before};
-            if (anchorTo(p, e)) {commit(before); drag.before = null;}
+            if (anchorTo(raw(e), e)) {commit(before); drag.before = null;}
             return draw();
         }
+        if (S.mode === 'move') {drag = {move: true, before: snap(), p0: raw(e), M0: {...S.M}}; return;}
+        const p = img(e);
         const hk = handleAt(p);
         if (hk) {drag = {frame: hk, before: snap(), d: 10 / pz.K}; return draw();}
         poly.down(p, e);
@@ -348,17 +396,16 @@ export function cutDialog({src, title, base, dir, dirPicker, world, check, ancho
     };
     cv.onpointermove = (e) => {
         if (pz.panning) return;
-        const p = raw(e);
-        if (S.aOn)
+        if (S.mode !== 'cut')
         {
-            cv.style.cursor = 'crosshair';
+            cv.style.cursor = S.mode === 'anchor' ? 'crosshair' : 'move';
             showShift(e.shiftKey);
-            if (!drag?.anchor) return;
-            const before = drag.before;
-            if (!anchorTo(p, e)) return;
-            if (before) {commit(before); drag.before = null;}
+            const q = raw(e);
+            if (!(S.mode === 'anchor' ? drag?.anchor && anchorTo(q, e) : drag?.move && moveTo(drag.M0, {x: q.x - drag.p0.x, y: q.y - drag.p0.y}, e))) return;
+            if (drag.before) {commit(drag.before); drag.before = null;}
             return draw();
         }
+        const p = img(e);
         if (drag?.frame)
         {
             const before = drag.before;
@@ -381,6 +428,7 @@ export function cutDialog({src, title, base, dir, dirPicker, world, check, ancho
         const u = from.pop();
         ({P: S.P, F: S.F} = u);
         S.A = u.A ?? {x: 0, y: 0};
+        S.M = u.M ?? {x: 0, y: 0};
         S.err = null;
         arrowRun = false;
         draw();
@@ -392,13 +440,13 @@ export function cutDialog({src, title, base, dir, dirPicker, world, check, ancho
         if (e.target.matches('input, select, textarea')) return;
         const k = e.key.toLowerCase();
         if ((e.ctrlKey || e.metaKey) && (k === 'z' || k === 'y')) {e.preventDefault(); (k === 'y' || e.shiftKey) ? step(redo, undo) : step(undo, redo);}
-        else if (S.aOn && ARROW[e.key])
+        else if (S.mode !== 'cut' && ARROW[e.key])
         {
             // 連按併成一步 undo
             e.preventDefault();
-            const [dx, dy] = ARROW[e.key], n = e.shiftKey ? 32 : 1;
+            const [dx, dy] = ARROW[e.key], n = e.shiftKey ? 32 : 1, k2 = S.mode === 'anchor' ? 'A' : 'M';
             if (!arrowRun) {commit(); arrowRun = true;}
-            S.A = {x: S.A.x + dx * n, y: S.A.y + dy * n};
+            S[k2] = {x: r2(S[k2].x + dx * n), y: r2(S[k2].y + dy * n)};
             draw();
         }
         else if (poly.key(e)) {arrowRun = false; draw();}
@@ -435,10 +483,12 @@ export function cutDialog({src, title, base, dir, dirPicker, world, check, ancho
                 h('div', {class: 'row2'}, lab('上', 't'), lab('下', 'b')),
                 h('div', {class: 'row2'}, lab('左', 'l'), lab('右', 'r')),
                 h('div', {class: 'row2'}, fit, size),
-                AM && h('div', {class: 'sec'}, 'prefab 錨點（內容不動，存 prefab 才寫）'),
-                AM && h('div', {class: 'row2'}, aBtn, aTxt, aZero),
+                AM && h('div', {class: 'sec'}, '模式（錨點／位置進草稿，存 prefab 才寫）'),
+                AM && h('div', {class: 'row2'}, ...modeBtns),
+                AM && h('div', {class: 'row2'}, aTxt, zero('A')),
+                AM && h('div', {class: 'row2'}, mTxt, zero('M')),
                 h('div', {class: 'hint'}, '拖圖框外的黃色把手改圖框（吸整數像素，往外補透明、往內裁掉）；圖框外的會蓋暗。',
-                    AM ? '「✥ 錨點」開著時拖橘色準星／點圖＝搬 prefab 錨點（吸整數世界 px、Shift 吸格線），這時不加頂點、把手不作用。' : '',
+                    AM ? '「✥ 錨點」拖橘色準星／點圖＝搬 prefab 錨點（內容不動、吸整數世界 px、Shift 吸格線）；「✋ 移 png」拖＝這片 png 跟著移（Shift 圖框的邊吸格線）；這兩個模式不加頂點、把手不作用，Esc 回切割。' : '',
                     '點頂點圍出「圈內」就是切成兩張（圈內／圈外），不圍＝只存一張；頂點吸整數像素，像素中心在圈內才算。',
                     '按住 Shift＝把手／頂點吸到最近的格線（沒勾格線也吸，按著時格線暫時畫出來）。',
                     `點第一點或雙擊閉合、Ctrl 鎖 45°；閉合後拖頂點、點邊插點；指著頂點按 Del 刪點、Backspace 退一點；Ctrl+Z／Y 復原；滾輪縮放（×${GRID_K} 以上有像素格線）、中鍵平移`),
@@ -458,19 +508,19 @@ export function cutDialog({src, title, base, dir, dirPicker, world, check, ancho
         };
         ok.onclick = async () => {
             if (S.P && !S.P.closed) {S.err = '多邊形還沒閉合（不切割就按 Backspace 退光）'; return draw();}
-            const ad = {...S.A};
-            if (!S.P && !frMoved() && aMoved()) return done({pts: null, fr: {...S.F}, names: null, dir: S.dir, inFront, ad});
+            const ad = {...S.A}, pd = {...S.M};
+            if (!S.P && !frMoved() && (aMoved() || mMoved())) return done({pts: null, fr: {...S.F}, names: null, dir: S.dir, inFront, ad, pd});
             const names = (S.P ? [nIn, nOut] : [one]).map(x => x.value.trim().replace(/\.png$/i, ''));
             const err = await check?.({names, dir: S.dir});
             if (err) {S.err = err; return draw();}
-            done({pts: S.P ? pts2() : null, fr: {...S.F}, names, dir: S.dir, inFront, ad});
+            done({pts: S.P ? pts2() : null, fr: {...S.F}, names, dir: S.dir, inFront, ad, pd});
         };
         cancel.onclick = () => done(null);
-        // Esc：先關 ✥，再按才是取消
+        // Esc：不在切割模式先回切割，再按才是取消
         dlg.oncancel = (e) => {
             e.preventDefault();
             if (drag || poly.dragging()) return;
-            if (S.aOn) return setAOn(false);
+            if (S.mode !== 'cut') return setMode('cut');
             done(null);
         };
         dlg.showModal();

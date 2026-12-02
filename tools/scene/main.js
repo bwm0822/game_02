@@ -2545,26 +2545,30 @@ async function cutPart(id, i)
     const world = base && worldOf(p, base.x + (p.x ?? 0), base.y + (p.y ?? 0));
     const r = await runCut(p, `${id} 零件 ${i + 1}（${propName(p)}）`, `${TEX}/prefabs/${id}`, world, {place: {...p}, base});
     if (!r) return;
-    const ad = r.ad ?? NO_AD, moved = !!(ad.x || ad.y);
+    const ad = r.ad ?? NO_AD, pd = r.pd ?? NO_AD, moved = !!(ad.x || ad.y);
     if (pfOf(id)?.parts?.[i]?.img !== p.img) return showWarn(`${id} 零件 ${i + 1} 已經變了，沒有改零件${r.names ? '（PNG 已寫）' : ''}`);
-    if (!r.names)
-    {
-        await shiftAnchor(id, ad.x, ad.y);
-        return status(`prefab ${id} 錨點搬了 (${ad.x}, ${ad.y})（存 prefab 才寫進 prefab.json）`);
-    }
-    if (r.names.length > 1)
+    if (r.names?.length > 1)
     {
         const sh = r.inFront ? (j) => (j > i ? j + 1 : j) : (j) => (j >= i ? j + 1 : j);
         S.part = S.part === null ? null : sh(S.part);
         remapSel(sh);
     }
+    // 順序：圖框補位移／切割 → 這片（切了＝兩片）加 png 位移 → 錨點反向挪
     await editPf(id, pf => {
-        const pin = applyEdit(pf.parts[i], r);
+        const pin = r.names && applyEdit(pf.parts[i], r);
         if (pin) pf.parts.splice(r.inFront ? i + 1 : i, 0, pin);
+        for (const q of pf.parts.slice(i, pin ? i + 2 : i + 1))
+        {
+            const x = r2((q.x ?? 0) + pd.x), y = r2((q.y ?? 0) + pd.y);
+            if (x) q.x = x; else delete q.x;
+            if (y) q.y = y; else delete q.y;
+        }
         shiftPf(pf, ad.x, ad.y);
     }, moved ? ad : undefined);
+    const extra = [(pd.x || pd.y) && `png 移了 (${pd.x}, ${pd.y})`, moved && `錨點搬了 (${ad.x}, ${ad.y})`].filter(Boolean).join('、');
+    if (!r.names) return status(`${id} 零件 ${i + 1} ${extra}（沒存圖；存 prefab 才寫進 prefab.json）`);
     cutSync(r);
-    status(`${id} 零件 ${i + 1} ${cutMsg(r)}${moved ? `、錨點搬了 (${ad.x}, ${ad.y})` : ''}（${r.dir}，存 prefab 才寫進 prefab.json）`);
+    status(`${id} 零件 ${i + 1} ${cutMsg(r)}${extra ? `、${extra}` : ''}（${r.dir}，存 prefab 才寫進 prefab.json）`);
 }
 
 // hover 多邊形外框（hoverPoly）：對話框編、結果進草稿；格線對齊選中實例的錨點（畫面位置＝存檔位置＋草稿 ad）
