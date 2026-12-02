@@ -1392,7 +1392,18 @@ export class Sandbox extends GameScene
     {
         const tex = await (await fetch(`assets/json/textures.json?t=${Date.now()}`)).json();
         if(!this.scene.isActive()) {return;}
+        // 清單裡不見的 key（刪掉／搬 .tbd）：Phaser 的舊 texture 丟掉，之後同名的圖回來才會重載新內容
+        const keysOf = (t)=>new Set([t.image, t.sheet, t.atlas, t.maps?.image, t.maps?.sheet].flatMap(o=>Object.keys(o ?? {})));
+        const now = keysOf(tex), gone = new Set([...keysOf(this._texList ?? this.cache.json.get('textures') ?? {})].filter(k=>!now.has(k) && this.textures.exists(k)));
         this._texList = tex;
+        const usesGone = (o)=>gone.has(o.texture?.key) || (o.list ?? []).some(usesGone);
+        if(gone.size)
+        {
+            Object.entries(this._props).filter(([, o])=>gone.has(o.data.img.split(':')[0])).forEach(([k])=>this._dropProp(k));
+            Object.entries(this._insts).filter(([, o])=>usesGone(o.go)).forEach(([k])=>this._dropInst(k));
+            this.roles.filter(usesGone).forEach(p=>p.dismiss());
+            gone.forEach(k=>this.textures.remove(k));
+        }
         const has = (k)=>this.textures.exists(k);
         const missTex = (o)=>o.texture?.key==='__MISSING' || (o.list ?? []).some(missTex);
         const stalePuppets = this.roles.filter(missTex);
