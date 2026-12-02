@@ -734,7 +734,7 @@ run('scene-tool', async t => {
         out.partCut = [pfP().map(p => ({...p})), sc.S.part, !!sc.S.draft, !!await pfDir.getFileHandle('cutp-out.png').catch(() => null), !!await pfDir.getFileHandle('cutp-in.png').catch(() => null),
                        sc.S.prefabs.cutpf.parts.length];
         sc.dropDraft();
-        // ✥ 錨點：點圖＝搬（吸整數世界 px、Shift 吸格線）、方向鍵連按一步 undo、Esc 先關 ✥；只搬錨點＝不寫 PNG、草稿 shiftAnchor
+        // ✥ 錨點：點圖＝搬（吸整數世界 px、Shift 吸半格）、方向鍵連按一步 undo、Esc 先關 ✥；只搬錨點＝不寫 PNG、草稿 shiftAnchor
         {
             await sc.setPart('cutpf', 0, {img: `file:public/assets/${turl}`, pct: 50});
             const p0 = {...pfP()[0]}, inst =(await scDisk()).prefabs.find(o => o.prefab === 'cutpf');
@@ -753,10 +753,16 @@ run('scene-tool', async t => {
             const a2 = {...cd.__cut.S.A};
             key('z', {ctrlKey: true});
             const a3 = {...cd.__cut.S.A};
-            const st = Number(cd.querySelector('[data-k=gridStep]').value);
+            const st = Number(cd.querySelector('[data-k=gridStep]').value), hf = st / 2;
+            // 格子中心（絕對座標 k×st＋st/2）旁 0.3 px 按 Shift＝吸到格子中心
+            const cen = (b, w) => Math.round((b + w - hf) / st) * st + hf - b;
+            const cw = {x: cen(inst.x, 3.4), y: cen(inst.y, -5.6)};
+            cutPtr(cd, CW / 2 + cw.x + 0.3, CH + cw.y - 0.3, {shiftKey: true});
+            cd.querySelector('canvas').dispatchEvent(new win.PointerEvent('pointerup', {bubbles: true}));
+            const cenA = {...cd.__cut.S.A, want: {x: Math.round(cw.x), y: Math.round(cw.y)}};
             cutPtr(cd, CW / 2 + 3.4, CH - 5.6, {shiftKey: true});
             cd.querySelector('canvas').dispatchEvent(new win.PointerEvent('pointerup', {bubbles: true}));
-            const snapA = {...cd.__cut.S.A}, sn = (b, w) => Math.round((b + w) / st) * st - b;
+            const snapA = {...cd.__cut.S.A}, sn = (b, w) => Math.round(Math.round((b + w) / hf) * hf - b);
             const want = {x: sn(inst.x, 3.4), y: sn(inst.y, -5.6)};
             cd.dispatchEvent(new win.Event('cancel', {cancelable: true}));
             const escOff = [cd.open, cd.__cut.S.mode !== 'cut', aBtn.classList.contains('on')];
@@ -764,7 +770,7 @@ run('scene-tool', async t => {
             cd.querySelector('.buttons button').click();
             await cutDone;
             const q = pfP()[0];
-            out.cutAnchor = {a1, a2, a3, noPoly: n0 === null, snapA, want, escOff, onlyRow, ad: sc.S.draft?.ad, saved: sc.S.prefabs.cutpf.parts[0].x ?? 0,
+            out.cutAnchor = {a1, a2, a3, noPoly: n0 === null, snapA, want, cenA,escOff, onlyRow, ad: sc.S.draft?.ad, saved: sc.S.prefabs.cutpf.parts[0].x ?? 0,
                              dx: (p0.x ?? 0) - (q.x ?? 0), dy: (p0.y ?? 0) - (q.y ?? 0), img: q.img === p0.img, pct: q.pct};
             // 圖框＋錨點一起：同一步草稿（圖框補位移再減錨點位移）、ad 累加
             const p1 = {...q}, ad1 = {...sc.S.draft.ad}, nu = sc.S.draft.undo.length;
@@ -1159,7 +1165,8 @@ run('scene-tool', async t => {
         const a = r.cutAnchor, s = JSON.stringify(a);
         t.check('編輯圖片 ✥ 錨點：點圖＝搬錨點（吸整數世界 px）、不加頂點', a.a1.x === 3 && a.a1.y === -6 && a.noPoly, s);
         t.check('編輯圖片 ✥ 錨點：方向鍵（Shift 32）、連按一步 undo', a.a2.x === 34 && a.a2.y === -6 && a.a3.x === 3 && a.a3.y === -6, s);
-        t.check('編輯圖片 ✥ 錨點：Shift 吸世界格線交點', a.snapA.x === a.want.x && a.snapA.y === a.want.y, s);
+        t.check('編輯圖片 ✥ 錨點：Shift 吸半格', a.snapA.x === a.want.x && a.snapA.y === a.want.y, s);
+        t.check('編輯圖片 ✥ 錨點：Shift 吸得到格子中心', a.cenA.x === a.cenA.want.x && a.cenA.y === a.cenA.want.y, s);
         t.check('編輯圖片 ✥ 錨點：Esc 先關 ✥、對話框不關', a.escOff[0] === true && a.escOff[1] === false && a.escOff[2] === false, s);
         t.check('編輯圖片 ✥ 錨點：只搬錨點＝不存圖（img/pct 不變）、草稿 shiftAnchor（零件反向挪、ad）、prefab.json 沒動',
                 a.onlyRow && a.img && a.pct === 50 && a.dx === a.snapA.x && a.dy === a.snapA.y && a.ad?.x === a.snapA.x && a.ad?.y === a.snapA.y && a.saved === 0, s);

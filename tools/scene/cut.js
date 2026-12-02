@@ -197,7 +197,7 @@ export function cutDialog({src, title, base, dir, dirPicker, world, check, ancho
     const aTxt = h('span', {class: 'dim'}), mTxt = h('span', {class: 'dim'});
     const setMode = (v) => {S.mode = v; arrowRun = false; drag = null; draw();};
     const MODES = [['cut', '✎ 切割', '點頂點切割、拖黃色把手改圖框'],
-                   ['anchor', '✥ 錨點', '拖準星／點圖＝搬 prefab 錨點（內容不動），Shift 吸格線，方向鍵 1px（Shift 32）；Esc 回切割'],
+                   ['anchor', '✥ 錨點', '拖準星／點圖＝搬 prefab 錨點（內容不動），Shift 吸半格，方向鍵 1px（Shift 32）；Esc 回切割'],
                    ['move', '✋ 移 png', '拖＝這片 png 跟著移（改零件 x/y），Shift 圖框的邊吸格線，方向鍵 1px（Shift 32）；Esc 回切割']];
     const modeBtns = MODES.map(([v, t, tip]) => h('button', {type: 'button', dataset: {k: `mode-${v}`}, title: tip, onclick: () => setMode(v)}, t));
     const zero = (k) => h('button', {type: 'button', dataset: {k: `${k === 'A' ? 'anchor' : 'move'}Zero`}, onclick: () => {
@@ -230,12 +230,12 @@ export function cutDialog({src, title, base, dir, dirPicker, world, check, ancho
         S.M = d;
         return true;
     };
-    // 錨點吸整數世界 px；Shift＝有世界格線吸格線交點、沒有吸 16px（知道錨點在世界哪裡就照絕對座標吸）
+    // 錨點吸整數世界 px；Shift＝有世界格線吸半格（兩軸各自 step/2：交點／邊中點／格子中心）、沒有吸 16px（知道錨點在世界哪裡就照絕對座標吸）
     const anchorTo = (p, e) => {
         let w = AM.toWorld(p.x, p.y);
         if (e.shiftKey)
         {
-            const st = world ? G.step : ANCHOR_SNAP, b = anchor.base ?? {x: 0, y: 0};
+            const st = world ? G.step / 2 : ANCHOR_SNAP, b = anchor.base ?? {x: 0, y: 0};
             w = {x: Math.round((b.x + w.x) / st) * st - b.x, y: Math.round((b.y + w.y) / st) * st - b.y};
         }
         const d = {x: Math.round(w.x), y: Math.round(w.y)};
@@ -488,7 +488,7 @@ export function cutDialog({src, title, base, dir, dirPicker, world, check, ancho
                 AM && h('div', {class: 'row2'}, aTxt, zero('A')),
                 AM && h('div', {class: 'row2'}, mTxt, zero('M')),
                 h('div', {class: 'hint'}, '拖圖框外的黃色把手改圖框（吸整數像素，往外補透明、往內裁掉）；圖框外的會蓋暗。',
-                    AM ? '「✥ 錨點」拖橘色準星／點圖＝搬 prefab 錨點（內容不動、吸整數世界 px、Shift 吸格線）；「✋ 移 png」拖＝這片 png 跟著移（Shift 圖框的邊吸格線）；這兩個模式不加頂點、把手不作用，Esc 回切割。' : '',
+                    AM ? '「✥ 錨點」拖橘色準星／點圖＝搬 prefab 錨點（內容不動、吸整數世界 px、Shift 吸半格＝交點／邊中點／格子中心）；「✋ 移 png」拖＝這片 png 跟著移（Shift 圖框的邊吸格線）；這兩個模式不加頂點、把手不作用，Esc 回切割。' : '',
                     '點頂點圍出「圈內」就是切成兩張（圈內／圈外），不圍＝只存一張；頂點吸整數像素，像素中心在圈內才算。',
                     '按住 Shift＝把手／頂點吸到最近的格線（沒勾格線也吸，按著時格線暫時畫出來）。',
                     `點第一點或雙擊閉合、Ctrl 鎖 45°；閉合後拖頂點、點邊插點；指著頂點按 Del 刪點、Backspace 退一點；Ctrl+Z／Y 復原；滾輪縮放（×${GRID_K} 以上有像素格線）、中鍵平移`),
