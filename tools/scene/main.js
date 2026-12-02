@@ -1011,8 +1011,8 @@ function setPt(id, i, pt)
     const pts = pfOf(id)?.pts ?? [];
     return setPf(id, {pts: pts.map((q, j) => (j === i ? {x: pt.x, y: pt.y} : q))});
 }
-// 互動點落在 grid 裡、weight 卻是 BLOCK（沒寫＝1000）：空著也算有人站（isStandable 不過），NPC 永遠坐不上去
-const ptsBlocked = (pf) => !!pf?.grid && (pf.weight ?? 1000) >= 1000 && (pf.pts ?? []).some(q =>
+// 互動點落在 grid 裡、weight 卻是 BLOCK（沒寫＝1000）：空著也算有人站（isStandable 不過），NPC 永遠坐不上去；−1（牆）也走不上去
+const ptsBlocked = (pf) => !!pf?.grid && ((pf.weight ?? 1000) >= 1000 || pf.weight < 0) && (pf.pts ?? []).some(q =>
     q.x >= pf.grid.x && q.x < pf.grid.x + pf.grid.w && q.y >= pf.grid.y && q.y < pf.grid.y + pf.grid.h);
 function togglePartSel(i)
 {
@@ -1144,10 +1144,11 @@ function prefabPanel(id)
                     h('input', {type: 'checkbox', checked: pf.saveLook !== false, dataset: {k: 'saveLook'}, onchange: (e) => setPf1({saveLook: e.target.checked ? undefined : false})}),
                     ' 跟著存檔')),
                 row('遮擋', occSel(pf, setPf1)),
-                row('weight', h('input', {type: 'number', step: 1, min: 0, class: 'n', value: pf.weight ?? '', dataset: {k: 'weight'}, placeholder: '1000',
-                    title: '有 grid 時佔格的尋路成本（沒寫＝1000＝擋路）；椅子寫 10：大家會繞開，但 NPC 走得上去坐；Tiled 物件屬性 weight 優先',
-                    onchange: (e) => setPf1({weight: e.target.value === '' ? undefined : Math.max(0, Math.round(+e.target.value))})}),
-                    ptsBlocked(pf) && h('span', {class: 'warn', title: '互動點在 grid 裡，weight 卻 ≥ 1000：那格永遠算有人，NPC 坐不上去（椅子用 10）'}, ' ⚠')),
+                row('weight', h('input', {type: 'number', step: 1, min: -1, class: 'n', value: pf.weight ?? '', dataset: {k: 'weight'}, placeholder: '1000',
+                    title: '有 grid 時佔格的尋路成本，加在 tile 的 weight 上（沒寫＝1000＝擋路）；椅子寫 10：大家會繞開，但 NPC 走得上去坐；' +
+                        '−1：蓋在一般地面（weight 1）上變成 0＝牆、完全走不過去（tile 本身比較貴的不會變牆、疊了別的物件會加回去；不擋視線）；Tiled 物件屬性 weight 優先',
+                    onchange: (e) => setPf1({weight: e.target.value === '' ? undefined : Math.max(-1, Math.round(+e.target.value))})}),
+                    ptsBlocked(pf) && h('span', {class: 'warn', title: '互動點在 grid 裡，weight 卻 ≥ 1000 或 −1：那格永遠算有人／是牆，NPC 坐不上去（椅子用 10）'}, ' ⚠')),
                 row('預設狀態', lookSelect(id, pf.look, (v) => setPf1({look: v}), '（沒有）')),
                 row('左鍵動作', defSel),
                 row('hover', hoverSel(pf, setPf1), ' ', h('button', {dataset: {k: 'hoverPreview'}, title: '按住：sandbox 照遊戲的 hover 畫選中的實例（外框／填色），放開關掉',
@@ -1174,7 +1175,7 @@ function prefabPanel(id)
             h('div', {class: 'sec'}, '占地方塊', h('span', {class: 'dim'}, '（相對錨點的左上角＋寬高；沒勾＝沒有；Tiled 物件有寫量邊的 gl/zt… 就蓋掉）')),
             h('table', {class: 'props'}, BOXES.map(boxRow)),
             h('div', {class: 'row2 sechead'}, h('span', {class: 'sec grow'}, '互動點', h('span', {class: 'dim'}, '（pts，相對錨點：NPC 走到其中一點＝到了，椅子的座位；沒有＝旁邊能站的格子）'),
-                ptsBlocked(pf) && h('span', {class: 'warn', title: '互動點在 grid 裡，weight 卻 ≥ 1000：NPC 坐不上去'}, ' ⚠')),
+                ptsBlocked(pf) && h('span', {class: 'warn', title: '互動點在 grid 裡，weight 卻 ≥ 1000 或 −1：NPC 坐不上去'}, ' ⚠')),
                 h('button', {dataset: {k: 'addPt'}, title: '加一點（錨點那格的中心），加完自動選取、可在 sandbox 拖',
                     onclick: () => {const n = (pf.pts ?? []).length; setPf1({pts: [...(pf.pts ?? []), {x: 0, y: 0}]}); editSel(s => {s.pts = [...s.pts, n];});}}, '＋ 點')),
             h('table', {class: 'props'}, (pf.pts ?? []).map((q, i) => {

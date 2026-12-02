@@ -314,6 +314,28 @@ run('prefab', async t => {
     });
     t.eq('hoverPoly：hover 畫多邊形（最上層、錨點位置），不描 png／不畫方框', JSON.stringify(hp.t_hp.on), JSON.stringify([true, true, true, false, false, false]));
     t.check('hoverPoly：hover:"fill" 多填色指令', hp.t_hp_fill.cmds > hp.t_hp.cmds, JSON.stringify([hp.t_hp.cmds, hp.t_hp_fill.cmds]));
+    // weight −1：加在 tile 的 weight 上，一般地面（1）→ 0＝牆（A* 的 isWall），拿掉恢復
+    const wn = await t.eval(async d => {
+        const gs = d.game.scene.getScene('GameScene'), map = gs.map;
+        const {default: Fixture} = await import('/src/items/fixture.js');
+        d.DB._prefabDB.t_wall = {grid: {x: -16, y: -32, w: 32, h: 32}, weight: -1, parts: [{img: 'Barrel'}]};
+        const p = d.GM.player;
+        // 找一格一般地面（weight 1、沒東西）
+        const [px, py] = map.worldToTile(p.x, p.y);
+        let at = null;
+        for (let r = 2; r < 8 && !at; r++) for (const [dx, dy] of [[r, 0], [-r, 0], [0, r], [0, -r]])
+            if (map.getWeightByTile(px + dx, py + dy) === 1) {at = [px + dx, py + dy]; break;}
+        const c = map.tileToWorld(...at);
+        // uid 不是 −1＝Tiled 物件：位置＝縮圖中心（預設 32×32 在錨點上方）→ 錨點往下 16，grid 中心剛好在 c
+        const go = new Fixture(gs, c.x, c.y); go.uid = 987680; go.bb.prefab = 't_wall'; go.init_prefab();
+        const on = [map.getWeightByTile(...at), map.graph.grid[at[1]][at[0]].isWall()];
+        go.emit('remove');
+        const off = map.getWeightByTile(...at);
+        delete d.Record.game.scenes?.[gs._data.map]?.prefab?.[987680];
+        delete d.DB._prefabDB.t_wall;
+        return {on, off};
+    });
+    t.eq('weight −1：一般地面那格變 0＝牆、拿掉恢復 1', JSON.stringify(wn), JSON.stringify({on: [0, true], off: 1}));
     t.eq('hoverPoly：hover 結束藏、瞄準也畫、移除清掉', JSON.stringify([hp.t_hp.off, hp.t_hp.tg, hp.t_hp.gone, hp.t_hp_fill.gone]), '[false,true,true,true]');
 
     // 放置道具（item.json 的 bb.prefab）：位置＝錨點、ghost 用零件、存檔重建不漂移、狀態跟著存

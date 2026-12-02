@@ -643,6 +643,11 @@ run('prefab-tool', async t => {
         out.ptWarn = [!!wIn().parentElement.querySelector('.warn')];
         await setW('');
         out.ptWarn.push(!!wIn().parentElement.querySelector('.warn'), !!doc.querySelector('#right .sechead .warn'));
+        // 下限 −1（牆）：−5 夾成 −1、−1 也標 ⚠
+        wIn().value = '-5';
+        wIn().dispatchEvent(new win.Event('change'));
+        await until(() => sc.S.draft?.pf.weight === -1);
+        out.wNeg = [sc.S.draft.pf.weight, wIn().min, !!wIn().parentElement.querySelector('.warn')];
         doc.querySelector('#right [data-k="addPt"]').click();
         await until(() => JSON.stringify(sb()._inspect?.ptSel) === '[0,1]');
         doc.querySelector('#right tr[data-pt="0"] button').click();
@@ -994,6 +999,7 @@ run('prefab-tool', async t => {
     t.eq('按住選取的互動點＝拖它', r.ptGrab, 0);
     t.eq('拖互動點 Shift 吸格子中心、放開寫草稿（prefab.json 不動）', JSON.stringify(r.ptDrag), JSON.stringify([true, null, null]));
     t.eq('互動點在 grid 裡：weight 10 不標、沒寫（1000）標 ⚠（weight 欄＋互動點標題）', JSON.stringify(r.ptWarn), JSON.stringify([false, true, true]));
+    t.eq('weight 下限 −1：−5 夾成 −1、欄位 min −1、互動點在 grid 裡標 ⚠', JSON.stringify(r.wNeg), JSON.stringify([-1, '-1', true]));
     t.eq('✕ 拿掉一點、選取跟著往前', JSON.stringify(r.ptDel), JSON.stringify([[{x: 0, y: 0}], true]));
     t.check('Esc 清互動點選取', r.ptEsc);
     t.eq('✥ 編輯錨點：按下亮起、sandbox 準星點得到', JSON.stringify(r.aeOn), JSON.stringify([true, true]));
