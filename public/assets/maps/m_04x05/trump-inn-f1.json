@@ -54,9 +54,9 @@
                  "name":"stair-up",
                  "properties":[
                         {
-                         "name":"ambient",
+                         "name":"entry",
                          "type":"string",
-                         "value":"0xffffff"
+                         "value":"stair-dn"
                         }, 
                         {
                          "name":"json_pts",
@@ -67,11 +67,6 @@
                          "name":"map",
                          "type":"string",
                          "value":"m_04x05\/trump-inn-f2"
-                        }, 
-                        {
-                         "name":"port",
-                         "type":"string",
-                         "value":"stair-dn"
                         }],
                  "rotation":0,
                  "type":"port",
@@ -90,6 +85,11 @@
                          "value":16
                         }, 
                         {
+                         "name":"entry",
+                         "type":"string",
+                         "value":"trump-inn"
+                        }, 
+                        {
                          "name":"json_pts",
                          "type":"string",
                          "value":"[{\"x\":-16,\"y\":-32},{\"x\":16,\"y\":-32}]"
@@ -98,11 +98,6 @@
                          "name":"map",
                          "type":"string",
                          "value":"m\/m_04x05"
-                        }, 
-                        {
-                         "name":"port",
-                         "type":"string",
-                         "value":"trump-inn"
                         }],
                  "template":"..\/..\/templates\/exit_door.tj",
                  "x":64,
@@ -206,8 +201,7 @@
                  "template":"..\/..\/templates\/items\/chair.tj",
                  "x":352,
                  "y":400
-                },
-            
+                }, 
                 {
                  "id":97,
                  "name":"sit-4",
@@ -274,6 +268,11 @@
  "nextobjectid":110,
  "orientation":"orthogonal",
  "properties":[
+        {
+         "name":"indoor",
+         "type":"bool",
+         "value":true
+        }, 
         {
          "name":"nid",
          "type":"string",

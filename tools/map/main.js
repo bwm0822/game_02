@@ -49,7 +49,7 @@ const S = {
     psearch: '',
     hist: [], hi: 0,    // undo：[{map, before, after, msg}]（地圖全文），hi＝下一筆要放的位置
     back: [],           // 點門進來的：之前那張地圖（「← 返回」，只在記憶體）
-    land: null,         // 點門要落腳的 {map, port}：打開那張圖時鏡頭移過去
+    land: null,         // 點門要落腳的 {map, entry}：打開那張圖時鏡頭移過去
 };
 const KIND_KEY = 'tools.map.kind';
 try {S.sel = localStorage.getItem(SEL_KEY); S.only = localStorage.getItem(ONLY_KEY) === '1'; S.kindTab = localStorage.getItem(KIND_KEY) || 'all';} catch {}
@@ -828,18 +828,18 @@ function draw(cv, st)
 }
 
 // 點門／路線標籤進來：倍率不動（沒記過＝置中的），落腳點（具名物件或 @x,y）放到畫布正中央、閃一下；找不到就照原本的視角
-function landAt(st, view, port)
+function landAt(st, view, entry)
 {
-    const n = MV.spotOf(st.data, port);
+    const n = MV.spotOf(st.data, entry);
     if (n) DR.flashAt(st, view, n.rect);
-    else showWarn(`⚠ ${st.name} 找不到落腳點「${port}」，照原本的視角打開`);
+    else showWarn(`⚠ ${st.name} 找不到落腳點「${entry}」，照原本的視角打開`);
 }
 
 // 點路線上的「→ 地圖／從 地圖 進來」標籤：同點門（記 ← 返回），鏡頭移到那段路在那張圖的端點
 function enterLabel(from, hit)
 {
     S.back.push(from);
-    S.land = {map: hit.go, port: hit.land};
+    S.land = {map: hit.go, entry: hit.land};
     openMap(hit.go);
 }
 
@@ -918,7 +918,7 @@ function mapEl(name)
         {
             const {o, issue} = hit.door;
             lines.push(h('div', {class: 'tname'}, `🚪 ${o.name || '（沒名字）'} → ${o.props.map}`),
-                h('div', {class: 'tsub'}, `落腳點 ${o.props.port || '（沒寫）'}`),
+                h('div', {class: 'tsub'}, `落腳點 ${o.props.entry || '（沒寫）'}`),
                 ...(issue ? [h('div', {class: 'twarn'}, `⚠ ${issue.msg}`)] : []),
                 ...(show.points && o.name && spotsOf(st).has(o.name) ? [occupyEl(spotsOf(st).get(o.name).rows, {map: name, now: S.timeOn ? S.t : null})] : []),
                 h('div', {class: 'thint'}, `${issue?.level === 'error' ? '地圖不存在，點了不會跳' : '點＝進去'}${o.name ? '、右鍵＝改名' : ''}`));
@@ -1064,7 +1064,7 @@ function mapEl(name)
     loadMapState(st).then(() => {
         if (!st.data) {msg.textContent = `讀不到地圖 ${name}`; msg.hidden = false;}
         else if (!view.set) PZ.center(view);
-        if (st.data && land) landAt(st, view, land.port);
+        if (st.data && land) landAt(st, view, land.entry);
         if (st.data && pend) followMap(st);
         st.updateTime?.();
         redraw();

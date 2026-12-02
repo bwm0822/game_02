@@ -22,6 +22,8 @@ import {prefabGhost} from '../core/prefab.js'
 const PLACE_RANGE = 2;  // 放置範圍：玩家周圍 ±2 格(5x5)
 
 // 依當下時鐘小時決定環境光顏色（0~23 對應 lutAmbient 的 index）
+const INDOOR_AMBIENT = 0xffffff;
+
 let lutAmbient = [
     0x666666	,// 0x333333    ,
     0x666666	,// 0x333333    ,
@@ -191,7 +193,7 @@ export class GameScene extends Scene
                 const pos = {x:ntx*tw+tw/2, y:nty*th+th/2};
 
                 const {x,y} = this.map.tileToWorld(tx,ty);
-                new Port(this,x,y).init_runtime({icon:`cursors:${frame}`, map, dest:pos, ambient:this._data.ambient});
+                new Port(this,x,y).init_runtime({icon:`cursors:${frame}`, map, dest:pos});
             });
         }
     }
@@ -247,9 +249,10 @@ export class GameScene extends Scene
         this.loadRecord();
         this.setEvent();
         this.initUI();
-        this.initAmbient(this._data.ambient);
+        this.lights.enable();
 
         await new Map(this).createMap(this._data.map, true);
+        this.initAmbient();
         this._worldMap = this._findWorldMap(this._data.map);
         this._createEdgeExits();
         await MiniMap.init(this);
@@ -305,10 +308,12 @@ export class GameScene extends Scene
         dlog(T.SCENE)("gos:", this.gos);
     }
 
-    initAmbient(amb)
+    // 地圖屬性 ambient＝固定環境光；沒寫時 indoor（室內）固定全亮、室外照時間查 lutAmbient
+    initAmbient()
     {
-        this.lights.enable();
-        if(amb) {this.lights.setAmbientColor(parseInt(amb));}
+        const {ambient, indoor} = Utility.getProps({properties:this.map.map.properties});
+        const amb = ambient ?? (indoor ? INDOOR_AMBIENT : null);
+        if(amb!=null) {this.lights.setAmbientColor(parseInt(amb));}
         else {TimeSystem.register(this.setAmbient.bind(this));}
     }
 
@@ -449,12 +454,12 @@ export class GameScene extends Scene
         let pos;
         if(this._data.pos) {pos = this._data.pos}
         else {
-            dlog(T.SCENE)('----- port=',this._data.port)
+            dlog(T.SCENE)('----- entry=',this._data.entry)
             dlog(T.SCENE)(this.gos)
-            const target = this.named[this._data.port];
+            const target = this.named[this._data.entry];
             if(!target)
             {
-                console.warn(`[setPosition] map=${this._data.map} 找不到 port(uid=${this._data.port})，改用地圖中心點`);
+                console.warn(`[setPosition] map=${this._data.map} 找不到落腳點 entry「${this._data.entry}」，改用地圖中心點`);
                 pos = this.map.center;
             }
             else {pos = target.getPts(GM.player)[0];}
@@ -467,7 +472,7 @@ export class GameScene extends Scene
  
         Record.game.pos = GM.player.pos;   
         Record.game.map = this._data.map;
-        Record.game.ambient = this._data.ambient;
+        delete Record.game.ambient;
         Record.saveGame();
     }
 

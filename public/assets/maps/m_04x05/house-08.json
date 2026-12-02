@@ -58,14 +58,14 @@
                  "name":"door",
                  "properties":[
                         {
+                         "name":"entry",
+                         "type":"string",
+                         "value":"guard-room"
+                        }, 
+                        {
                          "name":"map",
                          "type":"string",
                          "value":"m\/m_04x05"
-                        }, 
-                        {
-                         "name":"port",
-                         "type":"string",
-                         "value":"guard-room"
                         }],
                  "template":"..\/..\/templates\/exit_door.tj",
                  "x":128,
@@ -88,6 +88,11 @@
  "nextobjectid":14,
  "orientation":"orthogonal",
  "properties":[
+        {
+         "name":"indoor",
+         "type":"bool",
+         "value":true
+        }, 
         {
          "name":"nid",
          "type":"string",

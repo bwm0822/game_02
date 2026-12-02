@@ -54,9 +54,9 @@
                  "name":"stair-dn",
                  "properties":[
                         {
-                         "name":"ambient",
+                         "name":"entry",
                          "type":"string",
-                         "value":"0xffffff"
+                         "value":"stair-up"
                         }, 
                         {
                          "name":"json_pts",
@@ -67,11 +67,6 @@
                          "name":"map",
                          "type":"string",
                          "value":"m_04x05\/trump-inn-f1"
-                        }, 
-                        {
-                         "name":"port",
-                         "type":"string",
-                         "value":"stair-up"
                         }],
                  "rotation":0,
                  "type":"port",
@@ -123,6 +118,11 @@
  "nextobjectid":205,
  "orientation":"orthogonal",
  "properties":[
+        {
+         "name":"indoor",
+         "type":"bool",
+         "value":true
+        }, 
         {
          "name":"nid",
          "type":"string",

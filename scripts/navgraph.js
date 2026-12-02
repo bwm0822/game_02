@@ -7,7 +7,7 @@ import {atName, parseAt, schKey} from '../src/data/schedplan.js';
 // 產生 NPC 作息用的跨地圖路網 public/assets/json/navgraph.json
 // 節點 = 每張地圖的具名物件("地圖:名稱")，邊 = 同圖內節點間的步數(walk) + port 連到別張圖的對應物件(port)
 // 地圖從 main.world 列的地圖出發，沿著 port 的 map 屬性找出所有室內地圖
-// 改了 Tiled 地圖(物件位置、名稱、port 目標)之後要重跑；格子權重／A* 在 src/data/navgrid.js（角色分頁作息地圖共用）
+// 改了 Tiled 地圖(物件位置、名稱、門的 map／entry)之後要重跑；格子權重／A* 在 src/data/navgrid.js（角色分頁作息地圖共用）
 
 const ASSETS = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../public/assets');
 const PORT_COST = 1;        // 過門/樓梯花 1 分鐘(同 COM_Port._enter 的 TimeSystem.inc())
@@ -62,9 +62,9 @@ export async function run({log = ()=>{}} = {})
             keys.push(key);
             nodes[key] = {tiles: objectTiles(map, o)};
 
-            if(o.props.map && o.props.port)
+            if(o.props.map && o.props.entry)
             {
-                addEdge(key, `${o.props.map}:${o.props.port}`, PORT_COST, 'port');
+                addEdge(key, `${o.props.map}:${o.props.entry}`, PORT_COST, 'port');
                 queue.push(o.props.map);
             }
         }

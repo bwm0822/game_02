@@ -26,9 +26,9 @@ export class Game extends Scene
 
     gotoScene() 
     {
-        let config = {map:Record.game.map,ambient:Record.game.ambient}
+        let config = {map:Record.game.map}
         if(Record.game.pos) {config.pos = Record.game.pos;}
-        else {config.port = Record.game.default;}
+        else {config.entry = Record.game.default;}
 
         this.scene.start('GameScene',config);
     }

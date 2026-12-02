@@ -31,14 +31,13 @@ export default class Port extends GameObject
     // 元件本身有 pos 這個唯讀 getter，撞名會直接噴錯，所以這裡用 dest 代替
     // 刻意不呼叫 super.init_prefab()：這種出口每次 create() 都整批重新產生，
     // 不需要 _addToList() 登記進 scene.gos、也不需要存讀檔/移除機制
-    init_runtime({icon, map, port, dest, ambient}={})
+    init_runtime({icon, map, entry, dest}={})
     {
         this.bb.interactive = true;
         this.bb.hasPhy = false;
         this.bb.map = map;
-        this.bb.port = port;
+        this.bb.entry = entry;
         this.bb.dest = dest;
-        this.bb.ambient = ambient;
         this.bb.wid = 32;
         this.bb.hei = 32;
         this.bb.keepRatio = true;

@@ -39,8 +39,8 @@
                  "id":1,
                  "template":"..\/..\/templates\/buildings\/inn-1.tj",
                  "type":"fixture",
-                 "x":1504,
-                 "y":1296
+                 "x":1568,
+                 "y":768
                 }, 
                 {
                  "height":165,
@@ -207,19 +207,14 @@
                  "name":"karen-home",
                  "properties":[
                         {
-                         "name":"ambient",
+                         "name":"entry",
                          "type":"string",
-                         "value":"0xffffff"
+                         "value":"door"
                         }, 
                         {
                          "name":"map",
                          "type":"string",
                          "value":"m_04x05\/karen-home"
-                        }, 
-                        {
-                         "name":"port",
-                         "type":"string",
-                         "value":"door"
                         }],
                  "template":"..\/..\/templates\/port.tj",
                  "x":1888,
@@ -230,19 +225,14 @@
                  "name":"xi-home",
                  "properties":[
                         {
-                         "name":"ambient",
+                         "name":"entry",
                          "type":"string",
-                         "value":"0xffffff"
+                         "value":"door"
                         }, 
                         {
                          "name":"map",
                          "type":"string",
                          "value":"m_04x05\/xi-home"
-                        }, 
-                        {
-                         "name":"port",
-                         "type":"string",
-                         "value":"door"
                         }],
                  "template":"..\/..\/templates\/port.tj",
                  "x":1888,
@@ -319,19 +309,14 @@
                  "name":"musk-home",
                  "properties":[
                         {
-                         "name":"ambient",
+                         "name":"entry",
                          "type":"string",
-                         "value":"0xffffff"
+                         "value":"door"
                         }, 
                         {
                          "name":"map",
                          "type":"string",
                          "value":"m_04x05\/musk-home"
-                        }, 
-                        {
-                         "name":"port",
-                         "type":"string",
-                         "value":"door"
                         }],
                  "template":"..\/..\/templates\/port.tj",
                  "x":1312,
@@ -342,19 +327,14 @@
                  "name":"macron-home",
                  "properties":[
                         {
-                         "name":"ambient",
+                         "name":"entry",
                          "type":"string",
-                         "value":"0xffffff"
+                         "value":"door"
                         }, 
                         {
                          "name":"map",
                          "type":"string",
                          "value":"m_04x05\/macron-home"
-                        }, 
-                        {
-                         "name":"port",
-                         "type":"string",
-                         "value":"door"
                         }],
                  "template":"..\/..\/templates\/port.tj",
                  "x":1184,
@@ -366,9 +346,9 @@
                  "name":"trump-inn",
                  "properties":[
                         {
-                         "name":"ambient",
+                         "name":"entry",
                          "type":"string",
-                         "value":"0xffffff"
+                         "value":"door"
                         }, 
                         {
                          "name":"map",
@@ -381,38 +361,28 @@
                          "value":32
                         }, 
                         {
-                         "name":"port",
-                         "type":"string",
-                         "value":"door"
-                        }, 
-                        {
                          "name":"weight",
                          "type":"int",
                          "value":0
                         }],
                  "template":"..\/..\/templates\/port.tj",
                  "width":32,
-                 "x":1600,
-                 "y":1248
+                 "x":1664,
+                 "y":720
                 }, 
                 {
                  "id":137,
                  "name":"house-01",
                  "properties":[
                         {
-                         "name":"ambient",
+                         "name":"entry",
                          "type":"string",
-                         "value":"0xffffff"
+                         "value":"door"
                         }, 
                         {
                          "name":"map",
                          "type":"string",
                          "value":"m_04x05\/house-01"
-                        }, 
-                        {
-                         "name":"port",
-                         "type":"string",
-                         "value":"door"
                         }],
                  "template":"..\/..\/templates\/port.tj",
                  "x":1536,
@@ -423,19 +393,14 @@
                  "name":"house-02",
                  "properties":[
                         {
-                         "name":"ambient",
+                         "name":"entry",
                          "type":"string",
-                         "value":"0xffffff"
+                         "value":"door"
                         }, 
                         {
                          "name":"map",
                          "type":"string",
                          "value":"m_04x05\/house-02"
-                        }, 
-                        {
-                         "name":"port",
-                         "type":"string",
-                         "value":"door"
                         }],
                  "template":"..\/..\/templates\/port.tj",
                  "x":2016,
@@ -446,19 +411,14 @@
                  "name":"house-03",
                  "properties":[
                         {
-                         "name":"ambient",
+                         "name":"entry",
                          "type":"string",
-                         "value":"0xffffff"
+                         "value":"door"
                         }, 
                         {
                          "name":"map",
                          "type":"string",
                          "value":"m_04x05\/house-03"
-                        }, 
-                        {
-                         "name":"port",
-                         "type":"string",
-                         "value":"door"
                         }],
                  "template":"..\/..\/templates\/port.tj",
                  "x":1824,
@@ -469,19 +429,14 @@
                  "name":"house-04",
                  "properties":[
                         {
-                         "name":"ambient",
+                         "name":"entry",
                          "type":"string",
-                         "value":"0xffffff"
+                         "value":"door"
                         }, 
                         {
                          "name":"map",
                          "type":"string",
                          "value":"m_04x05\/house-04"
-                        }, 
-                        {
-                         "name":"port",
-                         "type":"string",
-                         "value":"door"
                         }],
                  "template":"..\/..\/templates\/port.tj",
                  "x":2144,
@@ -492,19 +447,14 @@
                  "name":"house-09",
                  "properties":[
                         {
-                         "name":"ambient",
+                         "name":"entry",
                          "type":"string",
-                         "value":"0xffffff"
+                         "value":"door"
                         }, 
                         {
                          "name":"map",
                          "type":"string",
                          "value":"m_04x05\/house-09"
-                        }, 
-                        {
-                         "name":"port",
-                         "type":"string",
-                         "value":"door"
                         }],
                  "template":"..\/..\/templates\/port.tj",
                  "x":928,
@@ -515,19 +465,14 @@
                  "name":"house-05",
                  "properties":[
                         {
-                         "name":"ambient",
+                         "name":"entry",
                          "type":"string",
-                         "value":"0xffffff"
+                         "value":"door"
                         }, 
                         {
                          "name":"map",
                          "type":"string",
                          "value":"m_04x05\/house-05"
-                        }, 
-                        {
-                         "name":"port",
-                         "type":"string",
-                         "value":"door"
                         }],
                  "template":"..\/..\/templates\/port.tj",
                  "x":2112,
@@ -538,19 +483,14 @@
                  "name":"house-06",
                  "properties":[
                         {
-                         "name":"ambient",
+                         "name":"entry",
                          "type":"string",
-                         "value":"0xffffff"
+                         "value":"door"
                         }, 
                         {
                          "name":"map",
                          "type":"string",
                          "value":"m_04x05\/house-06"
-                        }, 
-                        {
-                         "name":"port",
-                         "type":"string",
-                         "value":"door"
                         }],
                  "template":"..\/..\/templates\/port.tj",
                  "x":2048,
@@ -561,19 +501,14 @@
                  "name":"house-07",
                  "properties":[
                         {
-                         "name":"ambient",
+                         "name":"entry",
                          "type":"string",
-                         "value":"0xffffff"
+                         "value":"door"
                         }, 
                         {
                          "name":"map",
                          "type":"string",
                          "value":"m_04x05\/house-07"
-                        }, 
-                        {
-                         "name":"port",
-                         "type":"string",
-                         "value":"door"
                         }],
                  "template":"..\/..\/templates\/port.tj",
                  "x":2208,
@@ -584,19 +519,14 @@
                  "name":"guard-room",
                  "properties":[
                         {
-                         "name":"ambient",
+                         "name":"entry",
                          "type":"string",
-                         "value":"0xffffff"
+                         "value":"door"
                         }, 
                         {
                          "name":"map",
                          "type":"string",
                          "value":"m_04x05\/house-08"
-                        }, 
-                        {
-                         "name":"port",
-                         "type":"string",
-                         "value":"door"
                         }],
                  "template":"..\/..\/templates\/port.tj",
                  "x":1760,
@@ -607,19 +537,14 @@
                  "name":"house-12",
                  "properties":[
                         {
-                         "name":"ambient",
+                         "name":"entry",
                          "type":"string",
-                         "value":"0xffffff"
+                         "value":"door"
                         }, 
                         {
                          "name":"map",
                          "type":"string",
                          "value":"m_04x05\/house-12"
-                        }, 
-                        {
-                         "name":"port",
-                         "type":"string",
-                         "value":"door"
                         }],
                  "template":"..\/..\/templates\/port.tj",
                  "x":1120,
@@ -630,19 +555,14 @@
                  "name":"house-11",
                  "properties":[
                         {
-                         "name":"ambient",
+                         "name":"entry",
                          "type":"string",
-                         "value":"0xffffff"
+                         "value":"door"
                         }, 
                         {
                          "name":"map",
                          "type":"string",
                          "value":"m_04x05\/house-11"
-                        }, 
-                        {
-                         "name":"port",
-                         "type":"string",
-                         "value":"door"
                         }],
                  "template":"..\/..\/templates\/port.tj",
                  "x":976,
@@ -653,19 +573,14 @@
                  "name":"house-10",
                  "properties":[
                         {
-                         "name":"ambient",
+                         "name":"entry",
                          "type":"string",
-                         "value":"0xffffff"
+                         "value":"door"
                         }, 
                         {
                          "name":"map",
                          "type":"string",
                          "value":"m_04x05\/house-10"
-                        }, 
-                        {
-                         "name":"port",
-                         "type":"string",
-                         "value":"door"
                         }],
                  "template":"..\/..\/templates\/port.tj",
                  "x":992,
@@ -729,9 +644,22 @@
                 }, 
                 {
                  "id":193,
-                 "template":"..\/..\/templates\/prefabs\/inn.tj",
-                 "x":1440,
-                 "y":1856
+                 "name":"trump-inn",
+                 "properties":[
+                        {
+                         "name":"entry",
+                         "type":"string",
+                         "value":"door"
+                        }, 
+                        {
+                         "name":"map",
+                         "type":"string",
+                         "value":"m_04x05\/trump-inn-f1"
+                        }],
+                 "template":"..\/..\/templates\/prefabs\/inn-01.tj",
+                 "type":"port",
+                 "x":1504,
+                 "y":1312
                 }],
          "opacity":1,
          "type":"objectgroup",

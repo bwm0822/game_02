@@ -911,11 +911,11 @@ run('schedule-tool', async t => {
         out.dupName = await runAns(re.renamePoint(F1, 'trump-p9'), dl => {dl.querySelector('input').value = 'trump-p1'; return 'ok';});
         out.dupStatus = $('status').textContent;
 
-        // 門改名：右鍵門有「改名 stair-up…」；trump-inn-f2 的 stair-dn（port 指過來）一起改；改回去 f2 一字不差
+        // 門改名：右鍵門有「改名 stair-up…」；trump-inn-f2 的 stair-dn（entry 指過來）一起改；改回去 f2 一字不差
         const origF2 = await (await fetch('/assets/maps/m_04x05/trump-inn-f2.json')).text();
         await write(mapsDir, 'trump-inn-f2.json', origF2);
         const readF2 = async () => (await (await mapsDir.getFileHandle('trump-inn-f2.json')).getFile()).text();
-        const portIn = (m, nm) => objs(m).find(o => o.name === nm)?.properties?.find(p => p.name === 'port')?.value;
+        const portIn = (m, nm) => objs(m).find(o => o.name === nm)?.properties?.find(p => p.name === 'entry')?.value;
         await until(() => cv()?.st.data?.named.has('stair-up'));
         out.doorMenu = await ctxObj('stair-up');
         out.doorAsk = await runAns((async () => {await ctxObj('stair-up', '改名 stair-up…'); await until(() => /改名 stair-up → stair-x：已寫入/.test($('status').textContent));})(),
@@ -1412,7 +1412,7 @@ run('schedule-tool', async t => {
     t.eq('改成同圖已有的名字擋住', JSON.stringify([r.dupName, r.dupStatus]), JSON.stringify([['改名 trump-p9（一起改：role.json：trump 第 1 筆）'], '這張圖已經有 trump-p1']));
     t.check('右鍵門：有「改名 stair-up…」', r.doorMenu.includes('改名 stair-up…'), r.doorMenu.join());
     t.eq('門改名：對話框列出 f2 指過來的門', JSON.stringify(r.doorAsk), JSON.stringify(['改名 stair-up（一起改：m_04x05/trump-inn-f2 的門 stair-dn）']));
-    t.eq('門改名：f1 改名、f2 的 stair-dn 的 port 跟著改', JSON.stringify(r.doorRenamed), JSON.stringify([true, 'stair-x']));
+    t.eq('門改名：f1 改名、f2 的 stair-dn 的 entry 跟著改', JSON.stringify(r.doorRenamed), JSON.stringify([true, 'stair-x']));
     t.check('門改回原名：f2 一字不差', r.doorBackSame.every(Boolean), JSON.stringify([r.doorBack, r.doorBackSame]));
     t.eq('有作息用到不能刪', JSON.stringify([r.delUsed, r.stillThere]), JSON.stringify([['不能刪 trump-p9'], true]));
     t.eq('沒人用：確認後刪掉', JSON.stringify([r.delAsk, r.deleted]), JSON.stringify([['刪除 trump-p9？'], true]));

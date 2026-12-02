@@ -25,7 +25,7 @@ const SETUP = async () => {
         tilesets: [{firstgid: 1, source: '../tilesets/monsters.tsj'}, {firstgid: 200, source: '../tilesets/npcs.tsj'}],
         tilewidth: 32, type: 'map', version: '1.10', width: W});
     const npc = (id, gid, rid, x, y, w) => ({gid, height: 64, id, name: '', properties: [{name: 'id', type: 'string', value: rid}], rotation: 0, type: 'npc', visible: true, width: w, x, y});
-    const port = (id, name, map, to, x, y) => ({height: 32, id, name, properties: [{name: 'map', type: 'string', value: map}, {name: 'port', type: 'string', value: to}],
+    const port = (id, name, map, to, x, y) => ({height: 32, id, name, properties: [{name: 'map', type: 'string', value: map}, {name: 'entry', type: 'string', value: to}],
         rotation: 0, type: 'port', visible: true, width: 32, x, y});
     await write(maps, 'fixture-01.json', fx([npc(1, 205, 'rogue', 64, 128, 32), npc(3, 1, 'orc', 192, 320, 64)]));
     await write(maps, 'fixture-02.json', fx([port(1, 'to-kh', 'm_04x05/karen-home', 'door', 64, 64), port(2, 'to-nowhere', 'no-such-map', 'door', 160, 64),
@@ -779,11 +779,11 @@ run('map-tool', async t => {
         await settle();
         out.noLand = [S.sel, document.getElementById('status').textContent, S.back.at(-1)];
 
-        // ================= 門改名：右鍵選單；別張圖指過來的門（m_04x05 的 karen-home、fixture-02 的 to-kh）port 一起改、一筆 undo =================
+        // ================= 門改名：右鍵選單；別張圖指過來的門（m_04x05 的 karen-home、fixture-02 的 to-kh）entry 一起改、一筆 undo =================
         const W4 = 'm/m_04x05';
         const origKh = await readText(`${KH}.json`), origW4 = await readText(`${W4}.json`), origF2 = await readText('fixture-02.json');
         const objsOf = async (m) => JSON.parse(await readText(`${m}.json`)).layers.filter(l => l.type === 'objectgroup').flatMap(l => l.objects);
-        const portOf = async (m, nm) => (await objsOf(m)).find(o => o.name === nm)?.properties?.find(p => p.name === 'port')?.value;
+        const portOf = async (m, nm) => (await objsOf(m)).find(o => o.name === nm)?.properties?.find(p => p.name === 'entry')?.value;
         await settle();
         cv().dispatchEvent(new PointerEvent('pointermove', {bubbles: true, ...mid(doorOf('door'))}));
         out.dtipKh = [...document.querySelectorAll('#view .tip > div')].map(e => e.textContent).join(' | ');
@@ -1027,7 +1027,7 @@ run('map-tool', async t => {
     t.check('滑過門：提示右鍵改名', /右鍵＝改名/.test(r.dtipKh), r.dtipKh);
     t.eq('右鍵門：改名／進去', r.doorMenu.join(), '改名 door…,↗ 進去 m/m_04x05');
     t.check('門改名對話框：列出指過來的門', /m\/m_04x05 的門 karen-home/.test(r.doorRenTitle) && /fixture-02 的門 to-kh/.test(r.doorRenTitle) && !/to-kh-bad/.test(r.doorRenTitle), r.doorRenTitle);
-    t.check('門改名：自己改名、指過來的門 port 一起改（to-kh-bad 不動）、三檔一筆 undo、都廣播、沒多出 ⚠',
+    t.check('門改名：自己改名、指過來的門 entry 一起改（to-kh-bad 不動）、三檔一筆 undo、都廣播、沒多出 ⚠',
         r.doorRenamed[0] && r.doorRenamed[1] === 'front' && r.doorRenamed[2] === 'front' && r.doorRenamed[3] === 'nope'
         && r.doorRenamed[4] === `maps/fixture-02.json,maps/m/m_04x05.json,maps/m_04x05/karen-home.json` && r.doorRenamed[5] && r.doorRenamed[6] === 2, JSON.stringify(r.doorRenamed));
     t.check('門改名 undo：三張圖一字不差', r.doorUndo.every(Boolean), r.doorUndo.join());

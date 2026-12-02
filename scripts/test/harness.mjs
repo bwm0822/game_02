@@ -168,7 +168,7 @@ class Tester
         }, {what:`地圖 ${map} 載入`}, map);
     }
 
-    // 直接切地圖（不走路），沒給 port 就放在地圖中心
+    // 直接切地圖（不走路），沒給 entry 就放在地圖中心
     async gotoMap(map)
     {
         await this.eval((d, map) => {window.__oldPlayer = d.GM.player; d.game.scene.getScene('GameScene').gotoScene({map});}, map);

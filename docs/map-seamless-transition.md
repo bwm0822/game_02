@@ -45,9 +45,9 @@ Tiled 內建的 World 功能：純**編輯器輔助**用途，記錄多張地圖
 create() 時執行一次 _createEdgeExits()
   → 對每個方向('l'/'r'/'t'/'b')先查有沒有鄰圖(_findAdjacentMap)，沒有就跳過整個方向
   → 該方向邊界上每一個「可走的 tile」(weight!==0，角落已被 _blockCorners() 擋掉)
-    算出鄰圖 + 對應落點座標，建立一個 new Port(this,x,y).init_runtime({icon,map,pos,ambient,weight})
+    算出鄰圖 + 對應落點座標，建立一個 new Port(this,x,y).init_runtime({icon,map,dest})
   → 玩家點擊這個 Port 物件（跟點門、點樓梯同一套互動系統）
-  → COM_Port._enter() → emit('scene', {map, port, pos, ambient})
+  → COM_Port._enter() → emit('scene', {map, entry, pos})
   → setEvent() 的 'scene' handler（統一入口，見 3.4）
   → UiChangeScene 黑幕淡入 → gotoScene(config)
   → scene.start('GameScene', config)
@@ -64,8 +64,9 @@ create() 時執行一次 _createEdgeExits()
 | `_findAdjacentMap(dir)` | `GameScene.js` `_findAdjacentMap` | 依方向（`'l'/'r'/'t'/'b'`）找矩形邊界剛好相接、且有重疊的鄰圖 |
 | `_blockCorners()` | `GameScene.js` `_blockCorners` | 把地圖 4 個角的 tile weight 設成 0（不可走），避免角落同時符合兩個方向、出口物件重疊 |
 | `_createEdgeExits()` | `GameScene.js` `_createEdgeExits` | `create()` 時執行一次，在有鄰圖的邊界上、每個可通行 tile 建立一個 `Port` 出口物件 |
-| `Port.init_runtime({icon,map,port,pos,ambient,weight})` | `src/items/port.js` | 讓 `Port` 可以像 `Pickup` 一樣用程式動態建立（不用先在 Tiled 裡放物件），`icon` 是 `"spritesheet:frame"` 字串（例如 `"cursors:1"`），會直接設 `bb.key`/`bb.frame`，繞過 Tiled tileset 的 gid 系統 |
-| `COM_Port._enter()` | `src/components/com_port.js` | 點擊觸發，`send('scene',{map,port,pos,ambient})`——多送一個 `pos`，讓「沒有具名 port、只有算出來的座標」這種出口也能用同一套機制 |
+| `Port.init_runtime({icon,map,entry,dest})` | `src/items/port.js` | 讓 `Port` 可以像 `Pickup` 一樣用程式動態建立（不用先在 Tiled 裡放物件），`icon` 是 `"spritesheet:frame"` 字串（例如 `"cursors:1"`），會直接設 `bb.key`/`bb.frame`，繞過 Tiled tileset 的 gid 系統 |
+| `COM_Port._enter()` | `src/components/com_port.js` | 點擊觸發，`send('scene',{map,entry,pos})`（`entry`＝門的 Tiled 屬性，落腳點＝目的地圖上同名的物件）——多送一個 `pos`，讓「沒有具名落腳點、只有算出來的座標」這種出口也能用同一套機制 |
+| `initAmbient()` | `GameScene.js` | 環境光由**目的地圖自己的地圖屬性**決定：`ambient`（色碼字串）＝固定環境光，優先；沒寫時 `indoor:true`（bool，室內）固定全亮 `0xffffff`、室外（沒寫）照時間查 `lutAmbient`；門不帶 ambient、存檔也不存。`indoor` 之後也給天氣（室內不下雨）、施法條件用 |
 
 ### 3.3 落點座標怎麼算
 
@@ -137,7 +138,7 @@ Phaser 呼叫 `scene.start()` 重用**同一個 Scene 實例**（不是整個銷
 
 ### 5.7 `setPosition()` 對應不到 Port 就整個崩潰
 
-`setPosition()`（[GameScene.js:381](../src/scenes/GameScene.js#L381)）原本 `this._data.port` 對應不到 `this.gos` 裡任何物件時會直接崩潰（`Cannot read properties of undefined (reading 'getPts')`）。這條路徑是**既有的 Port 系統**，跟邊界偵測無關，但只要地圖資料有缺（Tiled 物件被刪、改名、id 對不上）就會炸——例如 5.8 那次就是這樣被抓出來的。
+`setPosition()`（[GameScene.js:381](../src/scenes/GameScene.js#L381)）原本 `this._data.port`（現在叫 `entry`）對應不到 `this.gos` 裡任何物件時會直接崩潰（`Cannot read properties of undefined (reading 'getPts')`）。這條路徑是**既有的 Port 系統**，跟邊界偵測無關，但只要地圖資料有缺（Tiled 物件被刪、改名、id 對不上）就會炸——例如 5.8 那次就是這樣被抓出來的。
 
 修法：找不到就印警告（`console.warn`，帶 map 名稱跟 port id）並退回地圖中心點，不再讓整個 Promise 鏈崩潰。
 

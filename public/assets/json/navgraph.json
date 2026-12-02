@@ -101,7 +101,7 @@
       },
       {
         "to": "m/m_04x05:musk-p1",
-        "cost": 15,
+        "cost": 16,
         "type": "walk"
       },
       {
@@ -136,7 +136,7 @@
       },
       {
         "to": "m/m_04x05:trump-inn",
-        "cost": 19,
+        "cost": 11,
         "type": "walk"
       },
       {
@@ -263,7 +263,7 @@
       },
       {
         "to": "m/m_04x05:musk-p1",
-        "cost": 15,
+        "cost": 16,
         "type": "walk"
       },
       {
@@ -298,7 +298,7 @@
       },
       {
         "to": "m/m_04x05:trump-inn",
-        "cost": 10,
+        "cost": 11,
         "type": "walk"
       },
       {
@@ -410,7 +410,7 @@
       },
       {
         "to": "m/m_04x05:xi-p1",
-        "cost": 16,
+        "cost": 18,
         "type": "walk"
       },
       {
@@ -430,7 +430,7 @@
       },
       {
         "to": "m/m_04x05:musk-p1",
-        "cost": 6,
+        "cost": 2,
         "type": "walk"
       },
       {
@@ -460,7 +460,7 @@
       },
       {
         "to": "m/m_04x05:trump-inn",
-        "cost": 23,
+        "cost": 7,
         "type": "walk"
       },
       {
@@ -470,17 +470,17 @@
       },
       {
         "to": "m/m_04x05:house-02",
-        "cost": 33,
+        "cost": 37,
         "type": "walk"
       },
       {
         "to": "m/m_04x05:house-03",
-        "cost": 24,
+        "cost": 28,
         "type": "walk"
       },
       {
         "to": "m/m_04x05:house-04",
-        "cost": 27,
+        "cost": 31,
         "type": "walk"
       },
       {
@@ -525,17 +525,17 @@
       },
       {
         "to": "m/m_04x05:jobs-p1",
-        "cost": 21,
+        "cost": 25,
         "type": "walk"
       },
       {
         "to": "m/m_04x05:guard-p5",
-        "cost": 33,
+        "cost": 37,
         "type": "walk"
       },
       {
         "to": "m/m_04x05:guard-p6",
-        "cost": 31,
+        "cost": 35,
         "type": "walk"
       },
       {
@@ -592,12 +592,12 @@
       },
       {
         "to": "m/m_04x05:musk-p1",
-        "cost": 7,
+        "cost": 9,
         "type": "walk"
       },
       {
         "to": "m/m_04x05:guard-p1",
-        "cost": 14,
+        "cost": 15,
         "type": "walk"
       },
       {
@@ -622,7 +622,7 @@
       },
       {
         "to": "m/m_04x05:trump-inn",
-        "cost": 13,
+        "cost": 11,
         "type": "walk"
       },
       {
@@ -729,157 +729,157 @@
       },
       {
         "to": "m/m_04x05:karen-p1",
-        "cost": 15,
+        "cost": 6,
         "type": "walk"
       },
       {
         "to": "m/m_04x05:xi-p1",
-        "cost": 7,
+        "cost": 13,
         "type": "walk"
       },
       {
         "to": "m/m_04x05:karen-home",
-        "cost": 19,
-        "type": "walk"
-      },
-      {
-        "to": "m/m_04x05:xi-home",
-        "cost": 10,
-        "type": "walk"
-      },
-      {
-        "to": "m/m_04x05:macron-p1",
-        "cost": 8,
-        "type": "walk"
-      },
-      {
-        "to": "m/m_04x05:musk-p1",
-        "cost": 17,
-        "type": "walk"
-      },
-      {
-        "to": "m/m_04x05:guard-p1",
-        "cost": 26,
-        "type": "walk"
-      },
-      {
-        "to": "m/m_04x05:guard-p2",
-        "cost": 25,
-        "type": "walk"
-      },
-      {
-        "to": "m/m_04x05:guard-p3",
-        "cost": 23,
-        "type": "walk"
-      },
-      {
-        "to": "m/m_04x05:guard-p4",
         "cost": 11,
         "type": "walk"
       },
       {
-        "to": "m/m_04x05:musk-home",
-        "cost": 23,
+        "to": "m/m_04x05:xi-home",
+        "cost": 11,
         "type": "walk"
       },
       {
-        "to": "m/m_04x05:macron-home",
-        "cost": 13,
-        "type": "walk"
-      },
-      {
-        "to": "m/m_04x05:house-01",
+        "to": "m/m_04x05:macron-p1",
         "cost": 12,
         "type": "walk"
       },
       {
-        "to": "m/m_04x05:house-02",
-        "cost": 13,
-        "type": "walk"
-      },
-      {
-        "to": "m/m_04x05:house-03",
-        "cost": 7,
-        "type": "walk"
-      },
-      {
-        "to": "m/m_04x05:house-04",
-        "cost": 17,
-        "type": "walk"
-      },
-      {
-        "to": "m/m_04x05:house-09",
-        "cost": 21,
-        "type": "walk"
-      },
-      {
-        "to": "m/m_04x05:house-05",
-        "cost": 17,
-        "type": "walk"
-      },
-      {
-        "to": "m/m_04x05:house-06",
-        "cost": 19,
-        "type": "walk"
-      },
-      {
-        "to": "m/m_04x05:house-07",
-        "cost": 20,
-        "type": "walk"
-      },
-      {
-        "to": "m/m_04x05:guard-room",
-        "cost": 26,
-        "type": "walk"
-      },
-      {
-        "to": "m/m_04x05:house-12",
-        "cost": 23,
-        "type": "walk"
-      },
-      {
-        "to": "m/m_04x05:house-11",
-        "cost": 23,
-        "type": "walk"
-      },
-      {
-        "to": "m/m_04x05:house-10",
-        "cost": 19,
-        "type": "walk"
-      },
-      {
-        "to": "m/m_04x05:jobs-p1",
-        "cost": 4,
-        "type": "walk"
-      },
-      {
-        "to": "m/m_04x05:guard-p5",
-        "cost": 22,
-        "type": "walk"
-      },
-      {
-        "to": "m/m_04x05:guard-p6",
-        "cost": 21,
-        "type": "walk"
-      },
-      {
-        "to": "m/m_04x05:guard-p7",
+        "to": "m/m_04x05:musk-p1",
         "cost": 5,
         "type": "walk"
       },
       {
+        "to": "m/m_04x05:guard-p1",
+        "cost": 10,
+        "type": "walk"
+      },
+      {
+        "to": "m/m_04x05:guard-p2",
+        "cost": 19,
+        "type": "walk"
+      },
+      {
+        "to": "m/m_04x05:guard-p3",
+        "cost": 21,
+        "type": "walk"
+      },
+      {
+        "to": "m/m_04x05:guard-p4",
+        "cost": 28,
+        "type": "walk"
+      },
+      {
+        "to": "m/m_04x05:musk-home",
+        "cost": 7,
+        "type": "walk"
+      },
+      {
+        "to": "m/m_04x05:macron-home",
+        "cost": 11,
+        "type": "walk"
+      },
+      {
+        "to": "m/m_04x05:house-01",
+        "cost": 29,
+        "type": "walk"
+      },
+      {
+        "to": "m/m_04x05:house-02",
+        "cost": 30,
+        "type": "walk"
+      },
+      {
+        "to": "m/m_04x05:house-03",
+        "cost": 21,
+        "type": "walk"
+      },
+      {
+        "to": "m/m_04x05:house-04",
+        "cost": 24,
+        "type": "walk"
+      },
+      {
+        "to": "m/m_04x05:house-09",
+        "cost": 24,
+        "type": "walk"
+      },
+      {
+        "to": "m/m_04x05:house-05",
+        "cost": 18,
+        "type": "walk"
+      },
+      {
+        "to": "m/m_04x05:house-06",
+        "cost": 16,
+        "type": "walk"
+      },
+      {
+        "to": "m/m_04x05:house-07",
+        "cost": 21,
+        "type": "walk"
+      },
+      {
+        "to": "m/m_04x05:guard-room",
+        "cost": 10,
+        "type": "walk"
+      },
+      {
+        "to": "m/m_04x05:house-12",
+        "cost": 13,
+        "type": "walk"
+      },
+      {
+        "to": "m/m_04x05:house-11",
+        "cost": 17,
+        "type": "walk"
+      },
+      {
+        "to": "m/m_04x05:house-10",
+        "cost": 17,
+        "type": "walk"
+      },
+      {
+        "to": "m/m_04x05:jobs-p1",
+        "cost": 18,
+        "type": "walk"
+      },
+      {
+        "to": "m/m_04x05:guard-p5",
+        "cost": 30,
+        "type": "walk"
+      },
+      {
+        "to": "m/m_04x05:guard-p6",
+        "cost": 28,
+        "type": "walk"
+      },
+      {
+        "to": "m/m_04x05:guard-p7",
+        "cost": 15,
+        "type": "walk"
+      },
+      {
         "to": "m/m_04x05:guard-p8",
-        "cost": 23,
+        "cost": 24,
         "type": "walk"
       },
       {
         "to": "m/m_04x05:guard-p9",
-        "cost": 27,
+        "cost": 24,
         "type": "walk"
       },
       {
         "to": "m/m_04x05:@46,42",
-        "cost": 4,
+        "cost": 18,
         "type": "walk"
       }
     ],
@@ -916,7 +916,7 @@
       },
       {
         "to": "m/m_04x05:musk-p1",
-        "cost": 26,
+        "cost": 30,
         "type": "walk"
       },
       {
@@ -951,7 +951,7 @@
       },
       {
         "to": "m/m_04x05:trump-inn",
-        "cost": 12,
+        "cost": 29,
         "type": "walk"
       },
       {
@@ -1078,7 +1078,7 @@
       },
       {
         "to": "m/m_04x05:musk-p1",
-        "cost": 27,
+        "cost": 35,
         "type": "walk"
       },
       {
@@ -1103,7 +1103,7 @@
       },
       {
         "to": "m/m_04x05:musk-home",
-        "cost": 33,
+        "cost": 37,
         "type": "walk"
       },
       {
@@ -1113,7 +1113,7 @@
       },
       {
         "to": "m/m_04x05:trump-inn",
-        "cost": 13,
+        "cost": 30,
         "type": "walk"
       },
       {
@@ -1240,7 +1240,7 @@
       },
       {
         "to": "m/m_04x05:musk-p1",
-        "cost": 18,
+        "cost": 26,
         "type": "walk"
       },
       {
@@ -1265,7 +1265,7 @@
       },
       {
         "to": "m/m_04x05:musk-home",
-        "cost": 24,
+        "cost": 28,
         "type": "walk"
       },
       {
@@ -1275,7 +1275,7 @@
       },
       {
         "to": "m/m_04x05:trump-inn",
-        "cost": 7,
+        "cost": 21,
         "type": "walk"
       },
       {
@@ -1402,7 +1402,7 @@
       },
       {
         "to": "m/m_04x05:musk-p1",
-        "cost": 23,
+        "cost": 29,
         "type": "walk"
       },
       {
@@ -1427,7 +1427,7 @@
       },
       {
         "to": "m/m_04x05:musk-home",
-        "cost": 27,
+        "cost": 31,
         "type": "walk"
       },
       {
@@ -1437,7 +1437,7 @@
       },
       {
         "to": "m/m_04x05:trump-inn",
-        "cost": 17,
+        "cost": 24,
         "type": "walk"
       },
       {
@@ -1482,12 +1482,12 @@
       },
       {
         "to": "m/m_04x05:house-12",
-        "cost": 33,
+        "cost": 32,
         "type": "walk"
       },
       {
         "to": "m/m_04x05:house-11",
-        "cost": 37,
+        "cost": 36,
         "type": "walk"
       },
       {
@@ -1564,12 +1564,12 @@
       },
       {
         "to": "m/m_04x05:musk-p1",
-        "cost": 21,
+        "cost": 25,
         "type": "walk"
       },
       {
         "to": "m/m_04x05:guard-p1",
-        "cost": 30,
+        "cost": 31,
         "type": "walk"
       },
       {
@@ -1599,7 +1599,7 @@
       },
       {
         "to": "m/m_04x05:trump-inn",
-        "cost": 21,
+        "cost": 24,
         "type": "walk"
       },
       {
@@ -1639,7 +1639,7 @@
       },
       {
         "to": "m/m_04x05:guard-room",
-        "cost": 30,
+        "cost": 34,
         "type": "walk"
       },
       {
@@ -1726,7 +1726,7 @@
       },
       {
         "to": "m/m_04x05:musk-p1",
-        "cost": 22,
+        "cost": 23,
         "type": "walk"
       },
       {
@@ -1761,7 +1761,7 @@
       },
       {
         "to": "m/m_04x05:trump-inn",
-        "cost": 17,
+        "cost": 18,
         "type": "walk"
       },
       {
@@ -1888,7 +1888,7 @@
       },
       {
         "to": "m/m_04x05:musk-p1",
-        "cost": 20,
+        "cost": 21,
         "type": "walk"
       },
       {
@@ -1923,7 +1923,7 @@
       },
       {
         "to": "m/m_04x05:trump-inn",
-        "cost": 19,
+        "cost": 16,
         "type": "walk"
       },
       {
@@ -2050,7 +2050,7 @@
       },
       {
         "to": "m/m_04x05:musk-p1",
-        "cost": 25,
+        "cost": 26,
         "type": "walk"
       },
       {
@@ -2085,7 +2085,7 @@
       },
       {
         "to": "m/m_04x05:trump-inn",
-        "cost": 20,
+        "cost": 21,
         "type": "walk"
       },
       {
@@ -2212,7 +2212,7 @@
       },
       {
         "to": "m/m_04x05:musk-p1",
-        "cost": 11,
+        "cost": 12,
         "type": "walk"
       },
       {
@@ -2227,7 +2227,7 @@
       },
       {
         "to": "m/m_04x05:guard-p3",
-        "cost": 28,
+        "cost": 29,
         "type": "walk"
       },
       {
@@ -2247,7 +2247,7 @@
       },
       {
         "to": "m/m_04x05:trump-inn",
-        "cost": 26,
+        "cost": 10,
         "type": "walk"
       },
       {
@@ -2272,7 +2272,7 @@
       },
       {
         "to": "m/m_04x05:house-09",
-        "cost": 30,
+        "cost": 34,
         "type": "walk"
       },
       {
@@ -2337,7 +2337,7 @@
       },
       {
         "to": "m/m_04x05:@46,42",
-        "cost": 24,
+        "cost": 25,
         "type": "walk"
       }
     ],
@@ -2374,7 +2374,7 @@
       },
       {
         "to": "m/m_04x05:musk-p1",
-        "cost": 9,
+        "cost": 8,
         "type": "walk"
       },
       {
@@ -2409,7 +2409,7 @@
       },
       {
         "to": "m/m_04x05:trump-inn",
-        "cost": 23,
+        "cost": 13,
         "type": "walk"
       },
       {
@@ -2429,7 +2429,7 @@
       },
       {
         "to": "m/m_04x05:house-04",
-        "cost": 33,
+        "cost": 32,
         "type": "walk"
       },
       {
@@ -2536,7 +2536,7 @@
       },
       {
         "to": "m/m_04x05:musk-p1",
-        "cost": 13,
+        "cost": 12,
         "type": "walk"
       },
       {
@@ -2571,7 +2571,7 @@
       },
       {
         "to": "m/m_04x05:trump-inn",
-        "cost": 23,
+        "cost": 17,
         "type": "walk"
       },
       {
@@ -2591,7 +2591,7 @@
       },
       {
         "to": "m/m_04x05:house-04",
-        "cost": 37,
+        "cost": 36,
         "type": "walk"
       },
       {
@@ -2698,7 +2698,7 @@
       },
       {
         "to": "m/m_04x05:musk-p1",
-        "cost": 13,
+        "cost": 12,
         "type": "walk"
       },
       {
@@ -2733,7 +2733,7 @@
       },
       {
         "to": "m/m_04x05:trump-inn",
-        "cost": 19,
+        "cost": 17,
         "type": "walk"
       },
       {
@@ -2850,7 +2850,7 @@
       },
       {
         "to": "m/m_04x05:musk-p1",
-        "cost": 10,
+        "cost": 11,
         "type": "walk"
       },
       {
@@ -2885,7 +2885,7 @@
       },
       {
         "to": "m/m_04x05:trump-inn",
-        "cost": 15,
+        "cost": 6,
         "type": "walk"
       },
       {
@@ -3007,7 +3007,7 @@
       },
       {
         "to": "m/m_04x05:musk-p1",
-        "cost": 10,
+        "cost": 16,
         "type": "walk"
       },
       {
@@ -3032,7 +3032,7 @@
       },
       {
         "to": "m/m_04x05:musk-home",
-        "cost": 16,
+        "cost": 18,
         "type": "walk"
       },
       {
@@ -3042,7 +3042,7 @@
       },
       {
         "to": "m/m_04x05:trump-inn",
-        "cost": 7,
+        "cost": 13,
         "type": "walk"
       },
       {
@@ -3164,7 +3164,7 @@
       },
       {
         "to": "m/m_04x05:musk-p1",
-        "cost": 9,
+        "cost": 13,
         "type": "walk"
       },
       {
@@ -3199,7 +3199,7 @@
       },
       {
         "to": "m/m_04x05:trump-inn",
-        "cost": 8,
+        "cost": 12,
         "type": "walk"
       },
       {
@@ -3301,157 +3301,157 @@
     "m/m_04x05:musk-p1": [
       {
         "to": "m/m_04x05:karen-p1",
-        "cost": 10,
-        "type": "walk"
-      },
-      {
-        "to": "m/m_04x05:xi-p1",
-        "cost": 10,
-        "type": "walk"
-      },
-      {
-        "to": "m/m_04x05:karen-home",
-        "cost": 15,
-        "type": "walk"
-      },
-      {
-        "to": "m/m_04x05:xi-home",
-        "cost": 15,
-        "type": "walk"
-      },
-      {
-        "to": "m/m_04x05:macron-p1",
-        "cost": 9,
-        "type": "walk"
-      },
-      {
-        "to": "m/m_04x05:guard-p1",
-        "cost": 9,
-        "type": "walk"
-      },
-      {
-        "to": "m/m_04x05:guard-p2",
-        "cost": 14,
-        "type": "walk"
-      },
-      {
-        "to": "m/m_04x05:guard-p3",
-        "cost": 18,
-        "type": "walk"
-      },
-      {
-        "to": "m/m_04x05:guard-p4",
-        "cost": 25,
-        "type": "walk"
-      },
-      {
-        "to": "m/m_04x05:musk-home",
-        "cost": 6,
-        "type": "walk"
-      },
-      {
-        "to": "m/m_04x05:macron-home",
-        "cost": 7,
-        "type": "walk"
-      },
-      {
-        "to": "m/m_04x05:trump-inn",
-        "cost": 17,
-        "type": "walk"
-      },
-      {
-        "to": "m/m_04x05:house-01",
-        "cost": 26,
-        "type": "walk"
-      },
-      {
-        "to": "m/m_04x05:house-02",
-        "cost": 27,
-        "type": "walk"
-      },
-      {
-        "to": "m/m_04x05:house-03",
-        "cost": 18,
-        "type": "walk"
-      },
-      {
-        "to": "m/m_04x05:house-04",
-        "cost": 23,
-        "type": "walk"
-      },
-      {
-        "to": "m/m_04x05:house-09",
-        "cost": 21,
-        "type": "walk"
-      },
-      {
-        "to": "m/m_04x05:house-05",
-        "cost": 22,
-        "type": "walk"
-      },
-      {
-        "to": "m/m_04x05:house-06",
-        "cost": 20,
-        "type": "walk"
-      },
-      {
-        "to": "m/m_04x05:house-07",
-        "cost": 25,
-        "type": "walk"
-      },
-      {
-        "to": "m/m_04x05:guard-room",
         "cost": 11,
         "type": "walk"
       },
       {
-        "to": "m/m_04x05:house-12",
+        "to": "m/m_04x05:xi-p1",
+        "cost": 16,
+        "type": "walk"
+      },
+      {
+        "to": "m/m_04x05:karen-home",
+        "cost": 16,
+        "type": "walk"
+      },
+      {
+        "to": "m/m_04x05:xi-home",
+        "cost": 16,
+        "type": "walk"
+      },
+      {
+        "to": "m/m_04x05:macron-p1",
+        "cost": 13,
+        "type": "walk"
+      },
+      {
+        "to": "m/m_04x05:guard-p1",
+        "cost": 6,
+        "type": "walk"
+      },
+      {
+        "to": "m/m_04x05:guard-p2",
+        "cost": 13,
+        "type": "walk"
+      },
+      {
+        "to": "m/m_04x05:guard-p3",
+        "cost": 17,
+        "type": "walk"
+      },
+      {
+        "to": "m/m_04x05:guard-p4",
+        "cost": 29,
+        "type": "walk"
+      },
+      {
+        "to": "m/m_04x05:musk-home",
+        "cost": 2,
+        "type": "walk"
+      },
+      {
+        "to": "m/m_04x05:macron-home",
         "cost": 9,
         "type": "walk"
       },
       {
-        "to": "m/m_04x05:house-11",
-        "cost": 13,
+        "to": "m/m_04x05:trump-inn",
+        "cost": 5,
         "type": "walk"
       },
       {
-        "to": "m/m_04x05:house-10",
-        "cost": 13,
+        "to": "m/m_04x05:house-01",
+        "cost": 30,
         "type": "walk"
       },
       {
-        "to": "m/m_04x05:jobs-p1",
-        "cost": 15,
+        "to": "m/m_04x05:house-02",
+        "cost": 35,
         "type": "walk"
       },
       {
-        "to": "m/m_04x05:guard-p5",
-        "cost": 28,
+        "to": "m/m_04x05:house-03",
+        "cost": 26,
         "type": "walk"
       },
       {
-        "to": "m/m_04x05:guard-p6",
-        "cost": 27,
+        "to": "m/m_04x05:house-04",
+        "cost": 29,
         "type": "walk"
       },
       {
-        "to": "m/m_04x05:guard-p7",
+        "to": "m/m_04x05:house-09",
+        "cost": 25,
+        "type": "walk"
+      },
+      {
+        "to": "m/m_04x05:house-05",
+        "cost": 23,
+        "type": "walk"
+      },
+      {
+        "to": "m/m_04x05:house-06",
+        "cost": 21,
+        "type": "walk"
+      },
+      {
+        "to": "m/m_04x05:house-07",
+        "cost": 26,
+        "type": "walk"
+      },
+      {
+        "to": "m/m_04x05:guard-room",
         "cost": 12,
         "type": "walk"
       },
       {
+        "to": "m/m_04x05:house-12",
+        "cost": 8,
+        "type": "walk"
+      },
+      {
+        "to": "m/m_04x05:house-11",
+        "cost": 12,
+        "type": "walk"
+      },
+      {
+        "to": "m/m_04x05:house-10",
+        "cost": 12,
+        "type": "walk"
+      },
+      {
+        "to": "m/m_04x05:jobs-p1",
+        "cost": 23,
+        "type": "walk"
+      },
+      {
+        "to": "m/m_04x05:guard-p5",
+        "cost": 35,
+        "type": "walk"
+      },
+      {
+        "to": "m/m_04x05:guard-p6",
+        "cost": 33,
+        "type": "walk"
+      },
+      {
+        "to": "m/m_04x05:guard-p7",
+        "cost": 16,
+        "type": "walk"
+      },
+      {
         "to": "m/m_04x05:guard-p8",
-        "cost": 28,
+        "cost": 29,
         "type": "walk"
       },
       {
         "to": "m/m_04x05:guard-p9",
-        "cost": 28,
+        "cost": 29,
         "type": "walk"
       },
       {
         "to": "m/m_04x05:@46,42",
-        "cost": 15,
+        "cost": 19,
         "type": "walk"
       }
     ],
@@ -3483,7 +3483,7 @@
       },
       {
         "to": "m/m_04x05:musk-p1",
-        "cost": 9,
+        "cost": 6,
         "type": "walk"
       },
       {
@@ -3493,7 +3493,7 @@
       },
       {
         "to": "m/m_04x05:guard-p3",
-        "cost": 22,
+        "cost": 23,
         "type": "walk"
       },
       {
@@ -3508,12 +3508,12 @@
       },
       {
         "to": "m/m_04x05:macron-home",
-        "cost": 14,
+        "cost": 15,
         "type": "walk"
       },
       {
         "to": "m/m_04x05:trump-inn",
-        "cost": 26,
+        "cost": 10,
         "type": "walk"
       },
       {
@@ -3538,7 +3538,7 @@
       },
       {
         "to": "m/m_04x05:house-09",
-        "cost": 30,
+        "cost": 31,
         "type": "walk"
       },
       {
@@ -3640,7 +3640,7 @@
       },
       {
         "to": "m/m_04x05:musk-p1",
-        "cost": 14,
+        "cost": 13,
         "type": "walk"
       },
       {
@@ -3670,7 +3670,7 @@
       },
       {
         "to": "m/m_04x05:trump-inn",
-        "cost": 25,
+        "cost": 19,
         "type": "walk"
       },
       {
@@ -3797,12 +3797,12 @@
       },
       {
         "to": "m/m_04x05:musk-p1",
-        "cost": 18,
+        "cost": 17,
         "type": "walk"
       },
       {
         "to": "m/m_04x05:guard-p1",
-        "cost": 22,
+        "cost": 23,
         "type": "walk"
       },
       {
@@ -3827,7 +3827,7 @@
       },
       {
         "to": "m/m_04x05:trump-inn",
-        "cost": 23,
+        "cost": 21,
         "type": "walk"
       },
       {
@@ -3872,7 +3872,7 @@
       },
       {
         "to": "m/m_04x05:guard-room",
-        "cost": 28,
+        "cost": 29,
         "type": "walk"
       },
       {
@@ -3917,7 +3917,7 @@
       },
       {
         "to": "m/m_04x05:guard-p9",
-        "cost": 45,
+        "cost": 46,
         "type": "walk"
       },
       {
@@ -3954,7 +3954,7 @@
       },
       {
         "to": "m/m_04x05:musk-p1",
-        "cost": 25,
+        "cost": 29,
         "type": "walk"
       },
       {
@@ -3984,7 +3984,7 @@
       },
       {
         "to": "m/m_04x05:trump-inn",
-        "cost": 11,
+        "cost": 28,
         "type": "walk"
       },
       {
@@ -4111,7 +4111,7 @@
       },
       {
         "to": "m/m_04x05:musk-p1",
-        "cost": 15,
+        "cost": 23,
         "type": "walk"
       },
       {
@@ -4136,7 +4136,7 @@
       },
       {
         "to": "m/m_04x05:musk-home",
-        "cost": 21,
+        "cost": 25,
         "type": "walk"
       },
       {
@@ -4146,7 +4146,7 @@
       },
       {
         "to": "m/m_04x05:trump-inn",
-        "cost": 4,
+        "cost": 18,
         "type": "walk"
       },
       {
@@ -4268,7 +4268,7 @@
       },
       {
         "to": "m/m_04x05:musk-p1",
-        "cost": 28,
+        "cost": 35,
         "type": "walk"
       },
       {
@@ -4293,7 +4293,7 @@
       },
       {
         "to": "m/m_04x05:musk-home",
-        "cost": 33,
+        "cost": 37,
         "type": "walk"
       },
       {
@@ -4303,7 +4303,7 @@
       },
       {
         "to": "m/m_04x05:trump-inn",
-        "cost": 22,
+        "cost": 30,
         "type": "walk"
       },
       {
@@ -4425,7 +4425,7 @@
       },
       {
         "to": "m/m_04x05:musk-p1",
-        "cost": 27,
+        "cost": 33,
         "type": "walk"
       },
       {
@@ -4450,7 +4450,7 @@
       },
       {
         "to": "m/m_04x05:musk-home",
-        "cost": 31,
+        "cost": 35,
         "type": "walk"
       },
       {
@@ -4460,7 +4460,7 @@
       },
       {
         "to": "m/m_04x05:trump-inn",
-        "cost": 21,
+        "cost": 28,
         "type": "walk"
       },
       {
@@ -4582,7 +4582,7 @@
       },
       {
         "to": "m/m_04x05:musk-p1",
-        "cost": 12,
+        "cost": 16,
         "type": "walk"
       },
       {
@@ -4617,7 +4617,7 @@
       },
       {
         "to": "m/m_04x05:trump-inn",
-        "cost": 5,
+        "cost": 15,
         "type": "walk"
       },
       {
@@ -4739,7 +4739,7 @@
       },
       {
         "to": "m/m_04x05:musk-p1",
-        "cost": 28,
+        "cost": 29,
         "type": "walk"
       },
       {
@@ -4774,7 +4774,7 @@
       },
       {
         "to": "m/m_04x05:trump-inn",
-        "cost": 23,
+        "cost": 24,
         "type": "walk"
       },
       {
@@ -4896,7 +4896,7 @@
       },
       {
         "to": "m/m_04x05:musk-p1",
-        "cost": 28,
+        "cost": 29,
         "type": "walk"
       },
       {
@@ -4911,7 +4911,7 @@
       },
       {
         "to": "m/m_04x05:guard-p3",
-        "cost": 45,
+        "cost": 46,
         "type": "walk"
       },
       {
@@ -4931,7 +4931,7 @@
       },
       {
         "to": "m/m_04x05:trump-inn",
-        "cost": 27,
+        "cost": 24,
         "type": "walk"
       },
       {
@@ -5053,7 +5053,7 @@
       },
       {
         "to": "m/m_04x05:musk-p1",
-        "cost": 15,
+        "cost": 19,
         "type": "walk"
       },
       {
@@ -5088,7 +5088,7 @@
       },
       {
         "to": "m/m_04x05:trump-inn",
-        "cost": 4,
+        "cost": 18,
         "type": "walk"
       },
       {
@@ -5133,7 +5133,7 @@
       },
       {
         "to": "m/m_04x05:guard-room",
-        "cost": 24,
+        "cost": 25,
         "type": "walk"
       },
       {
@@ -5333,7 +5333,7 @@
       },
       {
         "to": "m_04x05/trump-inn-f1:sit-8",
-        "cost": 6,
+        "cost": 7,
         "type": "walk"
       },
       {
@@ -5863,7 +5863,7 @@
     "m_04x05/trump-inn-f1:sit-8": [
       {
         "to": "m_04x05/trump-inn-f1:stair-up",
-        "cost": 6,
+        "cost": 7,
         "type": "walk"
       },
       {

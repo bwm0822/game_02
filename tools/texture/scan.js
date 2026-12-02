@@ -9,7 +9,7 @@ const SKIP_JSON = ['textures.json', 'navgraph.json'];
 const FIELDS = new Set(['icon', 'sprite', 'back', 'img']);
 const TILED = new Set(['value']);
 // Tiled 自訂屬性裡放 id 不放圖的（值剛好跟圖同名會誤判，如 prefab 的 template 屬性 prefab=forge）
-const NOT_IMG = new Set(['prefab', 'id', 'nid', 'map', 'port']);
+const NOT_IMG = new Set(['prefab', 'id', 'nid', 'map', 'entry']);
 const LIT = /(['"`])([\w-]+)(:[\w.-]*)?\1/g;
 const CTX = /image|sprite|texture|icon|img|pic|background|frame|portrait|cursor/i;
 // 能跳過去的分頁：資料 json 裡的 path → [分頁, 那個分頁 onGoto 收的 path]

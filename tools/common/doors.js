@@ -16,8 +16,8 @@ export function portsOf(d, namesOf)
 
 export const doorAt = (ports, p) => (ports ?? []).find(d => p.x >= d.rect.x && p.x <= d.rect.x + d.rect.w && p.y >= d.rect.y && p.y <= d.rect.y + d.rect.h) ?? null;
 
-// 門的目的地 {map, port}
-export const targetOf = (door) => ({map: String(door.o.props.map), port: String(door.o.props.port ?? '')});
+// 門的目的地 {map, entry}
+export const targetOf = (door) => ({map: String(door.o.props.map), entry: String(door.o.props.entry ?? '')});
 
 // 滑過的那扇實線、其他虛線
 export function drawDoors(g, ports, K, hover)

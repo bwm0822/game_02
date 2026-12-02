@@ -58,13 +58,13 @@ export const readerOf = (assets) => async (rel) => {
     catch {return null;}
 };
 
-// 門的 port 指到 mapName:pname 的（落腳點）：portsOf(地圖)＝那張圖的門（已套 template）→ [{map, id, name}]
+// 門的 entry 指到 mapName:pname 的（落腳點）：portsOf(地圖)＝那張圖的門（已套 template）→ [{map, id, name}]
 export async function portsTo(maps, portsOf, mapName, pname)
 {
     const out = [];
     for (const m of maps)
         for (const o of await portsOf(m) ?? [])
-            if (String(o.props.map) === mapName && String(o.props.port ?? '') === pname) out.push({map: m, id: o.id, name: o.name});
+            if (String(o.props.map) === mapName && String(o.props.entry ?? '') === pname) out.push({map: m, id: o.id, name: o.name});
     return out;
 }
 
@@ -101,7 +101,7 @@ export function movePoint(data, pname, x, y)
     Object.assign(o, {x, y});
 }
 
-// 具名物件（point、門…）改名：get(地圖)＝那張圖的 data；refs＝portsTo() 找到的門，port 一起改
+// 具名物件（point、門…）改名：get(地圖)＝那張圖的 data；refs＝portsTo() 找到的門，entry 一起改
 export function renameNamed(get, mapName, from, to, refs = [])
 {
     const data = get(mapName);
@@ -113,7 +113,7 @@ export function renameNamed(get, mapName, from, to, refs = [])
     {
         const d = objects(get(r.map)).find(x => x.id === r.id);
         if (!d) throw new Error(`${r.map} 找不到門 #${r.id}`);
-        setStrProp(d, 'port', to);
+        setStrProp(d, 'entry', to);
     }
 }
 

@@ -6,16 +6,17 @@ import {buildGrid} from './navgrid.js';
 export const FIG = {w: 32, h: 64, cy: -16};
 
 export const isRoleObj = (o) => o.type === 'npc' && o.props?.id != null && o.props.id !== '';
-// 門＝type port＋屬性 map（要去的地圖，相對 maps/）、port（落腳點＝那張圖上同名的物件）
+// 門＝type port＋屬性 map（要去的地圖，相對 maps/）、entry（落腳點＝那張圖上同名的物件）
 export const isPortObj = (o) => o.type === 'port' && o.props?.map != null && o.props.map !== '';
 
-// namesOf(地圖名)＝那張圖的物件名稱 Set（地圖不存在／讀不到＝null）；地圖不存在＝錯誤、落腳點找不到＝警告、沒問題＝null
+// namesOf(地圖名)＝那張圖的物件名稱 Set（地圖不存在／讀不到＝null）；地圖不存在＝錯誤、落腳點找不到／門上寫 ambient＝警告、沒問題＝null
 export function portIssue(o, namesOf)
 {
-    const map = String(o.props.map), to = String(o.props.port ?? ''), self = o.name ? `門「${o.name}」` : '門';
+    const map = String(o.props.map), to = String(o.props.entry ?? ''), self = o.name ? `門「${o.name}」` : '門';
     const names = namesOf(map);
     if (!names) return {level: 'error', msg: `${self}指到不存在的地圖「${map}」`};
     if (!names.has(to)) return {level: 'warn', msg: `${self}的落腳點「${to}」在 ${map} 找不到`};
+    if (o.props.ambient != null) return {level: 'warn', msg: `${self}寫了 ambient（沒作用），環境光改寫在 ${map} 的地圖屬性 ambient／indoor`};
     return null;
 }
 

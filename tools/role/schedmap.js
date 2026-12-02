@@ -21,7 +21,7 @@ export const nameOk = SHOW.nameOk;
 
 const KEY = 'tools.role.sched';
 
-export const M = {map: null, back: [], land: null, free: null, focus: null, shown: null};       // map＝目前顯示的地圖（null＝跟著作息第一筆）；back＝點門進來之前那幾張（← 返回）、land＝要落腳的 {map, port}、free＝點門進的路網外地圖、focus＝下次畫要對準的 {map, key}（一次性）、shown＝上次對準的結果 {map, rect, msg, t0}
+export const M = {map: null, back: [], land: null, free: null, focus: null, shown: null};       // map＝目前顯示的地圖（null＝跟著作息第一筆）；back＝點門進來之前那幾張（← 返回）、land＝要落腳的 {map, entry}、free＝點門進的路網外地圖、focus＝下次畫要對準的 {map, key}（一次性）、shown＝上次對準的結果 {map, rect, msg, t0}
 try {M.map = localStorage.getItem(`${KEY}.map`);} catch {}
 const remember = () => {try {M.map ? localStorage.setItem(`${KEY}.map`, M.map) : localStorage.removeItem(`${KEY}.map`);} catch {}};
 // 📍 跟著（時間軸那行，預設勾）：動時間時切到這個角色此刻在的那張圖、鏡頭把他置中；M.follow＝換圖後讀完要置中的那張（一次性）
@@ -346,7 +346,7 @@ export function schedMapEl(r, maps, refresh, {plan = null, sel = -1, edges = {},
         const title = x.door ? `🚪 ${x.door.o.name || '（沒名字）'} → ${x.door.o.props.map}` : x.n ? `${x.n.name}（${x.n.type || '無 type'}）` : `格 ${x.tile[0]}, ${x.tile[1]}`;
         tip.replaceChildren(...[
             h('div', {class: 'tname'}, title),
-            x.door && h('div', {class: 'tsub'}, `落腳點 ${x.door.o.props.port || '（沒寫）'}`),
+            x.door && h('div', {class: 'tsub'}, `落腳點 ${x.door.o.props.entry || '（沒寫）'}`),
             x.door?.issue && h('div', {class: 'twarn'}, `⚠ ${x.door.issue.msg}`),
             rows && occupyEl(rows, {map: name, mine: id, sel}),
             h('div', {class: 'thint'}, hint(x))].filter(Boolean));
@@ -477,7 +477,7 @@ export function schedMapEl(r, maps, refresh, {plan = null, sel = -1, edges = {},
         }
         calcNpcs();
         if (d && !view.set) PZ.center(view);
-        if (d && land && !DR.landAt(st, view, land.port)) {msg.textContent = `⚠ ${name} 找不到落腳點「${land.port}」`; msg.hidden = false;}
+        if (d && land && !DR.landAt(st, view, land.entry)) {msg.textContent = `⚠ ${name} 找不到落腳點「${land.entry}」`; msg.hidden = false;}
         // 對準目的地：結果記在 M.shown，閃完之前右欄重畫（checkStale…）的新畫布接著閃、照樣顯示 ⚠
         if (d && M.focus?.map === name)
         {
