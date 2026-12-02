@@ -354,5 +354,31 @@
     "quantity": 4,
     "local": true,
     "speedY": -20
+  },
+  "inn-smoke": {
+    "img": "p-square",
+    "speedY": {
+      "min": -35,
+      "max": -20
+    },
+    "speedX": {
+      "min": -6,
+      "max": 6
+    },
+    "lifespan": {
+      "min": 1500,
+      "max": 2500
+    },
+    "scale": {
+      "start": 0.6,
+      "end": 1.4
+    },
+    "alpha": {
+      "start": 0.6,
+      "end": 0
+    },
+    "tint": "#ffffff",
+    "frequency": 250,
+    "quantity": 1
   }
 }

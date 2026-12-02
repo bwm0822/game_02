@@ -7,7 +7,7 @@
  "margin":0,
  "name":"prefabs",
  "spacing":0,
- "tilecount":4,
+ "tilecount":5,
  "tiledversion":"1.11.0",
  "tileheight":246,
  "tiles":[
@@ -31,9 +31,15 @@
         }, 
         {
          "id":3,
-         "image":"..\/textures\/prefabs\/prefab-inn.png",
+         "image":"..\/textures\/prefabs\/prefab-inn-01.png",
          "imagewidth":224,
          "imageheight":246
+        }, 
+        {
+         "id":4,
+         "image":"..\/textures\/prefabs\/prefab-house-01.png",
+         "imagewidth":129,
+         "imageheight":175
         }],
  "tilewidth":224,
  "type":"tileset",

@@ -11,7 +11,7 @@
                 {
                  "name":"prefab",
                  "type":"string",
-                 "value":"inn"
+                 "value":"inn-01"
                 }]
         },
  "tileset":{

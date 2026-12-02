@@ -141,7 +141,7 @@
     },
     "saveLook": false
   },
-  "inn": {
+  "inn-01": {
     "grid": {
       "x": -112,
       "y": -64,
@@ -158,11 +158,11 @@
     "hover": "fill",
     "parts": [
       {
-        "img": "inn",
+        "img": "inn-01",
         "y": 32
       },
       {
-        "particle": "forge-smoke",
+        "particle": "inn-smoke",
         "x": 71,
         "y": -183
       }
@@ -199,5 +199,24 @@
         "y": 16
       }
     ]
+  },
+  "house-01": {
+    "parts": [
+      {
+        "img": "house-01"
+      },
+      {
+        "img": "house-01",
+        "x": 0.5,
+        "y": 23
+      }
+    ],
+    "saveLook": false,
+    "thumb": {
+      "x": -64,
+      "y": -152,
+      "w": 129,
+      "h": 175
+    }
   }
 }

@@ -13,9 +13,15 @@
     "prefabs": [
       {
         "key": "f1",
-        "prefab": "inn",
+        "prefab": "inn-01",
         "x": 272,
         "y": 352
+      },
+      {
+        "key": "f2",
+        "prefab": "house-01",
+        "x": 549,
+        "y": 201
       }
     ]
   }
