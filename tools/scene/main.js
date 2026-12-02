@@ -49,6 +49,7 @@ const S = {
     anchor: ls.get(LS.anchor) !== '0',
     lightIcon: ls.get(LS.lightIcon) !== '0',
     particleIcon: ls.get(LS.particleIcon) !== '0',
+    test: false,                    // 工具列「測試互動」（只測 hover；不記，每次開都沒勾）
     refs: {roles: {}, items: {}, abilities: {}, fx: {}, particles: {}, local: {}},
     part: null,                     // 選中 prefab 實例時右欄展開的零件（prefab.parts 的 index）
     psel: null,                     // 選中 prefab 實例時右鍵選取的方塊／零件 {key, boxes, parts}（pselOf()）
@@ -1075,7 +1076,6 @@ function occSel(pf, set)
 // prefab 的 hover 樣式：沒寫＝只有外框；fill＝外框＋剪影半透明填色（GM.HOVER_FILL，跟外框同色）
 const HOVER = [['', '外框'], ['fill', '外框＋填色']];
 // 遊戲只在有 lab 或 acts 時開互動（view.js 的 ItemView._setData）
-const noHover = (pf) => !pf.lab && !Object.keys(pf.acts ?? {}).length;
 function hoverSel(pf, set)
 {
     const sel = h('select', {dataset: {k: 'hover'}, title: '遊戲裡滑鼠移上去（或技能瞄準）的樣子；填色範圍＝跟外框同一組 png（有標 outline 的那幾片，沒標＝全部）',
@@ -1154,11 +1154,7 @@ function prefabPanel(id)
                     ptsBlocked(pf) && h('span', {class: 'warn', title: '互動點在 grid 裡，weight 卻 ≥ 1000 或 −1：那格永遠算有人／是牆，NPC 坐不上去（椅子用 10）'}, ' ⚠')),
                 row('預設狀態', lookSelect(id, pf.look, (v) => setPf1({look: v}), '（沒有）')),
                 row('左鍵動作', defSel),
-                row('hover', hoverSel(pf, setPf1), ' ', h('button', {dataset: {k: 'hoverPreview'}, title: '按住：sandbox 照遊戲的 hover 畫選中的實例（外框／填色），放開關掉',
-                    onpointerdown: () => toGame({sb: 'hoverPreview', key: S.pick, on: true}),
-                    onpointerup: () => toGame({sb: 'hoverPreview', key: S.pick, on: false}),
-                    onpointerleave: () => toGame({sb: 'hoverPreview', key: S.pick, on: false})}, '👁 預覽'),
-                    noHover(pf) && h('span', {class: 'warn', title: '沒有名字也沒有右鍵動作：遊戲裡不能互動、hover 不到（zone 也不會作用）'}, ' ⚠')),
+                row('hover', hoverSel(pf, setPf1)),
                 row('外框', h('button', {dataset: {k: 'hoverPoly'}, title: '手繪 hover 時的外框多邊形（相對錨點）：有＝遊戲照多邊形畫框線（＋填色），不照 png 描；觸發範圍還是 zone',
                     onclick: () => editHoverPoly(id)}, '編輯外框…'),
                     pf.hoverPoly ? [h('span', {class: 'dim', dataset: {k: 'hoverPolyN'}}, ` 多邊形 ${pf.hoverPoly.length} 點 `),
@@ -3070,6 +3066,7 @@ function syncGame()
     toGame(selMsg());
     toGame({sb: 'hide', keys: [...S.hidden]});
     toGame({sb: 'modal', on: panel.isOpen()});
+    toGame({sb: 'test', on: S.test});
     const iid = draftItem(S.draft);
     toGame({sb: 'load', scene: sceneMsg(cur()), prefabs: prefabsMsg(), particles: particlesMsg(), items: iid ? {[iid]: itemEquip(iid)} : {}});
     toGame(inspectMsg());
@@ -3200,6 +3197,8 @@ for (const k of ['lightIcon', 'particleIcon'])
     el.checked = S[k];
     el.onchange = () => {S[k] = el.checked; ls.set(LS[k], S[k] ? '1' : '0'); toGame(iconsMsg());};
 }
+// 測試互動：sandbox 把有 zone 的 prefab 實例建成可互動，照遊戲畫 hover（點擊照常編輯）
+$('chkTest').onchange = () => {S.test = $('chkTest').checked; toGame({sb: 'test', on: S.test});};
 $('btnHome').onclick = () => toGame({sb: 'home'});
 $('btnReload').onclick = reloadGame;
 $('btnReset').onclick = () => toGame({sb: 'reset'});

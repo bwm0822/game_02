@@ -784,16 +784,15 @@ run('prefab-tool', async t => {
         await until(() => !sb()._inspect?.anchorEdit);
         out.aeOff = [sb()._inspect?.anchorEdit, aeBtn()?.classList.contains('on'), sc.S.pick];
 
-        // ---------- hover 樣式：下拉寫草稿 hover:"fill"、sandbox 照草稿；👁 預覽按住＝遊戲的 hover（ring＋填色 GM.HOVER_FILL）、放開拿掉；外框＝沒寫 ----------
+        // ---------- hover 樣式：下拉寫草稿 hover:"fill"、sandbox 照草稿（遊戲的 hover＝ring＋填色 GM.HOVER_FILL）；外框＝沒寫；👁 預覽已拿掉 ----------
         const hvSel = () => doc.querySelector('#right [data-k="hover"]');
-        const hvBtn = () => doc.querySelector('#right [data-k="hoverPreview"]');
         const ring = () => sb()._insts.f1?.go.view._ring;
         hvSel().value = 'fill';
         hvSel().dispatchEvent(new win.Event('change'));
         await until(() => sc.S.draft?.pf.hover === 'fill' && game().__dbg.DB.prefab('fire_pit')?.hover === 'fill' && sb()._insts.f1?.go.view);
-        hvBtn().dispatchEvent(new win.PointerEvent('pointerdown'));
-        out.hvOn = await until(() => ring()) && [ring().layer.getPostPipeline('OutlineOnly').fill, game().__dbg.GM?.HOVER_FILL ?? 0.3];
-        hvBtn().dispatchEvent(new win.PointerEvent('pointerup'));
+        sb()._insts.f1.go.view._setOutline(true);
+        out.hvOn = await until(() => ring()) && [ring().layer.getPostPipeline('OutlineOnly').fill, game().__dbg.GM?.HOVER_FILL ?? 0.3, !!doc.querySelector('#right [data-k="hoverPreview"]')];
+        sb()._insts.f1.go.view._setOutline(false);
         out.hvOff = await until(() => !ring());
         hvSel().value = '';
         hvSel().dispatchEvent(new win.Event('change'));
@@ -875,6 +874,46 @@ run('prefab-tool', async t => {
         await answer('drop');
         out.esc2 = [sc.S.pick, sc.S.draft, (await pfDisk()).fire_pit.parts.length, await until(() => !sb()._inspected())];
         out.unhide = await until(() => sb()._insts.f1?.go.view._parts?.length === 2 && sb()._insts.f1.go.view._parts.every(e => e.on));
+
+        // ---------- 測試互動（只測 hover）：工具列勾＝有 zone 的實例可互動（遊戲 hover、不畫虛框），點擊照常編輯；取消勾重建、zone 拿掉 ----------
+        try {
+            const tpf = sc.instOf('f1').prefab;
+            sc.pickRole('f1');
+            await until(() => sc.S.pick === 'f1');
+            await sc.setPf(tpf, {zone: {x: -16, y: -32, w: 32, h: 32}, acts: {turn_on: 'on', turn_off: 'off'}, defAct: 'turn_on', look: 'off'});
+            await sc.saveDraft();
+            await sc.setInst('f1', {look: undefined});
+            await until(() => !sc.S.draft && game().__dbg.DB.prefab(tpf)?.zone && sb()._insts.f1?.go.active && sb()._insts.f1.go.getLook() === 'off');
+            out.tmPre = [!!sb()._insts.f1.go.view._zone, !!doc.getElementById('chkTest')?.checked];
+            doc.getElementById('chkTest').click();
+            await until(() => sb()._test && sb()._insts.f1?.go.view?._zone);
+            const tgo = () => sb()._insts.f1.go, zc0 = (() => {const g = tgo(), z = g.view.zoneBox; return [g.x + z.x + z.w / 2, g.y + z.y + z.h / 2];})(), zc = () => zc0;
+            out.tmOn = [sc.S.pick, !!tgo().view._zone];
+            {
+                const cam = sb().cameras.main, ptr = sb().input.activePointer, mgr = sb().input.manager, over0 = mgr.isOver;
+                const [wx, wy] = zc(), sx = (wx - cam.worldView.x) * cam.zoom, sy = (wy - cam.worldView.y) * cam.zoom;
+                Object.assign(ptr, {x: sx, y: sy, worldX: sx, worldY: sy});
+                mgr.isOver = true;
+                const gg = {n: 0, lineStyle() {return this;}, lineBetween() {this.n++; return this;}};
+                sb()._drawInstHover(gg, cam.zoom);
+                out.tmNoDash = [gg.n, sb()._pickAt(wx, wy)?.key ?? null];
+                mgr.isOver = over0;
+            }
+            tgo().view._zone.emit('pointerover');
+            out.tmHover = !!(tgo().view._ring || tgo().view._outline);
+            tgo().view._zone.emit('pointerout');
+            // zone 裡左鍵照常編輯：選取＋拖，不做遊戲的左鍵動作
+            sc.pickRole(null);
+            await until(() => sc.S.pick === null);
+            sb().input.emit('pointerdown', fake(...zc()));
+            out.tmLeft = [sb()._sel, !!sb()._drag?.inst, tgo().getLook()];
+            sb().input.emit('pointerup', fake(...zc()));
+            await until(() => sc.S.pick === 'f1');
+            // 關掉：重建、zone 拿掉
+            doc.getElementById('chkTest').click();
+            await until(() => !sb()._test && !sb()._insts.f1?.go.view?._zone);
+            out.tmOff = [sb()._test, !!sb()._insts.f1?.go.view?._zone];
+        } catch (e) {out.tmErr = e.message + JSON.stringify([sb()._test, sc.S.test, sc.instOf('f1')?.prefab, sb()._insts.f1?.go.bb.interactive, !!sb()._insts.f1?.go.view?._zone, sc.S.pick, sc.S.draft?.key ?? null]);}
         return out;
     });
 
@@ -1039,8 +1078,15 @@ run('prefab-tool', async t => {
     t.eq('編輯錨點：儲存＝scenes.json 實例 +ad、thumb 跟著挪、畫面不動', JSON.stringify(r.aeSave), JSON.stringify([null, 5, -3, -5, true]));
     t.eq('編輯錨點：undo 儲存＝scenes.json＋prefab.json 一起回去', JSON.stringify(r.aeSaveUndo), JSON.stringify([true, true]));
     t.eq('編輯錨點：Esc 關（實例還選著）', JSON.stringify(r.aeOff), JSON.stringify([false, false, 'f1']));
-    t.eq('hover 外框＋填色：👁 預覽按住＝ring 帶填色 0.3', JSON.stringify(r.hvOn), JSON.stringify([0.3, 0.3]));
-    t.check('hover 預覽放開：ring 拿掉', r.hvOff);
+    t.eq('hover 外框＋填色：遊戲 hover＝ring 帶填色 0.3；沒有 👁 預覽鈕', JSON.stringify(r.hvOn), JSON.stringify([0.3, 0.3, false]));
+    t.check('hover 關掉：ring 拿掉', r.hvOff);
+    t.eq('測試互動：沒有例外', r.tmErr ?? null, null);
+    t.eq('測試互動：勾之前沒 zone 互動、沒勾', JSON.stringify(r.tmPre), JSON.stringify([false, false]));
+    t.eq('測試互動勾起來：選取不變、有 zone 的可互動', JSON.stringify(r.tmOn), JSON.stringify(['f1', true]));
+    t.eq('測試互動：可互動的實例不畫 sandbox 虛框', JSON.stringify(r.tmNoDash), JSON.stringify([0, 'f1']));
+    t.check('測試互動：zone pointerover＝遊戲 hover 外框', r.tmHover);
+    t.eq('測試互動：zone 裡左鍵照常選取＋拖，不做遊戲的左鍵動作', JSON.stringify(r.tmLeft), JSON.stringify(['f1', true, 'off']));
+    t.eq('測試互動取消勾：重建、zone 拿掉', JSON.stringify(r.tmOff), JSON.stringify([false, false]));
     t.eq('hover 選外框＝拿掉欄位、prefab.json 不動（草稿）', JSON.stringify(r.hvNone), JSON.stringify([true, null]));
     t.eq('hover 外框對話框：底圖預設勾＝預設狀態的 png', JSON.stringify(r.hpLayers[0]), JSON.stringify(r.hpLayers[1]));
     t.eq('hover 外框：頂點吸整數、Shift 吸世界格線交點、點第一點閉合', JSON.stringify(r.hpPts), JSON.stringify([true, r.hpExp]));

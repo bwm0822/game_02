@@ -1,7 +1,7 @@
 // prefab → Tiled（docs/prefab.md 第 5 步）：每筆 prefab 產生
 //   縮圖 textures/prefabs/prefab-<id>.png（永遠出現的 png 零件合成，大小＝thumb＝所有狀態 png 的外框）
 //   tilesets/prefabs.tsj 一格（圖片集合型；tile id 一旦給了就不換，地圖裡的 gid 才不會跑掉）
-//   templates/prefabs/<id>.tj（gid＝那格、寬高＝thumb、屬性 prefab，type 預設 item；已有的保留 type 跟其他屬性）
+//   templates/prefabs/<id>.tj（gid＝那格、寬高＝thumb、屬性 prefab，type 預設 fixture；已有的保留 type 跟其他屬性）
 // 遊戲裡 ItemView 有 prefab 就不畫 gid 那張縮圖，錨點用 thumb 從 tile 物件左下角換回來
 import * as FS from '../common/fs.js';
 import * as IC from '../common/icons.js';

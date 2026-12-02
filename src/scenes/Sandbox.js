@@ -253,11 +253,12 @@ export class Sandbox extends GameScene
     //------------------------------------------------------
     //  prefab 實例：{key, prefab, x, y（錨點的世界座標）, look?}，建成真的遊戲物件（Fixture＋ItemView，同遊戲）
     //  prefab.json 跟著 load 訊息送來（m.prefabs，蓋掉 DB），資料或那筆 prefab 變了就重建；👁 藏＝不建
+    //  測試互動（_test）：有 zone 的建成 interactive（遊戲的 hover），開關時重建
     //------------------------------------------------------
     _applyInsts(list, force)
     {
         const pdefs = (pf)=>(pf?.parts ?? []).map(p=>(p.particle ? DB._particleDB?.[p.particle] ?? null : null));
-        const sig = (i)=>{const pf = DB.prefab(i.prefab); return JSON.stringify([i, pf ?? null, pdefs(pf), this._hidden.has(i.key)]);};
+        const sig = (i)=>{const pf = DB.prefab(i.prefab); return JSON.stringify([i, pf ?? null, pdefs(pf), this._hidden.has(i.key), !!(this._test && pf?.zone)]);};
         const want = Object.fromEntries(list.map(i=>[i.key, i]));
         for(const [k, o] of Object.entries(this._insts))
         {
@@ -273,9 +274,9 @@ export class Sandbox extends GameScene
             const go = new Fixture(this, i.x, i.y);   // uid -1（runtime）：位置就是錨點
             go.bb.prefab = i.prefab;
             if(i.look) {go.bb.look = i.look;}
+            if(this._test && pf.zone) {go.bb.interactive = true;}
             go.init_prefab();
-            this._insts[i.key] = {go, data:i, sig:sig(i)};
-        }
+            this._insts[i.key] = {go, data:i, sig:sig(i)};        }
         if(bad.length) {this._send({sb:'error', msg:`prefab.json 沒有：${[...new Set(bad)].join('、')}`});}
     }
 
@@ -1155,6 +1156,14 @@ export class Sandbox extends GameScene
         return hits.length ? hits.reduce((a, b)=>(b[1].go.depth>a[1].go.depth ? b : a)) : null;
     }
 
+    // 測試互動：只測 hover，點擊照常編輯
+    _setTest(on)
+    {
+        if(this._test===on) {return;}
+        this._test = on;
+        if(this._scene) {this._applyInsts(this._scene.prefabs ?? []);}
+    }
+
     // 游標的世界座標：事件外（update、訊息）pointer.worldX 會是螢幕座標，自己照鏡頭換算
     _ptrWorld(p = this.input.activePointer) {return this.cameras.main.getWorldPoint(p.x, p.y);}
 
@@ -1165,7 +1174,7 @@ export class Sandbox extends GameScene
         if(this._arm || this._pan || (this._drag && !moving) || !this.input.isOver || !this.map?.map) {return;}
         const w = this._ptrWorld();
         const hk = moving ? [this._drag.key, this._drag.inst] : (()=>{const h = this._pickAt(w.x, w.y); return h?.inst ? [h.key, h.inst] : null;})();
-        if(!hk) {return;}
+        if(!hk || (this._test && hk[1].go.view?._zone)) {return;}   // 測試互動：可互動的照遊戲畫 hover
         const r = this._instBox(hk[1]), d = 4/z;
         const dash = (x1, y1, x2, y2)=>{
             const n = Math.max(1, Math.floor(Math.hypot(x2-x1, y2-y1)/d));
@@ -1440,7 +1449,7 @@ export class Sandbox extends GameScene
             case 'home': this._home(); break;
             case 'inspect': if(m.inspect?.key!==this._inspect?.key) {this._pzsel = null;} this._inspect = m.inspect ?? null; break;
             case 'focus': this._focus(m.key, m.at); break;
-            case 'hoverPreview': this._insts?.[m.key]?.go.view?._setOutline(!!m.on); break;   // 分頁「👁 預覽」按住：照遊戲的 hover 畫法
+            case 'test': this._setTest(!!m.on); break;
             case 'select': this._sel = m.key ?? null; this._size = {lock:m.lock ?? 'pct', ratio:m.ratio ?? true}; break;
             case 'arm': this._arm = m.act ?? null; this._drawSel(); this._cursor(); break;
             case 'do': this._do(m.act); break;
@@ -1538,7 +1547,7 @@ export class Sandbox extends GameScene
                 return;
             }
             if(p.rightButtonDown() && this._arm) {this._arm = null; this._send({sb:'disarm'}); this._cursor(p); return;}
-            const hd = p.leftButtonDown() && this._handleAt(p.worldX, p.worldY);
+            const hd =p.leftButtonDown() && this._handleAt(p.worldX, p.worldY);
             if(hd) {this._startResize(hd); return;}
             const rh = p.leftButtonDown() && this._radiusAt(p.worldX, p.worldY);
             if(rh) {this._drag = {radius:rh.o, key:this._sel, r0:rh.o.data.r ?? 120, dir0:rh.o.data.dir}; return;}

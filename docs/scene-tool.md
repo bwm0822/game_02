@@ -33,6 +33,16 @@
 - **sandbox 絕不寫遊戲存檔**：`Record.noSave = true`（`saveGame()` 直接 return），`Record.game` 是 sandbox 自己的一份。
 - 鏡頭：滾輪以游標為中心縮放（0.25～8）、中鍵拖曳平移；每張底圖的鏡頭記在 sandbox 的記憶體，換場景回同一張圖接著看；第一次看＝整張放進畫面（工具列「置中」同）。拉左／右欄、縮放視窗（iframe 變大小或移位）時場景裡的東西在螢幕上不動、zoom 不變（`_onResize` 讀 `frameElement` 位置扣回去；舊寬高自己記，因為 CameraManager 會先改好鏡頭大小）。開發版掛 `window.__sb`（Sandbox 場景）給測試。
 
+## 測試互動（2026-12-02）
+
+遊戲裡 prefab 能不能互動看物件 class（`bb.interactive`，`Fixture` 不設＝不可互動，見 prefab.md），sandbox 建的都是 `Fixture`，所以平常 hover 不到。工具列「☐ 測試互動」＝**只測 hover**，只動 sandbox、遊戲不變（同日先做過左鍵 defAct／右鍵遊戲選單，使用者說不用、拿掉了）：
+
+- 不記 localStorage（每次開分頁都沒勾）、不動選取。分頁送 `test {on}`（`syncGame()` 也送，在 `load` 前面）。
+- sandbox `_setTest()`：只管場景分頁放的 prefab 實例（`_applyInsts`；底圖 Tiled 擺的照遊戲），有 `zone` 的建成 `bb.interactive = true`；簽名含 `test && zone`，開關模式／草稿改 zone 都會重建。可互動的照遊戲畫 hover（Phaser zone 的 pointerover → `_setOutline`），不畫 sandbox 自己的淡虛線點選框。
+- 點擊照常編輯（選取、拖曳、工具右鍵選單），游標照編輯規則。zone 自己的右鍵會發 `option` 場景事件，sandbox 沒跑 `setEvent()`、沒人收。
+- 屬性區的「👁 預覽」按住（`hoverPreview`）跟 hover 列的「沒名字沒動作」⚠ 一起拿掉（`noZone` 的 ⚠ 留著）。
+- 測試：`scripts/test/prefab-tool.mjs`「測試互動」那段。
+
 ## 資料：`tools/scenes.json`
 
 手寫來源檔（工具寫），進 git，`{<場景名>: {...}}` 可多組；遊戲不讀。存：底圖、時間（＋自訂環境色）、角色實例、擺設、粒子發射點、角色身上的狀態特效。
