@@ -160,6 +160,11 @@
       {
         "img": "inn",
         "y": 32
+      },
+      {
+        "particle": "forge-smoke",
+        "x": 71,
+        "y": -183
       }
     ],
     "thumb": {
@@ -185,6 +190,14 @@
         15,
         -7
       ]
+    ],
+    "saveLook": false,
+    "weight": -1,
+    "pts": [
+      {
+        "x": 0,
+        "y": 16
+      }
     ]
   }
 }
