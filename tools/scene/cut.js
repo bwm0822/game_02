@@ -3,6 +3,7 @@
 // 見 docs/scene-tool.md「編輯圖片」
 import {h} from '../common/dom.js';
 import {panzoom, createView, zoomField, centerBtn, center} from '../common/panzoom.js';
+import {polyTool, snap45, toInt} from './poly.js';
 
 const LS_PV = 'tools.scene.cutPreview', LS_FRONT = 'tools.scene.cutInFront', LS_GRID = 'tools.scene.cutGrid';
 const ls = {
@@ -92,14 +93,7 @@ function gridLines(world, W, H, G)
     return {x: {u0, step: G / sx}, y: {u0: v0, step: G / sy}};
 }
 
-// Ctrl：從 from 出發的方向鎖在 45° 的倍數（游標投影到那條線上）
-function snap45(from, p)
-{
-    const dx = p.x - from.x, dy = p.y - from.y, a = Math.round(Math.atan2(dy, dx) / (Math.PI / 4)) * Math.PI / 4;
-    const c = Math.cos(a), s = Math.sin(a), t = dx * c + dy * s;
-    return {x: from.x + t * c, y: from.y + t * s};
-}
-const grid = (p) => ({x: Math.round(p.x), y: Math.round(p.y)});
+const grid = toInt;
 
 let dlg = null;
 
@@ -120,7 +114,8 @@ export function cutDialog({src, title, base, dir, dirPicker, world, check})
     const cv = h('canvas', {class: 'cutcv'}), g = cv.getContext('2d');
     const msg = h('span', {class: 'cutmsg'});
     const tol = () => 8 / pz.K;
-    const pts2 = () => S.P.pts.map(p => [p.x, p.y]);
+    const poly = polyTool({S, tol, place: (...a) => place(...a), snap, commit});
+    const pts2 = () => poly.pts();
     const box = () => ({x0: -S.F.l, y0: -S.F.t, x1: W + S.F.r, y1: H + S.F.b});
     // 把手畫在圖框外 10 螢幕 px（角落留給切割頂點點得到）
     const handlePt = (k) => {
@@ -211,29 +206,7 @@ export function cutDialog({src, title, base, dir, dirPicker, world, check})
         g.strokeRect(B.x0, B.y0, B.x1 - B.x0, B.y1 - B.y0);
         g.setLineDash([]);
         const P = S.P;
-        if (P)
-        {
-            g.strokeStyle = '#4af';
-            g.lineWidth = 1.5 / K;
-            g.beginPath();
-            [...P.pts, ...(!P.closed && P.cursor ? [P.cursor] : [])].forEach((p, i) => (i ? g.lineTo(p.x, p.y) : g.moveTo(p.x, p.y)));
-            if (P.closed) g.closePath();
-            g.stroke();
-            if (P.closed && P.edge != null)
-            {
-                const a = P.pts[P.edge], b = P.pts[(P.edge + 1) % P.pts.length];
-                g.lineWidth = 3 / K;
-                g.beginPath(); g.moveTo(a.x, a.y); g.lineTo(b.x, b.y); g.stroke();
-            }
-            g.lineWidth = 1 / K;
-            g.fillStyle = '#fff';
-            g.strokeStyle = '#000';
-            P.pts.forEach((p, i) => {
-                const r = (i === P.vert || (i === 0 && !P.closed && P.cursor && nearFirst(P.cursor)) ? 5 : 3) / K;
-                g.fillRect(p.x - r, p.y - r, r * 2, r * 2);
-                g.strokeRect(p.x - r, p.y - r, r * 2, r * 2);
-            });
-        }
+        poly.paint(g, K);
         // 圖框把手（黃底黑框；畫多邊形中不作用＝不畫）
         g.lineWidth = 1 / K;
         g.strokeStyle = '#000';
@@ -257,24 +230,10 @@ export function cutDialog({src, title, base, dir, dirPicker, world, check})
         return {w: 2.2 * Math.max(W / 2 - Math.min(0, B.x0), Math.max(W, B.x1) - W / 2), h: 2.2 * Math.max(H / 2 - Math.min(0, B.y0), Math.max(H, B.y1) - H / 2)};
     }, redraw: draw, view});
     // 多邊形畫到一半：點擊都是加頂點，把手不作用
-    const drawing = () => !!S.P && !S.P.closed;
+    const drawing = () => poly.drawing();
     const handleAt = (p) => drawing() ? null : HANDLES.find(k => {const q = handlePt(k); return Math.abs(q.x - p.x) < tol() && Math.abs(q.y - p.y) < tol();}) ?? null;
 
     const raw = (e) => {const p = pz.toWorld(e); return {x: p.x + W / 2, y: p.y + H / 2};};
-    const nearFirst = (p) => S.P.pts.length >= 3 && Math.hypot(S.P.pts[0].x - p.x, S.P.pts[0].y - p.y) < tol();
-    const vertexAt = (p) => S.P.pts.findIndex(v => Math.hypot(v.x - p.x, v.y - p.y) < tol());
-    const edgeAt = (p) => {
-        const n = S.P.pts.length;
-        let best = null;
-        for (let i = 0; i < n; i++)
-        {
-            const a = S.P.pts[i], b = S.P.pts[(i + 1) % n], dx = b.x - a.x, dy = b.y - a.y, len2 = dx * dx + dy * dy;
-            const t = len2 ? Math.min(1, Math.max(0, ((p.x - a.x) * dx + (p.y - a.y) * dy) / len2)) : 0;
-            const q = {x: a.x + t * dx, y: a.y + t * dy}, d = Math.hypot(p.x - q.x, p.y - q.y);
-            if (d < tol() && (!best || d < best.d)) best = {i, q, d};
-        }
-        return best;
-    };
     // Shift＝吸最近的格線（沒勾格線也吸），再吸整數像素
     const lineSnap = (v, L) => L.u0 + Math.round((v - L.u0) / L.step) * L.step;
     const gridSnap = (p) => {const L = gridLines(world, W, H, G.step); return {x: lineSnap(p.x, L.x), y: lineSnap(p.y, L.y)};};
@@ -298,38 +257,16 @@ export function cutDialog({src, title, base, dir, dirPicker, world, check})
     cv.onpointerdown = (e) => {
         if (e.button !== 0) return;
         if (e.isTrusted) cv.setPointerCapture(e.pointerId);
-        const p = raw(e), P = S.P;
+        const p = raw(e);
         S.err = null;
         const hk = handleAt(p);
         if (hk) {drag = {frame: hk, before: snap(), d: 10 / pz.K}; return draw();}
-        if (!P) {commit(); const q = place(p, null, e); S.P = {pts: [q], closed: false, cursor: q};}
-        else if (!P.closed)
-        {
-            commit();
-            if ((e.detail >= 2 && P.pts.length >= 3) || nearFirst(p)) P.closed = true;
-            else P.pts.push(place(p, P.pts.at(-1), e));
-        }
-        else
-        {
-            const i = vertexAt(p);
-            if (i >= 0) drag = {i, before: snap()};
-            else
-            {
-                const hit = edgeAt(p);
-                if (hit)
-                {
-                    commit();
-                    P.pts.splice(hit.i + 1, 0, grid(hit.q));
-                    P.edge = null;
-                    drag = {i: hit.i + 1};
-                }
-            }
-        }
+        poly.down(p, e);
         draw();
     };
     cv.onpointermove = (e) => {
         if (pz.panning) return;
-        const p = raw(e), P = S.P;
+        const p = raw(e);
         if (drag?.frame)
         {
             const before = drag.before;
@@ -339,22 +276,12 @@ export function cutDialog({src, title, base, dir, dirPicker, world, check})
             return draw();
         }
         showShift(e.shiftKey);
-        const hk = drag ? null : handleAt(p);
+        const hk = poly.dragging() ? null : handleAt(p);
         cv.style.cursor = hk ? CURSOR[hk] : '';
-        if (hk !== hover) {hover = hk; if (!P) draw();}
-        if (!P) return;
-        if (drag)
-        {
-            if (drag.before) {commit(drag.before); drag.before = null;}
-            const n = P.pts.length, q = place(p, P.pts[(drag.i - 1 + n) % n], e);
-            if (q.x === P.pts[drag.i].x && q.y === P.pts[drag.i].y) return;
-            P.pts[drag.i] = q;
-        }
-        else if (!P.closed) {P.cursor = place(p, P.pts.at(-1), e); const v = vertexAt(p); P.vert = v >= 0 ? v : null;}
-        else {const v = vertexAt(p); P.vert = v >= 0 ? v : null; P.edge = v < 0 ? edgeAt(p)?.i ?? null : null;}
-        draw();
+        if (hk !== hover) {hover = hk; if (!S.P) draw();}
+        if (poly.move(p, e)) draw();
     };
-    cv.onpointerup = () => {drag = null;};
+    cv.onpointerup = () => {drag = null; poly.up();};
 
     const step = (from, to) => {
         if (!from.length) return;
@@ -367,29 +294,9 @@ export function cutDialog({src, title, base, dir, dirPicker, world, check})
     dlg.onkeydown = (e) => {
         if (e.key === 'Shift') showShift(true);
         if (e.target.matches('input, select, textarea')) return;
-        const k = e.key.toLowerCase(), P = S.P;
+        const k = e.key.toLowerCase();
         if ((e.ctrlKey || e.metaKey) && (k === 'z' || k === 'y')) {e.preventDefault(); (k === 'y' || e.shiftKey) ? step(redo, undo) : step(undo, redo);}
-        else if (!P || (e.key !== 'Delete' && e.key !== 'Backspace')) return;
-        // 指著頂點＝刪那點；沒指著：Backspace（沒閉合時 Del 也一樣）退最後一點，已閉合先解開
-        else if (P.vert != null)
-        {
-            e.preventDefault();
-            if (P.closed && P.pts.length <= 3) {S.err = '多邊形最少要 3 點'; return draw();}
-            commit();
-            P.pts.splice(P.vert, 1);
-            P.vert = null;
-            if (!P.pts.length) S.P = null;
-            draw();
-        }
-        else if (e.key === 'Backspace' || !P.closed)
-        {
-            e.preventDefault();
-            commit();
-            if (P.closed) P.closed = false;
-            else if (P.pts.length > 1) P.pts.pop();
-            else S.P = null;
-            draw();
-        }
+        else if (poly.key(e)) draw();
     };
 
     const radio = (v, t) => h('label', null, h('input', {type: 'radio', name: 'cutPv', value: v, checked: pv === v, onchange: () => {pv = v; ls.set(LS_PV, v); draw();}}), t);
@@ -449,7 +356,7 @@ export function cutDialog({src, title, base, dir, dirPicker, world, check})
             done({pts: S.P ? pts2() : null, fr: {...S.F}, names, dir: S.dir, inFront});
         };
         cancel.onclick = () => done(null);
-        dlg.oncancel = (e) => {e.preventDefault(); if (!drag) done(null);};
+        dlg.oncancel = (e) => {e.preventDefault(); if (!drag && !poly.dragging()) done(null);};
         dlg.showModal();
         draw();
         requestAnimationFrame(() => center(view));

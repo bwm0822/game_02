@@ -18,6 +18,7 @@ import * as PSC from '../particle/schema.js';
 import * as ST from './store.js';
 import * as TL from './tiled.js';
 import {cutDialog, editPieces} from './cut.js';
+import {hoverPolyDialog} from './hoverpoly.js';
 import * as P from './panel.js';
 import {thumbOf, thumbBoxImgs} from '../../src/core/prefab.js';
 import {scan, listTextures} from '../texture/scan.js';
@@ -805,6 +806,7 @@ function shiftAnchor(id, dx, dy)
         for (const p of pf.parts ?? []) mv(p);
         for (const [k] of BOXES) if (pf[k]) {pf[k].x -= dx; pf[k].y -= dy;}
         for (const q of pf.pts ?? []) {q.x -= dx; q.y -= dy;}
+        for (const q of pf.hoverPoly ?? []) {q[0] -= dx; q[1] -= dy;}
     }, {x: dx, y: dy});
 }
 
@@ -1153,6 +1155,11 @@ function prefabPanel(id)
                     onpointerup: () => toGame({sb: 'hoverPreview', key: S.pick, on: false}),
                     onpointerleave: () => toGame({sb: 'hoverPreview', key: S.pick, on: false})}, '👁 預覽'),
                     noHover(pf) && h('span', {class: 'warn', title: '沒有名字也沒有右鍵動作：遊戲裡不能互動、hover 不到（zone 也不會作用）'}, ' ⚠')),
+                row('外框', h('button', {dataset: {k: 'hoverPoly'}, title: '手繪 hover 時的外框多邊形（相對錨點）：有＝遊戲照多邊形畫框線（＋填色），不照 png 描；觸發範圍還是 zone',
+                    onclick: () => editHoverPoly(id)}, '編輯外框…'),
+                    pf.hoverPoly ? [h('span', {class: 'dim', dataset: {k: 'hoverPolyN'}}, ` 多邊形 ${pf.hoverPoly.length} 點 `),
+                        h('button', {dataset: {k: 'hoverPolyClear'}, title: '拿掉多邊形（回到照 png／zone 方框描）', onclick: () => setPf1({hoverPoly: undefined})}, '✕')]
+                        : h('span', {class: 'dim'}, ' 沒有（照 png／zone 方框描）')),
                 row('錨點', h('button', {class: anchorEditing() ? 'on' : '', dataset: {k: 'anchorEdit'},
                     title: '開著時拖 sandbox 的橘色準星＝搬錨點（畫面上的內容不動：零件／占地方塊／互動點反向挪），Shift 吸 16px、方向鍵 1px（Shift 32）；進草稿，儲存時所有場景的實例位置一起補。再按一次或 Esc 關',
                     onclick: () => setAnchorEdit(!anchorEditing())}, '✥ 編輯錨點'),
@@ -2546,6 +2553,18 @@ async function cutPart(id, i)
     status(`${id} 零件 ${i + 1} ${cutMsg(r)}（${r.dir}，存 prefab 才寫進 prefab.json）`);
 }
 
+// hover 多邊形外框（hoverPoly）：對話框編、結果進草稿；格線對齊選中實例的錨點（畫面位置＝存檔位置＋草稿 ad）
+async function editHoverPoly(id)
+{
+    const pf = pfOf(id);
+    if (!pf) return;
+    const inst = instOf(S.pick), ad = draftOf(id)?.ad ?? NO_AD;
+    const world = inst?.prefab === id ? {ax: inst.x + ad.x, ay: inst.y + ad.y} : null;
+    const r = await hoverPolyDialog({pf, title: `${id} hover 外框`, world});
+    if (!r) return;
+    await setPf(id, {hoverPoly: r.poly ?? undefined});
+}
+
 function propPanel(p)
 {
     const put = (k, conv = Number) => (e) => {
@@ -3260,5 +3279,5 @@ refresh();
 
 // 給無頭測試用
 window.__sc = {S, setProject, addScene, dupScene, renameScene, deleteScene, select, undo, redo, addRole, setRole, setEquip, deleteRole, pickRole, toggleHide, arm, toGame, addProp, setProp, deleteObj, nudge, bakeProp, folderTree, exportProp: (key) => exportProp(propOf(key)), srcSize, addLight, setLight, addEmitter, setEmitter, setField, setPlaying,
-               addInst, setInst, newPrefab, deletePrefab, toggleFold, setPf, setPart, addPart, movePart, delPart, delParts, openPart, moveParts, setPartOn, toggleBoxSel, togglePartSel, togglePtSel, setPt, pselOf, saveDraft, dropDraft, changePartParticle, forkPartParticle, particleUsers, pDef, composePrefab, renamePrefab, dupPrefab, cutProp, cutPart,
+               addInst, setInst, newPrefab, deletePrefab, toggleFold, setPf, setPart, addPart, movePart, delPart, delParts, openPart, moveParts, setPartOn, toggleBoxSel, togglePartSel, togglePtSel, setPt, pselOf, saveDraft, dropDraft, changePartParticle, forkPartParticle, particleUsers, pDef, composePrefab, renamePrefab, dupPrefab, cutProp, cutPart, shiftAnchor, editHoverPoly,
                renameTex, deleteTex, texMenu, propRenameItems,addToPrefab, partsToScene, thumbFor, regenThumbs, addItemInst, instOf, itemEquip, addToItem, panel, dropAt, TL, IC, flush: () => S.q};

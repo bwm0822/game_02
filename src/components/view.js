@@ -797,14 +797,15 @@ export class ItemView extends View
         this._applyLook(false);
     }
 
-    // prefab：沒 png＝zone 方框；png 都沒標 outline＝整個 _shape；有標＝只描那幾片(_outline_ring)；
+    // prefab：有 hoverPoly＝畫多邊形(_outline_poly，優先)；沒 png＝zone 方框；png 都沒標 outline＝整個 _shape；有標＝只描那幾片(_outline_ring)；
     // hover:"fill"＝外框＋剪影半透明填色，一律走 _outline_ring（沒標＝所有 png）
     _drawOutline(color)
     {
         if(!this._pf) {return super._drawOutline(color);}
+        const fill = this._pf.hover==='fill';
+        if(this._pf.hoverPoly?.length >= 3) {return this._outline_poly(color, fill ? GM.HOVER_FILL : 0);}
         const imgs = (this._parts ?? []).filter(e=>e.holder);
         const marked = imgs.filter(e=>e.p.outline);
-        const fill = this._pf.hover==='fill';
         if(!imgs.length) {this._outline_rect(color!==null);}
         else if(!marked.length && !fill) {this._outline_shape(color);}
         else {this._outline_ring(color, marked.length ? marked : imgs, fill ? GM.HOVER_FILL : 0);}
@@ -836,6 +837,17 @@ export class ItemView extends View
             this._ring = {layer, sync};
         }
         this._ring.layer.getPostPipeline(OUTLINE_ONLY).setOutline(3, color, fill);
+    }
+
+    // hoverPoly(相對錨點 [[x,y]…])：最上層的 Graphics，2px 框線＋fill＞0 時同色半透明填色；不吃 Light2D
+    _outline_poly(color, fill)
+    {
+        if(color===null) {if(this._poly) {this._poly.visible = false;} return;}
+        const g = this._poly ??= this.scene.add.graphics().setDepth(Infinity);
+        const p = this.anchor, pts = this._pf.hoverPoly.map(([x, y])=>({x, y}));
+        g.clear().setPosition(p.x, p.y).setVisible(true);
+        if(fill) {g.fillStyle(color, fill).fillPoints(pts, true);}
+        g.lineStyle(2, color, 1).strokePoints(pts, true, true);
     }
 
     _removeRing()
@@ -942,6 +954,8 @@ export class ItemView extends View
     {
         super._remove();
         this._removeRing();
+        this._poly?.destroy();
+        this._poly = null;
         this._parts?.forEach(e=>{
             if(e.holder) {this.scene?.tweens.killTweensOf(e.holder);}
             e.em?.stop();

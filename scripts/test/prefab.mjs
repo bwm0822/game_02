@@ -281,6 +281,41 @@ run('prefab', async t => {
     t.eq('沒 png：hover 結束方框藏', JSON.stringify(o.t_ol_none.off), S(false, [], false));
     t.check('沒 png：移除時方框一起清掉', o.t_ol_none.rectGone, JSON.stringify(o.t_ol_none));
 
+    // hoverPoly：優先於 png／方框，畫在最上層的 Graphics（錨點位置），瞄準同一個、hover:"fill" 才填色，移除清掉
+    const hp = await t.eval(async d => {
+        const gs = d.game.scene.getScene('GameScene');
+        const {default: Fixture} = await import('/src/items/fixture.js');
+        const zone = {x: -16, y: -32, w: 32, h: 32}, hoverPoly = [[-10, -30], [10, -30], [10, 0], [-10, 0]];
+        Object.assign(d.DB._prefabDB, {
+            t_hp: {lab: 'a', zone, hoverPoly, parts: [{img: 'Barrel', outline: true}]},
+            t_hp_fill: {lab: 'b', zone, hoverPoly, hover: 'fill', parts: [{light: {r: 60}}]},
+        });
+        const p = d.GM.player, has = x => !!x?.postPipelines?.length;
+        const out = {};
+        for (const [id, uid] of [['t_hp', 987670], ['t_hp_fill', 987671]])
+        {
+            const go = new Fixture(gs, p.x + 96, p.y); go.uid = uid; go.bb.prefab = id; go.init_prefab();
+            const v = go.view;
+            v._setOutline(true);
+            const g = v._poly;
+            out[id] = {on: [!!g?.visible, g?.depth === Infinity, g?.x === v.anchor.x && g?.y === v.anchor.y, has(v._shape), !!v._ring, !!v._rect?.visible],
+                       cmds: g.commandBuffer.length};
+            v._setOutline(false);
+            out[id].off = !!v._poly?.visible;
+            v._setTargeted(true);
+            out[id].tg = !!v._poly?.visible;
+            v._setTargeted(false);
+            go.emit('remove');
+            out[id].gone = !v._poly && !g.active;
+            delete d.Record.game.scenes?.[gs._data.map]?.prefab?.[uid];
+            delete d.DB._prefabDB[id];
+        }
+        return out;
+    });
+    t.eq('hoverPoly：hover 畫多邊形（最上層、錨點位置），不描 png／不畫方框', JSON.stringify(hp.t_hp.on), JSON.stringify([true, true, true, false, false, false]));
+    t.check('hoverPoly：hover:"fill" 多填色指令', hp.t_hp_fill.cmds > hp.t_hp.cmds, JSON.stringify([hp.t_hp.cmds, hp.t_hp_fill.cmds]));
+    t.eq('hoverPoly：hover 結束藏、瞄準也畫、移除清掉', JSON.stringify([hp.t_hp.off, hp.t_hp.tg, hp.t_hp.gone, hp.t_hp_fill.gone]), '[false,true,true,true]');
+
     // 放置道具（item.json 的 bb.prefab）：位置＝錨點、ghost 用零件、存檔重建不漂移、狀態跟著存
     const p = await t.eval(async d => {
         const gs = d.game.scene.getScene('GameScene');

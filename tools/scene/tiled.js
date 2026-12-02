@@ -29,7 +29,7 @@ async function mkdirs(root, path)
 const loadImg = (url) => new Promise(res => {const i = new Image(); i.onload = () => res(i); i.onerror = () => res(null); i.src = url;});
 
 // 零件的圖：file: 圖（原圖、照 pct 縮）或 texture key（sheet／atlas 取那格）
-async function partImg(img)
+export async function partImg(img)
 {
     if (img.startsWith(FILE))
     {

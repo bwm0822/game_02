@@ -770,6 +770,44 @@ run('prefab-tool', async t => {
         hvSel().value = '';
         hvSel().dispatchEvent(new win.Event('change'));
         out.hvNone = await until(() => sc.S.draft && !('hover' in sc.S.draft.pf)) && [!!hvSel(), (await pfDisk()).fire_pit.hover ?? null];
+
+        // ---------- hover 多邊形：「編輯外框…」對話框（底圖預設＝預設狀態的 png）畫 4 點閉合、Shift 吸世界格線交點；確定進草稿、sandbox 照草稿；
+        //            搬錨點跟著反向挪；✕ 拿掉；取消不動 ----------
+        {
+            const hpDlg = () => doc.getElementById('dlgHoverPoly');
+            const hpPtr = (x, y, o = {}) => hpDlg().querySelector('canvas').dispatchEvent(new win.PointerEvent('pointerdown', {bubbles: true, button: 0, ...hpDlg().__hp.toClient(x, y), ...o}));
+            const raf2 = () => new Promise(res => win.requestAnimationFrame(() => win.requestAnimationFrame(res)));
+            const pf0 = sc.S.draft.pf, i1 = sc.instOf('f1');
+            doc.querySelector('#right [data-k="hoverPoly"]').click();
+            await until(() => hpDlg()?.open && hpDlg().__hp);
+            await raf2();
+            const defImgs = (await import('/src/core/prefab.js')).defaultImgs(pf0);
+            out.hpLayers = [hpDlg().__hp.layers.map(l => l.on), hpDlg().__hp.layers.map(l => defImgs.includes(pf0.parts[l.i]))];
+            const step = +hpDlg().querySelector('[data-k=gridStep]').value;
+            const near = (v, o) => Math.round((v + o) / step) * step - o;
+            for (const [x, y] of [[-10.3, -20.2], [10.4, -20], [10, 0.3]]) hpPtr(x, y);
+            hpPtr(3.3, 40.6, {shiftKey: true});
+            hpPtr(-10.3, -20.2);
+            await raf2();
+            out.hpPts = [hpDlg().__hp.S.P.closed, hpDlg().__hp.S.P.pts.map(p => [p.x, p.y])];
+            out.hpExp = [[-10, -20], [10, -20], [10, 0], [near(3.3, i1.x), near(40.6, i1.y)]];
+            hpDlg().querySelector('[data-k=ok]').click();
+            await until(() => sc.S.draft?.pf.hoverPoly && game().__dbg.DB.prefab('fire_pit')?.hoverPoly);
+            out.hpDraft = [JSON.stringify(sc.S.draft.pf.hoverPoly) === JSON.stringify(out.hpExp), (await pfDisk()).fire_pit.hoverPoly ?? null,
+                           doc.querySelector('#right [data-k="hoverPolyN"]')?.textContent.trim()];
+            await sc.shiftAnchor('fire_pit', 2, 3);
+            out.hpShift = JSON.stringify(sc.S.draft.pf.hoverPoly) === JSON.stringify(out.hpExp.map(([x, y]) => [x - 2, y - 3]));
+            // 取消不動
+            const p1 = sc.editHoverPoly('fire_pit');
+            await until(() => hpDlg()?.open);
+            hpDlg().querySelector('[data-k=clear]').click();
+            hpDlg().querySelectorAll('.buttons button')[1].click();
+            await p1;
+            out.hpCancel = !!sc.S.draft.pf.hoverPoly;
+            doc.querySelector('#right [data-k="hoverPolyClear"]').click();
+            await until(() => !('hoverPoly' in sc.S.draft.pf));
+            out.hpClear = !doc.querySelector('#right [data-k="hoverPolyN"]');
+        }
         sc.dropDraft();
 
         brow('grid').click();
@@ -973,6 +1011,12 @@ run('prefab-tool', async t => {
     t.eq('hover 外框＋填色：👁 預覽按住＝ring 帶填色 0.3', JSON.stringify(r.hvOn), JSON.stringify([0.3, 0.3]));
     t.check('hover 預覽放開：ring 拿掉', r.hvOff);
     t.eq('hover 選外框＝拿掉欄位、prefab.json 不動（草稿）', JSON.stringify(r.hvNone), JSON.stringify([true, null]));
+    t.eq('hover 外框對話框：底圖預設勾＝預設狀態的 png', JSON.stringify(r.hpLayers[0]), JSON.stringify(r.hpLayers[1]));
+    t.eq('hover 外框：頂點吸整數、Shift 吸世界格線交點、點第一點閉合', JSON.stringify(r.hpPts), JSON.stringify([true, r.hpExp]));
+    t.eq('hover 外框：確定進草稿（prefab.json 不動）、右欄顯示點數', JSON.stringify(r.hpDraft), JSON.stringify([true, null, '多邊形 4 點']));
+    t.check('hover 外框：搬錨點時多邊形反向挪', r.hpShift);
+    t.check('hover 外框：取消不動', r.hpCancel);
+    t.check('hover 外框：✕ 拿掉欄位', r.hpClear);
     t.eq('（前置）屬性區摺起來', r.propsFolded, true);
     t.eq('拖方塊下邊中：屬性自動打開、h 跟著變＋黃框（w 不亮）、草稿還沒寫', JSON.stringify(r.boxLive), JSON.stringify(['24', true, false, 16]));
     t.eq('放開：黃框拿掉、草稿寫進去', JSON.stringify(r.boxLiveEnd), JSON.stringify([0, 24]));
