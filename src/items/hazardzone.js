@@ -26,7 +26,6 @@ export default class HazardZone extends GameObject
         this._h = ability.zoneH ?? 1;   // 縱向總格數
         this._remaining = ability.zoneDur ?? 1;
 
-        this.bb.hasPhy = false;             // 不掛物理碰撞體，角色要能走進來才會生效
         this.bb.weight = 100;               // 路徑權重，讓 AI 盡量繞開但不是完全擋死
         this.bb.wid = this._w*GM.TILE_W;    // 範圍的整體寬高，_addGrid() 靠這個算出 grid 範圍
         this.bb.hei = this._h*GM.TILE_H;

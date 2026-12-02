@@ -12,7 +12,6 @@ export default class Point extends GameObject
 
         // this.bb.interactive = true; // 設成 可互動，view 元件會參考
         this.bb.weight = 0;
-        this.bb.hasPhy = false;          // 是否有物理實體
         
         // 加入元件  
         this.addCom( new ItemView(this.scene), {modify:true} )
