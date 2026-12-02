@@ -87,6 +87,29 @@ run('prefab-tool', async t => {
         out.pickOff = await until(() => sb()._anchorOn === false) && [sb()._instAt(g.x, g.y), sb()._pickAt(g.x + 7, g.y - 20)?.key ?? null, sb()._anchorPt()];
         doc.getElementById('chkAnchor').click();
         await until(() => sb()._anchorOn === true);
+        // hover 虛框：事件外 activePointer.worldX 是螢幕座標，要照鏡頭換算；鏡頭縮放／捲動後，螢幕座標剛好落在框裡的框外點不能亮
+        {
+            const cam = sb().cameras.main, z0 = cam.zoom, sx0 = cam.scrollX, sy0 = cam.scrollY;
+            const ptr = sb().input.activePointer, mgr = sb().input.manager, over0 = mgr.isOver;
+            cam.setZoom(2).centerOn(g.x + 200, g.y + 150);
+            await sleep(100);
+            const lit = (wx, wy) => {
+                const sx = (wx - cam.worldView.x)*cam.zoom, sy = (wy - cam.worldView.y)*cam.zoom;
+                ptr.x = sx; ptr.y = sy; ptr.worldX = sx; ptr.worldY = sy; mgr.isOver = true;
+                const gg = {n: 0, lineStyle() {return this;}, lineBetween() {this.n++; return this;}};
+                sb()._drawInstHover(gg, cam.zoom);
+                return gg.n > 0;
+            };
+            const ib = sb()._instBox(inst());
+            const trap = {x: g.x / cam.zoom + cam.worldView.x, y: (g.y - 10) / cam.zoom + cam.worldView.y};
+            const trapScr = {x: (trap.x - cam.worldView.x)*cam.zoom, y: (trap.y - cam.worldView.y)*cam.zoom};
+            out.hoverCam = [lit(g.x, g.y - 10), ib.contains(trap.x, trap.y), ib.contains(trapScr.x, trapScr.y) && lit(trap.x, trap.y)];
+            sb()._drag = {anchor: true, inst: inst(), key: 'f1', dx: 0, dy: 0, cur: {x: g.x, y: g.y}};
+            out.hoverAnchor = lit(g.x, g.y - 10);
+            sb()._drag = null;
+            mgr.isOver = over0;
+            cam.setZoom(z0).setScroll(sx0, sy0);
+        }
         sc.pickRole('f1');
         await until(() => sb()._sel === 'f1');
         const fk = (x, y) => ({leftButtonDown: () => true, rightButtonDown: () => false, middleButtonDown: () => false, worldX: x, worldY: y, x, y, event: {shiftKey: false, clientX: 0, clientY: 0}});
@@ -868,6 +891,8 @@ run('prefab-tool', async t => {
     t.eq('點選框＝目前看得見的 png 外框（Barrel 17×22）', JSON.stringify(r.box), JSON.stringify([-8.5, -22, 17, 22]));
     t.eq('點選框裡錨點以外選得到、框外選不到', JSON.stringify(r.pickThumb), JSON.stringify(['f1', null]));
     t.eq('工具列錨點沒勾：錨點不畫、點不到，點選框照樣選得到', JSON.stringify(r.pickOff), JSON.stringify([null, 'f1', null]));
+    t.eq('hover 虛框照鏡頭換算游標：框裡亮、螢幕座標落在框裡的框外點不亮', JSON.stringify(r.hoverCam), JSON.stringify([true, false, false]));
+    t.eq('拖 ✥ 錨點時不畫 hover 虛框', JSON.stringify(r.hoverAnchor), 'false');
     t.eq('從錨點拖：移動實例、寫檔', JSON.stringify(r.anchorDragInst), JSON.stringify([5, 0]));
     t.eq('沒選中時從點選框按下：選起來＋拖、寫檔', JSON.stringify(r.boxDragInst), JSON.stringify(['f1', 3, 'f1']));
     t.eq('角色疊在點選框上：角色優先', JSON.stringify(r.rolePrio), JSON.stringify([true]));

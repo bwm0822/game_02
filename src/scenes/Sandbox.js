@@ -1155,13 +1155,16 @@ export class Sandbox extends GameScene
         return hits.length ? hits.reduce((a, b)=>(b[1].go.depth>a[1].go.depth ? b : a)) : null;
     }
 
+    // 游標的世界座標：事件外（update、訊息）pointer.worldX 會是螢幕座標，自己照鏡頭換算
+    _ptrWorld(p = this.input.activePointer) {return this.cameras.main.getWorldPoint(p.x, p.y);}
+
     // hover 的 prefab 實例畫淡淡的虛線點選框（沒 png 的 prefab 才看得出哪裡點得到）
     _drawInstHover(g, z)
     {
-        const ptr = this.input.activePointer;
-        const moving = this._drag?.inst && this._drag.dx!==undefined;
+        const moving = this._drag?.inst && !this._drag.anchor && this._drag.dx!==undefined;
         if(this._arm || this._pan || (this._drag && !moving) || !this.input.isOver || !this.map?.map) {return;}
-        const hk = moving ? [this._drag.key, this._drag.inst] : (()=>{const h = this._pickAt(ptr.worldX, ptr.worldY); return h?.inst ? [h.key, h.inst] : null;})();
+        const w = this._ptrWorld();
+        const hk = moving ? [this._drag.key, this._drag.inst] : (()=>{const h = this._pickAt(w.x, w.y); return h?.inst ? [h.key, h.inst] : null;})();
         if(!hk) {return;}
         const r = this._instBox(hk[1]), d = 4/z;
         const dash = (x1, y1, x2, y2)=>{
@@ -1181,8 +1184,8 @@ export class Sandbox extends GameScene
         const z = this.cameras.main.zoom;
         if(this._arm)
         {
-            const ptr = this.input.activePointer;
-            const [tx, ty] = this.map.worldToTile(ptr.worldX, ptr.worldY);
+            const w = this._ptrWorld();
+            const [tx, ty] = this.map.worldToTile(w.x, w.y);
             if(this.map.isInside(tx, ty)) {g.lineStyle(2/z, 0xff9933, 1).strokeRect(tx*GM.TILE_W, ty*GM.TILE_H, GM.TILE_W, GM.TILE_H);}
         }
         for(const [k, e] of Object.entries(this._emitters ?? {}))
@@ -1739,22 +1742,23 @@ export class Sandbox extends GameScene
         else if(d || this._pan) {c = 'grabbing';}
         else
         {
-            if(this._anchorEditAt(p.worldX, p.worldY)) {this.game.canvas.style.cursor = 'move'; return;}
-            const hd = this._handleAt(p.worldX, p.worldY), zh = !hd && this._zoneHandleAt(p.worldX, p.worldY);
-            const bh = !hd && !zh && this._inspected() && this._boxHandleAt(p.worldX, p.worldY);
-            const lh = !hd && !zh && !bh && this._inspected() && (this._ptAt(p.worldX, p.worldY) || this._partLightHandleAt(p.worldX, p.worldY));
-            const pz = !hd && !zh && !bh && !lh && this._inspected() && (this._pzHandleAt(p.worldX, p.worldY) || this._pzBodyAt(p.worldX, p.worldY, true));
-            const pk = !hd && !zh && !bh && !lh && !pz && this._pickAt(p.worldX, p.worldY);
+            const {x:wx, y:wy} = this._ptrWorld(p);
+            if(this._anchorEditAt(wx, wy)) {this.game.canvas.style.cursor = 'move'; return;}
+            const hd = this._handleAt(wx, wy), zh = !hd && this._zoneHandleAt(wx, wy);
+            const bh = !hd && !zh && this._inspected() && this._boxHandleAt(wx, wy);
+            const lh = !hd && !zh && !bh && this._inspected() && (this._ptAt(wx, wy) || this._partLightHandleAt(wx, wy));
+            const pz = !hd && !zh && !bh && !lh && this._inspected() && (this._pzHandleAt(wx, wy) || this._pzBodyAt(wx, wy, true));
+            const pk = !hd && !zh && !bh && !lh && !pz && this._pickAt(wx, wy);
             c = hd ?(!hd.hy ? 'ew-resize' : !hd.hx ? 'ns-resize' : hd.hx*hd.hy>0 ? 'nwse-resize' : 'nesw-resize')
                 : zh ? ZONE_CURSOR[zh.part]
                 : bh ? (bh.side==='l' || bh.side==='r' ? 'ew-resize' : 'ns-resize')
                 : lh ? 'pointer'
                 : pz ? ZONE_CURSOR[pz.part]
-                : this._radiusAt(p.worldX, p.worldY) || this._arcAt(p.worldX, p.worldY) ? 'pointer'
-                : !pk?.emitter && !pk?.light && this._zoneBodyAt(p.worldX, p.worldY, true) ? 'move'
+                : this._radiusAt(wx, wy) || this._arcAt(wx, wy) ? 'pointer'
+                : !pk?.emitter && !pk?.light && this._zoneBodyAt(wx, wy, true) ? 'move'
                 : pk?.inst ? 'move'
                 : pk ? 'grab'
-                : this._zoneBodyAt(p.worldX, p.worldY) ? 'move' : '';
+                : this._zoneBodyAt(wx, wy) ? 'move' : '';
         }
         this.game.canvas.style.cursor = c;
     }
