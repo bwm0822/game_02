@@ -93,24 +93,48 @@ function gridLines(world, W, H, G)
     return {x: {u0, step: G / sx}, y: {u0: v0, step: G / sy}};
 }
 
+// prefab 錨點：原圖像素 ↔ 相對原本錨點的世界位移；pl＝零件擺放 {x, y, sx, sy, flip, ox, oy, angle}（圖已照 pct 縮好）
+export function anchorMap(pl, W, H)
+{
+    const sx = pl.sx ?? 1, sy = pl.sy ?? 1, ox = (pl.ox ?? 0.5) * W, oy = (pl.oy ?? 1) * H, px = pl.x ?? 0, py = pl.y ?? 0;
+    const a = (pl.angle ?? 0) * Math.PI / 180, c = Math.cos(a), s = Math.sin(a);
+    return {
+        toWorld: (u, v) => {
+            const lx = (pl.flip ? ox - u : u - ox) * sx, ly = (v - oy) * sy;
+            return {x: px + lx * c - ly * s, y: py + lx * s + ly * c};
+        },
+        toPx: (d) => {
+            const qx = d.x - px, qy = d.y - py, lx = qx * c + qy * s, ly = -qx * s + qy * c;
+            return {x: pl.flip ? ox - lx / sx : ox + lx / sx, y: oy + ly / sy};
+        },
+    };
+}
+
 const grid = toInt;
+const ANCHOR_COLOR = '#f80';
+const ANCHOR_SNAP = 16;
 
 let dlg = null;
 
 // src：要編的圖（canvas，已經照 pct 縮好）；base：原圖名（不含 .png）；dir：預設存檔資料夾；dirPicker(cur, onPick)→資料夾樹元素；
-// world：格線對齊世界格子用的擺放（沒有＝從圖片左上角）；check：async ({names, dir}) → 錯誤字串｜null
-// → {pts: [[x,y]…]｜null, fr: {l,t,r,b}, names: [一張]｜[圈內, 圈外], dir, inFront}｜null（取消）
-export function cutDialog({src, title, base, dir, dirPicker, world, check})
+// world：格線對齊世界格子用的擺放（沒有＝從圖片左上角）；check：async ({names, dir}) → 錯誤字串｜null；
+// anchor：prefab 零件才給＝{place: 零件擺放, base: 錨點在世界的位置｜null}，出「✥ 錨點」
+// → {pts: [[x,y]…]｜null, fr: {l,t,r,b}, names: [一張]｜[圈內, 圈外]｜null（只搬錨點）, dir, inFront, ad: 錨點搬了多少}｜null（取消）
+export function cutDialog({src, title, base, dir, dirPicker, world, check, anchor})
 {
     dlg ??= document.body.appendChild(h('dialog', {id: 'dlgCut'}));
     const W = src.width, H = src.height;
-    const S = {P: null, F: {l: 0, t: 0, r: 0, b: 0}, err: null, dir};
+    const S = {P: null, F: {l: 0, t: 0, r: 0, b: 0}, A: {x: 0, y: 0}, aOn: false, err: null, dir};
+    const AM = anchor && anchorMap(anchor.place, W, H);
+    const aMoved = () => !!(S.A.x || S.A.y);
+    const frMoved = () => !!(S.F.l || S.F.t || S.F.r || S.F.b);
+    let arrowRun = false;
     let pv = ['src', 'in', 'out'].includes(ls.get(LS_PV)) ? ls.get(LS_PV) : 'src';
     const gs = (() => {try {return JSON.parse(ls.get(LS_GRID)) ?? {};} catch {return {};}})();
     const G = {on: !!gs.on, step: gs.step > 0 ? gs.step : 32};
     const undo = [], redo = [];
-    const snap = () => ({P: S.P && {...S.P, pts: S.P.pts.map(p => ({...p}))}, F: {...S.F}});
-    const commit = (before = snap()) => {undo.push(before); redo.length = 0;};
+    const snap = () => ({P: S.P && {...S.P, pts: S.P.pts.map(p => ({...p}))}, F: {...S.F}, A: {...S.A}});
+    const commit = (before = snap()) => {undo.push(before); redo.length = 0; arrowRun = false;};
     const cv = h('canvas', {class: 'cutcv'}), g = cv.getContext('2d');
     const msg = h('span', {class: 'cutmsg'});
     const tol = () => 8 / pz.K;
@@ -162,7 +186,48 @@ export function cutDialog({src, title, base, dir, dirPicker, world, check})
         if (!tree.hidden) tree.replaceChildren(dirPicker(S.dir, (v) => {S.dir = v; dirTxt.textContent = `存到 ${v}/`;}));
     }}, '選資料夾…');
     dirTxt.textContent = `存到 ${S.dir}/`;
+    const onlyA = h('div', {class: 'dim'}, '只搬了錨點：不存圖');
+    const aTxt = h('span', {class: 'dim'});
+    const setAOn = (v) => {S.aOn = v; arrowRun = false; draw();};
+    const aBtn = h('button', {type: 'button', dataset: {k: 'anchorEdit'}, title: '開著時拖準星／點圖＝搬 prefab 錨點（內容不動）、方向鍵 1px（Shift 32）；Esc 關',
+                              onclick: () => setAOn(!S.aOn)}, '✥ 錨點');
+    const aZero = h('button', {type: 'button', dataset: {k: 'anchorZero'}, onclick: () => {
+        if (!aMoved()) return;
+        commit();
+        S.A = {x: 0, y: 0};
+        draw();
+    }}, '歸零');
+    // 錨點吸整數世界 px；Shift＝有世界格線吸格線交點、沒有吸 16px（知道錨點在世界哪裡就照絕對座標吸）
+    const anchorTo = (p, e) => {
+        let w = AM.toWorld(p.x, p.y);
+        if (e.shiftKey)
+        {
+            const st = world ? G.step : ANCHOR_SNAP, b = anchor.base ?? {x: 0, y: 0};
+            w = {x: Math.round((b.x + w.x) / st) * st - b.x, y: Math.round((b.y + w.y) / st) * st - b.y};
+        }
+        const d = {x: Math.round(w.x), y: Math.round(w.y)};
+        if (d.x === S.A.x && d.y === S.A.y) return false;
+        S.A = d;
+        return true;
+    };
 
+    // 錨點準星（同 sandbox 的 ✥：空心圓＋穿出圓的十字、外描黑邊）；沒開 ✥＝半透明
+    const drawAnchor = (K) => {
+        const p = AM.toPx(S.A), r = 5 / K, R = 9 / K;
+        g.save();
+        g.globalAlpha = S.aOn ? 1 : 0.5;
+        for (const [c, lw] of [['#000', 3.5], [ANCHOR_COLOR, 1.5]])
+        {
+            g.strokeStyle = c;
+            g.lineWidth = lw / K;
+            g.beginPath();
+            g.arc(p.x, p.y, r, 0, Math.PI * 2);
+            g.moveTo(p.x - R, p.y); g.lineTo(p.x + R, p.y);
+            g.moveTo(p.x, p.y - R); g.lineTo(p.x, p.y + R);
+            g.stroke();
+        }
+        g.restore();
+    };
     const draw = () => {
         const {K, cw, ch, o} = pz.begin(g, (gg, w, hh) => {gg.fillStyle = '#202226'; gg.fillRect(0, 0, w, hh);});
         const B = box();
@@ -210,28 +275,37 @@ export function cutDialog({src, title, base, dir, dirPicker, world, check})
         // 圖框把手（黃底黑框；畫多邊形中不作用＝不畫）
         g.lineWidth = 1 / K;
         g.strokeStyle = '#000';
-        if (!drawing()) for (const k of HANDLES)
+        if (!drawing() && !S.aOn) for (const k of HANDLES)
         {
             const p = handlePt(k), r = (k === hover ? 5 : 4) / K;
             g.fillStyle = k === hover ? '#fff' : '#fc4';
             g.fillRect(p.x - r, p.y - r, r * 2, r * 2);
             g.strokeRect(p.x - r, p.y - r, r * 2, r * 2);
         }
+        if (AM) drawAnchor(K);
         for (const k in nums) if (document.activeElement !== nums[k]) nums[k].value = S.F[k];
         size.textContent = `→ ${B.x1 - B.x0}×${B.y1 - B.y0}`;
-        const cut = !!S.P;
-        rowOne.hidden = cut;
+        const cut = !!S.P, only = aMoved() && !cut && !frMoved();
+        rowOne.hidden = cut || only;
+        onlyA.hidden = !only;
         rowIn.hidden = rowOut.hidden = front.hidden = !cut;
-        msg.textContent = S.err ?? (P?.closed ? `切割 ${P.pts.length} 點（圈內／圈外兩張）` : P ? '還沒閉合（點第一點或雙擊）' : '沒切割＝存一張；點頂點圍出圈內就是切成兩張');
+        if (AM)
+        {
+            aBtn.classList.toggle('on', S.aOn);
+            aTxt.textContent = aMoved() ? `搬了 (${S.A.x}, ${S.A.y})` : '沒搬';
+        }
+        msg.textContent = S.err ?? (S.aOn ? '✥ 拖準星／點圖＝搬錨點（內容不動），Shift 吸格線，方向鍵 1px（Shift 32），Esc 關' :
+            P?.closed ? `切割 ${P.pts.length} 點（圈內／圈外兩張）` : P ? '還沒閉合（點第一點或雙擊）' : '沒切割＝存一張；點頂點圍出圈內就是切成兩張');
     };
-    // 置中裝滿：原圖＋圖框的聯集（世界原點＝原圖中心）
+    // 置中裝滿：原圖＋圖框（＋錨點）的聯集（世界原點＝原圖中心）
     const pz = panzoom(cv, {frame: () => {
-        const B = box();
-        return {w: 2.2 * Math.max(W / 2 - Math.min(0, B.x0), Math.max(W, B.x1) - W / 2), h: 2.2 * Math.max(H / 2 - Math.min(0, B.y0), Math.max(H, B.y1) - H / 2)};
+        const B = box(), a = AM?.toPx(S.A);
+        const x0 = Math.min(0, B.x0, a?.x ?? 0), x1 = Math.max(W, B.x1, a?.x ?? 0), y0 = Math.min(0, B.y0, a?.y ?? 0), y1 = Math.max(H, B.y1, a?.y ?? 0);
+        return {w: 2.2 * Math.max(W / 2 - x0, x1 - W / 2), h: 2.2 * Math.max(H / 2 - y0, y1 - H / 2)};
     }, redraw: draw, view});
-    // 多邊形畫到一半：點擊都是加頂點，把手不作用
+    // 多邊形畫到一半：點擊都是加頂點，把手不作用；✥ 開著也不作用
     const drawing = () => poly.drawing();
-    const handleAt = (p) => drawing() ? null : HANDLES.find(k => {const q = handlePt(k); return Math.abs(q.x - p.x) < tol() && Math.abs(q.y - p.y) < tol();}) ?? null;
+    const handleAt = (p) => drawing() || S.aOn ? null : HANDLES.find(k => {const q = handlePt(k); return Math.abs(q.x - p.x) < tol() && Math.abs(q.y - p.y) < tol();}) ?? null;
 
     const raw = (e) => {const p = pz.toWorld(e); return {x: p.x + W / 2, y: p.y + H / 2};};
     // Shift＝吸最近的格線（沒勾格線也吸），再吸整數像素
@@ -259,6 +333,14 @@ export function cutDialog({src, title, base, dir, dirPicker, world, check})
         if (e.isTrusted) cv.setPointerCapture(e.pointerId);
         const p = raw(e);
         S.err = null;
+        arrowRun = false;
+        if (S.aOn)
+        {
+            const before = snap();
+            drag = {anchor: true, before};
+            if (anchorTo(p, e)) {commit(before); drag.before = null;}
+            return draw();
+        }
         const hk = handleAt(p);
         if (hk) {drag = {frame: hk, before: snap(), d: 10 / pz.K}; return draw();}
         poly.down(p, e);
@@ -267,6 +349,16 @@ export function cutDialog({src, title, base, dir, dirPicker, world, check})
     cv.onpointermove = (e) => {
         if (pz.panning) return;
         const p = raw(e);
+        if (S.aOn)
+        {
+            cv.style.cursor = 'crosshair';
+            showShift(e.shiftKey);
+            if (!drag?.anchor) return;
+            const before = drag.before;
+            if (!anchorTo(p, e)) return;
+            if (before) {commit(before); drag.before = null;}
+            return draw();
+        }
         if (drag?.frame)
         {
             const before = drag.before;
@@ -286,17 +378,30 @@ export function cutDialog({src, title, base, dir, dirPicker, world, check})
     const step = (from, to) => {
         if (!from.length) return;
         to.push(snap());
-        ({P: S.P, F: S.F} = from.pop());
+        const u = from.pop();
+        ({P: S.P, F: S.F} = u);
+        S.A = u.A ?? {x: 0, y: 0};
         S.err = null;
+        arrowRun = false;
         draw();
     };
+    const ARROW = {ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1]};
     dlg.onkeyup = (e) => {if (e.key === 'Shift') showShift(false);};
     dlg.onkeydown = (e) => {
         if (e.key === 'Shift') showShift(true);
         if (e.target.matches('input, select, textarea')) return;
         const k = e.key.toLowerCase();
         if ((e.ctrlKey || e.metaKey) && (k === 'z' || k === 'y')) {e.preventDefault(); (k === 'y' || e.shiftKey) ? step(redo, undo) : step(undo, redo);}
-        else if (poly.key(e)) draw();
+        else if (S.aOn && ARROW[e.key])
+        {
+            // 連按併成一步 undo
+            e.preventDefault();
+            const [dx, dy] = ARROW[e.key], n = e.shiftKey ? 32 : 1;
+            if (!arrowRun) {commit(); arrowRun = true;}
+            S.A = {x: S.A.x + dx * n, y: S.A.y + dy * n};
+            draw();
+        }
+        else if (poly.key(e)) {arrowRun = false; draw();}
     };
 
     const radio = (v, t) => h('label', null, h('input', {type: 'radio', name: 'cutPv', value: v, checked: pv === v, onchange: () => {pv = v; ls.set(LS_PV, v); draw();}}), t);
@@ -330,11 +435,14 @@ export function cutDialog({src, title, base, dir, dirPicker, world, check})
                 h('div', {class: 'row2'}, lab('上', 't'), lab('下', 'b')),
                 h('div', {class: 'row2'}, lab('左', 'l'), lab('右', 'r')),
                 h('div', {class: 'row2'}, fit, size),
+                AM && h('div', {class: 'sec'}, 'prefab 錨點（內容不動，存 prefab 才寫）'),
+                AM && h('div', {class: 'row2'}, aBtn, aTxt, aZero),
                 h('div', {class: 'hint'}, '拖圖框外的黃色把手改圖框（吸整數像素，往外補透明、往內裁掉）；圖框外的會蓋暗。',
+                    AM ? '「✥ 錨點」開著時拖橘色準星／點圖＝搬 prefab 錨點（吸整數世界 px、Shift 吸格線），這時不加頂點、把手不作用。' : '',
                     '點頂點圍出「圈內」就是切成兩張（圈內／圈外），不圍＝只存一張；頂點吸整數像素，像素中心在圈內才算。',
                     '按住 Shift＝把手／頂點吸到最近的格線（沒勾格線也吸，按著時格線暫時畫出來）。',
                     `點第一點或雙擊閉合、Ctrl 鎖 45°；閉合後拖頂點、點邊插點；指著頂點按 Del 刪點、Backspace 退一點；Ctrl+Z／Y 復原；滾輪縮放（×${GRID_K} 以上有像素格線）、中鍵平移`),
-                h('div', {class: 'cutsave'}, h('div', {class: 'row2'}, dirTxt, pickBtn), tree, rowOne, rowIn, rowOut, front))),
+                h('div', {class: 'cutsave'}, h('div', {class: 'row2'}, dirTxt, pickBtn), tree, rowOne, onlyA, rowIn, rowOut, front))),
         h('div', {class: 'row2 buttons'}, msg, h('span', {class: 'grow'}), ok, cancel));
 
     // 無頭測試用：狀態＋像素座標換成滑鼠座標
@@ -350,13 +458,21 @@ export function cutDialog({src, title, base, dir, dirPicker, world, check})
         };
         ok.onclick = async () => {
             if (S.P && !S.P.closed) {S.err = '多邊形還沒閉合（不切割就按 Backspace 退光）'; return draw();}
+            const ad = {...S.A};
+            if (!S.P && !frMoved() && aMoved()) return done({pts: null, fr: {...S.F}, names: null, dir: S.dir, inFront, ad});
             const names = (S.P ? [nIn, nOut] : [one]).map(x => x.value.trim().replace(/\.png$/i, ''));
             const err = await check?.({names, dir: S.dir});
             if (err) {S.err = err; return draw();}
-            done({pts: S.P ? pts2() : null, fr: {...S.F}, names, dir: S.dir, inFront});
+            done({pts: S.P ? pts2() : null, fr: {...S.F}, names, dir: S.dir, inFront, ad});
         };
         cancel.onclick = () => done(null);
-        dlg.oncancel = (e) => {e.preventDefault(); if (!drag && !poly.dragging()) done(null);};
+        // Esc：先關 ✥，再按才是取消
+        dlg.oncancel = (e) => {
+            e.preventDefault();
+            if (drag || poly.dragging()) return;
+            if (S.aOn) return setAOn(false);
+            done(null);
+        };
         dlg.showModal();
         draw();
         requestAnimationFrame(() => center(view));

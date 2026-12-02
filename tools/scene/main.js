@@ -797,17 +797,20 @@ function nudgeParts(dx, dy)
 function shiftAnchor(id, dx, dy)
 {
     if (!dx && !dy) return Promise.resolve();
+    return editPf(id, pf => shiftPf(pf, dx, dy), {x: dx, y: dy});
+}
+function shiftPf(pf, dx, dy)
+{
+    if (!dx && !dy) return;
     const mv = (o) => {
         const x = (o.x ?? 0) - dx, y = (o.y ?? 0) - dy;
         if (x) o.x = x; else delete o.x;
         if (y) o.y = y; else delete o.y;
     };
-    return editPf(id, pf => {
-        for (const p of pf.parts ?? []) mv(p);
-        for (const [k] of BOXES) if (pf[k]) {pf[k].x -= dx; pf[k].y -= dy;}
-        for (const q of pf.pts ?? []) {q.x -= dx; q.y -= dy;}
-        for (const q of pf.hoverPoly ?? []) {q[0] -= dx; q[1] -= dy;}
-    }, {x: dx, y: dy});
+    for (const p of pf.parts ?? []) mv(p);
+    for (const [k] of BOXES) if (pf[k]) {pf[k].x -= dx; pf[k].y -= dy;}
+    for (const q of pf.pts ?? []) {q.x -= dx; q.y -= dy;}
+    for (const q of pf.hoverPoly ?? []) {q[0] -= dx; q[1] -= dy;}
 }
 
 // 「✥ 編輯錨點」開著的實例 key（換選取自動失效）：拖準星＝搬錨點、方向鍵＝搬錨點
@@ -2475,8 +2478,9 @@ async function cutCheck(dir, names, srcImg)
 }
 
 // 開對話框編 o（擺設或 prefab 的 png 零件）、寫 PNG：預設 textures 圖存原資料夾、file: 圖存 fileDir（選過資料夾就用上次選的）；
-// world＝格線對齊世界格子用；回傳 {names: [一張]｜[圈內, 圈外], fr, inFront, dir, over（蓋掉既有檔）}｜null
-async function runCut(o, what, fileDir, world)
+// world＝格線對齊世界格子用；anchor＝prefab 零件才給（✥ 錨點，見 cut.js）；
+// 回傳 {names: [一張]｜[圈內, 圈外]｜null（只搬錨點、不寫 PNG）, fr, inFront, dir, over（蓋掉既有檔）, ad}｜null
+async function runCut(o, what, fileDir, world, anchor)
 {
     if (!S.root) return showWarn('先在上方選擇專案資料夾'), null;
     if (!canCut(o)) return showWarn('只能編單張圖（sheet／atlas 的格子不行）'), null;
@@ -2485,10 +2489,11 @@ async function runCut(o, what, fileDir, world)
     const last = ls.get(LS.editDir);
     const dir = last?.startsWith(TEX) ? last : isFile(o.img) ? fileDir : texDirOf(o.img) ?? TEX;
     const r = await cutDialog({src, title: `編輯圖片：${what}${pctOf(o) !== 1 ? `（照 ${o.pct}% 縮好再編）` : ''}`,
-                               base: propName(o).replace(/\.png$/i, ''), dir, world,
+                               base: propName(o).replace(/\.png$/i, ''), dir, world, anchor,
                                dirPicker: (cur, onPick) => folderTree(TEX, cur, (v) => onPick(v)).el,
                                check: ({names, dir: d}) => cutCheck(d, names, o.img)});
     if (!r) return null;
+    if (!r.names) return {...r, over: false};
     if (r.dir !== dir) ls.set(LS.editDir, r.dir);
     let over = false;
     try
@@ -2530,16 +2535,23 @@ async function cutProp(key)
 }
 
 // prefab png 零件（草稿）：圈外／單張留原位、圈內插在前或後、其他欄位全部照抄；file: 圖預設存 textures/prefabs/<id>/；
-// 格線用選中實例的位置對齊世界格子
+// 格線用選中實例的位置（畫面位置＝存檔位置＋草稿 ad）對齊世界格子；✥ 搬了錨點＝同一步草稿再 shiftAnchor（內容不動）
 async function cutPart(id, i)
 {
     const p = pfOf(id)?.parts?.[i];
     if (!p?.img) return;
-    const inst = instOf(S.pick);
-    const world = inst?.prefab === id ? worldOf(p, inst.x + (p.x ?? 0), inst.y + (p.y ?? 0)) : null;
-    const r = await runCut(p, `${id} 零件 ${i + 1}（${propName(p)}）`, `${TEX}/prefabs/${id}`, world);
+    const inst = instOf(S.pick), ad0 = draftOf(id)?.ad ?? NO_AD;
+    const base = inst?.prefab === id ? {x: inst.x + ad0.x, y: inst.y + ad0.y} : null;
+    const world = base && worldOf(p, base.x + (p.x ?? 0), base.y + (p.y ?? 0));
+    const r = await runCut(p, `${id} 零件 ${i + 1}（${propName(p)}）`, `${TEX}/prefabs/${id}`, world, {place: {...p}, base});
     if (!r) return;
-    if (pfOf(id)?.parts?.[i]?.img !== p.img) return showWarn(`${id} 零件 ${i + 1} 已經變了，沒有改零件（PNG 已寫）`);
+    const ad = r.ad ?? NO_AD, moved = !!(ad.x || ad.y);
+    if (pfOf(id)?.parts?.[i]?.img !== p.img) return showWarn(`${id} 零件 ${i + 1} 已經變了，沒有改零件${r.names ? '（PNG 已寫）' : ''}`);
+    if (!r.names)
+    {
+        await shiftAnchor(id, ad.x, ad.y);
+        return status(`prefab ${id} 錨點搬了 (${ad.x}, ${ad.y})（存 prefab 才寫進 prefab.json）`);
+    }
     if (r.names.length > 1)
     {
         const sh = r.inFront ? (j) => (j > i ? j + 1 : j) : (j) => (j >= i ? j + 1 : j);
@@ -2549,9 +2561,10 @@ async function cutPart(id, i)
     await editPf(id, pf => {
         const pin = applyEdit(pf.parts[i], r);
         if (pin) pf.parts.splice(r.inFront ? i + 1 : i, 0, pin);
-    });
+        shiftPf(pf, ad.x, ad.y);
+    }, moved ? ad : undefined);
     cutSync(r);
-    status(`${id} 零件 ${i + 1} ${cutMsg(r)}（${r.dir}，存 prefab 才寫進 prefab.json）`);
+    status(`${id} 零件 ${i + 1} ${cutMsg(r)}${moved ? `、錨點搬了 (${ad.x}, ${ad.y})` : ''}（${r.dir}，存 prefab 才寫進 prefab.json）`);
 }
 
 // hover 多邊形外框（hoverPoly）：對話框編、結果進草稿；格線對齊選中實例的錨點（畫面位置＝存檔位置＋草稿 ad）

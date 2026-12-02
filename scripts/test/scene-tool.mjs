@@ -734,6 +734,57 @@ run('scene-tool', async t => {
         out.partCut = [pfP().map(p => ({...p})), sc.S.part, !!sc.S.draft, !!await pfDir.getFileHandle('cutp-out.png').catch(() => null), !!await pfDir.getFileHandle('cutp-in.png').catch(() => null),
                        sc.S.prefabs.cutpf.parts.length];
         sc.dropDraft();
+        // ✥ 錨點：點圖＝搬（吸整數世界 px、Shift 吸格線）、方向鍵連按一步 undo、Esc 先關 ✥；只搬錨點＝不寫 PNG、草稿 shiftAnchor
+        {
+            await sc.setPart('cutpf', 0, {img: `file:public/assets/${turl}`, pct: 50});
+            const p0 = {...pfP()[0]}, inst =(await scDisk()).prefabs.find(o => o.prefab === 'cutpf');
+            const key = (k, o = {}) => cd.dispatchEvent(new win.KeyboardEvent('keydown', {key: k, bubbles: true, ...o}));
+            cutDone = sc.cutPart('cutpf', 0);
+            cd = await cutDlg();
+            await raf2();
+            const aBtn = cd.querySelector('[data-k=anchorEdit]');
+            aBtn.click();
+            // 零件沒翻面、ox .5、oy 1、沒有 x/y：像素 (u, v) → 世界 (u − CW/2, v − CH)
+            cutPtr(cd, CW / 2 + 3.4, CH - 5.6);
+            cd.querySelector('canvas').dispatchEvent(new win.PointerEvent('pointerup', {bubbles: true}));
+            const a1 = {...cd.__cut.S.A}, n0 = cd.__cut.S.P;
+            key('ArrowRight', {shiftKey: true});
+            key('ArrowLeft');
+            const a2 = {...cd.__cut.S.A};
+            key('z', {ctrlKey: true});
+            const a3 = {...cd.__cut.S.A};
+            const st = Number(cd.querySelector('[data-k=gridStep]').value);
+            cutPtr(cd, CW / 2 + 3.4, CH - 5.6, {shiftKey: true});
+            cd.querySelector('canvas').dispatchEvent(new win.PointerEvent('pointerup', {bubbles: true}));
+            const snapA = {...cd.__cut.S.A}, sn = (b, w) => Math.round((b + w) / st) * st - b;
+            const want = {x: sn(inst.x, 3.4), y: sn(inst.y, -5.6)};
+            cd.dispatchEvent(new win.Event('cancel', {cancelable: true}));
+            const escOff = [cd.open, cd.__cut.S.aOn, aBtn.classList.contains('on')];
+            const onlyRow = !cd.querySelector('.cutsave .dim:not(span)')?.hidden;
+            cd.querySelector('.buttons button').click();
+            await cutDone;
+            const q = pfP()[0];
+            out.cutAnchor = {a1, a2, a3, noPoly: n0 === null, snapA, want, escOff, onlyRow, ad: sc.S.draft?.ad, saved: sc.S.prefabs.cutpf.parts[0].x ?? 0,
+                             dx: (p0.x ?? 0) - (q.x ?? 0), dy: (p0.y ?? 0) - (q.y ?? 0), img: q.img === p0.img, pct: q.pct};
+            // 圖框＋錨點一起：同一步草稿（圖框補位移再減錨點位移）、ad 累加
+            const p1 = {...q}, ad1 = {...sc.S.draft.ad}, nu = sc.S.draft.undo.length;
+            cutDone = sc.cutPart('cutpf', 0);
+            cd = await cutDlg();
+            await raf2();
+            const fl = cd.querySelector('[data-k=fr-l]');
+            fl.value = 10;
+            fl.dispatchEvent(new win.Event('change'));
+            cd.querySelector('[data-k=anchorEdit]').click();
+            key('ArrowDown');
+            const nm = 'cutp-anchor';
+            cd.querySelector('[data-k=name]').value = nm;
+            cd.querySelector('.buttons button').click();
+            await cutDone;
+            const q2 = pfP()[0];
+            out.cutAnchorFr = {nm, img: q2.img, dx: (q2.x ?? 0) - (p1.x ?? 0), dy: (q2.y ?? 0) - (p1.y ?? 0), ad: sc.S.draft.ad, ad1, steps: sc.S.draft.undo.length - nu,
+                               png: !!await pfDir.getFileHandle(`${nm}.png`).catch(() => null)};
+            sc.dropDraft();
+        }
         await sc.undo();
         await until(async () => !(await scDisk()).prefabs && (await scDisk()).props.some(p => p.key === kq));
         await sc.deleteObj(kq);
@@ -1069,6 +1120,18 @@ run('scene-tool', async t => {
                 B.depth === 3 && F.depth === 3 && B.look === 'on' && F.look === 'on' && B.fx === 'zz' && F.fx === 'zz' && B.x === F.x && B.y === F.y, JSON.stringify(parts));
         t.check('prefab 零件編輯圖片：在草稿（prefab.json 沒動）、展開的表單跟著原零件', draft && saved === 1 && part === 0, JSON.stringify([draft, saved, part]));
         t.check('prefab 零件編輯圖片：file: 圖的 PNG 存 textures/prefabs/<id>/', fOk && bOk, JSON.stringify([fOk, bOk]));
+    }
+    {
+        const a = r.cutAnchor, s = JSON.stringify(a);
+        t.check('編輯圖片 ✥ 錨點：點圖＝搬錨點（吸整數世界 px）、不加頂點', a.a1.x === 3 && a.a1.y === -6 && a.noPoly, s);
+        t.check('編輯圖片 ✥ 錨點：方向鍵（Shift 32）、連按一步 undo', a.a2.x === 34 && a.a2.y === -6 && a.a3.x === 3 && a.a3.y === -6, s);
+        t.check('編輯圖片 ✥ 錨點：Shift 吸世界格線交點', a.snapA.x === a.want.x && a.snapA.y === a.want.y, s);
+        t.check('編輯圖片 ✥ 錨點：Esc 先關 ✥、對話框不關', a.escOff[0] === true && a.escOff[1] === false && a.escOff[2] === false, s);
+        t.check('編輯圖片 ✥ 錨點：只搬錨點＝不存圖（img/pct 不變）、草稿 shiftAnchor（零件反向挪、ad）、prefab.json 沒動',
+                a.onlyRow && a.img && a.pct === 50 && a.dx === a.snapA.x && a.dy === a.snapA.y && a.ad?.x === a.snapA.x && a.ad?.y === a.snapA.y && a.saved === 0, s);
+        const f = r.cutAnchorFr, fs = JSON.stringify(f);
+        t.check('編輯圖片 ✥ 錨點＋圖框：寫 PNG、圖框補位移再減錨點位移、同一步草稿、ad 累加',
+                f.png && f.img === f.nm && f.dx === -5 && f.dy === -1 && f.steps === 1 && f.ad.x === f.ad1.x && f.ad.y === f.ad1.y + 1, fs);
     }
     t.eq('拖曳放開：寫檔、sandbox 跟著', JSON.stringify(r.moveProp), JSON.stringify([208, 224]));
     t.eq('方向鍵 1px、Shift＋方向鍵一格', JSON.stringify(r.nudge), JSON.stringify([209, 256]));
