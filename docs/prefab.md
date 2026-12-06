@@ -134,6 +134,17 @@
 - **工具**：`navgrid.js` 的 `loadMap()` 讀 `fixture.json`、每個物件 `attachCaps()`（`pf`＋`caps`）並回傳 `presets`；`mapcheck.js` 的 `isPortObj`＝有 `port` 能力＋`map`、`typeIssue(o, presets)`、`readIssue(o, prefabs, presets)`；地圖分頁讀 `fixture.json`。
 - 測試 `scripts/test/fixture.mjs`。
 
+### Tiled 下拉（自訂型別，2026-12-06）
+
+`game_02.tiled-project` 的 `propertyTypes` 由 **`node scripts/tiledtypes.js`** 產生（只換這一段、內容一樣不寫；`predev*`、run_all 會跑，`npm run dev` 時 vite 監看 prefab／role／item／particle／fixture.json 跟 `maps/` 增刪自動重產；改了 `caps.js` 的成員要重跑腳本或重開 dev server）。**Tiled 開著不會重讀專案檔**，要重開專案（或 Tiled）才看得到新選項。
+
+- **class**：每個 type 一個（`objTypes()`＝fixture.json 的預設組合＋pickup/npc/point/plant，`useAs: object`）＝物件 Class 欄下拉，選了成員自動列在屬性面板（灰字＝沒填、不寫進地圖檔）。成員＝`caps.js` 的 `classMembers()`：預設組合的能力各自的 `props`（照 `CAPS` 順序）＋`FIXTURE_PROPS`（prefab、look、text、title、particle、px/py、weight、isBlock、json_pts、respawn、量邊 al…zh），不是 Fixture 的照 `OTHER_PROPS`。型別 `string`/`int`/`float`/`bool` 或 enum 名，預設值照遊戲（`[型別, 值]`，如 weight 1000）。prefab 自己的 `caps` 不會讓 Tiled 多出成員（class 只看 type）。
+- **enum（下拉）**：`caps.js` 的 `ENUM`＝`PrefabId`（prefab.json）、`RoleId`（role.json 不含玩家）、`ItemId`（item.json，plant／pickup／pickable 的 `id`）、`MapName`（`maps/` 底下，`port`／`node` 的 `map`）、`ParticleId`（particle.json）；第一個選項＝空字串（沒填顯示空白，不是第一個 id）。`entry`（看 `map` 選哪張）、`look`（看 prefab）、`occlude`（Tiled 實例不能寫）不做。
+- **舊檔**：地圖／template 裡名字對得上 enum 成員的字串屬性要有 `"propertytype":"<enum>"` 才會顯示下拉（沒有＝Tiled 當成覆寫的純字串）。`node scripts/tiledtypes.js --migrate` 補上（值不變，`tools/common/tiledjson.js` 照 Tiled 排版寫回，排版對不上的檔跳過；2026-12-06 已跑過，`tree-1.tj` 換行混用手補）。`tiledjson.js` 的 `stringify()` 最外層物件值（template 的 `object`／`tileset`）照 Tiled 換行縮排 4。
+- **工具寫 Tiled 檔**：場景分頁產 template（`tiled.js`）的 `prefab` 帶 `PrefabId`、地圖分頁新角色（點物件）的 `id` 帶 `RoleId`、`edit.js` 的 `setProp()` 改值保留原本的 `propertytype`。
+- 遊戲（Phaser）不看 `propertytype`，只讀值。
+- 測試 `scripts/test/tiledtypes.mjs`（純 node：專案檔是最新的、enum／class／成員、舊檔都補了、工具寫入帶型別）。
+
 ## 場景分頁
 
 - prefab 本身（2026-11-25 起沒有左欄 prefab 庫）：中欄空地右鍵的放置面板「prefab」分頁（見 [scene-tool.md](scene-tool.md)「左欄與放置面板」）列出 prefab.json 全部（縮圖＋草稿 ●＋場景用了幾個），點一下＝放實例在右鍵位置、拖到畫面＝放在那裡；右鍵 改名…／複製…／重產縮圖／刪除；標題 ＋＝新增空白 prefab（取 id → 立刻寫空的一筆 → 右鍵位置放實例並選中）、⟳＝全部重產縮圖。

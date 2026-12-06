@@ -57,7 +57,7 @@
   - 拖曳：左鍵按住 point 移超過 4px 才算拖，黃虛線框是放開後的格子，放開寫檔；拖過的那次 click 吃掉（不會變成點空地）
   - 右鍵 point／門：改名（同圖撞名擋；對話框標題「一起改：…」列出別張圖 `entry` 指過來的門（`ME.portsTo()`＋`portsReader()` 掃 `ME.listMaps()` 的全部地圖、套 template）跟作息；這張圖跟那些門的地圖用 `ME.editMaps()` 一起寫（`renameNamed()`，地圖分頁同一支）；所有角色作息裡同 `map` 的 `go`／巡邏 `route` 一起改並**立刻存 role.json**，有檢查警告照常問「仍然存檔」；角色分頁的地圖寫檔沒有 undo）、刪除（還有作息用到就擋、列出誰的第幾筆；沒人用確認後刪）
   - 讀地圖先走專案資料夾（`SM.setReader()`，剛寫的、測試的 OPFS 假資料夾），讀不到才走 dev server
-- **Tiled 排版**：`tools/common/tiledjson.js` 的 `stringify()` 照 Tiled 的規則輸出（最外層 `{ `、key 縮排、物件陣列元素縮排 +7、`}, ` 分隔、`\/`、非 ASCII 寫 `\uXXXX`、換行照原檔），git diff 只多出改的那幾行。專案的地圖讀進來再寫出去一字不差（測試會檢查全部地圖）；`forest-01`、`house-08`、`trump-inn-f1` 有幾行手改過的排版（`},` 少空白、多空行），工具寫它們時會順便整理成 Tiled 的樣子，資料不變。
+- **Tiled 排版**：`tools/common/tiledjson.js` 的 `stringify()` 照 Tiled 的規則輸出（最外層 `{ `、key 縮排、物件陣列元素縮排 +7、`}, ` 分隔、`\/`、非 ASCII 寫 `\uXXXX`、換行照原檔；最外層的物件值＝template 的 `object`／`tileset` 換行縮排 4），git diff 只多出改的那幾行。專案的地圖讀進來再寫出去一字不差（測試會檢查全部地圖）；`forest-01`、`house-08`、`trump-inn-f1` 有幾行手改過的排版（`},` 少空白、多空行），工具寫它們時會順便整理成 Tiled 的樣子，資料不變。
 - **路網過期**：`ME.staleMaps()` 比檔案時間，路網裡的地圖有比 `json/navgraph.json` 新的就在右欄頂端顯示「⚠ 路網已過期（xxx.json 比 navgraph.json 新）［更新路網］」（切到作息、重畫右欄、寫完地圖時檢查）；**不自動重跑**，按鈕才打 `POST /__tools/navgraph`，結果（節點數、警告）顯示在橫幅下面，跑完重讀 navgraph.json。卡片的目的地不在路網裡就在卡片上標「⚠ 路網裡沒有 地圖:點」。在 Tiled 改了地圖一樣會被比出來。
 
 - **巡邏**（選中那筆是 `do:"patrol"`、地圖是它的 `map`，同遊戲 `COM_Schedule._initPatrol()` 的走法）：入口 `go` → `route[0]` 畫細綠線（入口就是第一點不畫），`route` 依序畫綠線、每段中間畫箭頭（`arrowMid()`；單向／循環 ➜、原路來回 ⟷），只有循環（`loop`／`loop1`）最後一點回 `route[0]` 畫綠虛線＋➜；一次／單向在終點（`patrolEnd()`）下方標紅色「停」；每經過一次在路點旁畫一個綠色號碼（重複經過就好幾個）。卡片「模式」下拉五選一（`SC.MODE_NAMES`，選回多次循環刪掉 `mode`），卡片上寫「巡邏一圈 1 小時 35 分（走 1 小時 5 分＋停 n×wait）」，一次／單向寫「巡邏一趟 …，之後停在 p?」（終點不算停）；有終點的模式下一筆的路線從終點畫（`buildPlan()` 的 `from`）
