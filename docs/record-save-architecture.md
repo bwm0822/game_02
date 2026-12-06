@@ -31,7 +31,7 @@ save(data={})
 
 每個掛在物件上的元件（component）可以自己實作 `save()` 回傳要存的欄位（例如 `COM_Pickable.save()` 存 `{...pos, ...content}`），`GameObject.save()` 把所有元件的結果合併成一份 `data` 再交給 `_saveData()`（依 `uid`/`qid` 寫進 `Record.game.scenes`）。沒有實作 `save()` 的元件（`com.save?.()` 回傳 `undefined`）不會貢獻任何欄位。
 
-`Port` 的邊界出口物件（`src/items/port.js` 的 `init_runtime()`）刻意不呼叫 `super.init_prefab()`，所以根本不會被 `GameScene.save()` 的 `Object.values(this.gos).forEach(go=>go.save?.())` 巡到——這批物件每次 `create()` 都靠 `_createEdgeExits()` 整批重新生成，不需要存讀檔。
+邊界出口物件（`src/items/fixture.js` 的 `init_exit()`，`Fixture.of('port')`）刻意不呼叫 `super.init_prefab()`，所以根本不會被 `GameScene.save()` 的 `Object.values(this.gos).forEach(go=>go.save?.())` 巡到——這批物件每次 `create()` 都靠 `_createEdgeExits()` 整批重新生成，不需要存讀檔。
 
 ## 3. 除錯踩過的坑
 

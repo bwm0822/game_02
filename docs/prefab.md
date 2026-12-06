@@ -26,10 +26,11 @@
 - `defAct`：選填，左鍵預設動作；沒寫的話 acts 不進左鍵預設（`ORDER`）。
 - `api`：同 `acts` 格式（id → 狀態），**只有功能、沒有 UI**（不進選單、不讓物件變可互動），給程式／NPC 呼叫，如 forge 的 `use`／`unuse`（2026-11-28）。**命名慣例**：「開始用／不用了」一律叫 `use`／`unuse`（NPC 作息用 prefab 一律呼叫這兩個、沒有就跳過，見 [schedule-architecture.md](schedule-architecture.md)「用 prefab」），prefab 要自己寫進 `api`／`acts` 才有。
 - `kind`：選填，類別（ASCII 自由文字，如 `forge`／`chair`／`lamp`，一個 prefab 一個，不用宣告）。ItemView 掛到 `root.kind`；作息 `do` 的值＝要找的 kind（work.json 寫怎麼用），玩家互動、kind 決定遮擋另開題目。
-- `saveLook`：選填，`false`＝狀態不存也不讀（進地圖一律預設 `look`），沒寫＝存。**物件 class 有寫 `saveLook` 就照 class**、沒寫才看 prefab。
-- `occlude`：選填，`none`／`drop`／`device`／`solid`（`GM.OCCLUDE`），有寫就蓋掉物件 class 的 `occludeType`（`Fixture`＝solid），沒寫照 class。
-- `lab`／`des`：選填，名字＋說明（原文，情境 `prefab.<id>`，`DB.load` 只翻有寫 `lab` 的）。有 `lab` 就有右鍵「觀察」（`GM.OBSERVE`，不搶左鍵；`root.label`／`root.des`），觀察面板 `UiObserve` 對沒有 `total` 的物件只顯示名字＋說明。**2026-12-02 起 prefab 不會因為 `lab`／`acts` 自動可互動**（`ItemView._setData()` 那行拿掉），要物件 class 自己設 `bb.interactive` 才 hover／點得到（還要有 `zone`）；`Fixture` 沒設＝不可互動。
-- **可閱讀（路標…，2026-12-06）**：Tiled 物件寫自訂屬性 `text`（原文、可多行／BBCode）＋選填 `title`，`Fixture.init_prefab()` 看到 `bb.text` 就在 `ItemView` **之前**掛 `COM_Read`（`src/components/com_read.js`）：設 `bb.interactive`、加 `read` 動作（`GM.READ`，`'read'.lab()`＝閱讀）當左鍵（`_defAct`，prefab 的 `defAct` 會蓋掉）、游標 👁 `GM.ICON.READ`（`cursors:78`）、`root.readable`＝`{title, text}`（已翻譯：情境 `map.<地圖名>`；標題 Tiled `title`＞prefab `lab`（`root.label`）＞空＝不畫標題跟分隔線）。玩家走到旁邊（`COM_Cmd._interact`）→ `send('read')` → `GameScene` 開 `UiObserve`（看到 `owner.readable` 就只畫標題＋內文）。**閱讀取代觀察**：`ItemView._bindActs()` 看到 `read` 就不加 `observe`（`lab` 只當標題）。只有 `Fixture` 掛（其他 class 寫了 text 讀不到；`init_runtime`／劇情觸發還沒做），之後要併進 Fixture 的能力對照表另開題。地圖檢查 `mapcheck.js` 的 `isReadObj`／`readIssue`：不是 fixture＝讀不到、prefab 沒 zone＝點不到（警告）。翻譯抽取見 [i18n-architecture.md](i18n-architecture.md)「情境命名規則」。測試 `scripts/test/sign.mjs`。
+- `saveLook`：選填，`false`＝狀態不存也不讀（進地圖一律預設 `look`），沒寫＝存。物件 class 有寫 `saveLook` 就照 class、沒寫才看 prefab（`Fixture` 沒寫，所以就是 prefab）。
+- `occlude`：選填，`none`／`drop`／`device`／`solid`（`GM.OCCLUDE`），有寫就蓋掉物件種類（`fixture.json` 預設組合）的 `occludeType`；優先順序 prefab＞預設組合＞`solid`（Tiled 實例不能寫）。
+- `caps`：選填，能力 `[...]`（2026-12-06，見下面「能力 caps」）：跟 Tiled type 的預設組合、實例推導取聯集，`Fixture` 照它掛元件（`bed`＝床、`door`＝門…）；有要互動的能力＝可互動。
+- `lab`／`des`：選填，名字＋說明（原文，情境 `prefab.<id>`，`DB.load` 只翻有寫 `lab` 的）。有 `lab` 就有右鍵「觀察」（`GM.OBSERVE`，不搶左鍵；`root.label`／`root.des`），觀察面板 `UiObserve` 對沒有 `total` 的物件只顯示名字＋說明。**2026-12-02 起 prefab 不會因為 `lab`／`acts` 自動可互動**（`ItemView._setData()` 那行拿掉），要有需要互動的能力（`caps`，2026-12-06 起由能力決定）才設 `bb.interactive`、hover／點得到（還要有 `zone`）；沒有能力的純裝飾 `fixture`＝不可互動。
+- **可閱讀（路標…，2026-12-06）**：Tiled 物件寫自訂屬性 `text`（原文、可多行／BBCode）＋選填 `title`，`capsOf()` 看到 `text` 就加 `read` 能力，`Fixture` 在 `ItemView` **之前**掛 `COM_Read`（`CAPS.read.pre`）（`src/components/com_read.js`）：設 `bb.interactive`、加 `read` 動作（`GM.READ`，`'read'.lab()`＝閱讀）當左鍵（`_defAct`，prefab 的 `defAct` 會蓋掉）、游標 👁 `GM.ICON.READ`（`cursors:78`）、`root.readable`＝`{title, text}`（已翻譯：情境 `map.<地圖名>`；標題 Tiled `title`＞prefab `lab`（`root.label`）＞空＝不畫標題跟分隔線）。玩家走到旁邊（`COM_Cmd._interact`）→ `send('read')` → `GameScene` 開 `UiObserve`（看到 `owner.readable` 就只畫標題＋內文）。**閱讀取代觀察**：`ItemView._bindActs()` 看到 `read` 就不加 `observe`（`lab` 只當標題）。fixture.json 的任何種類都能讀（門上掛牌子＝`door` 寫 `text`；pickup／npc／point／plant 不是 Fixture，寫了讀不到；劇情觸發還沒做）。地圖檢查 `mapcheck.js` 的 `isReadObj`／`readIssue(o, prefabs, presets)`：type 不是預設組合＝讀不到、prefab 沒 zone＝點不到（警告）。翻譯抽取見 [i18n-architecture.md](i18n-architecture.md)「情境命名規則」。測試 `scripts/test/sign.mjs`。
 - `grid`／`zone`：占地方塊（相對錨點的 `{x,y,w,h}`，見 [anchor.md](anchor.md)），**沒寫＝沒有**（沒 grid＝不佔格、沒 zone＝點不到）；Tiled 物件寫了量邊的 `gl…`／`zl…`（量縮圖外框）就整組蓋掉。body 已拿掉。
 - `weight`：選填，有 grid 時佔格的尋路成本（`GM.W`，沒寫＝1000＝`BLOCK`）；Tiled 物件屬性 `weight` 優先。椅子寫 10：大家會繞開，但當終點走得上去，`isStandable()` 也還是 true（<1000），所以座位點能放在 grid 格上。下限 −1（2026-12-02）：weight 是**加**在格子上的（tile 的 weight＋佔格物件的 weight，`map.updateGrid()`），−1 蓋在一般地面（1）上＝0＝牆（A* 完全不走，例如柵欄）；照字面相加，所以 tile 本身比較貴的（泥巴 5）不會變牆、同格又疊了別的物件會加回去、兩個 −1 疊會變負的（自己注意）；只管走路、不擋視線（視線照舊看 `isBlock`）；作息路網（`navgrid.js`）本來就不讀 prefab weight、一律當 1000＝牆，結果一致。
 - `pts`：選填，互動點 `[{x,y}]`（相對錨點）＝`root._pts`（同 Tiled 的 `json_pts`，Tiled 有寫優先），`getPts()`／`isAt()`／尋路照用；椅子的座位、長凳寫幾個就幾個位子。NPC 作息怎麼挑點見 [schedule-architecture.md](schedule-architecture.md)「用 prefab」。
@@ -39,7 +40,7 @@
   - `img`：texture key，`sx`/`sy`/`angle`/`flip`/`ox`/`oy`/`depth`（只排 prefab 內部前後），選填 `fx`（fx.json id，跑 `fxcell.js` 的 idle，切狀態時 spawn／end）；選填 `outline:true`（見下面「hover／瞄準外框」）。
   - 粒子（2026-11-22 改）**只能是 `{particle: id}`**＝參照 particle.json，內容一律集中在 particle.json（粒子分頁的引用／未使用／缺粒子才算得準、方便 mod 蓋）。零件自己的 `{def}`（11-21～11-22 有過）已拿掉：遊戲只播 `DB.particle(particle)`、查不到不噴＋dlog，`{def}` 零件不建；場景分頁零件列標「⚠ 零件自己的粒子（已不支援）」、表單只能換成一個 id。原本 forge 的兩個 `{def}` 搬成 `forge-smoke`／`forge-fire`。粒子零件也能寫 `depth`（2026-11-21）：粒子勾 `local` 時跟 png 一起照零件 `depth`（同值照清單順序）排，**不管粒子自己的 `depth:'under'`**；沒勾 local 的粒子不能插在 png 中間，整個在 prefab 前面（root depth +0.5）、粒子 `depth:'under'`＝整個在後面（−0.5），零件 `depth` 無效（右欄反灰）。光源不是畫面物件、沒有前後，只照亮 Light2D 的 png（粒子不吃燈）。
   - `light`：寫在 prefab 裡（`r`/`color`/`i?`/`dir`/`arc`/`soft`/`flicker?`）。`flicker:{i, r, xy, hz}`＝擾動（亮度／半徑／位置不規則抖，2026-11-25，見 [scene-tool.md](scene-tool.md)「光源擾動」）。
-- **hover／瞄準外框**（2026-12-01，`ItemView._drawOutline()`）：白框（hover）跟紅框（技能瞄準）同一套規則——prefab **沒有 png 零件**（停用、缺圖的不算）＝畫 zone 方框（`_outline_rect`）；有 png 但**都沒標** `outline`＝整個 `_shape` 一起描（rexOutline，含 local 粒子，舊行為）；**有任何 png 標 `outline:true`**＝只描標了的那幾片（例如房子只描門）：hover 時在 view 裡 `_shape` 上面疊一層標了的 png 複本（`_outline_ring()`），套 `src/core/outlineonly.js` 的 `OutlineOnly` post pipeline（只畫圖外面那圈、圖本身透明），所以**框線永遠在最上層、不被 depth 高的 png 蓋掉**，原圖前後不變；標了的幾片在同一層一起描＝相鄰的合成一整圈。複本每幀（scene `postupdate`）照 holder 同步位置／大小／角度／透明度／顯示（fx tween、切 look 跟著），hover 結束整層拿掉。觸發範圍還是 prefab 的單一 `zone`（想滑到門才亮就把 zone 框在門上），而且 prefab 要有 `lab` 或 `acts` 才會開互動（沒有＝zone 不作用、hover 不到，場景分頁屬性區「hover」列標 ⚠）。場景分頁 png 零件表單「外框 ☐」；零件移到場景時丟掉。注意 shader 分不出外面跟內部的洞：切過的 png（例如「編輯圖片」切出的圈外）中間有透明洞時洞的內緣也會描，把補洞的那片也標 `outline` 合成剪影就好。
+- **hover／瞄準外框**（2026-12-01，`ItemView._drawOutline()`）：白框（hover）跟紅框（技能瞄準）同一套規則——prefab **沒有 png 零件**（停用、缺圖的不算）＝畫 zone 方框（`_outline_rect`）；有 png 但**都沒標** `outline`＝整個 `_shape` 一起描（rexOutline，含 local 粒子，舊行為）；**有任何 png 標 `outline:true`**＝只描標了的那幾片（例如房子只描門）：hover 時在 view 裡 `_shape` 上面疊一層標了的 png 複本（`_outline_ring()`），套 `src/core/outlineonly.js` 的 `OutlineOnly` post pipeline（只畫圖外面那圈、圖本身透明），所以**框線永遠在最上層、不被 depth 高的 png 蓋掉**，原圖前後不變；標了的幾片在同一層一起描＝相鄰的合成一整圈。複本每幀（scene `postupdate`）照 holder 同步位置／大小／角度／透明度／顯示（fx tween、切 look 跟著），hover 結束整層拿掉。觸發範圍還是 prefab 的單一 `zone`（想滑到門才亮就把 zone 框在門上），而且物件要可互動（有需要互動的能力，見「能力 caps」；沒有＝zone 不作用、hover 不到）。場景分頁 png 零件表單「外框 ☐」；零件移到場景時丟掉。注意 shader 分不出外面跟內部的洞：切過的 png（例如「編輯圖片」切出的圈外）中間有透明洞時洞的內緣也會描，把補洞的那片也標 `outline` 合成剪影就好。
   - **`hover:"fill"`**（2026-12-01，prefab 最上層欄位，沒寫＝只有外框）：外框＋剪影半透明填色，一律走 `_outline_ring()`（有標 outline＝那幾片、都沒標＝所有 png；沒 png 照舊 zone 方框，方框本來就有 0.5 白底）；`OutlineOnly` 的 `fill` uniform＝`GM.HOVER_FILL`（`setting.js`，0.3），先把複本合成再塗外框色（白／瞄準紅）× fill，重疊的片不會疊深；填色跟框線一樣在最上層，蓋到前面沒標的 png 也會染到。場景分頁屬性區「hover」下拉（外框｜外框＋填色，進草稿）；要看實際效果勾工具列「☐ 測試互動」（2026-12-02 取代「👁 預覽」按住，見 [scene-tool.md](scene-tool.md)「測試互動」）。
   - **`hoverPoly`**（2026-12-02，prefab 最上層，`[[x,y],…]` 相對錨點、整數、一個多邊形、≥3 點）：有就**優先**——不描 png（零件的 `outline:true` 留著不看，拿掉多邊形就恢復）、不畫 zone 方框，改在 scene 最上層畫一個 Graphics（`ItemView._outline_poly()`，depth 無限大、位置＝錨點、hover 開的時候對位一次），2px 框線（hover 白、瞄準紅），`hover:"fill"` 時同色 × `GM.HOVER_FILL` 填色；觸發範圍還是 zone。同 port 沒 png 時的方框做法，用在 png 剪影描起來不好看（洞的內緣、只想框一部分）的時候。場景分頁屬性區「外框」列「編輯外框…」開對話框（`tools/scene/hoverpoly.js`）：底圖＝勾選的 png 零件照 depth 合成（預設勾預設狀態看得到的＝`defaultImgs()`，只影響對話框）、錨點橘色準星、zone 淡藍虛線，多邊形操作跟「編輯圖片」的切割同一支（`tools/scene/poly.js`），頂點吸整數、Shift 吸世界格線交點（選中實例的錨點＋草稿 ad，沒選中＝錨點在格子交點，格線開關／間距跟編輯圖片共用 `tools.scene.cutGrid`），「清掉」＋確定＝拿掉欄位；結果進草稿，右欄顯示「多邊形 n 點」＋ ✕；✥ 編輯錨點時跟零件／pts 一起反向挪。sandbox 平常不畫，「👁 預覽」看。
 - png 零件可以在場景分頁編輯圖片（展開的零件表單「編輯圖片…」，見 [scene-tool.md](scene-tool.md)「編輯圖片」）：改圖框（錨點自動補位移、內容不動）、可選切成兩個獨立的 png 零件（圈內／圈外，圈內插在前或後、其他欄位照抄），遊戲照一般零件畫；對話框的「✥ 錨點」照著圖片像素搬 prefab 錨點（同下面「編輯錨點」的語意）、「✋ 移 png」移這片零件的 x/y（Shift 圖框的邊吸格線），都進同一步草稿。
@@ -49,7 +50,7 @@
 
 - `ItemView`（`src/components/view.js`）看到 `bb.prefab` 就整個接手（不另開 com，所有掛 ItemView 的物件自動支援）：`_setData()` 套縮圖大小、錨點、沒被 Tiled 覆寫的占地方塊；`_addShape()` 不建單張圖，`_shape`＝放在錨點的 container，png 零件各包一個 holder（fx tween 動 holder）照 `depth` 排；粒子 `playParticle({target:root, parent:_shape, followDepth:true})`：local 的 emitter 進 `_shape`，`_sortParts()` 照零件順序 `bringToTop` 排回去（一開始就有的跟切 look 才出現的同一個位置；以前加進 root 時 view 還沒加進 root，所以被 png 蓋住、切 look 出現的又跑到上面），world 的 depth 每幀跟著 root；光源 `scene.lights.addLight`＋`setSpot`＋`setFlicker`（`i` 沒寫＝`GM.LIGHT`）。outline／遮擋半透明照舊作用在 `_shape`。`root.setTexture`／`setShape` 對 prefab 無效。
 - `root.setLook(x)`／`root.getLook()` 切狀態（遊戲中切換播 fx 的 spawn／end，讀檔直接建不播）；ItemView 的 `save()`／`load()` 存讀 `look`（`Fixture` 也補了 `this.load()`）。
-- 純裝飾的 prefab 用 `type:"fixture"`（`Fixture`：不可互動、SOLID 遮擋；2026-11-29 從 `type:"item"`／`Item` 改名，免得跟 item.json 的道具搞混）。
+- 純裝飾的 prefab 用 `type:"fixture"`（預設組合沒有能力：不可互動、SOLID 遮擋；2026-11-29 從 `type:"item"`／`Item` 改名，免得跟 item.json 的道具搞混）。
 - `acts`：ItemView `_bindActs()` 用 `_setAct` 註冊、`root.on(<act>)` → `setLook`；acts 不會讓 prefab 自動 `interactive`（2026-12-02 拿掉），物件不可互動時右鍵選單出不來。`defAct` 存 `root._defAct`，`GameObject.act`（左鍵／游標）先看它可用就用，否則照舊 `ORDER`（所以 acts 預設不搶左鍵）。
 - 操作表：`acts`＋`api` 合成一張，`root.ops()`＝目前能做的操作 id（兩組都列、目標狀態＝目前狀態的不列）、`root.op(id)`＝執行（切狀態，查不到回 false＋dlog）；玩家選單只拿 `acts`。NPC 用 `op()`（`com_schedule.js` 的 `_target`／`_op`）。
 - 有 prefab 的 lamp：光源跟開關都由 prefab 管，`com_lamp` 看到 `bb.prefab` 整個不動作（`lit` 也忽略，初始狀態看 prefab 的 `look`／Tiled 的 `look`），prefab 要自己寫 `acts:{turn_on, turn_off}`。
@@ -57,7 +58,7 @@
 - 存檔：`bb.look` 跟著 prefab／runtime 存檔（`Record.game.scenes[地圖].prefab[uid].look`／runtime 那筆的 `look`）；`saveLook` 是 `false`（物件 class 先、沒寫才看 prefab）就不存也不讀（進圖一律預設），如 forge 的 prefab。
 - `kind`／`occlude`：`_bindActs()` 掛 `root.kind`、有 `occlude` 就用 `defineProperty` 蓋掉 `root.occludeType`。
 - 來源：
-  - Tiled：物件屬性 `prefab`（自動產生的 template 帶），可覆寫 `look`、`type`（行為照舊由 `type` 決定）。
+  - Tiled：物件屬性 `prefab`（自動產生的 template 帶），可覆寫 `look`、`type`（type＝預設組合，跟 prefab 的 `caps` 聯集）。
   - 放置道具：`item.json` 的 `bb.prefab`（`init_runtime` 本來就 `Object.assign(bb, dat.bb)`），runtime 存檔帶 `look`，放置 ghost 用縮圖。
 - 不做（以後再談）：story 指令／條件控制狀態、使用中自動切換、runtime 用程式任意 spawn、`look` 陣列、`drop.prefab`。
 
@@ -98,23 +99,40 @@
 
 路網／mapcheck（`navgrid.js` 的 `placeObject()`）照 ItemView 同規則算 prefab：`loadMap()` 讀 `json/prefab.json` 掛到物件的 `pf`，錨點＝縮圖中心往回挪 thumb 中心、grid 相對錨點、沒 grid＝不佔格，Tiled 寫了 `gl…` 才照縮圖量；站位點＝Tiled 的 `json_pts`，沒寫用 prefab 的 `pts`，都沒有＝grid 中心。改了 prefab 的 grid／thumb／pts 要重跑路網。驗證：`scripts/test/prefab.mjs` 最後一段（`m/m_04x05` 的 forge）。
 
-外觀＋行為：template 的 `type` 決定 class，prefab 的 `acts` 只切外觀、跟 class 的動作並列在右鍵選單，左鍵照 `ORDER`；`look` 跟 class 元件（如 `COM_Manu`）的存檔並存不互蓋。`forge.tj` 原本是 `stove`（烹飪），2026-11-28 改成 `type:"forge"`（`Forge` class），同日再拿掉 class 改回 `type:"item"`（現在叫 `type:"fixture"`）：類別／不存檔／遮擋都寫在 prefab.json（`kind:"forge"`、`saveLook:false`、`occlude:"device"`），開關在 `api` 的 `use`／`unuse`，給馬斯克的作息 `do:"forge"` 用（見 [schedule-architecture.md](schedule-architecture.md)「工作台」）。
+外觀＋行為：template 的 `type`＝預設組合（能力），prefab 的 `acts` 只切外觀、跟能力元件的動作並列在右鍵選單，左鍵照 `ORDER`；`look` 跟能力元件（如 `COM_Manu`）的存檔並存不互蓋。`forge.tj` 原本是 `stove`（烹飪），2026-11-28 改成 `type:"forge"`（`Forge` class），同日再拿掉 class 改回 `type:"item"`（現在叫 `type:"fixture"`）：類別／不存檔／遮擋都寫在 prefab.json（`kind:"forge"`、`saveLook:false`、`occlude:"device"`），開關在 `api` 的 `use`／`unuse`，給馬斯克的作息 `do:"forge"` 用（見 [schedule-architecture.md](schedule-architecture.md)「工作台」）。
 
-## item.json／物件 class／prefab 分工（2026-11-28 定案）
+## item.json／能力（fixture.json＋caps）／prefab 分工（2026-11-28 定案，2026-12-06 class 併進 Fixture）
 
 三個分開，各回答一個問題：
 
 | | 回答 | 誰決定 |
 |---|---|---|
 | **item.json**（道具資料） | 能不能**帶在身上**：icon、cat、equip、價格、`lab/des` | 物品欄、掉落、交易 |
-| **物件 class**（`src/items/*.js`，名字像 item 但跟 item.json 無關） | **會做什麼**：掛哪些元件、被系統怎麼認 | Tiled 物件的 `type`（`map.js` 的 `classMap`／`createFromObjects`） |
-| **prefab.json** | **長什麼樣、有哪些狀態、是什麼**：零件、`look`、`acts/api`、grid/zone、`lab/des`、`kind`、`saveLook`、`occlude` | 物件屬性 `prefab`（或 item.json 的 `bb.prefab`），交給 `ItemView` |
+| **能力**（`src/data/caps.js`＋`fixture.json` 預設組合＋prefab `caps`） | **會做什麼**：掛哪些元件、被系統怎麼認 | Tiled 物件的 `type`（＝預設組合名）∪ prefab 的 `caps` ∪ 實例推導（`text`＝read） |
+| **prefab.json** | **長什麼樣、有哪些狀態、是什麼**：零件、`look`、`acts/api`、grid/zone、`lab/des`、`kind`、`saveLook`、`occlude`、`caps` | 物件屬性 `prefab`（或 item.json 的 `bb.prefab`），交給 `ItemView` |
 
-- 物件 class 都是 `GameObject` 的兄弟（`Fixture`、`Bed`、`Door`、`Stove`…，不是 `Fixture` 的子類），外觀都走同一個 `ItemView`：沒 `prefab`＝單張圖，有＝照零件。所以「用不用 prefab」跟「是哪個 class」互不相干。
+- 外觀都走同一個 `ItemView`：沒 `prefab`＝單張圖，有＝照零件。所以「用不用 prefab」跟「有哪些能力」互不相干。
 - item.json → prefab 只有 `bb.prefab` 單向引用（放置道具放下去長這樣），不反過來。
 - **名字／說明**：地圖物件的跟著 prefab（`lab/des`），沒用 prefab 的物件（單張圖的 bed、door…）不能觀察，要觀察就先轉成 prefab。
-- **什麼時候開 class**：要寫程式（元件，如 `COM_Bed`）＝開 class；只是要被系統辨識（類別 `kind`、不存狀態 `saveLook`、遮擋 `occlude`）寫在 prefab.json 就好，純外觀＋狀態切換＋這些旗標＝`type:"fixture"`＋prefab。例：forge 沒有邏輯，2026-11-28 拿掉 `Forge` class，旗標全搬進 prefab（class 有寫 `saveLook` 還是優先；`occlude` 反過來 prefab 優先）。
-- 場景分頁右欄「屬性」區有 類別（可打字的下拉，列 prefab.json 已有的 kind）／☐ 存狀態／遮擋 下拉，進草稿、儲存才寫。
+- **什麼時候加能力**：要寫程式（元件，如 `COM_Bed`）＝在 `caps.js` 的 `CAPS` 加一筆＋`fixture.js` 的 `COMS` 對到元件；只是要被系統辨識（類別 `kind`、不存狀態 `saveLook`、遮擋 `occlude`）寫在 prefab.json 就好。例：forge 沒有邏輯，2026-11-28 拿掉 `Forge` class，旗標全搬進 prefab。
+- 場景分頁右欄「屬性」區有 類別（可打字的下拉，列 prefab.json 已有的 kind）／能力 勾選／☐ 存狀態／遮擋 下拉，進草稿、儲存才寫。
+
+## 能力 caps（2026-12-06）
+
+`src/items/` 原本的 `Bed`／`Case`／`Door`／`Lamp`／`Well`／`Node`／`Stove`／`Pot`／`Port` 樣板都一樣（interactive＋`ItemView`＋幾個元件），差別只有掛哪些元件跟 `occludeType`，整個併進 `Fixture`（`src/items/fixture.js`）。`Pickup`／`Remains`／`HazardZone`／`Plant`／`Point`／`Npc` 行為特別，不併。
+
+- **能力清單**：`src/data/caps.js` 的 `CAPS`（`read` 閱讀、`bed` 床、`storage` 收納、`lock` 鎖、`door` 門、`lamp` 燈、`well` 水井、`manu` 製作、`pickable` 可拿取、`port` 傳送、`node` 出口節點），每個標 `act`（需要互動）／`pre`（要在 `ItemView` 之前掛，只有 `read`）／`lab`（工具顯示）。不 import 元件，工具也讀；`fixture.js` 的 `COMS` 對到 `COM_*`。
+- **預設組合**：**`public/assets/json/fixture.json`（手寫來源檔）** `{<type>: {caps, occlude}}`，`DB.fixture(type)`／`DB.fixtures()`。Tiled type、item.json 的 `device.class`、存檔 runtime 的 `class` 都是它的 key，所以舊地圖／舊存檔不用改；mod 可以加新種類。
+- **算法**：`capsOf(type, pf, props, presets)`＝預設組合 ∪ prefab `caps` ∪ 實例推導（`text`＝`read`），照 `CAPS` 順序、去重、不認識的丟掉。遊戲 `Fixture` 跟工具（`navgrid.js` 的 `attachCaps()`）呼叫同一支。
+- **`interactive`**：有任何 `act` 能力就設 `bb.interactive`（不會因為 `lab`／`acts` 打開）。
+- **`occlude`**：prefab＞預設組合＞`solid`。
+- **建立**：`Fixture.of(type)` 每個預設組合一個子類別（`preset` getter＝type，Phaser `createFromObjects` 跟存檔重建只給 class）；`map.js` 的 `Map.classOf(type)`＝不是 Fixture 的那幾個（`OTHER_CLASS`）或 `Fixture.of(type)`，`createFromObjects` 的 type 清單＝`caps.js` 的 `objTypes(presets)`（預設組合＋pickup/npc/point/plant）。
+  - `init_prefab({noCaps})`：Tiled 物件；`noCaps`＝只建外觀（場景分頁 sandbox 的 prefab 實例）。
+  - `init_runtime(obj)`：放置道具／存檔重建，外觀照 item.json 那筆的 `bb`，存檔寫 `{...pos, class:preset, id}`；`Fixture.ghost()` 畫放置 ghost。
+  - `init_exit({icon, map, entry, dest})`：地圖邊界出口（`GameScene._createEdgeExits()`，`Fixture.of('port')`），不登記 `scene.gos`、不存讀檔。
+- **門**：AI／走路撞到障礙物看 `obs.hasCap('door')`（以前是 `tag===GM.TP.DOOR`，`GM.TP` 已拿掉）；路網 `objectWeight()` 看 `caps` 有 `door`。
+- **工具**：`navgrid.js` 的 `loadMap()` 讀 `fixture.json`、每個物件 `attachCaps()`（`pf`＋`caps`）並回傳 `presets`；`mapcheck.js` 的 `isPortObj`＝有 `port` 能力＋`map`、`typeIssue(o, presets)`、`readIssue(o, prefabs, presets)`；地圖分頁讀 `fixture.json`。
+- 測試 `scripts/test/fixture.mjs`。
 
 ## 場景分頁
 

@@ -1,6 +1,6 @@
 # 地圖邊界切換筆記
 
-修改地圖邊界轉場（`main.world`、`GameScene.js` 的 `_createEdgeExits`/`_findAdjacentMap` 相關方法、`items/port.js`）之前先看這份筆記。涵蓋設計決策、Tiled World 檔案用法、程式架構、以及除錯過程中踩過的坑。
+修改地圖邊界轉場（`main.world`、`GameScene.js` 的 `_createEdgeExits`/`_findAdjacentMap` 相關方法、`items/fixture.js` 的 `init_exit()`；2026-12-06 `Port` class 併進 `Fixture`，見 [prefab.md](prefab.md)「能力 caps」）之前先看這份筆記。涵蓋設計決策、Tiled World 檔案用法、程式架構、以及除錯過程中踩過的坑。
 
 > ⚠️ **架構已改版**：原本「玩家走到邊界 tile 自動偵測切換」（`_checkMapEdge()`，每幀/每回合輪詢玩家座標)的做法已經**整個拿掉**，改成「在邊界每個可走的 tile 建立一個 `Port` 出口物件，玩家要點擊才會觸發切換」（見 §1/§3 新版說明)。§5 的除錯記錄大部分是針對**舊版**（輪詢自動偵測)踩過的坑，原理（座標計算、競態防護)大多還適用，但引用的方法名稱/呼叫時機已經對不上目前程式碼，讀的時候要對照目前原始碼、不要照抄行號。
 
@@ -37,7 +37,7 @@ Tiled 內建的 World 功能：純**編輯器輔助**用途，記錄多張地圖
 
 `x`/`y`/`width`/`height` 都是像素。village-01 在 `(0,0)`、forest-01 在 `(0,1280)`（南邊），兩張都 40×40 tile、32px 一格 = 1280×1280px，剛好無縫相接。
 
-## 3. 程式架構（`src/scenes/GameScene.js` + `src/items/port.js`）
+## 3. 程式架構（`src/scenes/GameScene.js` + `src/items/fixture.js`）
 
 ### 3.1 整體流程
 
@@ -45,7 +45,7 @@ Tiled 內建的 World 功能：純**編輯器輔助**用途，記錄多張地圖
 create() 時執行一次 _createEdgeExits()
   → 對每個方向('l'/'r'/'t'/'b')先查有沒有鄰圖(_findAdjacentMap)，沒有就跳過整個方向
   → 該方向邊界上每一個「可走的 tile」(weight!==0，角落已被 _blockCorners() 擋掉)
-    算出鄰圖 + 對應落點座標，建立一個 new Port(this,x,y).init_runtime({icon,map,dest})
+    算出鄰圖 + 對應落點座標，建立一個 new (Fixture.of('port'))(this,x,y).init_exit({icon,map,dest})
   → 玩家點擊這個 Port 物件（跟點門、點樓梯同一套互動系統）
   → COM_Port._enter() → emit('scene', {map, entry, pos})
   → setEvent() 的 'scene' handler（統一入口，見 3.4）
@@ -64,7 +64,7 @@ create() 時執行一次 _createEdgeExits()
 | `_findAdjacentMap(dir)` | `GameScene.js` `_findAdjacentMap` | 依方向（`'l'/'r'/'t'/'b'`）找矩形邊界剛好相接、且有重疊的鄰圖 |
 | `_blockCorners()` | `GameScene.js` `_blockCorners` | 把地圖 4 個角的 tile weight 設成 0（不可走），避免角落同時符合兩個方向、出口物件重疊 |
 | `_createEdgeExits()` | `GameScene.js` `_createEdgeExits` | `create()` 時執行一次，在有鄰圖的邊界上、每個可通行 tile 建立一個 `Port` 出口物件 |
-| `Port.init_runtime({icon,map,entry,dest})` | `src/items/port.js` | 讓 `Port` 可以像 `Pickup` 一樣用程式動態建立（不用先在 Tiled 裡放物件），`icon` 是 `"spritesheet:frame"` 字串（例如 `"cursors:1"`），會直接設 `bb.key`/`bb.frame`，繞過 Tiled tileset 的 gid 系統 |
+| `Fixture.init_exit({icon,map,entry,dest})` | `src/items/fixture.js` | 讓 port（`Fixture.of('port')`）可以像 `Pickup` 一樣用程式動態建立（不用先在 Tiled 裡放物件），`icon` 是 `"spritesheet:frame"` 字串（例如 `"cursors:1"`），會直接設 `bb.key`/`bb.frame`，繞過 Tiled tileset 的 gid 系統 |
 | `COM_Port._enter()` | `src/components/com_port.js` | 點擊觸發，`send('scene',{map,entry,pos})`（`entry`＝門的 Tiled 屬性，落腳點＝目的地圖上同名的物件）——多送一個 `pos`，讓「沒有具名落腳點、只有算出來的座標」這種出口也能用同一套機制 |
 | `initAmbient()` | `GameScene.js` | 環境光由**目的地圖自己的地圖屬性**決定：`ambient`（色碼字串）＝固定環境光，優先；沒寫時 `indoor:true`（bool，室內）固定全亮 `0xffffff`、室外（沒寫）照時間查 `lutAmbient`；門不帶 ambient、存檔也不存。`indoor` 之後也給天氣（室內不下雨）、施法條件用 |
 

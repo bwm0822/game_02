@@ -36,7 +36,7 @@
 
 ## 測試互動（2026-12-02）
 
-遊戲裡 prefab 能不能互動看物件 class（`bb.interactive`，`Fixture` 不設＝不可互動，見 prefab.md），sandbox 建的都是 `Fixture`，所以平常 hover 不到。工具列「☐ 測試互動」＝**只測 hover**，只動 sandbox、遊戲不變（同日先做過左鍵 defAct／右鍵遊戲選單，使用者說不用、拿掉了）：
+遊戲裡 prefab 能不能互動看能力（`bb.interactive`，有需要互動的能力才設，見 prefab.md「能力 caps」），sandbox 建的實例是 `Fixture` 但不掛能力（`init_prefab({noCaps:true})`），所以平常 hover 不到；測試互動照舊只看有沒有 zone、不看能力。工具列「☐ 測試互動」＝**只測 hover**，只動 sandbox、遊戲不變（同日先做過左鍵 defAct／右鍵遊戲選單，使用者說不用、拿掉了）：
 
 - 不記 localStorage（每次開分頁都沒勾）、不動選取。分頁送 `test {on}`（`syncGame()` 也送，在 `load` 前面）。
 - sandbox `_setTest()`：只管場景分頁放的 prefab 實例（`_applyInsts`；底圖 Tiled 擺的照遊戲），有 `zone` 的建成 `bb.interactive = true`；簽名含 `test && zone`，開關模式／草稿改 zone 都會重建。可互動的照遊戲畫 hover（Phaser zone 的 pointerover → `_setOutline`），不畫 sandbox 自己的淡虛線點選框。
