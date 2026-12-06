@@ -798,6 +798,18 @@ run('prefab-tool', async t => {
         hvSel().dispatchEvent(new win.Event('change'));
         out.hvNone = await until(() => sc.S.draft && !('hover' in sc.S.draft.pf)) && [!!hvSel(), (await pfDisk()).fire_pit.hover ?? null];
 
+        // ---------- 能力 caps：勾選寫草稿（照 CAPS 順序）、取消到空＝拿掉欄位；read 不列；sandbox 實例不掛元件 ----------
+        const capBox = (c) => doc.querySelector(`#right [data-k="caps"] [data-cap="${c}"]`);
+        const flipCap = async (c, want) => {capBox(c).checked = !capBox(c).checked; capBox(c).dispatchEvent(new win.Event('change')); await until(() => JSON.stringify(sc.S.draft?.pf.caps ?? null) === JSON.stringify(want));};
+        out.capRead = !!capBox('read');
+        await flipCap('lock', ['lock']);
+        await flipCap('bed', ['bed', 'lock']);
+        await until(() => JSON.stringify(game().__dbg.DB.prefab('fire_pit')?.caps) === '["bed","lock"]' && sb()._insts.f1?.go.view);
+        out.capSb = [sb()._insts.f1.go.caps.length, Object.keys(sb()._insts.f1.go.coms).join(), (await pfDisk()).fire_pit.caps ?? null];
+        await flipCap('bed', ['lock']);
+        await flipCap('lock', null);
+        out.capNone = !('caps' in sc.S.draft.pf);
+
         // ---------- hover 多邊形：「編輯外框…」對話框（底圖預設＝預設狀態的 png）畫 4 點閉合、Shift 吸世界格線交點；確定進草稿、sandbox 照草稿；
         //            搬錨點跟著反向挪；✕ 拿掉；取消不動 ----------
         {
@@ -1088,6 +1100,9 @@ run('prefab-tool', async t => {
     t.eq('測試互動：zone 裡左鍵照常選取＋拖，不做遊戲的左鍵動作', JSON.stringify(r.tmLeft), JSON.stringify(['f1', true, 'off']));
     t.eq('測試互動取消勾：重建、zone 拿掉', JSON.stringify(r.tmOff), JSON.stringify([false, false]));
     t.eq('hover 選外框＝拿掉欄位、prefab.json 不動（草稿）', JSON.stringify(r.hvNone), JSON.stringify([true, null]));
+    t.eq('能力：read 不列（實例 text 才有）', r.capRead, false);
+    t.eq('能力：勾選寫草稿照 CAPS 順序、sandbox 實例不掛元件、prefab.json 不動', JSON.stringify(r.capSb), JSON.stringify([0, 'view', null]));
+    t.eq('能力：全部取消＝拿掉 caps 欄位', r.capNone, true);
     t.eq('hover 外框對話框：底圖預設勾＝預設狀態的 png', JSON.stringify(r.hpLayers[0]), JSON.stringify(r.hpLayers[1]));
     t.eq('hover 外框：頂點吸整數、Shift 吸世界格線交點、點第一點閉合', JSON.stringify(r.hpPts), JSON.stringify([true, r.hpExp]));
     t.eq('hover 外框：確定進草稿（prefab.json 不動）、右欄顯示點數', JSON.stringify(r.hpDraft), JSON.stringify([true, null, '多邊形 4 點']));

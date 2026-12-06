@@ -21,6 +21,7 @@ import {cutDialog, editPieces} from './cut.js';
 import {hoverPolyDialog} from './hoverpoly.js';
 import * as P from './panel.js';
 import {thumbOf, thumbBoxImgs} from '../../src/core/prefab.js';
+import {CAPS} from '../../src/data/caps.js';
 import {scan, listTextures} from '../texture/scan.js';
 import * as RN from '../texture/rename.js';
 
@@ -982,8 +983,23 @@ function fxSelect(value, set)
 }
 
 const BOXES = [['grid', '占格（grid）'], ['zone', '可點（zone）']];
-// 有右鍵動作或名字（可觀察）卻沒有 zone＝遊戲裡點不到
-const noZone = (pf) => !pf?.zone && (!!pf?.lab || Object.keys(pf?.acts ?? {}).length > 0);
+// 有右鍵動作、名字（可觀察）或要互動的能力卻沒有 zone＝遊戲裡點不到
+const noZone = (pf) => !pf?.zone && (!!pf?.lab || Object.keys(pf?.acts ?? {}).length > 0 || (pf?.caps ?? []).some(c => CAPS[c]?.act));
+
+// prefab 的能力（caps，src/data/caps.js）：遊戲照它掛元件（床、門、收納…），有要互動的能力＝可互動；
+//  read 是實例寫了 text 才有（Tiled），這裡不列；不認識的照樣顯示成 ⚠ 可以取消
+function capsRow(pf, set)
+{
+    const cur = pf.caps ?? [];
+    const keys = [...Object.keys(CAPS).filter(c => c !== 'read'), ...cur.filter(c => !CAPS[c] || c === 'read')];
+    const flip = (c, on) => {
+        const next = Object.keys(CAPS).concat(cur.filter(x => !CAPS[x])).filter(x => (x === c ? on : cur.includes(x)));
+        set({caps: next.length ? next : undefined});
+    };
+    return h('span', {class: 'caps', dataset: {k: 'caps'}}, keys.map(c => h('label', {title: CAPS[c] ? c : `不認識的能力 ${c}（遊戲不掛）`},
+        h('input', {type: 'checkbox', checked: cur.includes(c), dataset: {cap: c}, onchange: (e) => flip(c, e.target.checked)}),
+        CAPS[c] ? ` ${CAPS[c].lab} ` : h('span', {class: 'warn'}, ` ⚠ ${c} `))));
+}
 
 // 選取（右欄右鍵切換，可多選；只在記憶體、只作用在選中的實例，換實例／取消選取／換場景清掉）：
 //  選取的方塊才在 sandbox 畫＋4 邊把手，選取的零件才有外框、點得到、拖得動（所有選取的一起動）、吃方向鍵／Del；
@@ -1062,8 +1078,8 @@ function dragLive(m)
     if (m.start) cells.find(([el, , live]) => el && live)?.[0].scrollIntoView({block: 'nearest'});}
 
 
-// prefab 的 occlude：沒寫＝照物件 class（Item＝solid）
-const OCCLUDE = [['', '預設（照物件 class）'], ['none', 'none：不遮也不被檢查'], ['drop', 'drop：掉落物'], ['device', 'device：只遮掉落物'], ['solid', 'solid：遮掉落物、裝置、角色']];
+// prefab 的 occlude：沒寫＝照 Tiled type 的預設組合（fixture.json，fixture＝solid）
+const OCCLUDE = [['', '預設（照物件種類）'], ['none', 'none：不遮也不被檢查'], ['drop', 'drop：掉落物'], ['device', 'device：只遮掉落物'], ['solid', 'solid：遮掉落物、裝置、角色']];
 function occSel(pf, set)
 {
     const sel = h('select', {dataset: {k: 'occlude'}, onchange: () => set({occlude: sel.value || undefined})},
@@ -1143,6 +1159,7 @@ function prefabPanel(id)
                         setPf1({kind: v || undefined});
                     }}),
                     h('datalist', {id: 'pfKinds'}, [...new Set(Object.values(S.prefabs).map(p => p.kind).filter(Boolean))].sort().map(k => h('option', {value: k})))),
+                row('能力', capsRow(pf, setPf1)),
                 row('存狀態', h('label', {title: '沒勾＝寫 saveLook:false：狀態不存檔，進地圖一律是預設狀態（物件 class 有寫 saveLook 就照 class）'},
                     h('input', {type: 'checkbox', checked: pf.saveLook !== false, dataset: {k: 'saveLook'}, onchange: (e) => setPf1({saveLook: e.target.checked ? undefined : false})}),
                     ' 跟著存檔')),
