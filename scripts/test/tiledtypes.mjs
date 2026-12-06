@@ -2,7 +2,7 @@
 // 每個 type 一個 class（成員照 caps.js）、地圖／template 的 enum 屬性都補了 propertytype、工具寫的 template 帶 propertytype；node scripts/test/tiledtypes.mjs
 import fs from 'fs'
 import {run as tt, propertyTypes, migrate} from '../tiledtypes.js'
-import {ENUM, objTypes} from '../../src/data/caps.js'
+import {ENUM, objTypes, classMembers} from '../../src/data/caps.js'
 import {makeRole, setProp} from '../../tools/map/edit.js'
 
 let failed = 0;
@@ -19,8 +19,10 @@ ok('MapName 有室內地圖', byName[ENUM.map].values.includes('m_04x05/house-01
 ok('每個 type 一個 class（useAs object）', objTypes(presets).every(t => byName[t]?.type === 'class' && byName[t].useAs.join() === 'object'));
 const mem = (t, n) => byName[t].members.find(m => m.name === n);
 ok('door：能力成員、不列 prefab 設的（json_pts／量邊／weight／isBlock）', !!mem('door', 'door_open') && ['json_pts', 'ab', 'weight', 'isBlock'].every(n => !mem('door', n)));
-ok('fixture：prefab 是 PrefabId 下拉、text 帶出 title', mem('fixture', 'prefab')?.propertyType === ENUM.prefab && !!mem('fixture', 'title'));
-ok('lamp：沒用過的共用成員不列（prefab／al）', !!mem('lamp', 'radius') && !mem('lamp', 'prefab') && !mem('lamp', 'al'));
+ok('fixture：prefab 是 PrefabId 下拉', mem('fixture', 'prefab')?.propertyType === ENUM.prefab);
+const cm = classMembers(presets, {fixture: new Set(['text', 'px'])});
+ok('只列用過的共用成員、text 帶出 title、px 帶出 particle／py', ['text', 'title', 'particle', 'px', 'py'].every(n => cm.fixture[n]) && !cm.fixture.prefab && !cm.lamp.text);
+ok('lamp：沒用過的共用成員不列（prefab／al）、不列 flicker', !!mem('lamp', 'radius') && !mem('lamp', 'prefab') && !mem('lamp', 'al') && !mem('lamp', 'flicker_i'));
 ok('port：map 是 MapName、entry 純字串', mem('port', 'map')?.propertyType === ENUM.map && !mem('port', 'entry')?.propertyType);
 ok('npc：id 是 RoleId、plant：id 是 ItemId', mem('npc', 'id')?.propertyType === ENUM.role && mem('plant', 'id')?.propertyType === ENUM.item);
 ok('預設值照遊戲（count 1、radius 200）、不列 weight', mem('pickup', 'count')?.value === 1 && mem('lamp', 'radius')?.value === 200 && !mem('fixture', 'weight'));
