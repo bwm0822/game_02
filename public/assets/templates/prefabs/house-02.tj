@@ -1,0 +1,22 @@
+{ "object":{
+         "gid":6,
+         "height":192,
+         "id":1,
+         "name":"",
+         "properties":[
+                {
+                 "name":"prefab",
+                 "type":"string",
+                 "value":"house-02"
+                }],
+         "rotation":0,
+         "type":"port",
+         "visible":true,
+         "width":161
+        },
+ "tileset":{
+         "firstgid":1,
+         "source":"..\/..\/tilesets\/prefabs.tsj"
+        },
+ "type":"template"
+}

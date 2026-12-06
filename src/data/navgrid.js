@@ -84,7 +84,8 @@ export function placeObject(o)
         }
     }
 
-    const pts = p.json_pts ? JSON.parse(p.json_pts).map(d=>({x:pos.x+d.x, y:pos.y+d.y})) : [posG];
+    const rel = p.json_pts ? JSON.parse(p.json_pts) : o.pf?.pts;    // Tiled 優先(同 ItemView)
+    const pts = rel?.length ? rel.map(d=>({x:pos.x+d.x, y:pos.y+d.y})) : [posG];
     return {cen, posG, grid, pts};
 }
 

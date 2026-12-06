@@ -96,7 +96,7 @@
 
 在 Tiled 放：template 面板把 `templates/prefabs/<id>.tj` 拖進物件層存檔就好。Tiled 只把 tileset 記在 template 裡、**不會**加進地圖的 tilesets，讀取端自己補：遊戲 `TileMap._preload_TemplateTileset()`、工具／腳本 `navgrid.js` 的 `loadMap()`（地圖沒列的 template tileset 在記憶體接到最後，firstgid＝現有最大＋佔用數，集合型＝最大 tile id＋1；不寫回地圖），gid 換算＝地圖那份的 firstgid＋template gid−template 自己的 firstgid。
 
-路網／mapcheck（`navgrid.js` 的 `placeObject()`）照 ItemView 同規則算 prefab：`loadMap()` 讀 `json/prefab.json` 掛到物件的 `pf`，錨點＝縮圖中心往回挪 thumb 中心、grid 相對錨點、沒 grid＝不佔格，Tiled 寫了 `gl…` 才照縮圖量。改了 prefab 的 grid／thumb 要重跑路網。驗證：`scripts/test/prefab.mjs` 最後一段（`m/m_04x05` 的 forge）。
+路網／mapcheck（`navgrid.js` 的 `placeObject()`）照 ItemView 同規則算 prefab：`loadMap()` 讀 `json/prefab.json` 掛到物件的 `pf`，錨點＝縮圖中心往回挪 thumb 中心、grid 相對錨點、沒 grid＝不佔格，Tiled 寫了 `gl…` 才照縮圖量；站位點＝Tiled 的 `json_pts`，沒寫用 prefab 的 `pts`，都沒有＝grid 中心。改了 prefab 的 grid／thumb／pts 要重跑路網。驗證：`scripts/test/prefab.mjs` 最後一段（`m/m_04x05` 的 forge）。
 
 外觀＋行為：template 的 `type` 決定 class，prefab 的 `acts` 只切外觀、跟 class 的動作並列在右鍵選單，左鍵照 `ORDER`；`look` 跟 class 元件（如 `COM_Manu`）的存檔並存不互蓋。`forge.tj` 原本是 `stove`（烹飪），2026-11-28 改成 `type:"forge"`（`Forge` class），同日再拿掉 class 改回 `type:"item"`（現在叫 `type:"fixture"`）：類別／不存檔／遮擋都寫在 prefab.json（`kind:"forge"`、`saveLook:false`、`occlude:"device"`），開關在 `api` 的 `use`／`unuse`，給馬斯克的作息 `do:"forge"` 用（見 [schedule-architecture.md](schedule-architecture.md)「工作台」）。
 

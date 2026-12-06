@@ -1,18 +1,18 @@
 { "object":{
+         "gid":5,
+         "height":151,
          "id":1,
          "name":"",
-         "type":"fixture",
-         "rotation":0,
-         "visible":true,
-         "gid":5,
-         "width":129,
-         "height":152,
          "properties":[
                 {
                  "name":"prefab",
                  "type":"string",
                  "value":"house-01"
-                }]
+                }],
+         "rotation":0,
+         "type":"port",
+         "visible":true,
+         "width":161
         },
  "tileset":{
          "firstgid":1,

@@ -43,76 +43,11 @@
                  "y":768
                 }, 
                 {
-                 "height":165,
-                 "id":5,
-                 "template":"..\/..\/templates\/buildings\/house-2.tj",
-                 "type":"fixture",
-                 "width":103,
-                 "x":880,
-                 "y":1168
-                }, 
-                {
-                 "id":49,
-                 "template":"..\/..\/templates\/buildings\/house-1.tj",
-                 "type":"fixture",
-                 "x":1776,
-                 "y":1264
-                }, 
-                {
                  "id":51,
                  "template":"..\/..\/templates\/items\/well.tj",
                  "type":"well",
                  "x":1344,
                  "y":1536
-                }, 
-                {
-                 "id":93,
-                 "template":"..\/..\/templates\/buildings\/house-1.tj",
-                 "x":2096,
-                 "y":1232
-                }, 
-                {
-                 "id":95,
-                 "template":"..\/..\/templates\/buildings\/house-1.tj",
-                 "x":2064,
-                 "y":1616
-                }, 
-                {
-                 "id":101,
-                 "template":"..\/..\/templates\/buildings\/house-1.tj",
-                 "x":1840,
-                 "y":1872
-                }, 
-                {
-                 "id":103,
-                 "template":"..\/..\/templates\/buildings\/house-1.tj",
-                 "x":2160,
-                 "y":1872
-                }, 
-                {
-                 "id":114,
-                 "template":"..\/..\/templates\/buildings\/house-1.tj",
-                 "x":1488,
-                 "y":1008
-                }, 
-                {
-                 "id":115,
-                 "template":"..\/..\/templates\/buildings\/house-1.tj",
-                 "x":1968,
-                 "y":976
-                }, 
-                {
-                 "id":117,
-                 "template":"..\/..\/templates\/buildings\/house-1.tj",
-                 "x":1712,
-                 "y":2096
-                }, 
-                {
-                 "id":124,
-                 "template":"..\/..\/templates\/buildings\/house-1.tj",
-                 "type":"fixture",
-                 "x":928,
-                 "y":1984
                 }, 
                 {
                  "id":128,
@@ -122,46 +57,28 @@
                  "y":2144
                 }, 
                 {
-                 "id":130,
-                 "template":"..\/..\/templates\/buildings\/house-1.tj",
-                 "x":1264,
-                 "y":2000
-                }, 
-                {
-                 "id":131,
-                 "template":"..\/..\/templates\/buildings\/house-1.tj",
-                 "x":1136,
-                 "y":1680
-                }, 
-                {
-                 "id":132,
-                 "template":"..\/..\/templates\/buildings\/house-1.tj",
-                 "x":944,
-                 "y":1648
-                }, 
-                {
-                 "id":133,
-                 "template":"..\/..\/templates\/buildings\/house-1.tj",
-                 "x":1072,
-                 "y":2000
-                }, 
-                {
-                 "id":134,
-                 "template":"..\/..\/templates\/buildings\/house-1.tj",
-                 "x":1840,
-                 "y":1584
-                }, 
-                {
-                 "id":135,
-                 "template":"..\/..\/templates\/buildings\/house-1.tj",
-                 "x":2000,
-                 "y":1872
-                }, 
-                {
                  "id":191,
                  "template":"..\/..\/templates\/prefabs\/forge.tj",
                  "x":1408,
                  "y":1984
+                }, 
+                {
+                 "id":196,
+                 "name":"house-09",
+                 "properties":[
+                        {
+                         "name":"entry",
+                         "type":"string",
+                         "value":"door"
+                        }, 
+                        {
+                         "name":"map",
+                         "type":"string",
+                         "value":"m_04x05\/house-09"
+                        }],
+                 "template":"..\/..\/templates\/prefabs\/house-02.tj",
+                 "x":864,
+                 "y":1184
                 }],
          "opacity":1,
          "properties":[
@@ -216,9 +133,9 @@
                          "type":"string",
                          "value":"m_04x05\/karen-home"
                         }],
-                 "template":"..\/..\/templates\/port.tj",
-                 "x":1888,
-                 "y":1824
+                 "template":"..\/..\/templates\/prefabs\/house-01.tj",
+                 "x":1824,
+                 "y":1888
                 }, 
                 {
                  "id":10,
@@ -234,9 +151,9 @@
                          "type":"string",
                          "value":"m_04x05\/xi-home"
                         }],
-                 "template":"..\/..\/templates\/port.tj",
-                 "x":1888,
-                 "y":1536
+                 "template":"..\/..\/templates\/prefabs\/house-01.tj",
+                 "x":1824,
+                 "y":1600
                 }, 
                 {
                  "height":32,
@@ -318,9 +235,9 @@
                          "type":"string",
                          "value":"m_04x05\/musk-home"
                         }],
-                 "template":"..\/..\/templates\/port.tj",
-                 "x":1312,
-                 "y":1952
+                 "template":"..\/..\/templates\/prefabs\/house-01.tj",
+                 "x":1248,
+                 "y":2016
                 }, 
                 {
                  "id":14,
@@ -336,9 +253,9 @@
                          "type":"string",
                          "value":"m_04x05\/macron-home"
                         }],
-                 "template":"..\/..\/templates\/port.tj",
-                 "x":1184,
-                 "y":1632
+                 "template":"..\/..\/templates\/prefabs\/house-01.tj",
+                 "x":1120,
+                 "y":1696
                 }, 
                 {
                  "height":32,
@@ -384,9 +301,9 @@
                          "type":"string",
                          "value":"m_04x05\/house-01"
                         }],
-                 "template":"..\/..\/templates\/port.tj",
-                 "x":1536,
-                 "y":960
+                 "template":"..\/..\/templates\/prefabs\/house-01.tj",
+                 "x":1472,
+                 "y":1024
                 }, 
                 {
                  "id":138,
@@ -402,27 +319,9 @@
                          "type":"string",
                          "value":"m_04x05\/house-02"
                         }],
-                 "template":"..\/..\/templates\/port.tj",
-                 "x":2016,
-                 "y":928
-                }, 
-                {
-                 "id":139,
-                 "name":"house-03",
-                 "properties":[
-                        {
-                         "name":"entry",
-                         "type":"string",
-                         "value":"door"
-                        }, 
-                        {
-                         "name":"map",
-                         "type":"string",
-                         "value":"m_04x05\/house-03"
-                        }],
-                 "template":"..\/..\/templates\/port.tj",
-                 "x":1824,
-                 "y":1216
+                 "template":"..\/..\/templates\/prefabs\/house-01.tj",
+                 "x":1952,
+                 "y":992
                 }, 
                 {
                  "id":140,
@@ -438,27 +337,9 @@
                          "type":"string",
                          "value":"m_04x05\/house-04"
                         }],
-                 "template":"..\/..\/templates\/port.tj",
-                 "x":2144,
-                 "y":1184
-                }, 
-                {
-                 "id":141,
-                 "name":"house-09",
-                 "properties":[
-                        {
-                         "name":"entry",
-                         "type":"string",
-                         "value":"door"
-                        }, 
-                        {
-                         "name":"map",
-                         "type":"string",
-                         "value":"m_04x05\/house-09"
-                        }],
-                 "template":"..\/..\/templates\/port.tj",
-                 "x":928,
-                 "y":1120
+                 "template":"..\/..\/templates\/prefabs\/house-01.tj",
+                 "x":2080,
+                 "y":1248
                 }, 
                 {
                  "id":142,
@@ -474,9 +355,9 @@
                          "type":"string",
                          "value":"m_04x05\/house-05"
                         }],
-                 "template":"..\/..\/templates\/port.tj",
-                 "x":2112,
-                 "y":1568
+                 "template":"..\/..\/templates\/prefabs\/house-01.tj",
+                 "x":2048,
+                 "y":1632
                 }, 
                 {
                  "id":143,
@@ -492,9 +373,9 @@
                          "type":"string",
                          "value":"m_04x05\/house-06"
                         }],
-                 "template":"..\/..\/templates\/port.tj",
-                 "x":2048,
-                 "y":1824
+                 "template":"..\/..\/templates\/prefabs\/house-01.tj",
+                 "x":1984,
+                 "y":1888
                 }, 
                 {
                  "id":144,
@@ -510,9 +391,9 @@
                          "type":"string",
                          "value":"m_04x05\/house-07"
                         }],
-                 "template":"..\/..\/templates\/port.tj",
-                 "x":2208,
-                 "y":1824
+                 "template":"..\/..\/templates\/prefabs\/house-01.tj",
+                 "x":2144,
+                 "y":1888
                 }, 
                 {
                  "id":145,
@@ -528,9 +409,9 @@
                          "type":"string",
                          "value":"m_04x05\/house-08"
                         }],
-                 "template":"..\/..\/templates\/port.tj",
-                 "x":1760,
-                 "y":2048
+                 "template":"..\/..\/templates\/prefabs\/house-01.tj",
+                 "x":1696,
+                 "y":2112
                 }, 
                 {
                  "id":146,
@@ -546,9 +427,9 @@
                          "type":"string",
                          "value":"m_04x05\/house-12"
                         }],
-                 "template":"..\/..\/templates\/port.tj",
-                 "x":1120,
-                 "y":1952
+                 "template":"..\/..\/templates\/prefabs\/house-01.tj",
+                 "x":1056,
+                 "y":2016
                 }, 
                 {
                  "id":147,
@@ -564,9 +445,9 @@
                          "type":"string",
                          "value":"m_04x05\/house-11"
                         }],
-                 "template":"..\/..\/templates\/port.tj",
-                 "x":976,
-                 "y":1936
+                 "template":"..\/..\/templates\/prefabs\/house-01.tj",
+                 "x":896,
+                 "y":1984
                 }, 
                 {
                  "id":148,
@@ -582,9 +463,9 @@
                          "type":"string",
                          "value":"m_04x05\/house-10"
                         }],
-                 "template":"..\/..\/templates\/port.tj",
-                 "x":992,
-                 "y":1600
+                 "template":"..\/..\/templates\/prefabs\/house-01.tj",
+                 "x":928,
+                 "y":1664
                 }, 
                 {
                  "id":173,
@@ -660,6 +541,36 @@
                  "type":"port",
                  "x":1504,
                  "y":1312
+                }, 
+                {
+                 "id":194,
+                 "name":"house-03",
+                 "properties":[
+                        {
+                         "name":"entry",
+                         "type":"string",
+                         "value":"door"
+                        }, 
+                        {
+                         "name":"map",
+                         "type":"string",
+                         "value":"m_04x05\/house-03"
+                        }],
+                 "template":"..\/..\/templates\/prefabs\/house-01.tj",
+                 "x":1760,
+                 "y":1312
+                }, 
+                {
+                 "id":197,
+                 "properties":[
+                        {
+                         "name":"text",
+                         "type":"string",
+                         "value":"test"
+                        }],
+                 "template":"..\/..\/templates\/prefabs\/sign-01.tj",
+                 "x":1664,
+                 "y":2144
                 }],
          "opacity":1,
          "type":"objectgroup",
@@ -668,7 +579,7 @@
          "y":0
         }],
  "nextlayerid":6,
- "nextobjectid":194,
+ "nextobjectid":198,
  "orientation":"orthogonal",
  "renderorder":"right-down",
  "tiledversion":"1.11.0",

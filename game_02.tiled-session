@@ -3,18 +3,17 @@
         "height": 4300,
         "width": 2
     },
-    "activeFile": "public/assets/maps/m_04x05/trump-inn-f1.json",
+    "activeFile": "public/assets/maps/m/m_04x05.json",
     "expandedProjectPaths": [
-        "public/assets/templates",
-        "public/assets",
+        "public/assets/maps/m/m_04x05",
         "public/assets/maps/m",
-        "public/assets/templates/prefabs",
-        "public/assets/tiles",
-        "public",
-        "public/assets/maps/m_04x05",
-        "public/assets/maps",
+        "public/assets/templates",
         ".",
-        "public/assets/maps/m/m_04x05"
+        "public/assets/tiles",
+        "public/assets/maps/m_04x05",
+        "public/assets",
+        "public",
+        "public/assets/templates/prefabs"
     ],
     "file.lastUsedOpenFilter": "全部檔案 (*)",
     "fileStates": {
@@ -374,16 +373,16 @@
             "scale": 0.33,
             "selectedLayer": 2,
             "viewCenter": {
-                "x": 1648.4848484848483,
-                "y": 1600
+                "x": 1648.4848484848485,
+                "y": 1598.4848484848485
             }
         },
         "public/assets/maps/m/m_04x05.json": {
             "scale": 0.75,
             "selectedLayer": 3,
             "viewCenter": {
-                "x": 1513.3333333333335,
-                "y": 1637.3333333333333
+                "x": 1436.6666666666665,
+                "y": 2288
             }
         },
         "public/assets/maps/m00x00.json": {
@@ -515,14 +514,11 @@
             }
         },
         "public/assets/maps/m_04x05/trump-inn-f1.json": {
-            "expandedObjectLayers": [
-                2
-            ],
             "scale": 1.5,
             "selectedLayer": 2,
             "viewCenter": {
-                "x": 239.99999999999997,
-                "y": 240.66666666666666
+                "x": 240,
+                "y": 240.33333333333331
             }
         },
         "public/assets/maps/m_04x05/trump-inn-f2.json": {
@@ -532,8 +528,8 @@
             "scale": 1.1518749999999998,
             "selectedLayer": 2,
             "viewCenter": {
-                "x": 239.6093326098752,
-                "y": 239.60933260987528
+                "x": 223.98263700488337,
+                "y": 240.04340748779168
             }
         },
         "public/assets/maps/m_04x05/trump-inn-f2.json#tiles": {
@@ -978,16 +974,16 @@
     "openFiles": [
         "public/assets/maps/m/m_03x05.json",
         "public/assets/maps/m_04x05/trump-inn-f2.json",
-        "public/assets/maps/m/m_04x05.json",
-        "public/assets/maps/m_04x05/trump-inn-f1.json"
+        "public/assets/maps/m_04x05/trump-inn-f1.json",
+        "public/assets/maps/m/m_04x05.json"
     ],
     "project": "game_02.tiled-project",
     "property.type": "string",
     "recentFiles": [
         "public/assets/maps/m/m_03x05.json",
         "public/assets/maps/m_04x05/trump-inn-f2.json",
-        "public/assets/maps/m/m_04x05.json",
         "public/assets/maps/m_04x05/trump-inn-f1.json",
+        "public/assets/maps/m/m_04x05.json",
         "public/assets/maps/m/m_00x09.json",
         "public/assets/maps/m_04x05/house-01.json",
         "public/assets/maps/village-01.json",

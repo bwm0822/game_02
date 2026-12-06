@@ -7,9 +7,9 @@
  "margin":0,
  "name":"prefabs",
  "spacing":0,
- "tilecount":5,
+ "tilecount":7,
  "tiledversion":"1.11.0",
- "tileheight":246,
+ "tileheight":245,
  "tiles":[
         {
          "id":0,
@@ -32,16 +32,28 @@
         {
          "id":3,
          "image":"..\/textures\/prefabs\/prefab-inn-01.png",
-         "imagewidth":224,
-         "imageheight":246
+         "imagewidth":256,
+         "imageheight":245
         }, 
         {
          "id":4,
          "image":"..\/textures\/prefabs\/prefab-house-01.png",
-         "imagewidth":129,
-         "imageheight":152
+         "imagewidth":161,
+         "imageheight":151
+        }, 
+        {
+         "id":5,
+         "image":"..\/textures\/prefabs\/prefab-house-02.png",
+         "imagewidth":161,
+         "imageheight":192
+        }, 
+        {
+         "id":6,
+         "image":"..\/textures\/prefabs\/prefab-sign-01.png",
+         "imagewidth":34,
+         "imageheight":43
         }],
- "tilewidth":224,
+ "tilewidth":256,
  "type":"tileset",
  "version":"1.10"
 }
