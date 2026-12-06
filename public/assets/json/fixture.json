@@ -35,6 +35,10 @@
     "caps": ["lamp"],
     "occlude": "device"
   },
+  "sign": {
+    "caps": ["read"],
+    "occlude": "device"
+  },
   "fixture": {
     "caps": [],
     "occlude": "solid"

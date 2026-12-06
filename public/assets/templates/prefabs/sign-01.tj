@@ -1,7 +1,7 @@
 { "object":{
          "id":1,
          "name":"",
-         "type":"fixture",
+         "type":"sign",
          "rotation":0,
          "visible":true,
          "gid":7,

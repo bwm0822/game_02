@@ -20,8 +20,9 @@ ok('每個 type 一個 class（useAs object）', objTypes(presets).every(t => by
 const mem = (t, n) => byName[t].members.find(m => m.name === n);
 ok('door：能力成員、不列 prefab 設的（json_pts／量邊／weight／isBlock）', !!mem('door', 'door_open') && ['json_pts', 'ab', 'weight', 'isBlock'].every(n => !mem('door', n)));
 ok('fixture：prefab 是 PrefabId 下拉', mem('fixture', 'prefab')?.propertyType === ENUM.prefab);
-const cm = classMembers(presets, {fixture: new Set(['text', 'px'])});
-ok('只列用過的共用成員、text 帶出 title、px 帶出 particle／py', ['text', 'title', 'particle', 'px', 'py'].every(n => cm.fixture[n]) && !cm.fixture.prefab && !cm.lamp.text);
+const cm = classMembers(presets, {fixture: new Set(['px'])});
+ok('只列用過的共用成員、px 帶出 particle／py', ['particle', 'px', 'py'].every(n => cm.fixture[n]) && !cm.fixture.prefab && !cm.lamp.px);
+ok('sign：read 能力的 text／title、fixture 不列 text', !!mem('sign', 'text') && !!mem('sign', 'title') && !mem('fixture', 'text'));
 ok('lamp：沒用過的共用成員不列（prefab／al）、不列 flicker', !!mem('lamp', 'radius') && !mem('lamp', 'prefab') && !mem('lamp', 'al') && !mem('lamp', 'flicker_i'));
 ok('port：map 是 MapName、entry 純字串', mem('port', 'map')?.propertyType === ENUM.map && !mem('port', 'entry')?.propertyType);
 ok('npc：id 是 RoleId、plant：id 是 ItemId', mem('npc', 'id')?.propertyType === ENUM.role && mem('plant', 'id')?.propertyType === ENUM.item);

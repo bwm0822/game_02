@@ -6,7 +6,7 @@ export const ENUM = {prefab:'PrefabId', role:'RoleId', item:'ItemId', map:'MapNa
 
 const PORT_PROPS = {map:ENUM.map, entry:'string'};
 export const CAPS = {
-    read:     {act:true, pre:true, lab:'閱讀'},
+    read:     {act:true, pre:true, lab:'閱讀', props:{text:'string', title:'string'}},
     bed:      {act:true, lab:'床', props:{blanket:'string', sleepX:'int', sleepY:'int'}},
     storage:  {act:true, lab:'收納', props:{storage:'string'}},
     lock:     {act:true, lab:'鎖', props:{lock:'string'}},
@@ -20,10 +20,9 @@ export const CAPS = {
     node:     {act:true, lab:'出口節點', props:PORT_PROPS},
 };
 
-// 所有 Fixture 都讀的 Tiled 屬性（text/title＝閱讀，有 text 才有 read 能力）
+// 所有 Fixture 都讀的 Tiled 屬性；text/title 是 read 能力的（sign 列；別的 type 寫 text 也能讀，手動加）
 // 量圖片邊的 al…zh（docs/anchor.md）、json_pts、weight、isBlock 不列：錨點／grid／zone／pts／weight／isBlock 在 prefab 設，舊物件要用就在 Tiled 手動加（遊戲照讀）
-export const FIXTURE_PROPS = {prefab:ENUM.prefab, look:'string', text:'string', title:'string', particle:ENUM.particle, px:'int', py:'int',
-                              respawn:'int'};
+export const FIXTURE_PROPS = {prefab:ENUM.prefab, look:'string', particle:ENUM.particle, px:'int', py:'int', respawn:'int'};
 // 不是 Fixture 的 type 讀的 Tiled 屬性
 export const OTHER_PROPS = {
     pickup: {id:ENUM.item, count:['int', 1], q:'int'},
@@ -33,7 +32,7 @@ export const OTHER_PROPS = {
 };
 
 // 一起出現的共用成員（用到一個就整組列）
-const FIXTURE_GROUPS = [['text', 'title'], ['particle', 'px', 'py']];
+const FIXTURE_GROUPS = [['particle', 'px', 'py']];
 
 // type → Tiled class 成員 {名字: [型別, 預設值]}：預設組合＝能力各自的 props（照 CAPS 順序）＋FIXTURE_PROPS
 // used＝{type: Set(屬性名)}（地圖／template 裡那個 type 實際寫過的）：有給就只列用到的共用成員（沒列的 Tiled 裡手動加，遊戲照讀）
