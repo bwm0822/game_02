@@ -6,6 +6,7 @@ import {legsOf, routeOn, patrolOn, drawRoute, drawLabels, drawPatrol, shortMap} 
 import {createShowMenu} from '../common/showmenu.js';
 import {mapData, gridOf, drawGrid, snapTile, spotOf} from '../common/mapview.js';
 import * as DR from '../common/doors.js';
+import {isPortObj} from '../../src/data/mapcheck.js';
 import {navBanner} from '../common/pointedit.js';
 import {spotsOn, clashOf, occupyEl} from './occupy.js';
 import {daySegs} from './schedbar.js';
@@ -240,7 +241,7 @@ function goBack()
 async function portsFor(d)
 {
     const names = new Map();
-    const targets = [...new Set(d.objs.filter(o => o.type === 'port' && o.props?.map).map(o => String(o.props.map)))];
+    const targets = [...new Set(d.objs.filter(isPortObj).map(o => String(o.props.map)))];
     await Promise.all(targets.map(async m => {const x = await mapData(m); names.set(m, x ? new Set(x.objs.map(o => o.name).filter(Boolean)) : null);}));
     return DR.portsOf(d, (m) => names.get(m) ?? null);
 }

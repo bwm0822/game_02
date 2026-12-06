@@ -1,13 +1,14 @@
 // 地圖上的角色物件檢查（工具的地圖分頁、scripts/maps.js 共用）：type npc＋屬性 id 的物件
 // 位置照 RoleView._setAnchor()：有大小的物件（tile 物件以左下為原點、其他以左上）＝左下角那一格的中心，點物件＝點本身＝root（站的那格）
 import {buildGrid} from './navgrid.js';
+import {objTypes} from './caps.js';
 
 // 工具畫角色、點選用的大概範圍：寬 FIG.w、高 FIG.h，中心在錨點＋(0, FIG.cy)（站在錨點那格、往上兩格高）
 export const FIG = {w: 32, h: 64, cy: -16};
 
 export const isRoleObj = (o) => o.type === 'npc' && o.props?.id != null && o.props.id !== '';
-// 門＝type port＋屬性 map（要去的地圖，相對 maps/）、entry（落腳點＝那張圖上同名的物件）
-export const isPortObj = (o) => o.type === 'port' && o.props?.map != null && o.props.map !== '';
+// 門＝有 port 能力（navgrid 的 attachCaps()）＋屬性 map（要去的地圖，相對 maps/）、entry（落腳點＝那張圖上同名的物件）
+export const isPortObj = (o) => !!o.caps?.includes('port') && o.props?.map != null && o.props.map !== '';
 
 // namesOf(地圖名)＝那張圖的物件名稱 Set（地圖不存在／讀不到＝null）；地圖不存在＝錯誤、落腳點找不到／門上寫 ambient＝警告、沒問題＝null
 export function portIssue(o, namesOf)
@@ -39,11 +40,10 @@ export function roleIssues(rid, roles)
     return [];
 }
 
-// 遊戲會建成 GameObject 的 Tiled type（map.js 照這份建，順序同建立順序）；空 type＝純標記／資料，不建
-export const OBJ_TYPES = ['node', 'port', 'pickup', 'npc', 'case', 'point', 'stove', 'pot', 'well', 'door', 'bed', 'lamp', 'fixture', 'plant'];
-export function typeIssue(o)
+// 遊戲會建成 GameObject 的 Tiled type＝caps.js 的 objTypes()（fixture.json 的預設組合＋pickup/npc/point/plant）；空 type＝純標記／資料，不建
+export function typeIssue(o, presets)
 {
-    return !o.type || OBJ_TYPES.includes(o.type) ? null : {level: 'warn', msg: `type「${o.type}」遊戲不認識，不會建出來`};
+    return !o.type || objTypes(presets).includes(o.type) ? null : {level: 'warn', msg: `type「${o.type}」遊戲不認識，不會建出來`};
 }
 
 // 物件（或它的 template）的 prefab 屬性指到 prefab.json 沒有的條目＝錯誤（docs/prefab.md）
@@ -54,11 +54,11 @@ export function prefabIssue(o, prefabs)
     return prefabs?.[id] ? null : {level: 'error', msg: `prefab.json 沒有「${id}」`};
 }
 
-// 寫了 text＝可閱讀（COM_Read，只有 Fixture 會掛）：不是 fixture＝讀不到、prefab 沒 zone＝點不到（警告）
+// 寫了 text＝可閱讀（COM_Read，Fixture 都會掛）：type 不是 fixture.json 的預設組合＝讀不到、prefab 沒 zone＝點不到（警告）
 export const isReadObj = (o) => o.props?.text != null && o.props.text !== '';
-export function readIssue(o, prefabs)
+export function readIssue(o, prefabs, presets)
 {
-    if (o.type !== 'fixture') return {level: 'warn', msg: `寫了 text 但 type 是「${o.type ?? ''}」，只有 fixture 能閱讀`};
+    if (!presets?.[o.type]) return {level: 'warn', msg: `寫了 text 但 type 是「${o.type ?? ''}」，不是 Fixture，不能閱讀`};
     const pf = isPrefabObj(o) ? prefabs?.[String(o.props.prefab)] : null;
     if (pf && !pf.zone) return {level: 'warn', msg: `寫了 text 但 prefab「${o.props.prefab}」沒有 zone，點不到`};
     return null;

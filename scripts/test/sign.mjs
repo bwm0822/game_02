@@ -19,9 +19,11 @@ run('sign', async t => {
     // ---- 地圖檢查 ----
     const pfs = {'sign-01': {zone: {x: 0, y: 0, w: 1, h: 1}}, nozone: {}};
     t.check('isReadObj：寫了 text 才算', isReadObj({props: {text: 'a'}}) && !isReadObj({props: {text: ''}}) && !isReadObj({props: {}}));
-    t.eq('readIssue：fixture＋有 zone＝沒問題', readIssue({type: 'fixture', props: {text: 'a', prefab: 'sign-01'}}, pfs), null);
-    t.check('readIssue：不是 fixture＝警告讀不到', readIssue({type: 'door', props: {text: 'a'}}, pfs)?.level === 'warn');
-    t.check('readIssue：prefab 沒 zone＝警告點不到', /zone/.test(readIssue({type: 'fixture', props: {text: 'a', prefab: 'nozone'}}, pfs)?.msg ?? ''));
+    const presets = {fixture: {caps: []}, door: {caps: ['door']}};
+    t.eq('readIssue：fixture＋有 zone＝沒問題', readIssue({type: 'fixture', props: {text: 'a', prefab: 'sign-01'}}, pfs, presets), null);
+    t.eq('readIssue：門（Fixture 的預設組合）也能讀', readIssue({type: 'door', props: {text: 'a'}}, pfs, presets), null);
+    t.check('readIssue：不是 Fixture＝警告讀不到', readIssue({type: 'npc', props: {text: 'a'}}, pfs, presets)?.level === 'warn');
+    t.check('readIssue：prefab 沒 zone＝警告點不到', /zone/.test(readIssue({type: 'fixture', props: {text: 'a', prefab: 'nozone'}}, pfs, presets)?.msg ?? ''));
 
     // ---- 遊戲 ----
     await t.newGame();

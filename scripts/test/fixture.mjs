@@ -3,6 +3,8 @@
 import fs from 'fs'
 import {run} from './harness.mjs'
 import {capsOf, objTypes} from '../../src/data/caps.js'
+import {attachCaps, objectWeight, loadMap, W_DOOR} from '../../src/data/navgrid.js'
+import {isPortObj, typeIssue} from '../../src/data/mapcheck.js'
 
 const presets = JSON.parse(fs.readFileSync(new URL('../../public/assets/json/fixture.json', import.meta.url), 'utf8'));
 
@@ -13,6 +15,16 @@ run('fixture', async t => {
     t.eq('capsOf：有 text＝read（排最前）', capsOf('door', null, {text: 'a'}, presets).join(), 'read,door');
     t.eq('capsOf：不認識的 type／cap 丟掉', capsOf('nope', {caps: ['xx']}, {}, presets).join(), '');
     t.check('objTypes：預設組合＋pickup/npc/point/plant', ['door', 'fixture', 'pickup', 'npc', 'point', 'plant'].every(k => objTypes(presets).includes(k)));
+
+    // ---- 工具（navgrid／mapcheck 看能力，不看 type 字串） ----
+    const pfs = {pdoor: {caps: ['door']}, pport: {caps: ['port']}};
+    const obj = (type, props) => attachCaps({type, props}, pfs, presets);
+    t.eq('路網：prefab caps door＝門的權重', objectWeight(obj('fixture', {prefab: 'pdoor'})), W_DOOR);
+    t.eq('路網：type door 照舊', objectWeight(obj('door', {})), W_DOOR);
+    t.check('門檢查：prefab caps port＋map＝門', isPortObj(obj('fixture', {prefab: 'pport', map: 'x'})) && !isPortObj(obj('fixture', {map: 'x'})));
+    t.check('type 檢查：照 fixture.json', !typeIssue({type: 'bed'}, presets) && typeIssue({type: 'nope'}, presets)?.level === 'warn');
+    const d = await loadMap('m_04x05/trump-inn-f2', rel => {try {return JSON.parse(fs.readFileSync(new URL(`../../public/assets/${rel}`, import.meta.url), 'utf8'));} catch {return null;}});
+    t.eq('loadMap：物件都掛 caps', d.objs.find(o => o.type === 'bed')?.caps.join(), 'bed');
 
     await t.newGame();
 

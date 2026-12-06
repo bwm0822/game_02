@@ -1,5 +1,6 @@
 import {astar, Graph} from '../core/astar.js';
 import {thumbOf} from '../core/prefab.js';
+import {capsOf} from './caps.js';
 
 // 路網的格子權重＋A*：scripts/navgraph.js（node）跟角色分頁的作息地圖（瀏覽器）共用
 // 規則要跟遊戲的 Map._createGraph()／View 物件登記一致；不碰 fs，讀檔由呼叫端傳 readJson(相對 assets 的路徑)
@@ -91,7 +92,7 @@ export function placeObject(o)
 
 export function objectWeight(o)
 {
-    if(o.type==='door') {return W_DOOR;}    // 關著的門 NPC 撞到會打開(COM_Door)，路網當成可通行
+    if(o.caps?.includes('door')) {return W_DOOR;}    // 關著的門 NPC 撞到會打開(COM_Door)，路網當成可通行
     if(o.props.weight!=null) {return num(o.props.weight);}
     if(o.type==='point' || o.type==='pickup' || o.type==='npc') {return 0;}
     return W_ITEM;
@@ -243,11 +244,16 @@ export async function loadMap(mapName, readJson)
     const objs = map.layers
         .filter(l=>l.type==='objectgroup')
         .flatMap(l=>l.objects.map(o=>resolveObject(o, tpls[o.template])));
-    // prefab 物件掛上 prefab.json 那筆(placeObject 照它算錨點／grid)；查不到交給 mapcheck 報錯
-    if(objs.some(o=>o.props.prefab))
-    {
-        const prefabs = await readJson('json/prefab.json') ?? {};
-        for(const o of objs) {if(o.props.prefab) {o.pf = prefabs[o.props.prefab] ?? null;}}
-    }
-    return {map, tilesets, objs, tpls};
+    const prefabs = objs.some(o=>o.props.prefab) ? await readJson('json/prefab.json') ?? {} : {};
+    const presets = await readJson('json/fixture.json') ?? {};
+    objs.forEach(o=>attachCaps(o, prefabs, presets));
+    return {map, tilesets, objs, tpls, presets};
+}
+
+// resolveObject() 的結果掛上 pf(prefab.json 那筆，placeObject 照它算錨點／grid；查不到＝null 交給 mapcheck 報錯)跟 caps(同遊戲 Fixture)
+export function attachCaps(o, prefabs, presets)
+{
+    if(o.props.prefab) {o.pf = prefabs?.[o.props.prefab] ?? null;}
+    o.caps = capsOf(o.type, o.pf, o.props, presets);
+    return o;
 }
