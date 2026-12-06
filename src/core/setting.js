@@ -408,11 +408,6 @@ export const GM =
         OK : 1,    // 無阻擋
     },
 
-    TP:
-    {
-        DOOR: 'door',
-    },
-
     // 
     DIS: 'dis',
     EN: 'en',

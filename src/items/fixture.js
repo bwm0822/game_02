@@ -2,23 +2,93 @@ import {GM} from '../core/setting.js'
 import {GameObject} from '../core/gameobject.js'
 import {ItemView} from '../components/view.js'
 import {COM_Read} from '../components/com_read.js'
+import {COM_Bed} from '../components/com_bed.js'
+import {COM_Storage} from '../components/com_inventory.js'
+import {COM_Lock} from '../components/com_lock.js'
+import {COM_Door} from '../components/com_door.js'
+import {COM_Lamp} from '../components/com_lamp.js'
+import {COM_Well} from '../components/com_well.js'
+import {COM_Manu} from '../components/com_manufacture.js'
+import {COM_Pickable} from '../components/com_pickable.js'
+import {COM_Port, COM_Node} from '../components/com_port.js'
+import {CAPS, capsOf} from '../data/caps.js'
+import DB from '../data/db.js'
 
+const COMS = {read:COM_Read, bed:COM_Bed, storage:COM_Storage, lock:COM_Lock, door:COM_Door, lamp:COM_Lamp,
+              well:COM_Well, manu:COM_Manu, pickable:COM_Pickable, port:COM_Port, node:COM_Node};
+
+// 地圖物件的通用組裝者：能力(caps)＝fixture.json 預設組合(preset) ∪ prefab 的 caps ∪ 實例推導(text＝read)，照能力掛元件(docs/prefab.md)
 export default class Fixture extends GameObject
 {
-    get occludeType() {return GM.OCCLUDE.SOLID;}
+    static _cls = {};
+    // 每個預設組合一個子類別(Phaser createFromObjects／存檔重建只給 class，不給參數)
+    static of(preset) {return this._cls[preset] ??= class extends Fixture {get preset() {return preset;}};}
 
-    init_prefab()
+    get preset() {return 'fixture';}
+    get caps() {return this._caps ?? [];}
+    hasCap(cap) {return this.caps.includes(cap);}
+
+    // prefab 的 occlude 由 ItemView 蓋掉這個；預設組合沒寫＝solid
+    get occludeType() {return GM.OCCLUDE[DB.fixture(this.preset)?.occlude?.toUpperCase()] ?? GM.OCCLUDE.SOLID;}
+
+    // noCaps＝只建外觀(場景分頁的 prefab 實例)
+    _build(viewCfg={}, noCaps=false)
+    {
+        const pf = this.bb.prefab ? DB.prefab(this.bb.prefab) : null;
+        this._caps = noCaps ? [] : capsOf(this.preset, pf, this.bb, DB.fixtures());
+        if(this._caps.some(c=>CAPS[c].act)) {this.bb.interactive = true;}
+
+        this._caps.filter(c=>CAPS[c].pre).forEach(c=>this.addCom(new COMS[c]()));
+        this.addCom(new ItemView(this.scene), {modify:true, ...viewCfg});
+        this._caps.filter(c=>!CAPS[c].pre).forEach(c=>this.addCom(new COMS[c]()));
+    }
+
+    init_prefab({noCaps=false}={})
     {
         if(!super.init_prefab()) {return;}
-
-        // Tiled 寫了 text＝可閱讀(會設 bb.interactive，要在 ItemView 之前)
-        if(this.bb.text) {this.addCom( new COM_Read() );}
-
-        // 加入元件
-        this.addCom( new ItemView(this.scene), {modify:true} )
-
+        this._build({}, noCaps);
         this.load();
-
         return this;
+    }
+
+    // 放置道具(item.json device.class)／存檔重建(runtime 的 class)：外觀跟數值照 item.json 那筆的 bb
+    init_runtime(obj)
+    {
+        if(!super.init_prefab()) {return;}
+        this._rtId = obj.id;
+        this.bb.id = obj.id;
+        const dat = DB.item(obj.id);
+        if(dat?.bb) {Object.assign(this.bb, dat.bb);}
+        this._build();
+        this.load(obj);
+        return this;
+    }
+
+    // 地圖邊界出口：每次 create() 整批重新產生，不登記 scene.gos、不存讀檔
+    // icon＝"spritesheet:frame"；bb 的 key 不能叫 pos(View._setData() 會把 bb 每個 key 塞進元件，撞到唯讀 getter)，用 dest
+    init_exit({icon, map, entry, dest}={})
+    {
+        Object.assign(this.bb, {map, entry, dest, wid:32, hei:32, keepRatio:true, weight:1});
+        if(icon)
+        {
+            const [key, frame] = icon.split(':');
+            this.bb.key = key;
+            this.bb.frame = frame;
+        }
+        this._build({depth:0, alpha:0.5});
+        this.load();
+        return this;
+    }
+
+    save()
+    {
+        super.save(this._rtId!=null ? {...this.pos, class:this.preset, id:this._rtId} : {});
+    }
+
+    static ghost(scene, obj)
+    {
+        const {key, frame, wid, hei} = DB.item(obj.id)?.bb ?? {};
+        if(!key) {return null;}
+        return scene.add.container(0, 0, [scene.add.image(0, 0, key, frame).setDisplaySize(wid, hei)]);
     }
 }

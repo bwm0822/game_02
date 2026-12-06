@@ -1,0 +1,42 @@
+{
+  "node": {
+    "caps": ["node"],
+    "occlude": "none"
+  },
+  "port": {
+    "caps": ["port"],
+    "occlude": "none"
+  },
+  "case": {
+    "caps": ["storage", "lock"],
+    "occlude": "device"
+  },
+  "stove": {
+    "caps": ["manu"],
+    "occlude": "device"
+  },
+  "pot": {
+    "caps": ["manu", "lamp", "pickable"],
+    "occlude": "device"
+  },
+  "well": {
+    "caps": ["well"],
+    "occlude": "device"
+  },
+  "door": {
+    "caps": ["door"],
+    "occlude": "solid"
+  },
+  "bed": {
+    "caps": ["bed"],
+    "occlude": "device"
+  },
+  "lamp": {
+    "caps": ["lamp"],
+    "occlude": "device"
+  },
+  "fixture": {
+    "caps": [],
+    "occlude": "solid"
+  }
+}

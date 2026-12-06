@@ -14,7 +14,7 @@ import {MiniMap} from '../manager/minimap.js'
 import ScheduleManager from '../manager/schedule.js'
 import Story from '../systems/story.js'
 import {Player} from '../roles/player.js'
-import Port from '../items/port.js'
+import Fixture from '../items/fixture.js'
 import Utility from '../core/utility.js'
 import DB from '../data/db.js'
 import {prefabGhost} from '../core/prefab.js'
@@ -193,7 +193,7 @@ export class GameScene extends Scene
                 const pos = {x:ntx*tw+tw/2, y:nty*th+th/2};
 
                 const {x,y} = this.map.tileToWorld(tx,ty);
-                new Port(this,x,y).init_runtime({icon:`cursors:${frame}`, map, dest:pos});
+                new (Fixture.of('port'))(this,x,y).init_exit({icon:`cursors:${frame}`, map, dest:pos});
             });
         }
     }
@@ -333,7 +333,7 @@ export class GameScene extends Scene
         if(objs)
         {
             objs.forEach((obj)=>{
-                const cls = Map.classMap[obj.class??'pickup'];
+                const cls = Map.classOf(obj.class??'pickup');
                 if(cls) {new cls(this,obj.x,obj.y).init_runtime(obj);}
             });
             Record.game.scenes[this._data.map].runtime = [];
@@ -767,7 +767,7 @@ export class GameScene extends Scene
         }
 
         const pf = dat.bb?.prefab ? DB.prefab(dat.bb.prefab) : null;
-        this._placeGhost = (pf ? prefabGhost(this, pf) : Map.classMap[dat.device.class]?.ghost?.(this, ent.content))
+        this._placeGhost = (pf ? prefabGhost(this, pf) : Map.classOf(dat.device.class)?.ghost?.(this, ent.content))
             ?.setDepth(Infinity).setAlpha(0.5).setVisible(false);
     }
 
@@ -819,7 +819,7 @@ export class GameScene extends Scene
     {
         if(!this.isPlaceable(pt)) {return;}
         const {dat, ent} = this._placeData;
-        const cls = Map.classMap[dat.device.class];
+        const cls = Map.classOf(dat.device.class);
         if(!cls) {return;}
         const {cx, cy} = this._placeAt(pt);
         new cls(this, cx, cy).init_runtime(ent.content);

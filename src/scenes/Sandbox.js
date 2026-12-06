@@ -275,7 +275,7 @@ export class Sandbox extends GameScene
             go.bb.prefab = i.prefab;
             if(i.look) {go.bb.look = i.look;}
             if(this._test && pf.zone) {go.bb.interactive = true;}
-            go.init_prefab();
+            go.init_prefab({noCaps:true});   // 只建外觀：prefab 的 caps(床、門…)要玩家／存檔，sandbox 不掛
             this._insts[i.key] = {go, data:i, sig:sig(i)};        }
         if(bad.length) {this._send({sb:'error', msg:`prefab.json 沒有：${[...new Set(bad)].join('、')}`});}
     }

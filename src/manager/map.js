@@ -7,46 +7,26 @@ import DB from '../data/db.js'
 import {evalCond} from '../systems/script.js'
 import {Npc} from '../roles/npc.js'
 import Pickup from '../items/pickup.js'
-import Case from '../items/case.js'
-import Port from '../items/port.js'
-import Node from '../items/node.js'
-import Stove from '../items/stove.js'
-import Well from '../items/well.js'
-import Door from '../items/door.js'
-import Bed from '../items/bed.js'
-import Lamp from '../items/lamp.js'
 import Point from '../items/point.js'
 import Fixture from '../items/fixture.js'
 import Plant from '../items/plant.js'
-import Pot from '../items/pot.js'
 import Remains from '../items/remains.js'
 import Dummy from '../roles/dummy.js'
 import {T,dlog} from '../core/debug.js'
 import {playParticle} from '../core/particle.js'
-import {OBJ_TYPES} from '../data/mapcheck.js'
+import {objTypes} from '../data/caps.js'
 
-const TILED_CLASS = {node:Node, port:Port, pickup:Pickup, npc:Npc, case:Case, point:Point, stove:Stove, pot:Pot,
-                     well:Well, door:Door, bed:Bed, lamp:Lamp, fixture:Fixture, plant:Plant};
+// 不是 Fixture 的 class；其他(fixture.json 的預設組合)都是 Fixture.of(type)
+const OTHER_CLASS = {pickup:Pickup, npc:Npc, point:Point, plant:Plant, remains:Remains, dummy:Dummy};
 
 
 class Map
 {
-    static classMap = {
-        pickup: Pickup,
-        stove:  Stove,
-        pot:    Pot,
-        well:   Well,
-        bed:    Bed,
-        case:   Case,
-        door:   Door,
-        lamp:   Lamp,
-        fixture: Fixture,
-        plant:  Plant,
-        node:   Node,
-        port:   Port,
-        remains: Remains,
-        dummy:  Dummy,
-    };
+    // Tiled type／item.json device.class／存檔 runtime 的 class → class
+    static classOf(type)
+    {
+        return OTHER_CLASS[type] ?? (DB.fixture(type) ? Fixture.of(type) : undefined);
+    }
 
     constructor(scene)
     {
@@ -97,7 +77,7 @@ class Map
             });
 
             let objs = map.createFromObjects(layer.name,
-                OBJ_TYPES.map(type=>({type, classType:TILED_CLASS[type]}))
+                objTypes(DB.fixtures()).map(type=>({type, classType:Map.classOf(type)}))
                     .filter(c=>!(scene.sandbox && c.type==='npc')));   // sandbox 的角色只有場景分頁自己放的
             objs.forEach((obj) => {obj.init_prefab?.()});
             layer.objects.forEach((obj)=>this._objParticle(scene, obj, objs));

@@ -1,5 +1,3 @@
-import {GM} from '../../core/setting.js'
-
 // --- 行為介面 ---
 export default class Behavior 
 {
@@ -36,6 +34,6 @@ export default class Behavior
     {
         const {bb,root,probe} = ctx;
         if(!bb.meta.animal) {await root.checkBlock?.(); return false;}
-        return probe(bb.path.pts[0])?.tag===GM.TP.DOOR;
+        return !!probe(bb.path.pts[0])?.hasCap?.('door');
     }
 }

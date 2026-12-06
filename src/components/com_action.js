@@ -397,7 +397,7 @@ export class COM_Action extends Com
     {
         const{bb,probe}=this.ctx;
         const obs = probe(this._pt);      // 取得障礙物
-        if(obs?.tag===GM.TP.DOOR)        // 障礙物為門
+        if(obs?.hasCap?.('door'))        // 障礙物為門
         {
             return obs.aEmit(GM.OPEN_DOOR);
         }

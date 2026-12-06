@@ -153,7 +153,7 @@ run('prefab', async t => {
     const a = await t.eval(async d => {
         const gs = d.game.scene.getScene('GameScene');
         const {default: Fixture} = await import('/src/items/fixture.js');
-        const {default: Lamp} = await import('/src/items/lamp.js');
+        const Lamp = Fixture.of('lamp');
         const {default: UiOption} = await import('/src/ui/uioption.js');
         d.DB._prefabDB.t_brazier = {
             look: 'off', acts: {t_fan: 'on', t_douse: 'off'}, defAct: 't_fan', zone: {x: -16, y: -32, w: 32, h: 32},
@@ -342,7 +342,8 @@ run('prefab', async t => {
     // 放置道具（item.json 的 bb.prefab）：位置＝錨點、ghost 用零件、存檔重建不漂移、狀態跟著存
     const p = await t.eval(async d => {
         const gs = d.game.scene.getScene('GameScene');
-        const {default: Pot} = await import('/src/items/pot.js');
+        const {default: Fixture} = await import('/src/items/fixture.js');
+        const Pot = Fixture.of('pot');
         d.DB._prefabDB.t_pot = {look: 'off', acts: {turn_on: 'on'}, thumb: {x: -20, y: -40, w: 40, h: 40},
                                 parts: [{img: 'Barrel'}, {img: 'Crate', y: -20, look: 'on'}, {light: {r: 60}, look: 'on'}]};
         d.DB._itemDB.t_potitem = {...d.DB.item('pot'), bb: {prefab: 't_pot'}};
