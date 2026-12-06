@@ -430,13 +430,7 @@
             "color": "#ffa0a0a4",
             "drawFill": true,
             "id": 9,
-            "members": [
-                {
-                    "name": "isBlock",
-                    "type": "bool",
-                    "value": false
-                }
-            ],
+            "members": [],
             "name": "stove",
             "type": "class",
             "useAs": [
@@ -535,13 +529,7 @@
             "color": "#ffa0a0a4",
             "drawFill": true,
             "id": 11,
-            "members": [
-                {
-                    "name": "isBlock",
-                    "type": "bool",
-                    "value": false
-                }
-            ],
+            "members": [],
             "name": "well",
             "type": "class",
             "useAs": [
@@ -562,11 +550,6 @@
                     "name": "door_close",
                     "type": "string",
                     "value": ""
-                },
-                {
-                    "name": "isBlock",
-                    "type": "bool",
-                    "value": false
                 }
             ],
             "name": "door",
@@ -694,11 +677,6 @@
                     "name": "title",
                     "type": "string",
                     "value": ""
-                },
-                {
-                    "name": "isBlock",
-                    "type": "bool",
-                    "value": false
                 }
             ],
             "name": "fixture",

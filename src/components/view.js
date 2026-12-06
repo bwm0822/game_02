@@ -634,6 +634,7 @@ export class ItemView extends View
         this.hei = t.h;
         this.look ??= pf.look ?? null;
         if(pf.weight!=null && this.ctx.bb.weight==null) {this.weight = pf.weight;}   // Tiled 屬性＞prefab＞預設
+        if(pf.isBlock!=null && this.ctx.bb.isBlock==null) {this.isBlock = pf.isBlock;}
         return this;
     }
 
