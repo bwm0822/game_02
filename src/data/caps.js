@@ -21,9 +21,9 @@ export const CAPS = {
 };
 
 // 所有 Fixture 都讀的 Tiled 屬性（text/title＝閱讀，有 text 才有 read 能力）
-// 量圖片邊的 al…zh（docs/anchor.md）不列：錨點／grid／zone 在 prefab 設，單張圖舊物件要用就在 Tiled 手動加（遊戲照讀）
+// 量圖片邊的 al…zh（docs/anchor.md）、json_pts 不列：錨點／grid／zone／pts 在 prefab 設，舊物件要用就在 Tiled 手動加（遊戲照讀）
 export const FIXTURE_PROPS = {prefab:ENUM.prefab, look:'string', text:'string', title:'string', particle:ENUM.particle, px:'int', py:'int',
-                              weight:['int', 1000], isBlock:'bool', json_pts:'string', respawn:'int'};
+                              weight:['int', 1000], isBlock:'bool', respawn:'int'};
 // 不是 Fixture 的 type 讀的 Tiled 屬性
 export const OTHER_PROPS = {
     pickup: {id:ENUM.item, count:['int', 1], q:'int'},
