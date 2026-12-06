@@ -33,15 +33,25 @@ export const OTHER_PROPS = {
     plant:  {id:ENUM.item, respawn:['int', 60], isBlock:'bool'},
 };
 
+// 一起出現的共用成員（用到一個就整組列）
+const FIXTURE_GROUPS = [['text', 'title'], ['particle', 'px', 'py']];
+
 // type → Tiled class 成員 {名字: [型別, 預設值]}：預設組合＝能力各自的 props（照 CAPS 順序）＋FIXTURE_PROPS
-export function classMembers(presets)
+// used＝{type: Set(屬性名)}（地圖／template 裡那個 type 實際寫過的）：有給就只列用到的共用成員（沒列的 Tiled 裡手動加，遊戲照讀）
+export function classMembers(presets, used)
 {
     const norm = (props)=>Object.fromEntries(Object.entries(props).map(([k, v])=>[k, Array.isArray(v) ? v : [v, undefined]]));
+    const pick = (type)=>{
+        if(!used) {return FIXTURE_PROPS;}
+        const u = new Set(used[type] ?? []);
+        FIXTURE_GROUPS.forEach(g=>{if(g.some(k=>u.has(k))) {g.forEach(k=>u.add(k));}});
+        return Object.fromEntries(Object.entries(FIXTURE_PROPS).filter(([k])=>u.has(k)));
+    };
     const out = {};
     for(const type of Object.keys(presets ?? {}))
     {
         const caps = capsOf(type, null, null, presets);
-        out[type] = norm(Object.assign({}, ...caps.map(c=>CAPS[c].props ?? {}), FIXTURE_PROPS));
+        out[type] = norm(Object.assign({}, ...caps.map(c=>CAPS[c].props ?? {}), pick(type)));
     }
     for(const [type, props] of Object.entries(OTHER_PROPS)) {out[type] = norm(props);}
     return out;

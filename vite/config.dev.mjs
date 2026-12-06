@@ -14,6 +14,7 @@ const IMG_WATCH = /\.png$|\.pdproj\.json$/i;
 const JSON_DIR = norm(resolve('public/assets/json')) + '/';
 const TT_JSON = /^(prefab|role|item|particle|fixture)\.json$/;
 const MAPS = norm(resolve('public/assets/maps')) + '/';
+const TPL = norm(resolve('public/assets/templates')) + '/';
 
 function gen()
 {
@@ -51,13 +52,14 @@ const toolsApi = {
         };
         for (const ev of ['add', 'unlink', 'change']) server.watcher.on(ev, onFile);
 
-        // Tiled 自訂型別（game_02.tiled-project）：下拉的來源 json 改了、地圖增刪就重產（scripts/tiledtypes.js，內容一樣不寫；Tiled 要重開專案才看得到）
+        // Tiled 自訂型別（game_02.tiled-project）：下拉的來源 json 改了、地圖／template 增刪改（class 只列用過的共用成員）就重產（scripts/tiledtypes.js，內容一樣不寫；Tiled 要重開專案才看得到）
         // caps.js（成員）是 import 進來的，改了要重開 dev server 或跑 node scripts/tiledtypes.js
         let ttTimer;
         const onTiledSrc = (ev, file) => {
             file = norm(file);
             const hit = (file.startsWith(JSON_DIR) && TT_JSON.test(file.slice(JSON_DIR.length)))
-                || (ev !== 'change' && file.startsWith(MAPS) && file.endsWith('.json'));
+                || (file.startsWith(MAPS) && file.endsWith('.json'))
+                || (file.startsWith(TPL) && file.endsWith('.tj'));
             if (!hit) return;
             clearTimeout(ttTimer);
             ttTimer = setTimeout(() => {

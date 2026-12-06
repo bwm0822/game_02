@@ -5,7 +5,7 @@ import {ENUM, classMembers, objTypes} from '../src/data/caps.js';
 import {stringify, eolOf, roundtrip} from '../tools/common/tiledjson.js';
 
 // Tiled 自訂型別（game_02.tiled-project 的 propertyTypes）：每個 type 一個 class（Class 欄下拉、成員自動列出），
-// 成員照 src/data/caps.js（能力的 props＋FIXTURE_PROPS／OTHER_PROPS），下拉 enum 從資料 json／maps/ 產生（第一個選項＝空字串）
+// 成員照 src/data/caps.js（能力的 props＋地圖／template 裡那個 type 用過的 FIXTURE_PROPS／OTHER_PROPS），下拉 enum 從資料 json／maps/ 產生（第一個選項＝空字串）
 // 只換 propertyTypes、其他設定不動、內容一樣不寫；--migrate＝地圖／template 裡名字對得上 enum 成員的屬性補 propertytype（值不變，照 Tiled 排版寫回）
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const ASSETS = path.join(ROOT, 'public/assets');
@@ -40,10 +40,50 @@ export function enumValues()
 const DEF = {string: '', int: 0, float: 0, bool: false};
 const ENUMS = new Set(Object.values(ENUM));
 
+// 走過所有 template／地圖物件：cb(物件, type, 要寫回時標髒的函式)；type 照 type＞class＞template 的
+function eachObject(cb)
+{
+    const tplType = {};
+    for (const f of walk(path.join(ASSETS, 'templates'), '.tj'))
+    {
+        const rel = `templates/${f}`, text = fs.readFileSync(path.join(ASSETS, rel), 'utf8'), data = JSON.parse(text);
+        const type = data.object?.type || data.object?.class || '';
+        tplType[path.join(ASSETS, rel)] = type;
+        let dirty = false;
+        if (data.object) cb(data.object, type, () => dirty = true);
+        if (dirty) cb.save?.(rel, text, data);
+    }
+    for (const f of walk(path.join(ASSETS, 'maps'), '.json'))
+    {
+        const rel = `maps/${f}`, text = fs.readFileSync(path.join(ASSETS, rel), 'utf8');
+        const data = JSON.parse(text);
+        if (!data.layers) continue;
+        let dirty = false;
+        const visit = (layers) => layers.forEach(l => {
+            if (l.layers) visit(l.layers);
+            for (const o of l.objects ?? [])
+            {
+                const type = o.type || o.class || (o.template ? tplType[path.resolve(path.dirname(path.join(ASSETS, rel)), o.template)] : '') || '';
+                cb(o, type, () => dirty = true);
+            }
+        });
+        visit(data.layers);
+        if (dirty) cb.save?.(rel, text, data);
+    }
+}
+
+// 地圖／template 裡每個 type 實際寫過的屬性名 {type: Set}（class 只列用到的共用成員）
+export function usedProps()
+{
+    const out = {};
+    eachObject((o, type) => o.properties?.forEach(p => (out[type] ??= new Set()).add(p.name)));
+    return out;
+}
+
 export function propertyTypes()
 {
     const presets = readJson('json/fixture.json');
-    const members = classMembers(presets);
+    const members = classMembers(presets, usedProps());
     const out = [];
     let id = 1;
     for (const [name, values] of Object.entries(enumValues()))
@@ -83,36 +123,13 @@ function tagProps(props, enums)
 export function migrate({write = true} = {})
 {
     const enums = enumMembers(), changed = [], skipped = [];
-    const tplType = {};
-    const save = (rel, text, data) => {
+    const cb = (o, type, dirty) => {if (tagProps(o.properties, enums[type])) dirty();};
+    cb.save = (rel, text, data) => {
         if (!roundtrip(text)) {skipped.push(rel); return;}
         if (write) fs.writeFileSync(path.join(ASSETS, rel), stringify(data, eolOf(text)), 'utf8');
         changed.push(rel);
     };
-    for (const f of walk(path.join(ASSETS, 'templates'), '.tj'))
-    {
-        const rel = `templates/${f}`, text = fs.readFileSync(path.join(ASSETS, rel), 'utf8'), data = JSON.parse(text);
-        const type = data.object?.type || data.object?.class || '';
-        tplType[path.join(ASSETS, rel)] = type;
-        if (tagProps(data.object?.properties, enums[type])) save(rel, text, data);
-    }
-    for (const f of walk(path.join(ASSETS, 'maps'), '.json'))
-    {
-        const rel = `maps/${f}`, text = fs.readFileSync(path.join(ASSETS, rel), 'utf8');
-        const data = JSON.parse(text);
-        if (!data.layers) continue;
-        let dirty = false;
-        const visit = (layers) => layers.forEach(l => {
-            if (l.layers) visit(l.layers);
-            for (const o of l.objects ?? [])
-            {
-                const type = o.type || o.class || (o.template ? tplType[path.resolve(path.dirname(path.join(ASSETS, rel)), o.template)] : '') || '';
-                if (tagProps(o.properties, enums[type])) dirty = true;
-            }
-        });
-        visit(data.layers);
-        if (dirty) save(rel, text, data);
-    }
+    eachObject(cb);
     return {changed, skipped};
 }
 

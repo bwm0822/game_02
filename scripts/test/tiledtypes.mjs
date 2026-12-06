@@ -18,7 +18,9 @@ ok('RoleId 不含玩家', !byName[ENUM.role].values.includes('mary') && byName[E
 ok('MapName 有室內地圖', byName[ENUM.map].values.includes('m_04x05/house-01'));
 ok('每個 type 一個 class（useAs object）', objTypes(presets).every(t => byName[t]?.type === 'class' && byName[t].useAs.join() === 'object'));
 const mem = (t, n) => byName[t].members.find(m => m.name === n);
-ok('door：能力成員＋共用成員、prefab 是 PrefabId 下拉', !!mem('door', 'door_open') && mem('door', 'prefab')?.propertyType === ENUM.prefab);
+ok('door：能力成員＋用過的共用成員（json_pts）', !!mem('door', 'door_open') && !!mem('door', 'json_pts'));
+ok('fixture：prefab 是 PrefabId 下拉、text 帶出 title', mem('fixture', 'prefab')?.propertyType === ENUM.prefab && !!mem('fixture', 'title'));
+ok('lamp：沒用過的共用成員不列（prefab／al）', !!mem('lamp', 'radius') && !mem('lamp', 'prefab') && !mem('lamp', 'al'));
 ok('port：map 是 MapName、entry 純字串', mem('port', 'map')?.propertyType === ENUM.map && !mem('port', 'entry')?.propertyType);
 ok('npc：id 是 RoleId、plant：id 是 ItemId', mem('npc', 'id')?.propertyType === ENUM.role && mem('plant', 'id')?.propertyType === ENUM.item);
 ok('預設值照遊戲（weight 1000、radius 200）', mem('fixture', 'weight')?.value === 1000 && mem('lamp', 'radius')?.value === 200);

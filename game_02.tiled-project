@@ -367,143 +367,6 @@
                     "name": "entry",
                     "type": "string",
                     "value": ""
-                },
-                {
-                    "name": "prefab",
-                    "propertyType": "PrefabId",
-                    "type": "string",
-                    "value": ""
-                },
-                {
-                    "name": "look",
-                    "type": "string",
-                    "value": ""
-                },
-                {
-                    "name": "text",
-                    "type": "string",
-                    "value": ""
-                },
-                {
-                    "name": "title",
-                    "type": "string",
-                    "value": ""
-                },
-                {
-                    "name": "particle",
-                    "propertyType": "ParticleId",
-                    "type": "string",
-                    "value": ""
-                },
-                {
-                    "name": "px",
-                    "type": "int",
-                    "value": 0
-                },
-                {
-                    "name": "py",
-                    "type": "int",
-                    "value": 0
-                },
-                {
-                    "name": "weight",
-                    "type": "int",
-                    "value": 1000
-                },
-                {
-                    "name": "isBlock",
-                    "type": "bool",
-                    "value": false
-                },
-                {
-                    "name": "json_pts",
-                    "type": "string",
-                    "value": ""
-                },
-                {
-                    "name": "respawn",
-                    "type": "int",
-                    "value": 0
-                },
-                {
-                    "name": "al",
-                    "type": "int",
-                    "value": 0
-                },
-                {
-                    "name": "ar",
-                    "type": "int",
-                    "value": 0
-                },
-                {
-                    "name": "at",
-                    "type": "int",
-                    "value": 0
-                },
-                {
-                    "name": "ab",
-                    "type": "int",
-                    "value": 0
-                },
-                {
-                    "name": "gl",
-                    "type": "int",
-                    "value": 0
-                },
-                {
-                    "name": "gr",
-                    "type": "int",
-                    "value": 0
-                },
-                {
-                    "name": "gw",
-                    "type": "int",
-                    "value": 0
-                },
-                {
-                    "name": "gt",
-                    "type": "int",
-                    "value": 0
-                },
-                {
-                    "name": "gb",
-                    "type": "int",
-                    "value": 0
-                },
-                {
-                    "name": "gh",
-                    "type": "int",
-                    "value": 0
-                },
-                {
-                    "name": "zl",
-                    "type": "int",
-                    "value": 0
-                },
-                {
-                    "name": "zr",
-                    "type": "int",
-                    "value": 0
-                },
-                {
-                    "name": "zw",
-                    "type": "int",
-                    "value": 0
-                },
-                {
-                    "name": "zt",
-                    "type": "int",
-                    "value": 0
-                },
-                {
-                    "name": "zb",
-                    "type": "int",
-                    "value": 0
-                },
-                {
-                    "name": "zh",
-                    "type": "int",
-                    "value": 0
                 }
             ],
             "name": "node",
@@ -535,45 +398,9 @@
                     "value": ""
                 },
                 {
-                    "name": "look",
-                    "type": "string",
-                    "value": ""
-                },
-                {
-                    "name": "text",
-                    "type": "string",
-                    "value": ""
-                },
-                {
-                    "name": "title",
-                    "type": "string",
-                    "value": ""
-                },
-                {
-                    "name": "particle",
-                    "propertyType": "ParticleId",
-                    "type": "string",
-                    "value": ""
-                },
-                {
-                    "name": "px",
-                    "type": "int",
-                    "value": 0
-                },
-                {
-                    "name": "py",
-                    "type": "int",
-                    "value": 0
-                },
-                {
                     "name": "weight",
                     "type": "int",
                     "value": 1000
-                },
-                {
-                    "name": "isBlock",
-                    "type": "bool",
-                    "value": false
                 },
                 {
                     "name": "json_pts",
@@ -581,42 +408,7 @@
                     "value": ""
                 },
                 {
-                    "name": "respawn",
-                    "type": "int",
-                    "value": 0
-                },
-                {
-                    "name": "al",
-                    "type": "int",
-                    "value": 0
-                },
-                {
-                    "name": "ar",
-                    "type": "int",
-                    "value": 0
-                },
-                {
-                    "name": "at",
-                    "type": "int",
-                    "value": 0
-                },
-                {
                     "name": "ab",
-                    "type": "int",
-                    "value": 0
-                },
-                {
-                    "name": "gl",
-                    "type": "int",
-                    "value": 0
-                },
-                {
-                    "name": "gr",
-                    "type": "int",
-                    "value": 0
-                },
-                {
-                    "name": "gw",
                     "type": "int",
                     "value": 0
                 },
@@ -626,42 +418,7 @@
                     "value": 0
                 },
                 {
-                    "name": "gb",
-                    "type": "int",
-                    "value": 0
-                },
-                {
-                    "name": "gh",
-                    "type": "int",
-                    "value": 0
-                },
-                {
-                    "name": "zl",
-                    "type": "int",
-                    "value": 0
-                },
-                {
-                    "name": "zr",
-                    "type": "int",
-                    "value": 0
-                },
-                {
-                    "name": "zw",
-                    "type": "int",
-                    "value": 0
-                },
-                {
                     "name": "zt",
-                    "type": "int",
-                    "value": 0
-                },
-                {
-                    "name": "zb",
-                    "type": "int",
-                    "value": 0
-                },
-                {
-                    "name": "zh",
                     "type": "int",
                     "value": 0
                 }
@@ -686,143 +443,6 @@
                     "name": "lock",
                     "type": "string",
                     "value": ""
-                },
-                {
-                    "name": "prefab",
-                    "propertyType": "PrefabId",
-                    "type": "string",
-                    "value": ""
-                },
-                {
-                    "name": "look",
-                    "type": "string",
-                    "value": ""
-                },
-                {
-                    "name": "text",
-                    "type": "string",
-                    "value": ""
-                },
-                {
-                    "name": "title",
-                    "type": "string",
-                    "value": ""
-                },
-                {
-                    "name": "particle",
-                    "propertyType": "ParticleId",
-                    "type": "string",
-                    "value": ""
-                },
-                {
-                    "name": "px",
-                    "type": "int",
-                    "value": 0
-                },
-                {
-                    "name": "py",
-                    "type": "int",
-                    "value": 0
-                },
-                {
-                    "name": "weight",
-                    "type": "int",
-                    "value": 1000
-                },
-                {
-                    "name": "isBlock",
-                    "type": "bool",
-                    "value": false
-                },
-                {
-                    "name": "json_pts",
-                    "type": "string",
-                    "value": ""
-                },
-                {
-                    "name": "respawn",
-                    "type": "int",
-                    "value": 0
-                },
-                {
-                    "name": "al",
-                    "type": "int",
-                    "value": 0
-                },
-                {
-                    "name": "ar",
-                    "type": "int",
-                    "value": 0
-                },
-                {
-                    "name": "at",
-                    "type": "int",
-                    "value": 0
-                },
-                {
-                    "name": "ab",
-                    "type": "int",
-                    "value": 0
-                },
-                {
-                    "name": "gl",
-                    "type": "int",
-                    "value": 0
-                },
-                {
-                    "name": "gr",
-                    "type": "int",
-                    "value": 0
-                },
-                {
-                    "name": "gw",
-                    "type": "int",
-                    "value": 0
-                },
-                {
-                    "name": "gt",
-                    "type": "int",
-                    "value": 0
-                },
-                {
-                    "name": "gb",
-                    "type": "int",
-                    "value": 0
-                },
-                {
-                    "name": "gh",
-                    "type": "int",
-                    "value": 0
-                },
-                {
-                    "name": "zl",
-                    "type": "int",
-                    "value": 0
-                },
-                {
-                    "name": "zr",
-                    "type": "int",
-                    "value": 0
-                },
-                {
-                    "name": "zw",
-                    "type": "int",
-                    "value": 0
-                },
-                {
-                    "name": "zt",
-                    "type": "int",
-                    "value": 0
-                },
-                {
-                    "name": "zb",
-                    "type": "int",
-                    "value": 0
-                },
-                {
-                    "name": "zh",
-                    "type": "int",
-                    "value": 0
                 }
             ],
             "name": "case",
@@ -837,48 +457,6 @@
             "id": 9,
             "members": [
                 {
-                    "name": "prefab",
-                    "propertyType": "PrefabId",
-                    "type": "string",
-                    "value": ""
-                },
-                {
-                    "name": "look",
-                    "type": "string",
-                    "value": ""
-                },
-                {
-                    "name": "text",
-                    "type": "string",
-                    "value": ""
-                },
-                {
-                    "name": "title",
-                    "type": "string",
-                    "value": ""
-                },
-                {
-                    "name": "particle",
-                    "propertyType": "ParticleId",
-                    "type": "string",
-                    "value": ""
-                },
-                {
-                    "name": "px",
-                    "type": "int",
-                    "value": 0
-                },
-                {
-                    "name": "py",
-                    "type": "int",
-                    "value": 0
-                },
-                {
-                    "name": "weight",
-                    "type": "int",
-                    "value": 1000
-                },
-                {
                     "name": "isBlock",
                     "type": "bool",
                     "value": false
@@ -889,87 +467,7 @@
                     "value": ""
                 },
                 {
-                    "name": "respawn",
-                    "type": "int",
-                    "value": 0
-                },
-                {
-                    "name": "al",
-                    "type": "int",
-                    "value": 0
-                },
-                {
-                    "name": "ar",
-                    "type": "int",
-                    "value": 0
-                },
-                {
-                    "name": "at",
-                    "type": "int",
-                    "value": 0
-                },
-                {
-                    "name": "ab",
-                    "type": "int",
-                    "value": 0
-                },
-                {
-                    "name": "gl",
-                    "type": "int",
-                    "value": 0
-                },
-                {
-                    "name": "gr",
-                    "type": "int",
-                    "value": 0
-                },
-                {
-                    "name": "gw",
-                    "type": "int",
-                    "value": 0
-                },
-                {
                     "name": "gt",
-                    "type": "int",
-                    "value": 0
-                },
-                {
-                    "name": "gb",
-                    "type": "int",
-                    "value": 0
-                },
-                {
-                    "name": "gh",
-                    "type": "int",
-                    "value": 0
-                },
-                {
-                    "name": "zl",
-                    "type": "int",
-                    "value": 0
-                },
-                {
-                    "name": "zr",
-                    "type": "int",
-                    "value": 0
-                },
-                {
-                    "name": "zw",
-                    "type": "int",
-                    "value": 0
-                },
-                {
-                    "name": "zt",
-                    "type": "int",
-                    "value": 0
-                },
-                {
-                    "name": "zb",
-                    "type": "int",
-                    "value": 0
-                },
-                {
-                    "name": "zh",
                     "type": "int",
                     "value": 0
                 }
@@ -1060,143 +558,6 @@
                     "name": "q",
                     "type": "int",
                     "value": 0
-                },
-                {
-                    "name": "prefab",
-                    "propertyType": "PrefabId",
-                    "type": "string",
-                    "value": ""
-                },
-                {
-                    "name": "look",
-                    "type": "string",
-                    "value": ""
-                },
-                {
-                    "name": "text",
-                    "type": "string",
-                    "value": ""
-                },
-                {
-                    "name": "title",
-                    "type": "string",
-                    "value": ""
-                },
-                {
-                    "name": "particle",
-                    "propertyType": "ParticleId",
-                    "type": "string",
-                    "value": ""
-                },
-                {
-                    "name": "px",
-                    "type": "int",
-                    "value": 0
-                },
-                {
-                    "name": "py",
-                    "type": "int",
-                    "value": 0
-                },
-                {
-                    "name": "weight",
-                    "type": "int",
-                    "value": 1000
-                },
-                {
-                    "name": "isBlock",
-                    "type": "bool",
-                    "value": false
-                },
-                {
-                    "name": "json_pts",
-                    "type": "string",
-                    "value": ""
-                },
-                {
-                    "name": "respawn",
-                    "type": "int",
-                    "value": 0
-                },
-                {
-                    "name": "al",
-                    "type": "int",
-                    "value": 0
-                },
-                {
-                    "name": "ar",
-                    "type": "int",
-                    "value": 0
-                },
-                {
-                    "name": "at",
-                    "type": "int",
-                    "value": 0
-                },
-                {
-                    "name": "ab",
-                    "type": "int",
-                    "value": 0
-                },
-                {
-                    "name": "gl",
-                    "type": "int",
-                    "value": 0
-                },
-                {
-                    "name": "gr",
-                    "type": "int",
-                    "value": 0
-                },
-                {
-                    "name": "gw",
-                    "type": "int",
-                    "value": 0
-                },
-                {
-                    "name": "gt",
-                    "type": "int",
-                    "value": 0
-                },
-                {
-                    "name": "gb",
-                    "type": "int",
-                    "value": 0
-                },
-                {
-                    "name": "gh",
-                    "type": "int",
-                    "value": 0
-                },
-                {
-                    "name": "zl",
-                    "type": "int",
-                    "value": 0
-                },
-                {
-                    "name": "zr",
-                    "type": "int",
-                    "value": 0
-                },
-                {
-                    "name": "zw",
-                    "type": "int",
-                    "value": 0
-                },
-                {
-                    "name": "zt",
-                    "type": "int",
-                    "value": 0
-                },
-                {
-                    "name": "zb",
-                    "type": "int",
-                    "value": 0
-                },
-                {
-                    "name": "zh",
-                    "type": "int",
-                    "value": 0
                 }
             ],
             "name": "pot",
@@ -1211,104 +572,12 @@
             "id": 11,
             "members": [
                 {
-                    "name": "prefab",
-                    "propertyType": "PrefabId",
-                    "type": "string",
-                    "value": ""
-                },
-                {
-                    "name": "look",
-                    "type": "string",
-                    "value": ""
-                },
-                {
-                    "name": "text",
-                    "type": "string",
-                    "value": ""
-                },
-                {
-                    "name": "title",
-                    "type": "string",
-                    "value": ""
-                },
-                {
-                    "name": "particle",
-                    "propertyType": "ParticleId",
-                    "type": "string",
-                    "value": ""
-                },
-                {
-                    "name": "px",
-                    "type": "int",
-                    "value": 0
-                },
-                {
-                    "name": "py",
-                    "type": "int",
-                    "value": 0
-                },
-                {
-                    "name": "weight",
-                    "type": "int",
-                    "value": 1000
-                },
-                {
                     "name": "isBlock",
                     "type": "bool",
                     "value": false
                 },
                 {
-                    "name": "json_pts",
-                    "type": "string",
-                    "value": ""
-                },
-                {
-                    "name": "respawn",
-                    "type": "int",
-                    "value": 0
-                },
-                {
-                    "name": "al",
-                    "type": "int",
-                    "value": 0
-                },
-                {
-                    "name": "ar",
-                    "type": "int",
-                    "value": 0
-                },
-                {
-                    "name": "at",
-                    "type": "int",
-                    "value": 0
-                },
-                {
-                    "name": "ab",
-                    "type": "int",
-                    "value": 0
-                },
-                {
-                    "name": "gl",
-                    "type": "int",
-                    "value": 0
-                },
-                {
                     "name": "gr",
-                    "type": "int",
-                    "value": 0
-                },
-                {
-                    "name": "gw",
-                    "type": "int",
-                    "value": 0
-                },
-                {
-                    "name": "gt",
-                    "type": "int",
-                    "value": 0
-                },
-                {
-                    "name": "gb",
                     "type": "int",
                     "value": 0
                 },
@@ -1318,27 +587,7 @@
                     "value": 0
                 },
                 {
-                    "name": "zl",
-                    "type": "int",
-                    "value": 0
-                },
-                {
                     "name": "zr",
-                    "type": "int",
-                    "value": 0
-                },
-                {
-                    "name": "zw",
-                    "type": "int",
-                    "value": 0
-                },
-                {
-                    "name": "zt",
-                    "type": "int",
-                    "value": 0
-                },
-                {
-                    "name": "zb",
                     "type": "int",
                     "value": 0
                 },
@@ -1370,48 +619,6 @@
                     "value": ""
                 },
                 {
-                    "name": "prefab",
-                    "propertyType": "PrefabId",
-                    "type": "string",
-                    "value": ""
-                },
-                {
-                    "name": "look",
-                    "type": "string",
-                    "value": ""
-                },
-                {
-                    "name": "text",
-                    "type": "string",
-                    "value": ""
-                },
-                {
-                    "name": "title",
-                    "type": "string",
-                    "value": ""
-                },
-                {
-                    "name": "particle",
-                    "propertyType": "ParticleId",
-                    "type": "string",
-                    "value": ""
-                },
-                {
-                    "name": "px",
-                    "type": "int",
-                    "value": 0
-                },
-                {
-                    "name": "py",
-                    "type": "int",
-                    "value": 0
-                },
-                {
-                    "name": "weight",
-                    "type": "int",
-                    "value": 1000
-                },
-                {
                     "name": "isBlock",
                     "type": "bool",
                     "value": false
@@ -1422,42 +629,7 @@
                     "value": ""
                 },
                 {
-                    "name": "respawn",
-                    "type": "int",
-                    "value": 0
-                },
-                {
-                    "name": "al",
-                    "type": "int",
-                    "value": 0
-                },
-                {
-                    "name": "ar",
-                    "type": "int",
-                    "value": 0
-                },
-                {
-                    "name": "at",
-                    "type": "int",
-                    "value": 0
-                },
-                {
                     "name": "ab",
-                    "type": "int",
-                    "value": 0
-                },
-                {
-                    "name": "gl",
-                    "type": "int",
-                    "value": 0
-                },
-                {
-                    "name": "gr",
-                    "type": "int",
-                    "value": 0
-                },
-                {
-                    "name": "gw",
                     "type": "int",
                     "value": 0
                 },
@@ -1467,42 +639,7 @@
                     "value": 0
                 },
                 {
-                    "name": "gb",
-                    "type": "int",
-                    "value": 0
-                },
-                {
-                    "name": "gh",
-                    "type": "int",
-                    "value": 0
-                },
-                {
-                    "name": "zl",
-                    "type": "int",
-                    "value": 0
-                },
-                {
-                    "name": "zr",
-                    "type": "int",
-                    "value": 0
-                },
-                {
-                    "name": "zw",
-                    "type": "int",
-                    "value": 0
-                },
-                {
                     "name": "zt",
-                    "type": "int",
-                    "value": 0
-                },
-                {
-                    "name": "zb",
-                    "type": "int",
-                    "value": 0
-                },
-                {
-                    "name": "zh",
                     "type": "int",
                     "value": 0
                 }
@@ -1534,141 +671,9 @@
                     "value": 0
                 },
                 {
-                    "name": "prefab",
-                    "propertyType": "PrefabId",
-                    "type": "string",
-                    "value": ""
-                },
-                {
-                    "name": "look",
-                    "type": "string",
-                    "value": ""
-                },
-                {
-                    "name": "text",
-                    "type": "string",
-                    "value": ""
-                },
-                {
-                    "name": "title",
-                    "type": "string",
-                    "value": ""
-                },
-                {
-                    "name": "particle",
-                    "propertyType": "ParticleId",
-                    "type": "string",
-                    "value": ""
-                },
-                {
-                    "name": "px",
-                    "type": "int",
-                    "value": 0
-                },
-                {
-                    "name": "py",
-                    "type": "int",
-                    "value": 0
-                },
-                {
-                    "name": "weight",
-                    "type": "int",
-                    "value": 1000
-                },
-                {
-                    "name": "isBlock",
-                    "type": "bool",
-                    "value": false
-                },
-                {
                     "name": "json_pts",
                     "type": "string",
                     "value": ""
-                },
-                {
-                    "name": "respawn",
-                    "type": "int",
-                    "value": 0
-                },
-                {
-                    "name": "al",
-                    "type": "int",
-                    "value": 0
-                },
-                {
-                    "name": "ar",
-                    "type": "int",
-                    "value": 0
-                },
-                {
-                    "name": "at",
-                    "type": "int",
-                    "value": 0
-                },
-                {
-                    "name": "ab",
-                    "type": "int",
-                    "value": 0
-                },
-                {
-                    "name": "gl",
-                    "type": "int",
-                    "value": 0
-                },
-                {
-                    "name": "gr",
-                    "type": "int",
-                    "value": 0
-                },
-                {
-                    "name": "gw",
-                    "type": "int",
-                    "value": 0
-                },
-                {
-                    "name": "gt",
-                    "type": "int",
-                    "value": 0
-                },
-                {
-                    "name": "gb",
-                    "type": "int",
-                    "value": 0
-                },
-                {
-                    "name": "gh",
-                    "type": "int",
-                    "value": 0
-                },
-                {
-                    "name": "zl",
-                    "type": "int",
-                    "value": 0
-                },
-                {
-                    "name": "zr",
-                    "type": "int",
-                    "value": 0
-                },
-                {
-                    "name": "zw",
-                    "type": "int",
-                    "value": 0
-                },
-                {
-                    "name": "zt",
-                    "type": "int",
-                    "value": 0
-                },
-                {
-                    "name": "zb",
-                    "type": "int",
-                    "value": 0
-                },
-                {
-                    "name": "zh",
-                    "type": "int",
-                    "value": 0
                 }
             ],
             "name": "bed",
@@ -1741,143 +746,6 @@
                     "name": "flicker_hz",
                     "type": "float",
                     "value": 0
-                },
-                {
-                    "name": "prefab",
-                    "propertyType": "PrefabId",
-                    "type": "string",
-                    "value": ""
-                },
-                {
-                    "name": "look",
-                    "type": "string",
-                    "value": ""
-                },
-                {
-                    "name": "text",
-                    "type": "string",
-                    "value": ""
-                },
-                {
-                    "name": "title",
-                    "type": "string",
-                    "value": ""
-                },
-                {
-                    "name": "particle",
-                    "propertyType": "ParticleId",
-                    "type": "string",
-                    "value": ""
-                },
-                {
-                    "name": "px",
-                    "type": "int",
-                    "value": 0
-                },
-                {
-                    "name": "py",
-                    "type": "int",
-                    "value": 0
-                },
-                {
-                    "name": "weight",
-                    "type": "int",
-                    "value": 1000
-                },
-                {
-                    "name": "isBlock",
-                    "type": "bool",
-                    "value": false
-                },
-                {
-                    "name": "json_pts",
-                    "type": "string",
-                    "value": ""
-                },
-                {
-                    "name": "respawn",
-                    "type": "int",
-                    "value": 0
-                },
-                {
-                    "name": "al",
-                    "type": "int",
-                    "value": 0
-                },
-                {
-                    "name": "ar",
-                    "type": "int",
-                    "value": 0
-                },
-                {
-                    "name": "at",
-                    "type": "int",
-                    "value": 0
-                },
-                {
-                    "name": "ab",
-                    "type": "int",
-                    "value": 0
-                },
-                {
-                    "name": "gl",
-                    "type": "int",
-                    "value": 0
-                },
-                {
-                    "name": "gr",
-                    "type": "int",
-                    "value": 0
-                },
-                {
-                    "name": "gw",
-                    "type": "int",
-                    "value": 0
-                },
-                {
-                    "name": "gt",
-                    "type": "int",
-                    "value": 0
-                },
-                {
-                    "name": "gb",
-                    "type": "int",
-                    "value": 0
-                },
-                {
-                    "name": "gh",
-                    "type": "int",
-                    "value": 0
-                },
-                {
-                    "name": "zl",
-                    "type": "int",
-                    "value": 0
-                },
-                {
-                    "name": "zr",
-                    "type": "int",
-                    "value": 0
-                },
-                {
-                    "name": "zw",
-                    "type": "int",
-                    "value": 0
-                },
-                {
-                    "name": "zt",
-                    "type": "int",
-                    "value": 0
-                },
-                {
-                    "name": "zb",
-                    "type": "int",
-                    "value": 0
-                },
-                {
-                    "name": "zh",
-                    "type": "int",
-                    "value": 0
                 }
             ],
             "name": "lamp",
@@ -1898,11 +766,6 @@
                     "value": ""
                 },
                 {
-                    "name": "look",
-                    "type": "string",
-                    "value": ""
-                },
-                {
                     "name": "text",
                     "type": "string",
                     "value": ""
@@ -1911,22 +774,6 @@
                     "name": "title",
                     "type": "string",
                     "value": ""
-                },
-                {
-                    "name": "particle",
-                    "propertyType": "ParticleId",
-                    "type": "string",
-                    "value": ""
-                },
-                {
-                    "name": "px",
-                    "type": "int",
-                    "value": 0
-                },
-                {
-                    "name": "py",
-                    "type": "int",
-                    "value": 0
                 },
                 {
                     "name": "weight",
@@ -1944,21 +791,6 @@
                     "value": ""
                 },
                 {
-                    "name": "respawn",
-                    "type": "int",
-                    "value": 0
-                },
-                {
-                    "name": "al",
-                    "type": "int",
-                    "value": 0
-                },
-                {
-                    "name": "ar",
-                    "type": "int",
-                    "value": 0
-                },
-                {
                     "name": "at",
                     "type": "int",
                     "value": 0
@@ -1974,16 +806,6 @@
                     "value": 0
                 },
                 {
-                    "name": "gr",
-                    "type": "int",
-                    "value": 0
-                },
-                {
-                    "name": "gw",
-                    "type": "int",
-                    "value": 0
-                },
-                {
                     "name": "gt",
                     "type": "int",
                     "value": 0
@@ -1995,36 +817,6 @@
                 },
                 {
                     "name": "gh",
-                    "type": "int",
-                    "value": 0
-                },
-                {
-                    "name": "zl",
-                    "type": "int",
-                    "value": 0
-                },
-                {
-                    "name": "zr",
-                    "type": "int",
-                    "value": 0
-                },
-                {
-                    "name": "zw",
-                    "type": "int",
-                    "value": 0
-                },
-                {
-                    "name": "zt",
-                    "type": "int",
-                    "value": 0
-                },
-                {
-                    "name": "zb",
-                    "type": "int",
-                    "value": 0
-                },
-                {
-                    "name": "zh",
                     "type": "int",
                     "value": 0
                 }
