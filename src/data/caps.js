@@ -20,11 +20,10 @@ export const CAPS = {
     node:     {act:true, lab:'出口節點', props:PORT_PROPS},
 };
 
-// 量圖片邊的錨點／grid／zone（單張圖道具，docs/anchor.md）
-const EDGES = Object.fromEntries(['al', 'ar', 'at', 'ab', 'gl', 'gr', 'gw', 'gt', 'gb', 'gh', 'zl', 'zr', 'zw', 'zt', 'zb', 'zh'].map(k=>[k, 'int']));
 // 所有 Fixture 都讀的 Tiled 屬性（text/title＝閱讀，有 text 才有 read 能力）
+// 量圖片邊的 al…zh（docs/anchor.md）不列：錨點／grid／zone 在 prefab 設，單張圖舊物件要用就在 Tiled 手動加（遊戲照讀）
 export const FIXTURE_PROPS = {prefab:ENUM.prefab, look:'string', text:'string', title:'string', particle:ENUM.particle, px:'int', py:'int',
-                              weight:['int', 1000], isBlock:'bool', json_pts:'string', respawn:'int', ...EDGES};
+                              weight:['int', 1000], isBlock:'bool', json_pts:'string', respawn:'int'};
 // 不是 Fixture 的 type 讀的 Tiled 屬性
 export const OTHER_PROPS = {
     pickup: {id:ENUM.item, count:['int', 1], q:'int'},
