@@ -396,11 +396,6 @@
                     "propertyType": "PrefabId",
                     "type": "string",
                     "value": ""
-                },
-                {
-                    "name": "weight",
-                    "type": "int",
-                    "value": 1000
                 }
             ],
             "name": "port",
@@ -699,11 +694,6 @@
                     "name": "title",
                     "type": "string",
                     "value": ""
-                },
-                {
-                    "name": "weight",
-                    "type": "int",
-                    "value": 1000
                 },
                 {
                     "name": "isBlock",

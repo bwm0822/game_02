@@ -23,7 +23,7 @@ ok('fixture：prefab 是 PrefabId 下拉、text 帶出 title', mem('fixture', 'p
 ok('lamp：沒用過的共用成員不列（prefab／al）', !!mem('lamp', 'radius') && !mem('lamp', 'prefab') && !mem('lamp', 'al'));
 ok('port：map 是 MapName、entry 純字串', mem('port', 'map')?.propertyType === ENUM.map && !mem('port', 'entry')?.propertyType);
 ok('npc：id 是 RoleId、plant：id 是 ItemId', mem('npc', 'id')?.propertyType === ENUM.role && mem('plant', 'id')?.propertyType === ENUM.item);
-ok('預設值照遊戲（weight 1000、radius 200）', mem('fixture', 'weight')?.value === 1000 && mem('lamp', 'radius')?.value === 200);
+ok('預設值照遊戲（count 1、radius 200）、不列 weight', mem('pickup', 'count')?.value === 1 && mem('lamp', 'radius')?.value === 200 && !mem('fixture', 'weight'));
 ok('沒有 occlude 成員（Tiled 實例不能寫）', !mem('fixture', 'occlude'));
 const m = migrate({write: false});
 ok('地圖／template 的 enum 屬性都補了 propertytype', !m.changed.length, m.changed.join(','));
