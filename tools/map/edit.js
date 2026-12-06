@@ -3,6 +3,7 @@
 import * as FS from '../common/fs.js';
 import {stringify, eolOf} from '../common/tiledjson.js';
 import {resolveObject} from '../../src/data/navgrid.js';
+import {ENUM} from '../../src/data/caps.js';
 
 export const ROLES_LAYER = 'roles';
 const file = (name) => `maps/${name}.json`;
@@ -133,7 +134,7 @@ export function makeRole(data, mapName, id, rid, tile, role, tpl)
         return {id, template: relFromMap(mapName, tpl.path), x: c.x - tw / 2, y: tpl.object.gid != null ? c.y + th / 2 : c.y + th / 2 - hh};
     }
     if (tpl) return {id, template: relFromMap(mapName, tpl.path), x: c.x, y: c.y};
-    return {height: 0, id, name: '', point: true, properties: [{name: 'id', type: 'string', value: rid}],
+    return {height: 0, id, name: '', point: true, properties: [{name: 'id', propertytype: ENUM.role, type: 'string', value: rid}],
         rotation: 0, type: 'npc', visible: true, width: 0, x: c.x, y: c.y};
 }
 
@@ -199,7 +200,8 @@ export function setProp(data, id, name, type, value)
 {
     const f = findObj(data, id);
     if (!f) throw new Error(`找不到物件 ${id}`);
-    const ps = (f.obj.properties ?? []).filter(p => p.name !== name);
-    if (value !== undefined) ps.push({name, type, value});
+    const old = f.obj.properties?.find(p => p.name === name);
+    const ps = (f.obj.properties ?? []).filter(p => p !== old);
+    if (value !== undefined) ps.push(old?.propertytype && old.type === type ? {name, propertytype: old.propertytype, type, value} : {name, type, value});
     f.layer.objects[f.i] = withProps(f.obj, ps);
 }

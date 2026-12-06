@@ -16,9 +16,9 @@
     "homepage": "https://github.com/phaserjs/template-vite#readme",
     "main": "electron/main.js",
     "scripts": {
-        "predev": "node scripts/textures.js",
-        "predev-app": "node scripts/textures.js",
-        "predev-nolog": "node scripts/textures.js",
+        "predev": "node scripts/textures.js && node scripts/tiledtypes.js",
+        "predev-app": "node scripts/textures.js && node scripts/tiledtypes.js",
+        "predev-nolog": "node scripts/textures.js && node scripts/tiledtypes.js",
         "prebuild": "node scripts/textures.js",
         "prebuild-app": "node scripts/textures.js",
         "prebuild-nolog": "node scripts/textures.js",

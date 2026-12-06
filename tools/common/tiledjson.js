@@ -29,10 +29,12 @@ function obj(o, ind, eol)
 
 export const eolOf = (text) => (text.includes('\r\n') ? '\r\n' : '\n');
 
+// 最外層的物件值（template *.tj 的 object／tileset）：Tiled 換行、`{` 縮排 4
 export function stringify(data, eol = '\n')
 {
     const keys = Object.keys(data);
-    return `{ ${keys.map((k, i) => `${i ? ' ' : ''}${str(k)}:${val(data[k], 1, eol)}`).join(`,${eol}`)}${eol}}`;
+    const top = (v) => (isObj(v) ? `${eol}    ${obj(v, 4, eol)}` : val(v, 1, eol));
+    return `{ ${keys.map((k, i) => `${i ? ' ' : ''}${str(k)}:${top(data[k])}`).join(`,${eol}`)}${eol}}`;
 }
 
 // 原檔照這套規則能不能一字不差寫回去

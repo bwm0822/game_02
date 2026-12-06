@@ -58,6 +58,7 @@
                  "properties":[
                         {
                          "name":"id",
+                         "propertytype":"RoleId",
                          "type":"string",
                          "value":"bandit-2"
                         }],
@@ -76,6 +77,7 @@
                  "properties":[
                         {
                          "name":"id",
+                         "propertytype":"RoleId",
                          "type":"string",
                          "value":"bandit-3"
                         }],
@@ -94,6 +96,7 @@
                  "properties":[
                         {
                          "name":"id",
+                         "propertytype":"RoleId",
                          "type":"string",
                          "value":"bandit-1"
                         }],

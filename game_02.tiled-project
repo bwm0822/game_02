@@ -1,14 +1,2129 @@
 {
     "automappingRulesFile": "",
-    "commands": [
-    ],
+    "commands": [],
     "compatibilityVersion": 1100,
     "extensionsPath": "extensions",
     "folders": [
         "."
     ],
-    "properties": [
-    ],
+    "properties": [],
     "propertyTypes": [
+        {
+            "id": 1,
+            "name": "PrefabId",
+            "storageType": "string",
+            "type": "enum",
+            "values": [
+                "",
+                "chair",
+                "forge",
+                "house-01",
+                "house-02",
+                "inn-01",
+                "sign-01",
+                "table"
+            ],
+            "valuesAsFlags": false
+        },
+        {
+            "id": 2,
+            "name": "RoleId",
+            "storageType": "string",
+            "type": "enum",
+            "values": [
+                "",
+                "bandit-1",
+                "bandit-2",
+                "bandit-3",
+                "bandit-4",
+                "bandit-5",
+                "dummy",
+                "guard-1",
+                "guard-2",
+                "horse",
+                "jobs",
+                "karen",
+                "kidman",
+                "macron",
+                "melanie",
+                "musk",
+                "orc",
+                "rogue-1",
+                "rogue-2",
+                "trump",
+                "villager-f-1",
+                "villager-f-2",
+                "villager-f-3",
+                "villager-f-4",
+                "villager-f-5",
+                "villager-m-1",
+                "villager-m-2",
+                "villager-m-3",
+                "villager-m-4",
+                "villager-m-5",
+                "wolf",
+                "xi"
+            ],
+            "valuesAsFlags": false
+        },
+        {
+            "id": 3,
+            "name": "ItemId",
+            "storageType": "string",
+            "type": "enum",
+            "values": [
+                "",
+                "apple",
+                "appletree",
+                "armor-clo-1",
+                "armor-clo-2",
+                "armor-clo-3",
+                "armor-clo-4",
+                "armor-clo-5",
+                "armor-guard-chain",
+                "armor-hvy-1",
+                "armor-hvy-2",
+                "armor-hvy-3",
+                "armor-hvy-4",
+                "armor-hvy-5",
+                "armor-lea-1",
+                "armor-lea-2",
+                "armor-lea-3",
+                "armor-lea-4",
+                "armor-lea-5",
+                "axe-1",
+                "axe-2",
+                "axe-3",
+                "axe-4",
+                "axe-5",
+                "bag",
+                "boots-clo-1",
+                "boots-clo-2",
+                "boots-clo-3",
+                "boots-clo-4",
+                "boots-clo-5",
+                "boots-guard-chain",
+                "boots-hvy-1",
+                "boots-hvy-2",
+                "boots-hvy-3",
+                "boots-hvy-4",
+                "boots-hvy-5",
+                "boots-lea-1",
+                "boots-lea-2",
+                "boots-lea-3",
+                "boots-lea-4",
+                "boots-lea-5",
+                "boots_01",
+                "boots_02",
+                "boots_03",
+                "boots_04",
+                "boots_05",
+                "bottle",
+                "bow-1",
+                "bow-2",
+                "bow-3",
+                "bow-4",
+                "bow-5",
+                "chest_01",
+                "chest_02",
+                "chest_03",
+                "chest_04",
+                "chest_05",
+                "cooked_meat",
+                "dagger-1",
+                "dagger-2",
+                "dagger-3",
+                "dagger-4",
+                "dagger-5",
+                "debug-sword",
+                "dummy",
+                "gloves-guard-chain",
+                "gloves_01",
+                "gloves_02",
+                "gold",
+                "grapes",
+                "grapetree",
+                "hammer-1",
+                "hammer-2",
+                "hammer-3",
+                "hammer-4",
+                "hammer-5",
+                "helmet-clo-1",
+                "helmet-clo-2",
+                "helmet-clo-3",
+                "helmet-clo-4",
+                "helmet-clo-5",
+                "helmet-guard-chain",
+                "helmet-hvy-1",
+                "helmet-hvy-2",
+                "helmet-hvy-3",
+                "helmet-hvy-4",
+                "helmet-hvy-5",
+                "helmet-lea-1",
+                "helmet-lea-2",
+                "helmet-lea-3",
+                "helmet-lea-4",
+                "helmet-lea-5",
+                "helmet_01",
+                "helmet_02",
+                "helmet_03",
+                "helmet_04",
+                "helmet_05",
+                "iron",
+                "key_0000",
+                "lockpick",
+                "mushroom",
+                "mushtree",
+                "neck_01",
+                "plet",
+                "pot",
+                "raw_fish",
+                "raw_meat",
+                "ring_01",
+                "salt",
+                "salt_baked_fish",
+                "staff-1",
+                "staff-2",
+                "staff-3",
+                "staff-4",
+                "staff-5",
+                "sword-1",
+                "sword-2",
+                "sword-3",
+                "sword-4",
+                "sword-5",
+                "torch",
+                "tree",
+                "wood"
+            ],
+            "valuesAsFlags": false
+        },
+        {
+            "id": 4,
+            "name": "MapName",
+            "storageType": "string",
+            "type": "enum",
+            "values": [
+                "",
+                "_m_00x-01",
+                "_m_00x00",
+                "_m_00x01",
+                "m/m_00x00",
+                "m/m_00x01",
+                "m/m_00x02",
+                "m/m_00x03",
+                "m/m_00x04",
+                "m/m_00x05",
+                "m/m_00x06",
+                "m/m_00x07",
+                "m/m_00x08",
+                "m/m_00x09",
+                "m/m_01x00",
+                "m/m_01x01",
+                "m/m_01x02",
+                "m/m_01x03",
+                "m/m_01x04",
+                "m/m_01x05",
+                "m/m_01x06",
+                "m/m_01x07",
+                "m/m_01x08",
+                "m/m_01x09",
+                "m/m_02x00",
+                "m/m_02x01",
+                "m/m_02x02",
+                "m/m_02x03",
+                "m/m_02x04",
+                "m/m_02x05",
+                "m/m_02x06",
+                "m/m_02x07",
+                "m/m_02x08",
+                "m/m_02x09",
+                "m/m_03x00",
+                "m/m_03x01",
+                "m/m_03x02",
+                "m/m_03x03",
+                "m/m_03x04",
+                "m/m_03x05",
+                "m/m_03x06",
+                "m/m_03x07",
+                "m/m_03x08",
+                "m/m_03x09",
+                "m/m_04x00",
+                "m/m_04x01",
+                "m/m_04x02",
+                "m/m_04x03",
+                "m/m_04x04",
+                "m/m_04x05",
+                "m/m_04x06",
+                "m/m_04x07",
+                "m/m_04x08",
+                "m/m_04x09",
+                "m/m_05x00",
+                "m/m_05x01",
+                "m/m_05x02",
+                "m/m_05x03",
+                "m/m_05x04",
+                "m/m_05x05",
+                "m/m_05x06",
+                "m/m_05x07",
+                "m/m_05x08",
+                "m/m_05x09",
+                "m/m_06x00",
+                "m/m_06x01",
+                "m/m_06x02",
+                "m/m_06x03",
+                "m/m_06x04",
+                "m/m_06x05",
+                "m/m_06x06",
+                "m/m_06x07",
+                "m/m_06x08",
+                "m/m_06x09",
+                "m/m_07x00",
+                "m/m_07x01",
+                "m/m_07x02",
+                "m/m_07x03",
+                "m/m_07x04",
+                "m/m_07x05",
+                "m/m_07x06",
+                "m/m_07x07",
+                "m/m_07x08",
+                "m/m_07x09",
+                "m/m_08x00",
+                "m/m_08x01",
+                "m/m_08x02",
+                "m/m_08x03",
+                "m/m_08x04",
+                "m/m_08x05",
+                "m/m_08x06",
+                "m/m_08x07",
+                "m/m_08x08",
+                "m/m_08x09",
+                "m/m_09x00",
+                "m/m_09x01",
+                "m/m_09x02",
+                "m/m_09x03",
+                "m/m_09x04",
+                "m/m_09x05",
+                "m/m_09x06",
+                "m/m_09x07",
+                "m/m_09x08",
+                "m/m_09x09",
+                "m_04x05/house-01",
+                "m_04x05/house-02",
+                "m_04x05/house-03",
+                "m_04x05/house-04",
+                "m_04x05/house-05",
+                "m_04x05/house-06",
+                "m_04x05/house-07",
+                "m_04x05/house-08",
+                "m_04x05/house-09",
+                "m_04x05/house-10",
+                "m_04x05/house-11",
+                "m_04x05/house-12",
+                "m_04x05/karen-home",
+                "m_04x05/macron-home",
+                "m_04x05/musk-home",
+                "m_04x05/trump-inn-f1",
+                "m_04x05/trump-inn-f2",
+                "m_04x05/xi-home",
+                "sandbox"
+            ],
+            "valuesAsFlags": false
+        },
+        {
+            "id": 5,
+            "name": "ParticleId",
+            "storageType": "string",
+            "type": "enum",
+            "values": [
+                "",
+                "campfire",
+                "ember",
+                "fire-burst",
+                "fire-charge",
+                "forge-fire",
+                "forge-smoke",
+                "inn-smoke",
+                "rain",
+                "smoke",
+                "sword-1-sword-fire",
+                "sword-fire",
+                "torch-fire"
+            ],
+            "valuesAsFlags": false
+        },
+        {
+            "color": "#ffa0a0a4",
+            "drawFill": true,
+            "id": 6,
+            "members": [
+                {
+                    "name": "map",
+                    "propertyType": "MapName",
+                    "type": "string",
+                    "value": ""
+                },
+                {
+                    "name": "entry",
+                    "type": "string",
+                    "value": ""
+                },
+                {
+                    "name": "prefab",
+                    "propertyType": "PrefabId",
+                    "type": "string",
+                    "value": ""
+                },
+                {
+                    "name": "look",
+                    "type": "string",
+                    "value": ""
+                },
+                {
+                    "name": "text",
+                    "type": "string",
+                    "value": ""
+                },
+                {
+                    "name": "title",
+                    "type": "string",
+                    "value": ""
+                },
+                {
+                    "name": "particle",
+                    "propertyType": "ParticleId",
+                    "type": "string",
+                    "value": ""
+                },
+                {
+                    "name": "px",
+                    "type": "int",
+                    "value": 0
+                },
+                {
+                    "name": "py",
+                    "type": "int",
+                    "value": 0
+                },
+                {
+                    "name": "weight",
+                    "type": "int",
+                    "value": 1000
+                },
+                {
+                    "name": "isBlock",
+                    "type": "bool",
+                    "value": false
+                },
+                {
+                    "name": "json_pts",
+                    "type": "string",
+                    "value": ""
+                },
+                {
+                    "name": "respawn",
+                    "type": "int",
+                    "value": 0
+                },
+                {
+                    "name": "al",
+                    "type": "int",
+                    "value": 0
+                },
+                {
+                    "name": "ar",
+                    "type": "int",
+                    "value": 0
+                },
+                {
+                    "name": "at",
+                    "type": "int",
+                    "value": 0
+                },
+                {
+                    "name": "ab",
+                    "type": "int",
+                    "value": 0
+                },
+                {
+                    "name": "gl",
+                    "type": "int",
+                    "value": 0
+                },
+                {
+                    "name": "gr",
+                    "type": "int",
+                    "value": 0
+                },
+                {
+                    "name": "gw",
+                    "type": "int",
+                    "value": 0
+                },
+                {
+                    "name": "gt",
+                    "type": "int",
+                    "value": 0
+                },
+                {
+                    "name": "gb",
+                    "type": "int",
+                    "value": 0
+                },
+                {
+                    "name": "gh",
+                    "type": "int",
+                    "value": 0
+                },
+                {
+                    "name": "zl",
+                    "type": "int",
+                    "value": 0
+                },
+                {
+                    "name": "zr",
+                    "type": "int",
+                    "value": 0
+                },
+                {
+                    "name": "zw",
+                    "type": "int",
+                    "value": 0
+                },
+                {
+                    "name": "zt",
+                    "type": "int",
+                    "value": 0
+                },
+                {
+                    "name": "zb",
+                    "type": "int",
+                    "value": 0
+                },
+                {
+                    "name": "zh",
+                    "type": "int",
+                    "value": 0
+                }
+            ],
+            "name": "node",
+            "type": "class",
+            "useAs": [
+                "object"
+            ]
+        },
+        {
+            "color": "#ffa0a0a4",
+            "drawFill": true,
+            "id": 7,
+            "members": [
+                {
+                    "name": "map",
+                    "propertyType": "MapName",
+                    "type": "string",
+                    "value": ""
+                },
+                {
+                    "name": "entry",
+                    "type": "string",
+                    "value": ""
+                },
+                {
+                    "name": "prefab",
+                    "propertyType": "PrefabId",
+                    "type": "string",
+                    "value": ""
+                },
+                {
+                    "name": "look",
+                    "type": "string",
+                    "value": ""
+                },
+                {
+                    "name": "text",
+                    "type": "string",
+                    "value": ""
+                },
+                {
+                    "name": "title",
+                    "type": "string",
+                    "value": ""
+                },
+                {
+                    "name": "particle",
+                    "propertyType": "ParticleId",
+                    "type": "string",
+                    "value": ""
+                },
+                {
+                    "name": "px",
+                    "type": "int",
+                    "value": 0
+                },
+                {
+                    "name": "py",
+                    "type": "int",
+                    "value": 0
+                },
+                {
+                    "name": "weight",
+                    "type": "int",
+                    "value": 1000
+                },
+                {
+                    "name": "isBlock",
+                    "type": "bool",
+                    "value": false
+                },
+                {
+                    "name": "json_pts",
+                    "type": "string",
+                    "value": ""
+                },
+                {
+                    "name": "respawn",
+                    "type": "int",
+                    "value": 0
+                },
+                {
+                    "name": "al",
+                    "type": "int",
+                    "value": 0
+                },
+                {
+                    "name": "ar",
+                    "type": "int",
+                    "value": 0
+                },
+                {
+                    "name": "at",
+                    "type": "int",
+                    "value": 0
+                },
+                {
+                    "name": "ab",
+                    "type": "int",
+                    "value": 0
+                },
+                {
+                    "name": "gl",
+                    "type": "int",
+                    "value": 0
+                },
+                {
+                    "name": "gr",
+                    "type": "int",
+                    "value": 0
+                },
+                {
+                    "name": "gw",
+                    "type": "int",
+                    "value": 0
+                },
+                {
+                    "name": "gt",
+                    "type": "int",
+                    "value": 0
+                },
+                {
+                    "name": "gb",
+                    "type": "int",
+                    "value": 0
+                },
+                {
+                    "name": "gh",
+                    "type": "int",
+                    "value": 0
+                },
+                {
+                    "name": "zl",
+                    "type": "int",
+                    "value": 0
+                },
+                {
+                    "name": "zr",
+                    "type": "int",
+                    "value": 0
+                },
+                {
+                    "name": "zw",
+                    "type": "int",
+                    "value": 0
+                },
+                {
+                    "name": "zt",
+                    "type": "int",
+                    "value": 0
+                },
+                {
+                    "name": "zb",
+                    "type": "int",
+                    "value": 0
+                },
+                {
+                    "name": "zh",
+                    "type": "int",
+                    "value": 0
+                }
+            ],
+            "name": "port",
+            "type": "class",
+            "useAs": [
+                "object"
+            ]
+        },
+        {
+            "color": "#ffa0a0a4",
+            "drawFill": true,
+            "id": 8,
+            "members": [
+                {
+                    "name": "storage",
+                    "type": "string",
+                    "value": ""
+                },
+                {
+                    "name": "lock",
+                    "type": "string",
+                    "value": ""
+                },
+                {
+                    "name": "prefab",
+                    "propertyType": "PrefabId",
+                    "type": "string",
+                    "value": ""
+                },
+                {
+                    "name": "look",
+                    "type": "string",
+                    "value": ""
+                },
+                {
+                    "name": "text",
+                    "type": "string",
+                    "value": ""
+                },
+                {
+                    "name": "title",
+                    "type": "string",
+                    "value": ""
+                },
+                {
+                    "name": "particle",
+                    "propertyType": "ParticleId",
+                    "type": "string",
+                    "value": ""
+                },
+                {
+                    "name": "px",
+                    "type": "int",
+                    "value": 0
+                },
+                {
+                    "name": "py",
+                    "type": "int",
+                    "value": 0
+                },
+                {
+                    "name": "weight",
+                    "type": "int",
+                    "value": 1000
+                },
+                {
+                    "name": "isBlock",
+                    "type": "bool",
+                    "value": false
+                },
+                {
+                    "name": "json_pts",
+                    "type": "string",
+                    "value": ""
+                },
+                {
+                    "name": "respawn",
+                    "type": "int",
+                    "value": 0
+                },
+                {
+                    "name": "al",
+                    "type": "int",
+                    "value": 0
+                },
+                {
+                    "name": "ar",
+                    "type": "int",
+                    "value": 0
+                },
+                {
+                    "name": "at",
+                    "type": "int",
+                    "value": 0
+                },
+                {
+                    "name": "ab",
+                    "type": "int",
+                    "value": 0
+                },
+                {
+                    "name": "gl",
+                    "type": "int",
+                    "value": 0
+                },
+                {
+                    "name": "gr",
+                    "type": "int",
+                    "value": 0
+                },
+                {
+                    "name": "gw",
+                    "type": "int",
+                    "value": 0
+                },
+                {
+                    "name": "gt",
+                    "type": "int",
+                    "value": 0
+                },
+                {
+                    "name": "gb",
+                    "type": "int",
+                    "value": 0
+                },
+                {
+                    "name": "gh",
+                    "type": "int",
+                    "value": 0
+                },
+                {
+                    "name": "zl",
+                    "type": "int",
+                    "value": 0
+                },
+                {
+                    "name": "zr",
+                    "type": "int",
+                    "value": 0
+                },
+                {
+                    "name": "zw",
+                    "type": "int",
+                    "value": 0
+                },
+                {
+                    "name": "zt",
+                    "type": "int",
+                    "value": 0
+                },
+                {
+                    "name": "zb",
+                    "type": "int",
+                    "value": 0
+                },
+                {
+                    "name": "zh",
+                    "type": "int",
+                    "value": 0
+                }
+            ],
+            "name": "case",
+            "type": "class",
+            "useAs": [
+                "object"
+            ]
+        },
+        {
+            "color": "#ffa0a0a4",
+            "drawFill": true,
+            "id": 9,
+            "members": [
+                {
+                    "name": "prefab",
+                    "propertyType": "PrefabId",
+                    "type": "string",
+                    "value": ""
+                },
+                {
+                    "name": "look",
+                    "type": "string",
+                    "value": ""
+                },
+                {
+                    "name": "text",
+                    "type": "string",
+                    "value": ""
+                },
+                {
+                    "name": "title",
+                    "type": "string",
+                    "value": ""
+                },
+                {
+                    "name": "particle",
+                    "propertyType": "ParticleId",
+                    "type": "string",
+                    "value": ""
+                },
+                {
+                    "name": "px",
+                    "type": "int",
+                    "value": 0
+                },
+                {
+                    "name": "py",
+                    "type": "int",
+                    "value": 0
+                },
+                {
+                    "name": "weight",
+                    "type": "int",
+                    "value": 1000
+                },
+                {
+                    "name": "isBlock",
+                    "type": "bool",
+                    "value": false
+                },
+                {
+                    "name": "json_pts",
+                    "type": "string",
+                    "value": ""
+                },
+                {
+                    "name": "respawn",
+                    "type": "int",
+                    "value": 0
+                },
+                {
+                    "name": "al",
+                    "type": "int",
+                    "value": 0
+                },
+                {
+                    "name": "ar",
+                    "type": "int",
+                    "value": 0
+                },
+                {
+                    "name": "at",
+                    "type": "int",
+                    "value": 0
+                },
+                {
+                    "name": "ab",
+                    "type": "int",
+                    "value": 0
+                },
+                {
+                    "name": "gl",
+                    "type": "int",
+                    "value": 0
+                },
+                {
+                    "name": "gr",
+                    "type": "int",
+                    "value": 0
+                },
+                {
+                    "name": "gw",
+                    "type": "int",
+                    "value": 0
+                },
+                {
+                    "name": "gt",
+                    "type": "int",
+                    "value": 0
+                },
+                {
+                    "name": "gb",
+                    "type": "int",
+                    "value": 0
+                },
+                {
+                    "name": "gh",
+                    "type": "int",
+                    "value": 0
+                },
+                {
+                    "name": "zl",
+                    "type": "int",
+                    "value": 0
+                },
+                {
+                    "name": "zr",
+                    "type": "int",
+                    "value": 0
+                },
+                {
+                    "name": "zw",
+                    "type": "int",
+                    "value": 0
+                },
+                {
+                    "name": "zt",
+                    "type": "int",
+                    "value": 0
+                },
+                {
+                    "name": "zb",
+                    "type": "int",
+                    "value": 0
+                },
+                {
+                    "name": "zh",
+                    "type": "int",
+                    "value": 0
+                }
+            ],
+            "name": "stove",
+            "type": "class",
+            "useAs": [
+                "object"
+            ]
+        },
+        {
+            "color": "#ffa0a0a4",
+            "drawFill": true,
+            "id": 10,
+            "members": [
+                {
+                    "name": "lit",
+                    "type": "bool",
+                    "value": false
+                },
+                {
+                    "name": "color",
+                    "type": "int",
+                    "value": 16755200
+                },
+                {
+                    "name": "radius",
+                    "type": "int",
+                    "value": 200
+                },
+                {
+                    "name": "lamp_on",
+                    "type": "string",
+                    "value": ""
+                },
+                {
+                    "name": "lamp_off",
+                    "type": "string",
+                    "value": ""
+                },
+                {
+                    "name": "dir",
+                    "type": "float",
+                    "value": 0
+                },
+                {
+                    "name": "arc",
+                    "type": "float",
+                    "value": 360
+                },
+                {
+                    "name": "soft",
+                    "type": "float",
+                    "value": 0.2
+                },
+                {
+                    "name": "flicker_i",
+                    "type": "float",
+                    "value": 0
+                },
+                {
+                    "name": "flicker_r",
+                    "type": "float",
+                    "value": 0
+                },
+                {
+                    "name": "flicker_xy",
+                    "type": "float",
+                    "value": 0
+                },
+                {
+                    "name": "flicker_hz",
+                    "type": "float",
+                    "value": 0
+                },
+                {
+                    "name": "id",
+                    "propertyType": "ItemId",
+                    "type": "string",
+                    "value": ""
+                },
+                {
+                    "name": "count",
+                    "type": "int",
+                    "value": 1
+                },
+                {
+                    "name": "q",
+                    "type": "int",
+                    "value": 0
+                },
+                {
+                    "name": "prefab",
+                    "propertyType": "PrefabId",
+                    "type": "string",
+                    "value": ""
+                },
+                {
+                    "name": "look",
+                    "type": "string",
+                    "value": ""
+                },
+                {
+                    "name": "text",
+                    "type": "string",
+                    "value": ""
+                },
+                {
+                    "name": "title",
+                    "type": "string",
+                    "value": ""
+                },
+                {
+                    "name": "particle",
+                    "propertyType": "ParticleId",
+                    "type": "string",
+                    "value": ""
+                },
+                {
+                    "name": "px",
+                    "type": "int",
+                    "value": 0
+                },
+                {
+                    "name": "py",
+                    "type": "int",
+                    "value": 0
+                },
+                {
+                    "name": "weight",
+                    "type": "int",
+                    "value": 1000
+                },
+                {
+                    "name": "isBlock",
+                    "type": "bool",
+                    "value": false
+                },
+                {
+                    "name": "json_pts",
+                    "type": "string",
+                    "value": ""
+                },
+                {
+                    "name": "respawn",
+                    "type": "int",
+                    "value": 0
+                },
+                {
+                    "name": "al",
+                    "type": "int",
+                    "value": 0
+                },
+                {
+                    "name": "ar",
+                    "type": "int",
+                    "value": 0
+                },
+                {
+                    "name": "at",
+                    "type": "int",
+                    "value": 0
+                },
+                {
+                    "name": "ab",
+                    "type": "int",
+                    "value": 0
+                },
+                {
+                    "name": "gl",
+                    "type": "int",
+                    "value": 0
+                },
+                {
+                    "name": "gr",
+                    "type": "int",
+                    "value": 0
+                },
+                {
+                    "name": "gw",
+                    "type": "int",
+                    "value": 0
+                },
+                {
+                    "name": "gt",
+                    "type": "int",
+                    "value": 0
+                },
+                {
+                    "name": "gb",
+                    "type": "int",
+                    "value": 0
+                },
+                {
+                    "name": "gh",
+                    "type": "int",
+                    "value": 0
+                },
+                {
+                    "name": "zl",
+                    "type": "int",
+                    "value": 0
+                },
+                {
+                    "name": "zr",
+                    "type": "int",
+                    "value": 0
+                },
+                {
+                    "name": "zw",
+                    "type": "int",
+                    "value": 0
+                },
+                {
+                    "name": "zt",
+                    "type": "int",
+                    "value": 0
+                },
+                {
+                    "name": "zb",
+                    "type": "int",
+                    "value": 0
+                },
+                {
+                    "name": "zh",
+                    "type": "int",
+                    "value": 0
+                }
+            ],
+            "name": "pot",
+            "type": "class",
+            "useAs": [
+                "object"
+            ]
+        },
+        {
+            "color": "#ffa0a0a4",
+            "drawFill": true,
+            "id": 11,
+            "members": [
+                {
+                    "name": "prefab",
+                    "propertyType": "PrefabId",
+                    "type": "string",
+                    "value": ""
+                },
+                {
+                    "name": "look",
+                    "type": "string",
+                    "value": ""
+                },
+                {
+                    "name": "text",
+                    "type": "string",
+                    "value": ""
+                },
+                {
+                    "name": "title",
+                    "type": "string",
+                    "value": ""
+                },
+                {
+                    "name": "particle",
+                    "propertyType": "ParticleId",
+                    "type": "string",
+                    "value": ""
+                },
+                {
+                    "name": "px",
+                    "type": "int",
+                    "value": 0
+                },
+                {
+                    "name": "py",
+                    "type": "int",
+                    "value": 0
+                },
+                {
+                    "name": "weight",
+                    "type": "int",
+                    "value": 1000
+                },
+                {
+                    "name": "isBlock",
+                    "type": "bool",
+                    "value": false
+                },
+                {
+                    "name": "json_pts",
+                    "type": "string",
+                    "value": ""
+                },
+                {
+                    "name": "respawn",
+                    "type": "int",
+                    "value": 0
+                },
+                {
+                    "name": "al",
+                    "type": "int",
+                    "value": 0
+                },
+                {
+                    "name": "ar",
+                    "type": "int",
+                    "value": 0
+                },
+                {
+                    "name": "at",
+                    "type": "int",
+                    "value": 0
+                },
+                {
+                    "name": "ab",
+                    "type": "int",
+                    "value": 0
+                },
+                {
+                    "name": "gl",
+                    "type": "int",
+                    "value": 0
+                },
+                {
+                    "name": "gr",
+                    "type": "int",
+                    "value": 0
+                },
+                {
+                    "name": "gw",
+                    "type": "int",
+                    "value": 0
+                },
+                {
+                    "name": "gt",
+                    "type": "int",
+                    "value": 0
+                },
+                {
+                    "name": "gb",
+                    "type": "int",
+                    "value": 0
+                },
+                {
+                    "name": "gh",
+                    "type": "int",
+                    "value": 0
+                },
+                {
+                    "name": "zl",
+                    "type": "int",
+                    "value": 0
+                },
+                {
+                    "name": "zr",
+                    "type": "int",
+                    "value": 0
+                },
+                {
+                    "name": "zw",
+                    "type": "int",
+                    "value": 0
+                },
+                {
+                    "name": "zt",
+                    "type": "int",
+                    "value": 0
+                },
+                {
+                    "name": "zb",
+                    "type": "int",
+                    "value": 0
+                },
+                {
+                    "name": "zh",
+                    "type": "int",
+                    "value": 0
+                }
+            ],
+            "name": "well",
+            "type": "class",
+            "useAs": [
+                "object"
+            ]
+        },
+        {
+            "color": "#ffa0a0a4",
+            "drawFill": true,
+            "id": 12,
+            "members": [
+                {
+                    "name": "door_open",
+                    "type": "string",
+                    "value": ""
+                },
+                {
+                    "name": "door_close",
+                    "type": "string",
+                    "value": ""
+                },
+                {
+                    "name": "prefab",
+                    "propertyType": "PrefabId",
+                    "type": "string",
+                    "value": ""
+                },
+                {
+                    "name": "look",
+                    "type": "string",
+                    "value": ""
+                },
+                {
+                    "name": "text",
+                    "type": "string",
+                    "value": ""
+                },
+                {
+                    "name": "title",
+                    "type": "string",
+                    "value": ""
+                },
+                {
+                    "name": "particle",
+                    "propertyType": "ParticleId",
+                    "type": "string",
+                    "value": ""
+                },
+                {
+                    "name": "px",
+                    "type": "int",
+                    "value": 0
+                },
+                {
+                    "name": "py",
+                    "type": "int",
+                    "value": 0
+                },
+                {
+                    "name": "weight",
+                    "type": "int",
+                    "value": 1000
+                },
+                {
+                    "name": "isBlock",
+                    "type": "bool",
+                    "value": false
+                },
+                {
+                    "name": "json_pts",
+                    "type": "string",
+                    "value": ""
+                },
+                {
+                    "name": "respawn",
+                    "type": "int",
+                    "value": 0
+                },
+                {
+                    "name": "al",
+                    "type": "int",
+                    "value": 0
+                },
+                {
+                    "name": "ar",
+                    "type": "int",
+                    "value": 0
+                },
+                {
+                    "name": "at",
+                    "type": "int",
+                    "value": 0
+                },
+                {
+                    "name": "ab",
+                    "type": "int",
+                    "value": 0
+                },
+                {
+                    "name": "gl",
+                    "type": "int",
+                    "value": 0
+                },
+                {
+                    "name": "gr",
+                    "type": "int",
+                    "value": 0
+                },
+                {
+                    "name": "gw",
+                    "type": "int",
+                    "value": 0
+                },
+                {
+                    "name": "gt",
+                    "type": "int",
+                    "value": 0
+                },
+                {
+                    "name": "gb",
+                    "type": "int",
+                    "value": 0
+                },
+                {
+                    "name": "gh",
+                    "type": "int",
+                    "value": 0
+                },
+                {
+                    "name": "zl",
+                    "type": "int",
+                    "value": 0
+                },
+                {
+                    "name": "zr",
+                    "type": "int",
+                    "value": 0
+                },
+                {
+                    "name": "zw",
+                    "type": "int",
+                    "value": 0
+                },
+                {
+                    "name": "zt",
+                    "type": "int",
+                    "value": 0
+                },
+                {
+                    "name": "zb",
+                    "type": "int",
+                    "value": 0
+                },
+                {
+                    "name": "zh",
+                    "type": "int",
+                    "value": 0
+                }
+            ],
+            "name": "door",
+            "type": "class",
+            "useAs": [
+                "object"
+            ]
+        },
+        {
+            "color": "#ffa0a0a4",
+            "drawFill": true,
+            "id": 13,
+            "members": [
+                {
+                    "name": "blanket",
+                    "type": "string",
+                    "value": ""
+                },
+                {
+                    "name": "sleepX",
+                    "type": "int",
+                    "value": 0
+                },
+                {
+                    "name": "sleepY",
+                    "type": "int",
+                    "value": 0
+                },
+                {
+                    "name": "prefab",
+                    "propertyType": "PrefabId",
+                    "type": "string",
+                    "value": ""
+                },
+                {
+                    "name": "look",
+                    "type": "string",
+                    "value": ""
+                },
+                {
+                    "name": "text",
+                    "type": "string",
+                    "value": ""
+                },
+                {
+                    "name": "title",
+                    "type": "string",
+                    "value": ""
+                },
+                {
+                    "name": "particle",
+                    "propertyType": "ParticleId",
+                    "type": "string",
+                    "value": ""
+                },
+                {
+                    "name": "px",
+                    "type": "int",
+                    "value": 0
+                },
+                {
+                    "name": "py",
+                    "type": "int",
+                    "value": 0
+                },
+                {
+                    "name": "weight",
+                    "type": "int",
+                    "value": 1000
+                },
+                {
+                    "name": "isBlock",
+                    "type": "bool",
+                    "value": false
+                },
+                {
+                    "name": "json_pts",
+                    "type": "string",
+                    "value": ""
+                },
+                {
+                    "name": "respawn",
+                    "type": "int",
+                    "value": 0
+                },
+                {
+                    "name": "al",
+                    "type": "int",
+                    "value": 0
+                },
+                {
+                    "name": "ar",
+                    "type": "int",
+                    "value": 0
+                },
+                {
+                    "name": "at",
+                    "type": "int",
+                    "value": 0
+                },
+                {
+                    "name": "ab",
+                    "type": "int",
+                    "value": 0
+                },
+                {
+                    "name": "gl",
+                    "type": "int",
+                    "value": 0
+                },
+                {
+                    "name": "gr",
+                    "type": "int",
+                    "value": 0
+                },
+                {
+                    "name": "gw",
+                    "type": "int",
+                    "value": 0
+                },
+                {
+                    "name": "gt",
+                    "type": "int",
+                    "value": 0
+                },
+                {
+                    "name": "gb",
+                    "type": "int",
+                    "value": 0
+                },
+                {
+                    "name": "gh",
+                    "type": "int",
+                    "value": 0
+                },
+                {
+                    "name": "zl",
+                    "type": "int",
+                    "value": 0
+                },
+                {
+                    "name": "zr",
+                    "type": "int",
+                    "value": 0
+                },
+                {
+                    "name": "zw",
+                    "type": "int",
+                    "value": 0
+                },
+                {
+                    "name": "zt",
+                    "type": "int",
+                    "value": 0
+                },
+                {
+                    "name": "zb",
+                    "type": "int",
+                    "value": 0
+                },
+                {
+                    "name": "zh",
+                    "type": "int",
+                    "value": 0
+                }
+            ],
+            "name": "bed",
+            "type": "class",
+            "useAs": [
+                "object"
+            ]
+        },
+        {
+            "color": "#ffa0a0a4",
+            "drawFill": true,
+            "id": 14,
+            "members": [
+                {
+                    "name": "lit",
+                    "type": "bool",
+                    "value": false
+                },
+                {
+                    "name": "color",
+                    "type": "int",
+                    "value": 16755200
+                },
+                {
+                    "name": "radius",
+                    "type": "int",
+                    "value": 200
+                },
+                {
+                    "name": "lamp_on",
+                    "type": "string",
+                    "value": ""
+                },
+                {
+                    "name": "lamp_off",
+                    "type": "string",
+                    "value": ""
+                },
+                {
+                    "name": "dir",
+                    "type": "float",
+                    "value": 0
+                },
+                {
+                    "name": "arc",
+                    "type": "float",
+                    "value": 360
+                },
+                {
+                    "name": "soft",
+                    "type": "float",
+                    "value": 0.2
+                },
+                {
+                    "name": "flicker_i",
+                    "type": "float",
+                    "value": 0
+                },
+                {
+                    "name": "flicker_r",
+                    "type": "float",
+                    "value": 0
+                },
+                {
+                    "name": "flicker_xy",
+                    "type": "float",
+                    "value": 0
+                },
+                {
+                    "name": "flicker_hz",
+                    "type": "float",
+                    "value": 0
+                },
+                {
+                    "name": "prefab",
+                    "propertyType": "PrefabId",
+                    "type": "string",
+                    "value": ""
+                },
+                {
+                    "name": "look",
+                    "type": "string",
+                    "value": ""
+                },
+                {
+                    "name": "text",
+                    "type": "string",
+                    "value": ""
+                },
+                {
+                    "name": "title",
+                    "type": "string",
+                    "value": ""
+                },
+                {
+                    "name": "particle",
+                    "propertyType": "ParticleId",
+                    "type": "string",
+                    "value": ""
+                },
+                {
+                    "name": "px",
+                    "type": "int",
+                    "value": 0
+                },
+                {
+                    "name": "py",
+                    "type": "int",
+                    "value": 0
+                },
+                {
+                    "name": "weight",
+                    "type": "int",
+                    "value": 1000
+                },
+                {
+                    "name": "isBlock",
+                    "type": "bool",
+                    "value": false
+                },
+                {
+                    "name": "json_pts",
+                    "type": "string",
+                    "value": ""
+                },
+                {
+                    "name": "respawn",
+                    "type": "int",
+                    "value": 0
+                },
+                {
+                    "name": "al",
+                    "type": "int",
+                    "value": 0
+                },
+                {
+                    "name": "ar",
+                    "type": "int",
+                    "value": 0
+                },
+                {
+                    "name": "at",
+                    "type": "int",
+                    "value": 0
+                },
+                {
+                    "name": "ab",
+                    "type": "int",
+                    "value": 0
+                },
+                {
+                    "name": "gl",
+                    "type": "int",
+                    "value": 0
+                },
+                {
+                    "name": "gr",
+                    "type": "int",
+                    "value": 0
+                },
+                {
+                    "name": "gw",
+                    "type": "int",
+                    "value": 0
+                },
+                {
+                    "name": "gt",
+                    "type": "int",
+                    "value": 0
+                },
+                {
+                    "name": "gb",
+                    "type": "int",
+                    "value": 0
+                },
+                {
+                    "name": "gh",
+                    "type": "int",
+                    "value": 0
+                },
+                {
+                    "name": "zl",
+                    "type": "int",
+                    "value": 0
+                },
+                {
+                    "name": "zr",
+                    "type": "int",
+                    "value": 0
+                },
+                {
+                    "name": "zw",
+                    "type": "int",
+                    "value": 0
+                },
+                {
+                    "name": "zt",
+                    "type": "int",
+                    "value": 0
+                },
+                {
+                    "name": "zb",
+                    "type": "int",
+                    "value": 0
+                },
+                {
+                    "name": "zh",
+                    "type": "int",
+                    "value": 0
+                }
+            ],
+            "name": "lamp",
+            "type": "class",
+            "useAs": [
+                "object"
+            ]
+        },
+        {
+            "color": "#ffa0a0a4",
+            "drawFill": true,
+            "id": 15,
+            "members": [
+                {
+                    "name": "prefab",
+                    "propertyType": "PrefabId",
+                    "type": "string",
+                    "value": ""
+                },
+                {
+                    "name": "look",
+                    "type": "string",
+                    "value": ""
+                },
+                {
+                    "name": "text",
+                    "type": "string",
+                    "value": ""
+                },
+                {
+                    "name": "title",
+                    "type": "string",
+                    "value": ""
+                },
+                {
+                    "name": "particle",
+                    "propertyType": "ParticleId",
+                    "type": "string",
+                    "value": ""
+                },
+                {
+                    "name": "px",
+                    "type": "int",
+                    "value": 0
+                },
+                {
+                    "name": "py",
+                    "type": "int",
+                    "value": 0
+                },
+                {
+                    "name": "weight",
+                    "type": "int",
+                    "value": 1000
+                },
+                {
+                    "name": "isBlock",
+                    "type": "bool",
+                    "value": false
+                },
+                {
+                    "name": "json_pts",
+                    "type": "string",
+                    "value": ""
+                },
+                {
+                    "name": "respawn",
+                    "type": "int",
+                    "value": 0
+                },
+                {
+                    "name": "al",
+                    "type": "int",
+                    "value": 0
+                },
+                {
+                    "name": "ar",
+                    "type": "int",
+                    "value": 0
+                },
+                {
+                    "name": "at",
+                    "type": "int",
+                    "value": 0
+                },
+                {
+                    "name": "ab",
+                    "type": "int",
+                    "value": 0
+                },
+                {
+                    "name": "gl",
+                    "type": "int",
+                    "value": 0
+                },
+                {
+                    "name": "gr",
+                    "type": "int",
+                    "value": 0
+                },
+                {
+                    "name": "gw",
+                    "type": "int",
+                    "value": 0
+                },
+                {
+                    "name": "gt",
+                    "type": "int",
+                    "value": 0
+                },
+                {
+                    "name": "gb",
+                    "type": "int",
+                    "value": 0
+                },
+                {
+                    "name": "gh",
+                    "type": "int",
+                    "value": 0
+                },
+                {
+                    "name": "zl",
+                    "type": "int",
+                    "value": 0
+                },
+                {
+                    "name": "zr",
+                    "type": "int",
+                    "value": 0
+                },
+                {
+                    "name": "zw",
+                    "type": "int",
+                    "value": 0
+                },
+                {
+                    "name": "zt",
+                    "type": "int",
+                    "value": 0
+                },
+                {
+                    "name": "zb",
+                    "type": "int",
+                    "value": 0
+                },
+                {
+                    "name": "zh",
+                    "type": "int",
+                    "value": 0
+                }
+            ],
+            "name": "fixture",
+            "type": "class",
+            "useAs": [
+                "object"
+            ]
+        },
+        {
+            "color": "#ffa0a0a4",
+            "drawFill": true,
+            "id": 16,
+            "members": [
+                {
+                    "name": "id",
+                    "propertyType": "ItemId",
+                    "type": "string",
+                    "value": ""
+                },
+                {
+                    "name": "count",
+                    "type": "int",
+                    "value": 1
+                },
+                {
+                    "name": "q",
+                    "type": "int",
+                    "value": 0
+                }
+            ],
+            "name": "pickup",
+            "type": "class",
+            "useAs": [
+                "object"
+            ]
+        },
+        {
+            "color": "#ffa0a0a4",
+            "drawFill": true,
+            "id": 17,
+            "members": [
+                {
+                    "name": "id",
+                    "propertyType": "RoleId",
+                    "type": "string",
+                    "value": ""
+                },
+                {
+                    "name": "respawn",
+                    "type": "int",
+                    "value": 0
+                }
+            ],
+            "name": "npc",
+            "type": "class",
+            "useAs": [
+                "object"
+            ]
+        },
+        {
+            "color": "#ffa0a0a4",
+            "drawFill": true,
+            "id": 18,
+            "members": [],
+            "name": "point",
+            "type": "class",
+            "useAs": [
+                "object"
+            ]
+        },
+        {
+            "color": "#ffa0a0a4",
+            "drawFill": true,
+            "id": 19,
+            "members": [
+                {
+                    "name": "id",
+                    "propertyType": "ItemId",
+                    "type": "string",
+                    "value": ""
+                },
+                {
+                    "name": "respawn",
+                    "type": "int",
+                    "value": 60
+                },
+                {
+                    "name": "isBlock",
+                    "type": "bool",
+                    "value": false
+                }
+            ],
+            "name": "plant",
+            "type": "class",
+            "useAs": [
+                "object"
+            ]
+        }
     ]
 }

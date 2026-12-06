@@ -11,6 +11,7 @@
             }, 
             {
              "name":"map",
+             "propertytype":"MapName",
              "type":"string",
              "value":"map"
             }, 

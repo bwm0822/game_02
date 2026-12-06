@@ -1,0 +1,37 @@
+// Tiled 自訂型別（scripts/tiledtypes.js）：game_02.tiled-project 的 propertyTypes 是最新的、enum 第一個是空字串、
+// 每個 type 一個 class（成員照 caps.js）、地圖／template 的 enum 屬性都補了 propertytype、工具寫的 template 帶 propertytype；node scripts/test/tiledtypes.mjs
+import fs from 'fs'
+import {run as tt, propertyTypes, migrate} from '../tiledtypes.js'
+import {ENUM, objTypes} from '../../src/data/caps.js'
+import {makeRole, setProp} from '../../tools/map/edit.js'
+
+let failed = 0;
+const ok = (msg, cond, detail = '') => {console.log(`  ${cond ? '✔' : '✘'} ${msg}${cond || !detail ? '' : `（${detail}）`}`); if (!cond) failed++;};
+console.log('▶ tiledtypes');
+
+const pt = propertyTypes();
+const byName = Object.fromEntries(pt.map(t => [t.name, t]));
+const presets = JSON.parse(fs.readFileSync(new URL('../../public/assets/json/fixture.json', import.meta.url), 'utf8'));
+ok('專案檔是最新的（跑過 node scripts/tiledtypes.js）', !tt({write: false}).changed);
+ok('5 個 enum、第一個選項＝空字串', Object.values(ENUM).every(e => byName[e]?.type === 'enum' && byName[e].values[0] === ''));
+ok('RoleId 不含玩家', !byName[ENUM.role].values.includes('mary') && byName[ENUM.role].values.includes('bandit-1'));
+ok('MapName 有室內地圖', byName[ENUM.map].values.includes('m_04x05/house-01'));
+ok('每個 type 一個 class（useAs object）', objTypes(presets).every(t => byName[t]?.type === 'class' && byName[t].useAs.join() === 'object'));
+const mem = (t, n) => byName[t].members.find(m => m.name === n);
+ok('door：能力成員＋共用成員、prefab 是 PrefabId 下拉', !!mem('door', 'door_open') && mem('door', 'prefab')?.propertyType === ENUM.prefab);
+ok('port：map 是 MapName、entry 純字串', mem('port', 'map')?.propertyType === ENUM.map && !mem('port', 'entry')?.propertyType);
+ok('npc：id 是 RoleId、plant：id 是 ItemId', mem('npc', 'id')?.propertyType === ENUM.role && mem('plant', 'id')?.propertyType === ENUM.item);
+ok('預設值照遊戲（weight 1000、radius 200）', mem('fixture', 'weight')?.value === 1000 && mem('lamp', 'radius')?.value === 200);
+ok('沒有 occlude 成員（Tiled 實例不能寫）', !mem('fixture', 'occlude'));
+const m = migrate({write: false});
+ok('地圖／template 的 enum 屬性都補了 propertytype', !m.changed.length, m.changed.join(','));
+
+const map = {tilewidth: 32, tileheight: 32, layers: [{type: 'objectgroup', name: 'roles', objects: [{id: 1, properties: [{name: 'id', propertytype: ENUM.role, type: 'string', value: 'a'}]}]}]};
+ok('地圖分頁新角色（點物件）：id 帶 RoleId', makeRole(map, 'x', 2, 'wolf', [0, 0], {}, null).properties[0].propertytype === ENUM.role);
+setProp(map, 1, 'id', 'string', 'b');
+ok('地圖分頁改屬性：保留 propertytype', map.layers[0].objects[0].properties[0].propertytype === ENUM.role);
+const src = fs.readFileSync(new URL('../../tools/scene/tiled.js', import.meta.url), 'utf8');
+ok('場景分頁產 template：prefab 帶 PrefabId', /name: 'prefab', propertytype: ENUM\.prefab/.test(src));
+
+console.log(failed ? `✘ tiledtypes：${failed} 個失敗` : '✔ tiledtypes：全部通過');
+process.exitCode = failed ? 1 : 0;

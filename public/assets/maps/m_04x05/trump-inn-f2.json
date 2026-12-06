@@ -65,6 +65,7 @@
                         }, 
                         {
                          "name":"map",
+                         "propertytype":"MapName",
                          "type":"string",
                          "value":"m_04x05\/trump-inn-f1"
                         }],

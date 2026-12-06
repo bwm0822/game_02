@@ -7,6 +7,7 @@
      "properties":[
             {
              "name":"id",
+             "propertytype":"RoleId",
              "type":"string",
              "value":"wolf"
             }],

@@ -9,6 +9,7 @@ import {stringify, eolOf} from '../common/tiledjson.js';
 import {roleRefs, renameRoleRefs, refsWith} from '../common/maproles.js';
 import {joinPath} from '../../src/data/navgrid.js';
 import {thumbImgs} from '../../src/core/prefab.js';
+import {ENUM} from '../../src/data/caps.js';
 
 const ASSETS = 'public/assets';
 const PNG_DIR = `${ASSETS}/textures/prefabs`;
@@ -127,7 +128,7 @@ export async function syncPrefab(root, id, pf)
     const old = await readJson(dir, `${id}.tj`);
     const obj = old?.data?.object ?? {id: 1, name: '', type: 'fixture', rotation: 0, visible: true};
     const props = (obj.properties ?? []).filter(p => p.name !== 'prefab');
-    Object.assign(obj, {gid: tile.id + 1, width: cv.width, height: cv.height, properties: [{name: 'prefab', type: 'string', value: id}, ...props]});
+    Object.assign(obj, {gid: tile.id + 1, width: cv.width, height: cv.height, properties: [{name: 'prefab', propertytype: ENUM.prefab, type: 'string', value: id}, ...props]});
     await writeJson(dir, `${id}.tj`, {object: obj, tileset: {firstgid: 1, source: '../../tilesets/prefabs.tsj'}, type: 'template'}, old?.eol);
     return tile.id;
 }

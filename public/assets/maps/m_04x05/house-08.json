@@ -64,6 +64,7 @@
                         }, 
                         {
                          "name":"map",
+                         "propertytype":"MapName",
                          "type":"string",
                          "value":"m\/m_04x05"
                         }],

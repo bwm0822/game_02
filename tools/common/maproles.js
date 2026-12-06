@@ -98,7 +98,7 @@ export async function renameRoleRefs(assets, refs, from, to, prop = 'id')
     {
         const {dir, file} = await FS.resolveFile(assets, t.rel);
         const text = await (await file.getFile()).text();
-        const re = new RegExp(`("name"\\s*:\\s*"${prop}"\\s*,(?:\\s*"type"\\s*:\\s*"string"\\s*,)?\\s*"value"\\s*:\\s*)"${esc(from)}"`);
+        const re = new RegExp(`("name"\\s*:\\s*"${prop}"\\s*,(?:\\s*"propertytype"\\s*:\\s*"\\w+"\\s*,)?(?:\\s*"type"\\s*:\\s*"string"\\s*,)?\\s*"value"\\s*:\\s*)"${esc(from)}"`);
         if (!re.test(text)) throw new Error(`${t.rel} 找不到 ${prop}「${from}」`);
         await FS.writeFile(dir, file.name, new Blob([text.replace(re, `$1"${to}"`)]));
         done.push(t.rel);

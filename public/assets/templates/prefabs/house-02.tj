@@ -6,6 +6,7 @@
          "properties":[
                 {
                  "name":"prefab",
+                 "propertytype":"PrefabId",
                  "type":"string",
                  "value":"house-02"
                 }],

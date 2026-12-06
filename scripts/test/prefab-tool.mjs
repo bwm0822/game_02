@@ -1011,7 +1011,7 @@ run('prefab-tool', async t => {
     t.eq('Tiled：prefabs.tsj（name＝檔名、tile id 照產生順序）', JSON.stringify([tname, ttiles]), JSON.stringify(['prefabs', [[0, '../textures/prefabs/prefab-forge.png'], [1, '../textures/prefabs/prefab-brazier.png']]]));
     t.check('Tiled：tsj 圖大小＝縮圖外框', tw);
     t.check('Tiled：template gid＝那格、寬高＝縮圖外框', tgid && tsize, JSON.stringify(r.tiled));
-    t.eq('Tiled：template 預設 type fixture、屬性 prefab、指 prefabs.tsj', JSON.stringify([ttype, tprops, tsrc]), JSON.stringify(['fixture', [{name: 'prefab', type: 'string', value: 'brazier'}], '../../tilesets/prefabs.tsj']));
+    t.eq('Tiled：template 預設 type fixture、屬性 prefab（PrefabId 下拉）、指 prefabs.tsj', JSON.stringify([ttype, tprops, tsrc]), JSON.stringify(['fixture', [{name: 'prefab', propertytype: 'PrefabId', type: 'string', value: 'brazier'}], '../../tilesets/prefabs.tsj']));
     t.eq('改名：prefab.json＋場景實例', JSON.stringify(r.rename), JSON.stringify([['forge', 'fire_pit'], ['fire_pit']]));
     t.eq('改名：地圖的 template 路徑、物件的 prefab 屬性、template 檔名＋屬性、縮圖、tsj 圖（id 不變）', JSON.stringify(r.renameTiled),
          JSON.stringify(['../templates/prefabs/fire_pit.tj', 'fire_pit', true, false, 'fire_pit', true, false, [[1, '../textures/prefabs/prefab-fire_pit.png']]]));

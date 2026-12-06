@@ -941,7 +941,7 @@ run('map-tool', async t => {
     t.eq('畫面上狼站在 3,3', r.placedRoot, 'wolf@3,3');
     t.check('寫完廣播 maps/<地圖>.json、徽章跟著更新', r.saved1 && r.badge3 === 1, `${r.saved1} ${r.badge3}`);
     t.check('照 Tiled 排版（\\/ 跳脫、物件陣列縮排）', r.text.includes('"template":"..\\/..\\/templates\\/animals\\/wolf.tj"') && r.text.includes('"name":"roles"'));
-    const orcObj = (id, x) => JSON.stringify({height: 0, id, name: '', point: true, properties: [{name: 'id', type: 'string', value: 'orc'}], rotation: 0, type: 'npc', visible: true, width: 0, x, y: 112});
+    const orcObj = (id, x) => JSON.stringify({height: 0, id, name: '', point: true, properties: [{name: 'id', propertytype: 'RoleId', type: 'string', value: 'orc'}], rotation: 0, type: 'npc', visible: true, width: 0, x, y: 112});
     t.check('沒 template：點物件（x/y＝格子中心＝錨點）', r.orcs.length === 2 && r.orcs[0] === orcObj(JSON.parse(r.orcs[0]).id, 176) && r.orcs[1] === orcObj(JSON.parse(r.orcs[1]).id, 208), r.orcs.join('\n    '));
     t.check('Shift＋點連放、Esc 結束', r.orcPlace === 'orc' && r.esc === null, `${r.orcPlace} ${r.esc}`);
     t.eq('三個角色站的格子', r.roots, 'orc@5,3,orc@6,3,wolf@3,3');
