@@ -146,7 +146,10 @@ run('scene-tool', async t => {
         out.move = await until(async () => (await scDisk()).roles[1].tx === 9) && await until(() => tileOf(pup('r2') ?? {x: 0, y: 0}).join() === '9,6');
         sb()._send({sb: 'ctx', tx: 3, ty: 3, key: 'r1', cx: 10, cy: 10});
         out.ctx = await until(() => doc.querySelector('.ctxmenu')) && [...doc.querySelectorAll('.ctxmenu button')].map(b => b.textContent);
-        doc.querySelector('.ctxmenu').remove();
+        // Esc（焦點在 sandbox：按鍵轉回分頁）只關選單、選取還在
+        const pick0 = sc.S.pick;
+        sb()._send({sb: 'key', key: 'Escape'});
+        out.ctxEsc = await until(() => !doc.querySelector('.ctxmenu')) && [pick0, sc.S.pick];
 
         // 空地右鍵＝放置面板：分頁、搜尋、Shift＋點連放、sandbox 左鍵只收面板
         sb()._send({sb: 'ctx', tx: 2, ty: 7, wx: 80, wy: 240, key: null, cx: 20, cy: 20});
@@ -167,6 +170,18 @@ run('scene-tool', async t => {
         sb()._send({sb: 'ctx', tx: 2, ty: 7, wx: 80, wy: 240, key: null, cx: 20, cy: 20});
         await until(() => doc.querySelector('.addpanel'));
         out.panelTab = doc.querySelector('.addpanel .ptabs button.on')?.dataset.tab;
+        // 面板列的右鍵選單：搜尋框有焦點按 Esc 只關選單、面板還在
+        const fakeMenu = (host) => host.append(Object.assign(doc.createElement('div'), {className: 'ctxmenu'}));
+        fakeMenu(doc.body);
+        doc.querySelector('.addpanel .q').dispatchEvent(new win.KeyboardEvent('keydown', {key: 'Escape', bubbles: true, cancelable: true}));
+        out.panelCtxEsc = [!doc.querySelector('.ctxmenu'), !!doc.querySelector('.addpanel')];
+        // dialog 裡的右鍵選單（選圖器）：Esc（cancel）只關選單、dialog 還開著
+        const tdlg = doc.body.appendChild(doc.createElement('dialog'));
+        tdlg.showModal();
+        fakeMenu(tdlg);
+        tdlg.dispatchEvent(new win.Event('cancel', {cancelable: true}));
+        out.dlgCtxEsc = [!doc.querySelector('.ctxmenu'), tdlg.open];
+        tdlg.close(); tdlg.remove();
         doc.querySelector('.addpanel [data-tab="light"]').click();
         doc.querySelector('.addpanel .prow').click();
         out.panelLight = await until(async () => (await scDisk()).lights?.length === 1) && [(l => [l.key, l.x, l.y])((await scDisk()).lights[0]), !doc.querySelector('.addpanel'), await until(() => sb()._modal === false)];
@@ -1045,6 +1060,9 @@ run('scene-tool', async t => {
     t.eq('sandbox 點選：左欄跟著選', r.pick, 'r2');
     t.check('sandbox 拖曳放開：寫檔、重建在新格子', r.move);
     t.eq('sandbox 右鍵物件：只有物件動作', JSON.stringify(r.ctx), JSON.stringify(['刪除 mary']));
+    t.eq('右鍵選單 Esc：只關選單、選取還在', JSON.stringify(r.ctxEsc), JSON.stringify(['r2', 'r2']));
+    t.eq('面板列右鍵選單 Esc（搜尋框焦點）：只關選單、面板還在', JSON.stringify(r.panelCtxEsc), JSON.stringify([true, true]));
+    t.eq('dialog 裡右鍵選單 Esc：只關選單、dialog 還開著', JSON.stringify(r.dlgCtxEsc), JSON.stringify([true, true]));
     t.eq('空地右鍵：放置面板（分頁）、沒有選單、sandbox 進 modal', JSON.stringify(r.panel), JSON.stringify([['prefab', '角色', '道具', '粒子', '光源', '擺設'], true, true]));
     t.eq('面板搜尋', JSON.stringify(r.panelSearch), JSON.stringify(['wick']));
     t.eq('Shift＋點：放在右鍵那格、面板不關、記住分頁', JSON.stringify(r.panelShift), JSON.stringify([{key: 'r3', id: 'wick', tx: 2, ty: 7}, true, 'role']));

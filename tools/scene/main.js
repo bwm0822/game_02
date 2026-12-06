@@ -2677,6 +2677,10 @@ function menu(e, items, parent = document.body)
     m.style.top = `${Math.min(e.clientY, innerHeight - r.height - 4)}px`;
 }
 addEventListener('pointerdown', (e) => {if (!e.target.closest('.ctxmenu')) document.querySelector('.ctxmenu')?.remove();});
+const closeCtx = () => {const m = document.querySelector('.ctxmenu'); m?.remove(); return !!m;};
+// 右鍵選單開著時 Esc 只關選單：capture 搶在面板搜尋框／dialog 的 cancel 之前，焦點在哪都一樣
+addEventListener('keydown', (e) => {if (e.key === 'Escape' && closeCtx()) {e.preventDefault(); e.stopPropagation();}}, true);
+addEventListener('cancel', (e) => {if (closeCtx()) {e.preventDefault(); e.stopPropagation();}}, true);
 addEventListener('contextmenu', (e) => {if (!e.target.closest('input, textarea, select')) e.preventDefault();});
 
 // ---------- 右欄每段都能摺疊（點標題；摺起來的段名記 localStorage） ----------
@@ -3078,7 +3082,7 @@ function onKey(k)
     if (k.ctrl && k.key.toLowerCase() === 's') saveDraft();
     else if (k.ctrl && k.key.toLowerCase() === 'z' && !k.shift) undo();
     else if (k.ctrl && (k.key.toLowerCase() === 'y' || (k.key.toLowerCase() === 'z' && k.shift))) redo();
-    // 有選取的零件：Del／方向鍵作用在所有選取的零件（草稿）；Esc 一層一層退：收零件 → 清選取 → 取消選取實例
+    // 有選取的零件：Del／方向鍵作用在所有選取的零件（草稿）；Esc 一層一層退：關右鍵選單 → 收面板 → … → 收零件 → 清選取 → 取消選取實例
     else if (k.key === 'Delete' && selParts().length) delParts(instOf(S.pick).prefab, selParts());
     else if (k.key === 'Delete' && S.pick) deleteObj(S.pick);
     else if (k.key.startsWith('Arrow') && (propOf(S.pick) || emOf(S.pick) || lightOf(S.pick) || instOf(S.pick)))
@@ -3089,6 +3093,7 @@ function onKey(k)
         else nudge(dx, dy);
     }
     else if (k.key === ' ') toGame({sb: 'replay'});
+    else if (k.key === 'Escape' && closeCtx()) ;
     else if (k.key === 'Escape' && panel.isOpen()) panel.close();
     else if (k.key === 'Escape' && S.arm) arm(false);
     else if (k.key === 'Escape' && anchorEditing()) setAnchorEdit(false);
