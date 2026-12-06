@@ -218,6 +218,12 @@
       "r": "mt"
     }
   },
+  "ui.read": {
+    "閱讀": {
+      "t": "Read",
+      "r": "mt"
+    }
+  },
   "ui.transfer": {
     "移動": {
       "t": "Move",
@@ -2063,6 +2069,12 @@
     },
     "燒得通紅的爐子，鐵匠用來加熱、鍛打金屬。": {
       "t": "A red-hot furnace the smith uses to heat and hammer metal.",
+      "r": "mt"
+    }
+  },
+  "prefab.sign-01": {
+    "路標": {
+      "t": "Signpost",
       "r": "mt"
     }
   },

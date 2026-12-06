@@ -62,6 +62,7 @@
 - **← 返回**（「總覽」旁邊）：只有點門進來的才推進堆疊（只在記憶體），按了回上一張（視角是那張記住的）、空了變灰。
 - **壞門**：`src/data/mapcheck.js` 的 `portIssue(o, namesOf)`：地圖不存在＝error（畫布紅框、點了不跳只提示）、落腳點找不到＝warn（黃框、照樣進去）。左欄 `⚠n` 也算進去：`summarize()` 記每張圖的物件名稱 `names` 跟門 `ports`，`resummarize()` 後 `linkPorts()` 整批補上門的問題（`issues`＝`roleIssues`＋門）。`node scripts/maps.js` 同樣檢查（門可能指到 `_` 開頭的圖，用到才讀）。
 - **右鍵門**（2026-11-13）：`改名 <名>…`（沒名字的門沒有這項）／`↗ 進去 <地圖>`（同左鍵，壞到地圖不存在只提示）。改名跟 point 同一支：同圖撞名擋、名字只能英數 `-` `_`，別張圖 `entry` 指到它的門一起改（如改房裡的 `door` → 世界地圖的 `karen-home` 門跟其他指過來的門 `entry` 跟著改；`entry` 寫在 template 的會在物件上補一個、照名稱排），作息 `go`／`route` 也一起改，全部一筆 undo；不自動重跑路網（橫幅照亮）。舊存檔裡 NPC 剛好站在舊名節點上時 `ScheduleManager` 找不到節點會照時間重建，不用處理。
+- **可閱讀物件**（2026-12-06）：寫了 `text` 的物件照 `mapcheck.js` 的 `readIssue()` 標 ⚠（不是 fixture＝讀不到、prefab 沒 zone＝點不到），`node scripts/maps.js` 也報；翻譯分頁 `map.<地圖名>` 的 ↗ 跳到這裡選那張圖（`onGoto([map])`）。
 - 不做：改門的目的地（`map`／`entry`）、門的雙向配對檢查（可能是故意的單向門）、世界總覽上畫門。
 
 ## 放角色（第 3 步）

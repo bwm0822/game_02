@@ -675,10 +675,10 @@ export class ItemView extends View
         if(this._pf.kind) {root.kind = this._pf.kind;}
         const occ = GM.OCCLUDE[this._pf.occlude?.toUpperCase()];
         if(occ!==undefined) {Object.defineProperty(root, 'occludeType', {get:()=>occ, configurable:true});}
-        // 有 lab＝右鍵可觀察(名字＋說明)
+        // 有 lab＝右鍵可觀察(名字＋說明)；可閱讀(COM_Read)的由「閱讀」取代觀察，lab 只當標題
         if(this._pf.lab)
         {
-            root._setAct(GM.OBSERVE, ()=>GM.EN);
+            if(!(GM.READ in root.acts)) {root._setAct(GM.OBSERVE, ()=>GM.EN);}
             Object.defineProperty(root, 'label', {get:()=>this._pf.lab, configurable:true});
             Object.defineProperty(root, 'des', {get:()=>this._pf.des ?? '', configurable:true});
         }

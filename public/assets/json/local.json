@@ -138,6 +138,10 @@
     "lab": "觀察",
     "grp": "general"
   },
+  "read": {
+    "lab": "閱讀",
+    "grp": "general"
+  },
   "transfer": {
     "lab": "移動",
     "grp": "general"

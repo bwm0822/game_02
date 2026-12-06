@@ -23,7 +23,7 @@ import * as TP from '../common/schedpos.js';
 import * as RT from '../common/schedroute.js';
 import {spotsOn, clashOf, occupyEl} from '../role/occupy.js';
 import {isRoleObj, roleObjs, placeOf, spriteOf, forgetSprites, SPRITE_HALF} from './roles.js';
-import {roleIssues, checkMapRoles, isPortObj, portIssue, isPrefabObj, prefabIssue, typeIssue, FIG} from '../../src/data/mapcheck.js';
+import {roleIssues, checkMapRoles, isPortObj, portIssue, isPrefabObj, prefabIssue, typeIssue, isReadObj, readIssue, FIG} from '../../src/data/mapcheck.js';
 import {buildPlan, hhmm, mod, parseAt} from '../../src/data/schedplan.js';
 import {daySegs} from '../role/schedbar.js';
 import '../common/splitter.js';
@@ -293,6 +293,7 @@ async function summarize(name)
             if (isPortObj(o)) ports.push(o);
             if (isPrefabObj(o)) {const x = prefabIssue(o, S.prefabs); if (x) issues.push(`物件 ${o.id}：${x.msg}`);}
             {const x = typeIssue(o); if (x) issues.push(`物件 ${o.id}：${x.msg}`);}
+            if (isReadObj(o)) {const x = readIssue(o, S.prefabs); if (x) issues.push(`物件 ${o.id}：${x.msg}`);}
             if (o.name && o.type !== 'npc')
             {
                 const w = o.width || map.tilewidth, hh = o.height || map.tileheight;

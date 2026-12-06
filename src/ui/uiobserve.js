@@ -138,6 +138,20 @@ export default class UiObserve extends UiFrame
         content.removeAll(true)
         this._statScroll = null;
 
+        // 可閱讀(路標…)：標題(沒有就不畫標題跟分隔線)＋內文
+        const read = this.owner.readable;
+        if(read)
+        {
+            if(read.title)
+            {
+                ui.uBbc.call(content,scene,{text:read.title})
+                ui.uDiv.call(content,scene,{expand:true})
+            }
+            ui.uDes.call(content,scene,read.text);
+            this.layout();
+            return;
+        }
+
         // name
         ui.uBbc.call(content,scene,{text:this.owner.label})
 

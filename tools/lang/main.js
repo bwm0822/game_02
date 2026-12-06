@@ -5,6 +5,7 @@ import * as SH from '../common/shell.js';
 import '../common/splitter.js';
 import {flattenStory, mergeDialog} from '../../src/data/storydata.js';
 import {extract, analyze, verify, SHARED, META, DEFAULT_META} from '../../src/data/langdata.js';
+import {listMaps, readerOf} from '../common/pointedit.js';
 
 // public/assets/lang/<lang>.json：{_meta, _shared:{原文:{t,r}}, <情境>:{原文:{t,r}}}，只存有譯文的列，格式見 src/data/langdata.js
 const SOURCES = ['local', 'item', 'role', 'ability', 'dialog', 'story', 'prefab'];
@@ -13,9 +14,9 @@ const LANG_RE = /^[a-z]{2,3}(-[A-Z]{2})?$/;
 const NOT_LANG = ['zh-TW', 'qps'];
 const PREF = 'tools.lang.lang';
 const DOMAIN = {ui: '介面', item: '道具', role: '角色', ability: '能力', prefab: 'prefab', dlg: '對話', line: '台詞', story: '任務',
-                'story.let': '劇情卡', 'story.thread': '任務日誌', 'story.node': '長對話節點'};
+                'story.let': '劇情卡', 'story.thread': '任務日誌', 'story.node': '長對話節點', map: '地圖'};
 const REVIEW = ['', 'mt', 'ok'];
-const TAB_LAB = {local: '文字', item: '道具', role: '角色', ability: '能力', dialog: '對話', story: '任務', scene: '場景'};
+const TAB_LAB = {local: '文字', item: '道具', role: '角色', ability: '能力', dialog: '對話', story: '任務', scene: '場景', map: '地圖'};
 
 const opt = {
     file: 'en.json', dir: 'lang', noun: '個情境',
@@ -23,7 +24,10 @@ const opt = {
     draw, validateAll: () => S.rows.filter(r => r.check === 'error').map(r => `${r.ctx}「${r.src}」：${r.err}`),
     onNew: () => askLang(),
     innerRefs: () => [], renameRefs: () => {},
-    onSaved: (file) => {if (SOURCES.some(s => file === `${s}.json`)) loadRefs().then(render);},
+    onSaved: (file) => {
+        if (SOURCES.some(s => file === `${s}.json`)) loadRefs().then(render);
+        else if (file.startsWith('maps/') && S.assetsDir) loadMaps(S.assetsDir).then(loadRefs).then(render);
+    },
     encode: (d) => ordered(d),
 };
 const D = createDoc(opt);
@@ -35,6 +39,7 @@ S.filter = '';
 S.fold = new Set();     // 展開的樹節點
 S.langs = [];
 S.roles = {};
+S.maps = {};            // {地圖名: Tiled json}：可閱讀物件的 text／title（情境 map.<地圖名>），選了專案才讀得到
 S.quiet = null;         // 只改了一列譯文：就地更新那一列，不重建表格（打字中的 textarea 留著）
 
 const rowKey = (ctx, src) => JSON.stringify([ctx, src]);
@@ -158,6 +163,9 @@ async function useProject(dir)
     const langDir = await langDirOf(dir);
     if (!langDir) throw new Error(`「${dir.name}」裡沒有 public/assets/lang/`);
     S.langDir = langDir;
+    S.assetsDir = await FS.tryDir(await FS.tryDir(dir, 'public') ?? dir, 'assets') ?? dir;
+    await loadMaps(S.assetsDir);
+    await loadRefs();
     await listLangs(langDir);
     let pref = null;
     try {pref = localStorage.getItem(PREF);} catch {}
@@ -202,7 +210,14 @@ async function loadRefs()
     const [local, item, role, ability, dialog, story, prefab] = await Promise.all(SOURCES.map(get));
     S.roles = role;
     S.src = {local, item, role, ability, dialog, story, prefab};
-    S.entries = extract({local, item, role, ability, prefab, dialog: mergeDialog(dialog, role), story: flattenStory(story)});
+    S.entries = extract({local, item, role, ability, prefab, dialog: mergeDialog(dialog, role), story: flattenStory(story), maps: S.maps});
+}
+
+async function loadMaps(assets)
+{
+    const read = readerOf(assets), names = await listMaps(assets);
+    const maps = await Promise.all(names.map(n => read(`maps/${n}.json`)));
+    S.maps = Object.fromEntries(names.map((n, i) => [n, maps[i]]).filter(([, m]) => m));
 }
 
 // ↗：情境 → [分頁, path]（各分頁 onGoto 收的格式）；ui.* 沒有編輯器
@@ -214,6 +229,7 @@ function sourceOf(r)
     if ((dom === 'item' || dom === 'role' || dom === 'ability') && S.src?.[dom]?.[a]) return [dom, [a]];
     if (dom === 'ui' && S.src?.local?.[a]) return ['local', [a]];
     if (dom === 'prefab' && S.src?.prefab?.[a]) return ['scene', [a]];
+    if (dom === 'map' && S.maps[a]) return ['map', [a]];
     if (dom === 'dlg')
     {
         if (dialog?.[a]?.nodes?.[b]) return ['dialog', [a, 'nodes', b]];

@@ -9,7 +9,26 @@ export const DEFAULT_META = {en: {font: 'Arial, sans-serif'}};
 
 const key = (ctx, src) => `${ctx}\u0000${src}`;
 
-// data = {local, item, role, ability, prefab, dialog(mergeDialog 後), story(flattenStory 後)}；回傳 [{ctx, src}]，依出現順序不重複
+// Tiled 地圖物件上要翻的屬性（可閱讀的 text／title，COM_Read），情境 map.<地圖名>
+export const MAP_TEXT_PROPS = ['title', 'text'];
+
+// 一張 Tiled 地圖 json → 物件上 MAP_TEXT_PROPS 的原文（含群組圖層；template 上寫的不算）
+export function mapTexts(map)
+{
+    const out = [];
+    const walk = layers => {
+        for (const l of layers ?? [])
+        {
+            if (l.type === 'group') {walk(l.layers); continue;}
+            for (const o of l.objects ?? [])
+                for (const p of o.properties ?? []) if (MAP_TEXT_PROPS.includes(p.name)) out.push(p.value);
+        }
+    };
+    walk(map?.layers);
+    return out;
+}
+
+// data = {local, item, role, ability, prefab, dialog(mergeDialog 後), story(flattenStory 後), maps?:{地圖名: Tiled json}}；回傳 [{ctx, src}]，依出現順序不重複
 export function extract(data)
 {
     const out = new Map();
@@ -47,6 +66,8 @@ export function extract(data)
         add(ctx, t.title); add(ctx, t.desc);
         for (const v of Object.values(t.values)) {add(ctx, v.journal); add(ctx, v.reward);}
     }
+    for (const [name, map] of Object.entries(data.maps ?? {}))
+        for (const src of mapTexts(map)) add(`map.${name}`, src);
     return [...out.values()];
 }
 

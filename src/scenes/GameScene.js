@@ -839,6 +839,7 @@ export class GameScene extends Scene
                 .on('out', (ent)=>{if(ent!==this._ent){return;}this._ent=null;this._lastAct=null;if(GM.player.sta!==GM.ST.ABILITY){UiCursor.set();}})
                 .on('storage', (owner)=>{Ui.on(UI.TAG.STORAGE,owner);})
                 .on('talk', (owner)=>{Ui.on(UI.TAG.DIALOG,owner);})
+                .on('read', (owner)=>{Ui.on(UI.TAG.OBSERVE,owner);})
                 .on('trade', (owner)=>{Ui.on(UI.TAG.TRADE,owner);})
                 .on('steal', (owner)=>{Ui.on(UI.TAG.STEAL,owner);})
                 .on('option', (x,y,acts,owner)=>{Ui.on(UI.TAG.OPTION,x,y,acts,owner)})

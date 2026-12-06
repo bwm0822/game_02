@@ -54,6 +54,16 @@ export function prefabIssue(o, prefabs)
     return prefabs?.[id] ? null : {level: 'error', msg: `prefab.json 沒有「${id}」`};
 }
 
+// 寫了 text＝可閱讀（COM_Read，只有 Fixture 會掛）：不是 fixture＝讀不到、prefab 沒 zone＝點不到（警告）
+export const isReadObj = (o) => o.props?.text != null && o.props.text !== '';
+export function readIssue(o, prefabs)
+{
+    if (o.type !== 'fixture') return {level: 'warn', msg: `寫了 text 但 type 是「${o.type ?? ''}」，只有 fixture 能閱讀`};
+    const pf = isPrefabObj(o) ? prefabs?.[String(o.props.prefab)] : null;
+    if (pf && !pf.zone) return {level: 'warn', msg: `寫了 text 但 prefab「${o.props.prefab}」沒有 zone，點不到`};
+    return null;
+}
+
 // d＝navgrid 的 loadMap() 結果；回傳 [{level, oid（物件 id）, rid, tile, msg}]；grid 沒給就自己算（同路網：牆、物件佔住的格子＝0）
 export function checkMapRoles(d, roles, grid = null)
 {

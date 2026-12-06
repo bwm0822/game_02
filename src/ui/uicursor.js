@@ -12,6 +12,7 @@ export default class UiCursor extends Phaser.GameObjects.Container
         pickup :  {sprite:GM.ICON.PICKUP, origin:{x:0.5,y:0.5}, scale:1},
         talk :  {sprite:GM.ICON.TALK, origin:{x:0.5,y:0.5}, scale:0.7},
         trade :  {sprite:GM.ICON.TRADE, origin:{x:0.5,y:0.5}, scale:0.7},
+        read :  {sprite:GM.ICON.READ, origin:{x:0.5,y:0.5}, scale:1},
         enter :  {sprite:GM.ICON.ENTER, origin:{x:0.5,y:0.5}, scale:1},
         exit :  {sprite:GM.ICON.EXIT, origin:{x:0.5,y:0.5}, scale:1},
         open :  {sprite:GM.ICON.OPEN, origin:{x:0.5,y:0.5}, scale:1},

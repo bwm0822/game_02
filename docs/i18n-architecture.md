@@ -151,6 +151,9 @@
 | story thread（title/desc/journal/reward） | `story.thread.<id>` |
 | storylet（label/hint/text） | `story.let.<id>` |
 | story 節點 | `story.node.<node>` |
+| Tiled 地圖物件的 `text`／`title`（可閱讀，COM_Read） | `map.<地圖名>`（地圖名＝相對 `maps/`、不含 `.json`，如 `map.m/m_04x05`） |
+
+- 地圖（2026-12-06）：`langdata.js` 的 `mapTexts()` 抽每個物件屬性裡 `MAP_TEXT_PROPS`（`title`／`text`）的原文（含群組圖層，**寫在 template 上的不算**，要寫在地圖物件上），`extract(data)` 的 `data.maps`＝`{地圖名: Tiled json}`；`scripts/lang.js` 用 fs 讀 `maps/`（`_` 開頭不讀），翻譯分頁選了專案才讀得到（`useProject()` → `loadMaps()`，`PE.listMaps()`，地圖廣播 `maps/*.json` 時重讀）。執行期 `COM_Read` 照 `root.mapName` 組情境 `tr()`。
 
 - 實作（第 4 階段）：節點、line 的情境由 `src/data/storydata.js`（`flattenStory()`／`mergeDialog()`，`DB.load` 跟 `scripts/lang.js` 共用）在載入時算進 `ctx` 欄，執行期直接 `tr(node.ctx, …)`；`_common` 合併進各 NPC 後仍保留 `dlg._common.*`，所以共用台詞只翻一次。`extend` 掛到別的 NPC 節點上的選項自帶 `ctx`（來源 NPC），其他選項沿用節點的。storylet／thread 的情境在執行期組（`Story.cardCtx()`、`Story._threadCtx()`）。
 - quality 的 `label` 執行期沒有顯示的地方（只在 xlsx/除錯用），不翻譯；原本表上的 `story.quality.<id>` 拿掉。

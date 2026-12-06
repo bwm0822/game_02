@@ -1,7 +1,7 @@
 import fs from 'fs'
 import path from 'path'
 import {loadMap} from '../src/data/navgrid.js'
-import {checkMapRoles, isPortObj, portIssue, isPrefabObj, prefabIssue, typeIssue} from '../src/data/mapcheck.js'
+import {checkMapRoles, isPortObj, portIssue, isPrefabObj, prefabIssue, typeIssue, isReadObj, readIssue} from '../src/data/mapcheck.js'
 
 // 地圖檢查（同工具地圖分頁的 ⚠）：角色不存在／是玩家／站在地圖外、門指到不存在的地圖、prefab 不存在、作息 do 不在 work.json → 錯誤；具名 NPC、站在擋住的格子、門的落腳點找不到、work.json 沒有 prefab kind 對得到、物件／template 的 type 遊戲不認識 → 警告；有錯誤 exit code 1
 const ASSETS = './public/assets';
@@ -52,6 +52,11 @@ for (const name of all)
     {
         const x = prefabIssue(o, prefabs);
         if (x) report(x.level, `maps/${name}.json 物件 ${o.id}（prefab）`, x.msg);
+    }
+    for (const o of d.objs.filter(isReadObj))
+    {
+        const x = readIssue(o, prefabs);
+        if (x) report(x.level, `maps/${name}.json 物件 ${o.id}（閱讀）`, x.msg);
     }
     for (const o of d.objs)
     {
