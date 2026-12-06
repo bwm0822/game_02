@@ -12,7 +12,7 @@ export const CAPS = {
     lock:     {act:true, lab:'鎖', props:{lock:'string'}},
     door:     {act:true, lab:'門', props:{door_open:'string', door_close:'string'}},
     lamp:     {act:true, lab:'燈', props:{lit:'bool', color:['int', 0xffaa00], radius:['int', 200], lamp_on:'string', lamp_off:'string',
-               dir:'float', arc:['float', 360], soft:['float', 0.2], flicker_i:'float', flicker_r:'float', flicker_xy:'float', flicker_hz:'float'}},
+               dir:'float', arc:['float', 360], soft:['float', 0.2]}},   // flicker_i/r/xy/hz 不列（光源零件在 prefab 設，要用手動加）
     well:     {act:true, lab:'水井'},
     manu:     {act:true, lab:'製作'},
     pickable: {act:true, lab:'可拿取', props:{id:ENUM.item, count:['int', 1], q:'int'}},

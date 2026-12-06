@@ -483,26 +483,6 @@
                     "value": 0.2
                 },
                 {
-                    "name": "flicker_i",
-                    "type": "float",
-                    "value": 0
-                },
-                {
-                    "name": "flicker_r",
-                    "type": "float",
-                    "value": 0
-                },
-                {
-                    "name": "flicker_xy",
-                    "type": "float",
-                    "value": 0
-                },
-                {
-                    "name": "flicker_hz",
-                    "type": "float",
-                    "value": 0
-                },
-                {
                     "name": "id",
                     "propertyType": "ItemId",
                     "type": "string",
@@ -629,26 +609,6 @@
                     "name": "soft",
                     "type": "float",
                     "value": 0.2
-                },
-                {
-                    "name": "flicker_i",
-                    "type": "float",
-                    "value": 0
-                },
-                {
-                    "name": "flicker_r",
-                    "type": "float",
-                    "value": 0
-                },
-                {
-                    "name": "flicker_xy",
-                    "type": "float",
-                    "value": 0
-                },
-                {
-                    "name": "flicker_hz",
-                    "type": "float",
-                    "value": 0
                 }
             ],
             "name": "lamp",
@@ -665,16 +625,6 @@
                 {
                     "name": "prefab",
                     "propertyType": "PrefabId",
-                    "type": "string",
-                    "value": ""
-                },
-                {
-                    "name": "text",
-                    "type": "string",
-                    "value": ""
-                },
-                {
-                    "name": "title",
                     "type": "string",
                     "value": ""
                 }
