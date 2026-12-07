@@ -809,6 +809,14 @@ run('prefab-tool', async t => {
         await setCls('chop', 'chop');
         out.chopParams = ['tool', 'hits.v', 'drop', 'drop.count', 'respawn.v'].map(k => !!fld(k));
         out.chopWarn = /full/.test(fld('classWarn')?.title ?? '');
+        out.kdChop = (() => {
+            // 實例區（prefab／位置／狀態）不算；屬性區的方塊／動作／api 列另有自己的寫法
+            const ks = [...doc.querySelectorAll('#right table.props td.k')].filter(td => !td.closest('tr[data-box]') && !td.closest('tr[data-act]') && !td.closest('tr[data-api]') &&
+                !['prefab', '位置', '狀態'].includes(td.textContent));
+            const t = (n) => ks.find(td => td.textContent === n)?.querySelector('.kd')?.title ?? '';
+            const miss = ks.filter(td => !td.querySelector('.kd')?.title).map(td => td.textContent);
+            return [ks.length > 0 && (miss.length ? miss.join('|') : true), /倒下/.test(t('respawn')), /cat_sub/.test(t('tool')), /class/.test(t('hover')) || /外框/.test(t('hover'))];
+        })();
         out.toolOpts = [...fld('tool').options].map(o => o.value).join();
         fld('hits.v').value = '3';
         fld('hits.v').dispatchEvent(new win.Event('change'));
@@ -1143,6 +1151,7 @@ run('prefab-tool', async t => {
     t.eq('class chop：列 tool／hits／drop（＋數量）／respawn', JSON.stringify(r.chopParams), JSON.stringify([true, true, true, true, true]));
     t.check('class chop：沒有 look full 的零件＝⚠', r.chopWarn);
     t.eq('tool 下拉＝item.json 的 cat_sub', r.toolOpts, ',axe,hammer');
+    t.eq('屬性區每個欄名都有說明（hover）；chop 參數照 caps.js 的 pfDes', JSON.stringify(r.kdChop), JSON.stringify([true, true, true, true]));
     t.eq('drop 選道具＝{id, count:1}', JSON.stringify(r.chopDrop), JSON.stringify({id: 'wood', count: 1}));
     t.eq('drop 是按鈕（不是原生下拉）、沒填＝（沒有）、沒有 ✕', JSON.stringify(r.dropBtn), JSON.stringify(['BUTTON', '（沒有）', false]));
     t.eq('drop 挑完：挑選器關掉、按鈕顯示 wood、有 ✕', JSON.stringify(r.dropPicked), JSON.stringify([true, true, true]));

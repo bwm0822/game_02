@@ -22,7 +22,7 @@ import {cutDialog, editPieces} from './cut.js';
 import {hoverPolyDialog} from './hoverpoly.js';
 import * as P from './panel.js';
 import {thumbOf, thumbBoxImgs} from '../../src/core/prefab.js';
-import {CAPS, PF_TYPE, PF_KEYS, capsOf, classOf, pfParams} from '../../src/data/caps.js';
+import {CAPS, PF_TYPE, PF_KEYS, capsOf, classOf, pfParams, pfDes} from '../../src/data/caps.js';
 import {scan, listTextures} from '../texture/scan.js';
 import * as RN from '../texture/rename.js';
 
@@ -1015,10 +1015,17 @@ function classWarn(pf)
 
 const toolCats = () => [...new Set(Object.values(S.refs.items).flatMap(it => [].concat(it?.cat_sub ?? [])))].sort();
 
-// class 的 prefab 參數（caps.js 的 CAPS[].pf）：一個參數一列，空白＝預設值
+const WEIGHT_DES = '有 grid 時佔格的尋路成本，加在 tile 的 weight 上（沒寫＝1000＝擋路）；椅子寫 10：大家會繞開，但 NPC 走得上去坐；' +
+    '−1：蓋在一般地面（weight 1）上變成 0＝牆、完全走不過去（tile 本身比較貴的不會變牆、疊了別的物件會加回去；不擋視線）；Tiled 物件屬性 weight 優先';
+
+// 有說明的欄名：hover 出說明（問號游標）
+const kd = (k, des) => h('span', {class: 'kd', title: des}, k);
+
+// class 的 prefab 參數（caps.js 的 CAPS[].pf）：一個參數一列，空白＝預設值；欄名 hover＝CAPS[].pfDes
 function paramRows(pf, set, row)
 {
-    return Object.entries(pfParams(classOf(null, pf), S.refs.fixtures)).map(([k, [type, def]]) => {
+    const cls = classOf(null, pf), des = pfDes(cls, S.refs.fixtures);
+    return Object.entries(pfParams(cls, S.refs.fixtures)).map(([k, [type, def]]) => {
         const v = pf[k], ph = def != null ? String(def) : '';
         const num = (val, on, f = 'v') => h('input', {type: 'number', step: 1, min: 0, class: 'n', value: val ?? '', placeholder: ph, dataset: {k: `${k}.${f}`},
             onchange: (e) => on(e.target.value === '' ? undefined : Math.round(+e.target.value))});
@@ -1044,7 +1051,7 @@ function paramRows(pf, set, row)
         else if (type === 'bool') el = h('input', {type: 'checkbox', checked: !!v, dataset: {k}, onchange: (e) => set({[k]: e.target.checked || undefined})});
         else if (type === 'int') el = num(v, (x) => set({[k]: x}));
         else el = h('input', {size: 12, value: v ?? '', placeholder: ph, dataset: {k}, onchange: (e) => set({[k]: e.target.value.trim() || undefined})});
-        return row(h('span', {title: `prefab 參數（class「${classOf(null, pf)}」）`}, k), el);
+        return row(kd(k, (des[k] ? `${des[k]}\n` : '') + `prefab 參數（class「${cls}」）`), el);
     });
 }
 
@@ -1196,40 +1203,39 @@ function prefabPanel(id)
     return [
         ...foldSec('right.props', ['屬性', warn], () => [
             h('table', {class: 'props'},
-                row('名字', h('input', {size: 16, value: pf.lab ?? '', dataset: {k: 'lab'}, placeholder: '有寫＝遊戲裡可 hover、右鍵觀察',
+                row(kd('名字', '遊戲裡顯示的名字；有寫＝右鍵多一個「觀察」。要能互動得靠 class 有互動能力'), h('input', {size: 16, value: pf.lab ?? '', dataset: {k: 'lab'}, placeholder: '有寫＝遊戲裡可 hover、右鍵觀察',
                     onchange: (e) => setPf1({lab: e.target.value.trim() || undefined})})),
-                row('說明', h('textarea', {rows: 2, cols: 24, dataset: {k: 'des'}, placeholder: '觀察面板顯示的說明',
+                row(kd('說明', '觀察面板上顯示的說明文字'), h('textarea', {rows: 2, cols: 24, dataset: {k: 'des'}, placeholder: '觀察面板顯示的說明',
                     onchange: (e) => setPf1({des: e.target.value.trim() || undefined})}, pf.des ?? '')),
-                row('類別', h('input', {size: 12, value: pf.kind ?? '', dataset: {k: 'kind'}, list: 'pfKinds', placeholder: '如 forge／chair（作息 do 找要用的物件）',
+                row(kd('類別', 'kind，自由英數字；NPC 作息的 do 照它找要用的物件（如 forge、chair）'), h('input', {size: 12, value: pf.kind ?? '', dataset: {k: 'kind'}, list: 'pfKinds', placeholder: '如 forge／chair（作息 do 找要用的物件）',
                     onchange: (e) => {
                         const v = e.target.value.trim();
                         if (v && !PREFAB_ID.test(v)) {showWarn('類別只能用英數字、_、-'); return renderRight();}
                         setPf1({kind: v || undefined});
                     }}),
                     h('datalist', {id: 'pfKinds'}, [...new Set(Object.values(S.prefabs).map(p => p.kind).filter(Boolean))].sort().map(k => h('option', {value: k})))),
-                row('class', classSel(pf, setPf1), cw && h('span', {class: 'warn', dataset: {k: 'classWarn'}, title: cw}, ' ⚠')),
+                row(kd('class', '決定物件的能力（fixture.json 的 key），遊戲照它掛元件（砍、摘、門、床…），下面會列這個 class 的參數；fixture＝純裝飾'), classSel(pf, setPf1), cw && h('span', {class: 'warn', dataset: {k: 'classWarn'}, title: cw}, ' ⚠')),
                 ...paramRows(pf, setPf1, row),
-                row('存狀態', h('label', {title: '沒勾＝寫 saveLook:false：狀態不存檔，進地圖一律是預設狀態（物件 class 有寫 saveLook 就照 class）'},
+                row(kd('存狀態', '狀態（look）要不要跟著存檔；沒勾＝每次進地圖都回到預設狀態'), h('label', {title: '沒勾＝寫 saveLook:false：狀態不存檔，進地圖一律是預設狀態（物件 class 有寫 saveLook 就照 class）'},
                     h('input', {type: 'checkbox', checked: pf.saveLook !== false, dataset: {k: 'saveLook'}, onchange: (e) => setPf1({saveLook: e.target.checked ? undefined : false})}),
                     ' 跟著存檔')),
-                row('遮擋', occSel(pf, setPf1)),
-                row('weight', h('input', {type: 'number', step: 1, min: -1, class: 'n', value: pf.weight ?? '', dataset: {k: 'weight'}, placeholder: '1000',
-                    title: '有 grid 時佔格的尋路成本，加在 tile 的 weight 上（沒寫＝1000＝擋路）；椅子寫 10：大家會繞開，但 NPC 走得上去坐；' +
-                        '−1：蓋在一般地面（weight 1）上變成 0＝牆、完全走不過去（tile 本身比較貴的不會變牆、疊了別的物件會加回去；不擋視線）；Tiled 物件屬性 weight 優先',
+                row(kd('遮擋', '擺放時的遮擋規則（none／drop／device／solid），沒寫＝照 class 的預設組合'), occSel(pf, setPf1)),
+                row(kd('weight', WEIGHT_DES), h('input', {type: 'number', step: 1, min: -1, class: 'n', value: pf.weight ?? '', dataset: {k: 'weight'}, placeholder: '1000',
+                    title: WEIGHT_DES,
                     onchange: (e) => setPf1({weight: e.target.value === '' ? undefined : Math.max(-1, Math.round(+e.target.value))})}),
                     ptsBlocked(pf) && h('span', {class: 'warn', title: '互動點在 grid 裡，weight 卻 ≥ 1000 或 −1：那格永遠算有人／是牆，NPC 坐不上去（椅子用 10）'}, ' ⚠')),
-                row('擋視線', h('label', {title: '勾＝寫 isBlock:true：grid 佔的格子擋視線／攻擊（沒 grid 不擋）；Tiled 物件屬性 isBlock 優先'},
+                row(kd('擋視線', 'grid 佔的格子會擋視線／攻擊'), h('label', {title: '勾＝寫 isBlock:true：grid 佔的格子擋視線／攻擊（沒 grid 不擋）；Tiled 物件屬性 isBlock 優先'},
                     h('input', {type: 'checkbox', checked: !!pf.isBlock, dataset: {k: 'isBlock'}, onchange: (e) => setPf1({isBlock: e.target.checked || undefined})}),
                     ' isBlock')),
-                row('預設狀態', lookSelect(id, pf.look, (v) => setPf1({look: v}), '（沒有）')),
-                row('左鍵動作', defSel),
-                row('hover', hoverSel(pf, setPf1)),
-                row('外框', h('button', {dataset: {k: 'hoverPoly'}, title: '手繪 hover 時的外框多邊形（相對錨點）：有＝遊戲照多邊形畫框線（＋填色），不照 png 描；觸發範圍還是 zone',
+                row(kd('預設狀態', '一開始（還沒存檔時）的 look；有寫 look 的零件只在那個狀態出現'), lookSelect(id, pf.look, (v) => setPf1({look: v}), '（沒有）')),
+                row(kd('左鍵動作', '左鍵直接做哪個右鍵動作；沒選＝照遊戲預設'), defSel),
+                row(kd('hover', '滑鼠移上去／技能瞄準時的樣子：只有外框，或外框＋半透明填色'), hoverSel(pf, setPf1)),
+                row(kd('外框', '手繪的 hover 外框多邊形；沒有＝照 png／zone 方框描'), h('button', {dataset: {k: 'hoverPoly'}, title: '手繪 hover 時的外框多邊形（相對錨點）：有＝遊戲照多邊形畫框線（＋填色），不照 png 描；觸發範圍還是 zone',
                     onclick: () => editHoverPoly(id)}, '編輯外框…'),
                     pf.hoverPoly ? [h('span', {class: 'dim', dataset: {k: 'hoverPolyN'}}, ` 多邊形 ${pf.hoverPoly.length} 點 `),
                         h('button', {dataset: {k: 'hoverPolyClear'}, title: '拿掉多邊形（回到照 png／zone 方框描）', onclick: () => setPf1({hoverPoly: undefined})}, '✕')]
                         : h('span', {class: 'dim'}, ' 沒有（照 png／zone 方框描）')),
-                row('錨點', h('button', {class: anchorEditing() ? 'on' : '', dataset: {k: 'anchorEdit'},
+                row(kd('錨點', '物件的位置點，零件／方塊／互動點都相對它；按鈕打開後可以拖準星搬'), h('button', {class: anchorEditing() ? 'on' : '', dataset: {k: 'anchorEdit'},
                     title: '開著時拖 sandbox 的橘色準星＝搬錨點（畫面上的內容不動：零件／占地方塊／互動點反向挪），Shift 吸 16px、方向鍵 1px（Shift 32）；進草稿，儲存時所有場景的實例位置一起補。再按一次或 Esc 關',
                     onclick: () => setAnchorEdit(!anchorEditing())}, '✥ 編輯錨點'),
                     (d?.ad.x || d?.ad.y) ? h('span', {class: 'dim', dataset: {k: 'anchorAd'}}, ` 草稿搬了 (${d.ad.x}, ${d.ad.y})`) : null)),

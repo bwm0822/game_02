@@ -359,22 +359,18 @@
     "class": "chop",
     "tool": "axe",
     "hits": 3,
-    "drop": {
-      "id": "wood",
-      "count": 1
-    },
     "look": "full",
     "weight": -1,
     "isBlock": true,
     "grid": {
       "x": -16,
-      "y": 0,
+      "y": -32,
       "w": 32,
       "h": 32
     },
     "zone": {
       "x": -16,
-      "y": 0,
+      "y": -32,
       "w": 32,
       "h": 32
     },
@@ -383,23 +379,28 @@
         "img": "free_012",
         "ox": 0.5,
         "oy": 0.5,
-        "y": 8,
+        "y": -10,
         "sx": 0.8,
         "look": "empty"
       },
       {
-        "img": "free_001",
+        "img": "free_001-edit",
         "y": 32,
         "sx": 0.8,
         "look": "full"
       }
     ],
     "thumb": {
-      "x": -32,
-      "y": -96,
-      "w": 64,
-      "h": 128
-    }
+      "x": -48,
+      "y": -114,
+      "w": 96,
+      "h": 146
+    },
+    "drop": {
+      "id": "wood",
+      "count": 1
+    },
+    "respawn": 60
   },
   "appletree": {
     "class": "harvest",

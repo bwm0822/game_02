@@ -9,9 +9,12 @@ export const PF_TYPE = {toolcat:'toolcat', yield:'yield'};
 
 const PORT_PROPS = {map:ENUM.map, entry:'string'};
 export const CAPS = {
-    // needLooks＝prefab 要有零件寫這些 look（場景分頁標 ⚠）
-    chop:     {act:true, lab:'砍伐', needLooks:['full'], pf:{tool:PF_TYPE.toolcat, hits:['int', 1], drop:PF_TYPE.yield, respawn:['int', 60]}},
-    harvest:  {act:true, lab:'採集', needLooks:['full'], pf:{yield:PF_TYPE.yield, times:['int', 1], respawn:['int', 60]}},
+    // needLooks＝prefab 要有零件寫這些 look（場景分頁標 ⚠）；pfDes＝pf 參數的說明（場景分頁欄名 hover）
+    chop:     {act:true, lab:'砍伐', needLooks:['full'], pf:{tool:PF_TYPE.toolcat, hits:['int', 1], drop:PF_TYPE.yield, respawn:['int', 60]},
+               pfDes:{tool:'要哪一類工具才能砍（item.json 的 cat_sub）；包包裡有但沒裝備，會自動拿出來用；不填＝空手也能砍',
+                      hits:'砍幾下才倒（預設 1）', drop:'倒下時掉在地上的道具＋數量', respawn:'倒下後過幾分鐘（遊戲時間）長回來（預設 60）'}},
+    harvest:  {act:true, lab:'採集', needLooks:['full'], pf:{yield:PF_TYPE.yield, times:['int', 1], respawn:['int', 60]},
+               pfDes:{yield:'每摘一次得到的道具＋數量（必填）', times:'長滿時能摘幾次（預設 1），摘完變成 empty', respawn:'摘完後過幾分鐘（遊戲時間）再長滿（預設 60）'}},
     read:     {act:true, pre:true, lab:'閱讀', props:{text:'string', title:'string'}},
     bed:      {act:true, lab:'床', props:{blanket:'string', sleepX:'int', sleepY:'int'}},
     storage:  {act:true, lab:'收納', props:{storage:'string'}},
@@ -77,6 +80,12 @@ export function pfParams(cls, presets)
     for(const c of capsOf(cls, presets))
         for(const [k, v] of Object.entries(CAPS[c].pf ?? {})) {out[k] = Array.isArray(v) ? v : [v, undefined];}
     return out;
+}
+
+// class 的 prefab 參數說明 {名字: 文字}（同名參數照能力順序，後面的蓋前面）
+export function pfDes(cls, presets)
+{
+    return Object.assign({}, ...capsOf(cls, presets).map(c=>CAPS[c].pfDes ?? {}));
 }
 
 // 所有能力的 prefab 參數名（換 class 時清掉不屬於新 class 的）

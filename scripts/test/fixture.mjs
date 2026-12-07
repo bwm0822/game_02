@@ -2,7 +2,7 @@
 // occlude＝prefab＞class＞solid；地圖上的門／床／爐子／箱子都建成 Fixture；node scripts/test/fixture.mjs
 import fs from 'fs'
 import {run} from './harness.mjs'
-import {capsOf, classOf, objTypes, pfParams} from '../../src/data/caps.js'
+import {CAPS, capsOf, classOf, objTypes, pfParams, pfDes} from '../../src/data/caps.js'
 import {attachCaps, objectWeight, loadMap, W_DOOR} from '../../src/data/navgrid.js'
 import {isPortObj, typeIssue} from '../../src/data/mapcheck.js'
 
@@ -16,6 +16,8 @@ run('fixture', async t => {
     t.check('objTypes：class＋pickup/npc/point，沒有 plant', ['door', 'fixture', 'chop', 'harvest', 'pickup', 'npc', 'point'].every(k => objTypes(presets).includes(k)) && !objTypes(presets).includes('plant'));
     t.eq('pfParams：chop 的 prefab 參數', JSON.stringify(pfParams('chop', presets)), JSON.stringify({tool: ['toolcat', undefined], hits: ['int', 1], drop: ['yield', undefined], respawn: ['int', 60]}));
     t.eq('pfParams：舊能力沒有 prefab 參數', JSON.stringify(pfParams('bed', presets)), '{}');
+    t.check('pfDes：每個 prefab 參數都有說明', Object.keys(CAPS).every(c => Object.keys(CAPS[c].pf ?? {}).every(k => CAPS[c].pfDes?.[k])));
+    t.check('pfDes：同名參數照 class 給各自的（chop／harvest 的 respawn）', /倒下/.test(pfDes('chop', presets).respawn) && /摘完/.test(pfDes('harvest', presets).respawn));
 
     // ---- 工具（navgrid／mapcheck 看能力，不看 type 字串） ----
     const pfs = {pdoor: {class: 'door'}, pport: {class: 'port'}};
