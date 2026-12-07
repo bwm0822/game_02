@@ -142,6 +142,7 @@
     "saveLook": false
   },
   "inn-01": {
+    "class": "port",
     "grid": {
       "x": -96,
       "y": -64,
@@ -206,6 +207,7 @@
     "occlude": "solid"
   },
   "house-01": {
+    "class": "port",
     "saveLook": false,
     "parts": [
       {
@@ -265,6 +267,7 @@
     "occlude": "solid"
   },
   "house-02": {
+    "class": "port",
     "parts": [
       {
         "img": "house-02",
@@ -323,6 +326,7 @@
     "occlude": "solid"
   },
   "sign-01": {
+    "class": "sign",
     "lab": "路標",
     "parts": [
       {
@@ -349,6 +353,159 @@
       "y": -48,
       "w": 32,
       "h": 48
+    }
+  },
+  "tree": {
+    "class": "chop",
+    "tool": "axe",
+    "hits": 3,
+    "drop": {
+      "id": "wood",
+      "count": 1
+    },
+    "look": "full",
+    "weight": -1,
+    "isBlock": true,
+    "grid": {
+      "x": -16,
+      "y": 0,
+      "w": 32,
+      "h": 32
+    },
+    "zone": {
+      "x": -16,
+      "y": 0,
+      "w": 32,
+      "h": 32
+    },
+    "parts": [
+      {
+        "img": "free_012",
+        "ox": 0.5,
+        "oy": 0.5,
+        "y": 8,
+        "sx": 0.8,
+        "look": "empty"
+      },
+      {
+        "img": "free_001",
+        "y": 32,
+        "sx": 0.8,
+        "look": "full"
+      }
+    ],
+    "thumb": {
+      "x": -32,
+      "y": -96,
+      "w": 64,
+      "h": 128
+    }
+  },
+  "appletree": {
+    "class": "harvest",
+    "yield": {
+      "id": "apple",
+      "count": 1
+    },
+    "times": 3,
+    "look": "full",
+    "grid": {
+      "x": -16,
+      "y": -32,
+      "w": 32,
+      "h": 32
+    },
+    "zone": {
+      "x": -16,
+      "y": -32,
+      "w": 32,
+      "h": 32
+    },
+    "parts": [
+      {
+        "img": "free_005",
+        "look": "empty"
+      },
+      {
+        "img": "free_006",
+        "look": "full"
+      }
+    ],
+    "thumb": {
+      "x": -16,
+      "y": -32,
+      "w": 32,
+      "h": 32
+    }
+  },
+  "grapetree": {
+    "class": "harvest",
+    "yield": {
+      "id": "grapes",
+      "count": 1
+    },
+    "times": 3,
+    "look": "full",
+    "grid": {
+      "x": -16,
+      "y": -32,
+      "w": 32,
+      "h": 32
+    },
+    "zone": {
+      "x": -16,
+      "y": -32,
+      "w": 32,
+      "h": 32
+    },
+    "parts": [
+      {
+        "img": "free_011",
+        "look": "empty"
+      },
+      {
+        "img": "free_010",
+        "look": "full"
+      }
+    ],
+    "thumb": {
+      "x": -16,
+      "y": -32,
+      "w": 32,
+      "h": 32
+    }
+  },
+  "mushtree": {
+    "class": "harvest",
+    "yield": {
+      "id": "mushroom",
+      "count": 1
+    },
+    "times": 1,
+    "look": "full",
+    "grid": {
+      "x": -16,
+      "y": -32,
+      "w": 32,
+      "h": 32
+    },
+    "zone": {
+      "x": -16,
+      "y": -32,
+      "w": 32,
+      "h": 32
+    },
+    "parts": [
+      {
+        "img": "icons:236",
+        "look": "full"
+      }
+    ],
+    "thumb": {
+      "x": -16,
+      "y": -32,
+      "w": 32,
+      "h": 32
     }
   }
 }

@@ -1,0 +1,25 @@
+{ "object":
+    {
+     "id":1,
+     "name":"",
+     "type":"chop",
+     "rotation":0,
+     "visible":true,
+     "gid":8,
+     "width":64,
+     "height":128,
+     "properties":[
+            {
+             "name":"prefab",
+             "propertytype":"PrefabId",
+             "type":"string",
+             "value":"tree"
+            }]
+    },
+ "tileset":
+    {
+     "firstgid":1,
+     "source":"..\/..\/tilesets\/prefabs.tsj"
+    },
+ "type":"template"
+}

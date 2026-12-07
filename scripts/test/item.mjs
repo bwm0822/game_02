@@ -77,9 +77,9 @@ run('item', async t => {
         ie.delEff('bow-1', 0);
         out.delEff = 'effects' in S.items['bow-1'];
 
-        const bb = JSON.stringify(S.items.tree.bb);
-        ie.set('tree', ['lab'], '樹');
-        out.raw = JSON.stringify(S.items.tree.bb) === bb;
+        const bb = JSON.stringify(S.items.pot.bb);
+        ie.set('pot', ['lab'], '樹');
+        out.raw = JSON.stringify(S.items.pot.bb) === bb;
         ie.undo();
 
         const idx = Object.keys(S.items).indexOf('raw_fish');
@@ -91,9 +91,9 @@ run('item', async t => {
         p = ie.remove('salt');
         const del = await answer('cancel'); await p;
         out.removeCancel = ['salt' in S.items, del.includes('salt_baked_fish.make.items')];
-        p = ie.remove('mushtree');
+        p = ie.remove('mushroom');
         await answer('ok'); await p;
-        out.remove = 'mushtree' in S.items;
+        out.remove = 'mushroom' in S.items;
 
         const lastWeapon = Object.keys(S.items).findLast(k => S.items[k].cat === 'CAT_WEAPON');
         ie.add('new_sword', 'CAT_WEAPON');
@@ -245,7 +245,7 @@ run('item', async t => {
 
     // JSON 框：真的打字
     const ta = '#view [data-k="#raw"]';
-    await t.page.evaluate(() => {const ie = window.__ie; ie.S.sel = 'tree'; ie.S.view = 'form'; ie.render();});
+    await t.page.evaluate(() => {const ie = window.__ie; ie.S.sel = 'pot'; ie.S.view = 'form'; ie.render();});
     await t.page.focus(ta);
     await t.page.keyboard.down('Control'); await t.page.keyboard.press('a'); await t.page.keyboard.up('Control');
     await t.page.keyboard.press('Backspace');
@@ -272,7 +272,7 @@ run('item', async t => {
     t.check('Ctrl+Z 退得回去', (await val()).includes(',[]'));
     await t.page.keyboard.press('Backspace');
     await t.page.$eval(ta, el => el.blur());
-    const applied = await t.page.evaluate(() => {const it = window.__ie.S.items.tree; return [it.foo, JSON.stringify(it.bar), 'bb' in it, document.querySelector('#view [data-k="#raw"]').value];});
+    const applied = await t.page.evaluate(() => {const it = window.__ie.S.items.pot; return [it.foo, JSON.stringify(it.bar), 'bb' in it, document.querySelector('#view [data-k="#raw"]').value];});
     // bb 是已知欄位（地圖上的外觀，prefab 用），不在「其他欄位」框裡，換掉框的內容不會動到它
     t.eq('失焦套用', JSON.stringify(applied.slice(0, 3)), JSON.stringify(["it's", '[1,"x"]', true]));
     t.check('套用後整理成標準 JSON', !applied[3].includes(',\n}'));
@@ -335,7 +335,7 @@ run('item', async t => {
     await t.page.$eval(ta, el => el.blur());
     const draft = await t.page.evaluate(async () => {
         const ie = window.__ie, S = ie.S, q = () => document.querySelector('#view [data-k="#raw"]');
-        const keep = 'foo' in S.items.tree;
+        const keep = 'foo' in S.items.pot;
         ie.render();
         const out = [keep, q().value, q().closest('.je').querySelector('button').classList.contains('off')];
         const p = ie.save();
@@ -343,7 +343,7 @@ run('item', async t => {
         out.push(document.getElementById('dlgAsk').textContent.includes('還沒套用（#raw）第 1 行：前面少了 ,'));
         document.getElementById('dlgAsk').close('cancel');
         await p;
-        S.sel = 'sword-1'; ie.render(); S.sel = 'tree'; ie.render(); S.open['#raw'] = true; ie.render();
+        S.sel = 'sword-1'; ie.render(); S.sel = 'pot'; ie.render(); S.open['#raw'] = true; ie.render();
         out.push(q().value.includes('"bb": 1 2'), Object.keys(S.drafts).length);
         return out;
     });

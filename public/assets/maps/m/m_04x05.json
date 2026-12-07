@@ -51,14 +51,14 @@
                 }, 
                 {
                  "id":128,
-                 "template":"..\/..\/templates\/plants\/tree-1.tj",
-                 "type":"plant",
+                 "template":"..\/..\/templates\/prefabs\/tree.tj",
                  "x":848,
                  "y":2144
                 }, 
                 {
                  "id":191,
                  "template":"..\/..\/templates\/prefabs\/forge.tj",
+                 "type":"fixture",
                  "x":1408,
                  "y":1984
                 }, 
@@ -584,7 +584,7 @@
                         {
                          "name":"text",
                          "type":"string",
-                         "value":"test"
+                         "value":"\u5c0f\u6751"
                         }],
                  "template":"..\/..\/templates\/prefabs\/sign-01.tj",
                  "x":1664,
@@ -597,7 +597,7 @@
          "y":0
         }],
  "nextlayerid":6,
- "nextobjectid":198,
+ "nextobjectid":199,
  "orientation":"orthogonal",
  "renderorder":"right-down",
  "tiledversion":"1.11.0",

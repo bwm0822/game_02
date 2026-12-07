@@ -7,7 +7,7 @@
  "margin":0,
  "name":"prefabs",
  "spacing":0,
- "tilecount":7,
+ "tilecount":11,
  "tiledversion":"1.11.0",
  "tileheight":245,
  "tiles":[
@@ -52,6 +52,30 @@
          "image":"..\/textures\/prefabs\/prefab-sign-01.png",
          "imagewidth":34,
          "imageheight":43
+        }, 
+        {
+         "id":7,
+         "image":"..\/textures\/prefabs\/prefab-tree.png",
+         "imagewidth":64,
+         "imageheight":128
+        }, 
+        {
+         "id":8,
+         "image":"..\/textures\/prefabs\/prefab-appletree.png",
+         "imagewidth":32,
+         "imageheight":32
+        }, 
+        {
+         "id":9,
+         "image":"..\/textures\/prefabs\/prefab-grapetree.png",
+         "imagewidth":32,
+         "imageheight":32
+        }, 
+        {
+         "id":10,
+         "image":"..\/textures\/prefabs\/prefab-mushtree.png",
+         "imagewidth":32,
+         "imageheight":32
         }],
  "tilewidth":256,
  "type":"tileset",

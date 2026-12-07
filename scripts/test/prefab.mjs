@@ -344,7 +344,7 @@ run('prefab', async t => {
         const gs = d.game.scene.getScene('GameScene');
         const {default: Fixture} = await import('/src/items/fixture.js');
         const Pot = Fixture.of('pot');
-        d.DB._prefabDB.t_pot = {look: 'off', acts: {turn_on: 'on'}, thumb: {x: -20, y: -40, w: 40, h: 40},
+        d.DB._prefabDB.t_pot = {class: 'pot', look: 'off', acts: {turn_on: 'on'}, thumb: {x: -20, y: -40, w: 40, h: 40},
                                 parts: [{img: 'Barrel'}, {img: 'Crate', y: -20, look: 'on'}, {light: {r: 60}, look: 'on'}]};
         d.DB._itemDB.t_potitem = {...d.DB.item('pot'), bb: {prefab: 't_pot'}};
         const pl = d.GM.player, out = {};

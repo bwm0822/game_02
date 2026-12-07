@@ -11,20 +11,24 @@ import {COM_Well} from '../components/com_well.js'
 import {COM_Manu} from '../components/com_manufacture.js'
 import {COM_Pickable} from '../components/com_pickable.js'
 import {COM_Port, COM_Node} from '../components/com_port.js'
-import {CAPS, capsOf} from '../data/caps.js'
+import {COM_Chop, COM_Harvest} from '../components/com_harvest.js'
+import {CAPS, capsOf, classOf} from '../data/caps.js'
 import DB from '../data/db.js'
 
-const COMS = {read:COM_Read, bed:COM_Bed, storage:COM_Storage, lock:COM_Lock, door:COM_Door, lamp:COM_Lamp,
+const COMS = {chop:COM_Chop, harvest:COM_Harvest, read:COM_Read, bed:COM_Bed, storage:COM_Storage, lock:COM_Lock, door:COM_Door, lamp:COM_Lamp,
               well:COM_Well, manu:COM_Manu, pickable:COM_Pickable, port:COM_Port, node:COM_Node};
 
-// 地圖物件的通用組裝者：能力(caps)＝fixture.json 預設組合(preset) ∪ prefab 的 caps ∪ 實例推導(text＝read)，照能力掛元件(docs/prefab.md)
+// 地圖物件的通用組裝者：class(fixture.json 的 key；有 prefab＝prefab 的 class)決定能力(caps)，照能力掛元件(docs/prefab.md)
 export default class Fixture extends GameObject
 {
     static _cls = {};
-    // 每個預設組合一個子類別(Phaser createFromObjects／存檔重建只給 class，不給參數)
-    static of(preset) {return this._cls[preset] ??= class extends Fixture {get preset() {return preset;}};}
+    // 每個 type 一個子類別(Phaser createFromObjects／存檔重建只給 class，不給參數)
+    static of(type) {return this._cls[type] ??= class extends Fixture {get objType() {return type;}};}
 
-    get preset() {return 'fixture';}
+    // 建它的 type（不能叫 type：Phaser 的 GameObject 自己有 type 欄位）
+    get objType() {return 'fixture';}
+    // 實際的 class：有 prefab 照 prefab 的 class，_build 前＝objType
+    get preset() {return this._preset ?? this.objType;}
     get caps() {return this._caps ?? [];}
     hasCap(cap) {return this.caps.includes(cap);}
 
@@ -35,7 +39,8 @@ export default class Fixture extends GameObject
     _build(viewCfg={}, noCaps=false)
     {
         const pf = this.bb.prefab ? DB.prefab(this.bb.prefab) : null;
-        this._caps = noCaps ? [] : capsOf(this.preset, pf, this.bb, DB.fixtures());
+        this._preset = classOf(this.objType, pf);
+        this._caps = noCaps ? [] : capsOf(this.preset, DB.fixtures());
         if(this._caps.some(c=>CAPS[c].act)) {this.bb.interactive = true;}
 
         this._caps.filter(c=>CAPS[c].pre).forEach(c=>this.addCom(new COMS[c]()));

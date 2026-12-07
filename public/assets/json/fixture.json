@@ -39,6 +39,14 @@
     "caps": ["read"],
     "occlude": "device"
   },
+  "chop": {
+    "caps": ["chop"],
+    "occlude": "solid"
+  },
+  "harvest": {
+    "caps": ["harvest"],
+    "occlude": "solid"
+  },
   "fixture": {
     "caps": [],
     "occlude": "solid"

@@ -25,7 +25,8 @@ ok('只列用過的共用成員、px 帶出 particle／py', ['particle', 'px', '
 ok('sign：read 能力的 text／title、fixture 不列 text', !!mem('sign', 'text') && !!mem('sign', 'title') && !mem('fixture', 'text'));
 ok('lamp：沒用過的共用成員不列（prefab／al）、不列 flicker', !!mem('lamp', 'radius') && !mem('lamp', 'prefab') && !mem('lamp', 'al') && !mem('lamp', 'flicker_i'));
 ok('port：map 是 MapName、entry 純字串', mem('port', 'map')?.propertyType === ENUM.map && !mem('port', 'entry')?.propertyType);
-ok('npc：id 是 RoleId、plant：id 是 ItemId', mem('npc', 'id')?.propertyType === ENUM.role && mem('plant', 'id')?.propertyType === ENUM.item);
+ok('npc：id 是 RoleId、沒有 plant', mem('npc', 'id')?.propertyType === ENUM.role && !byName.plant);
+ok('chop／harvest：prefab 參數不列成 Tiled 成員', ['tool', 'hits', 'drop', 'yield', 'times', 'respawn'].every(n => !mem('chop', n) && !mem('harvest', n)));
 ok('預設值照遊戲（count 1、radius 200）、不列 weight', mem('pickup', 'count')?.value === 1 && mem('lamp', 'radius')?.value === 200 && !mem('fixture', 'weight'));
 ok('沒有 occlude 成員（Tiled 實例不能寫）', !mem('fixture', 'occlude'));
 const m = migrate({write: false});
@@ -37,6 +38,7 @@ setProp(map, 1, 'id', 'string', 'b');
 ok('地圖分頁改屬性：保留 propertytype', map.layers[0].objects[0].properties[0].propertytype === ENUM.role);
 const src = fs.readFileSync(new URL('../../tools/scene/tiled.js', import.meta.url), 'utf8');
 ok('場景分頁產 template：prefab 帶 PrefabId', /name: 'prefab', propertytype: ENUM\.prefab/.test(src));
+ok('場景分頁產 template：type＝prefab 的 class', /type: classOf\(null, pf\)/.test(src));
 
 console.log(failed ? `✘ tiledtypes：${failed} 個失敗` : '✔ tiledtypes：全部通過');
 process.exitCode = failed ? 1 : 0;

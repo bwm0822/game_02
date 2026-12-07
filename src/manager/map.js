@@ -9,7 +9,6 @@ import {Npc} from '../roles/npc.js'
 import Pickup from '../items/pickup.js'
 import Point from '../items/point.js'
 import Fixture from '../items/fixture.js'
-import Plant from '../items/plant.js'
 import Remains from '../items/remains.js'
 import Dummy from '../roles/dummy.js'
 import {T,dlog} from '../core/debug.js'
@@ -17,7 +16,7 @@ import {playParticle} from '../core/particle.js'
 import {objTypes} from '../data/caps.js'
 
 // 不是 Fixture 的 class；其他(fixture.json 的預設組合)都是 Fixture.of(type)
-const OTHER_CLASS = {pickup:Pickup, npc:Npc, point:Point, plant:Plant, remains:Remains, dummy:Dummy};
+const OTHER_CLASS = {pickup:Pickup, npc:Npc, point:Point, remains:Remains, dummy:Dummy};
 
 
 class Map

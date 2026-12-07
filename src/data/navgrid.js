@@ -1,6 +1,6 @@
 import {astar, Graph} from '../core/astar.js';
 import {thumbOf} from '../core/prefab.js';
-import {capsOf} from './caps.js';
+import {capsOf, classOf} from './caps.js';
 
 // 路網的格子權重＋A*：scripts/navgraph.js（node）跟角色分頁的作息地圖（瀏覽器）共用
 // 規則要跟遊戲的 Map._createGraph()／View 物件登記一致；不碰 fs，讀檔由呼叫端傳 readJson(相對 assets 的路徑)
@@ -250,10 +250,11 @@ export async function loadMap(mapName, readJson)
     return {map, tilesets, objs, tpls, presets};
 }
 
-// resolveObject() 的結果掛上 pf(prefab.json 那筆，placeObject 照它算錨點／grid；查不到＝null 交給 mapcheck 報錯)跟 caps(同遊戲 Fixture)
+// resolveObject() 的結果掛上 pf(prefab.json 那筆，placeObject 照它算錨點／grid；查不到＝null 交給 mapcheck 報錯)、cls(class)跟 caps(同遊戲 Fixture)
 export function attachCaps(o, prefabs, presets)
 {
     if(o.props.prefab) {o.pf = prefabs?.[o.props.prefab] ?? null;}
-    o.caps = capsOf(o.type, o.pf, o.props, presets);
+    o.cls = classOf(o.type, o.pf);
+    o.caps = capsOf(o.cls, presets);
     return o;
 }

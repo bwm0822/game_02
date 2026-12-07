@@ -15,13 +15,17 @@
             "type": "enum",
             "values": [
                 "",
+                "appletree",
                 "chair",
                 "forge",
+                "grapetree",
                 "house-01",
                 "house-02",
                 "inn-01",
+                "mushtree",
                 "sign-01",
-                "table"
+                "table",
+                "tree"
             ],
             "valuesAsFlags": false
         },
@@ -74,7 +78,6 @@
             "values": [
                 "",
                 "apple",
-                "appletree",
                 "armor-clo-1",
                 "armor-clo-2",
                 "armor-clo-3",
@@ -142,7 +145,6 @@
                 "gloves_02",
                 "gold",
                 "grapes",
-                "grapetree",
                 "hammer-1",
                 "hammer-2",
                 "hammer-3",
@@ -173,7 +175,6 @@
                 "key_0000",
                 "lockpick",
                 "mushroom",
-                "mushtree",
                 "neck_01",
                 "plet",
                 "pot",
@@ -193,7 +194,6 @@
                 "sword-4",
                 "sword-5",
                 "torch",
-                "tree",
                 "wood"
             ],
             "valuesAsFlags": false
@@ -657,7 +657,7 @@
                     "value": ""
                 }
             ],
-            "name": "fixture",
+            "name": "chop",
             "type": "class",
             "useAs": [
                 "object"
@@ -667,6 +667,42 @@
             "color": "#ffa0a0a4",
             "drawFill": true,
             "id": 17,
+            "members": [
+                {
+                    "name": "prefab",
+                    "propertyType": "PrefabId",
+                    "type": "string",
+                    "value": ""
+                }
+            ],
+            "name": "harvest",
+            "type": "class",
+            "useAs": [
+                "object"
+            ]
+        },
+        {
+            "color": "#ffa0a0a4",
+            "drawFill": true,
+            "id": 18,
+            "members": [
+                {
+                    "name": "prefab",
+                    "propertyType": "PrefabId",
+                    "type": "string",
+                    "value": ""
+                }
+            ],
+            "name": "fixture",
+            "type": "class",
+            "useAs": [
+                "object"
+            ]
+        },
+        {
+            "color": "#ffa0a0a4",
+            "drawFill": true,
+            "id": 19,
             "members": [
                 {
                     "name": "id",
@@ -694,7 +730,7 @@
         {
             "color": "#ffa0a0a4",
             "drawFill": true,
-            "id": 18,
+            "id": 20,
             "members": [
                 {
                     "name": "id",
@@ -717,37 +753,9 @@
         {
             "color": "#ffa0a0a4",
             "drawFill": true,
-            "id": 19,
+            "id": 21,
             "members": [],
             "name": "point",
-            "type": "class",
-            "useAs": [
-                "object"
-            ]
-        },
-        {
-            "color": "#ffa0a0a4",
-            "drawFill": true,
-            "id": 20,
-            "members": [
-                {
-                    "name": "id",
-                    "propertyType": "ItemId",
-                    "type": "string",
-                    "value": ""
-                },
-                {
-                    "name": "respawn",
-                    "type": "int",
-                    "value": 60
-                },
-                {
-                    "name": "isBlock",
-                    "type": "bool",
-                    "value": false
-                }
-            ],
-            "name": "plant",
             "type": "class",
             "useAs": [
                 "object"
