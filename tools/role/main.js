@@ -571,7 +571,7 @@ function itemCell(id, path, i, e, withCount, combo)
     return h('div', {class: 'cell' + (it && !wrong ? '' : ' bad'),
             title: !it ? `不存在的道具：${iid}` : wrong ? `${iid}　${SEX_NAMES[it.sex] ?? it.sex}，但角色是${sexName(S.data[id].sex)}` : `${iid}　${it.lab ?? ''}`},
         h('span', {class: 'pick', title: '換成別的道具…', dataset: {k: `${k}#pick`},
-            onclick: () => pickItem(S.ext.items, {title: '換成…', multi: false, filter: itemFilter(id, combo), count: itemCount(id, path),
+            onclick: () => pickItem(S.ext.items, {title: '換成…', multi: false, cur: iid, filter: itemFilter(id, combo), count: itemCount(id, path),
                 onPick: v => put(a => {if (obj) a[i].id = v; else a[i] = v;})})}, IC.iconEl(it?.icon, 28)),
         h('input', {size: 10, dataset: {k, combo: `dl-${combo}`}, value: iid ?? '',
             onchange: ev => {const v = ev.target.value.trim(); put(a => {if (!v) a.splice(i, 1); else if (obj) a[i].id = v; else a[i] = v;});}}),

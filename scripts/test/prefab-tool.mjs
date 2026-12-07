@@ -813,10 +813,32 @@ run('prefab-tool', async t => {
         fld('hits.v').value = '3';
         fld('hits.v').dispatchEvent(new win.Event('change'));
         await until(() => sc.S.draft?.pf.hits === 3);
-        fld('drop').value = 'wood';
-        fld('drop').dispatchEvent(new win.Event('change'));
+        out.dropBtn = [fld('drop').tagName, fld('drop').textContent, !!fld('drop.clear')];
+        fld('drop').click();
+        await until(() => doc.querySelector('dialog.itempick[open] .tile[data-id="wood"]'));
+        doc.querySelector('dialog.itempick .tile[data-id="wood"]').click();
         await until(() => sc.S.draft?.pf.drop?.id === 'wood');
         out.chopDrop = sc.S.draft.pf.drop;
+        out.dropPicked = [!doc.querySelector('dialog.itempick[open]'), /wood/.test(fld('drop').textContent), !!fld('drop.clear')];
+        fld('drop.clear').click();
+        out.dropClear = await until(() => sc.S.draft && !sc.S.draft.pf.drop) && fld('drop').textContent;
+        out.dropNoCur = await (async () => {
+            fld('drop').click();
+            await until(() => doc.querySelector('dialog.itempick[open] .tile[data-id="wood"]'));
+            return !doc.querySelector('dialog.itempick .tile.cur');
+        })();
+        doc.querySelector('dialog.itempick .tile[data-id="wood"]').click();
+        await until(() => sc.S.draft?.pf.drop?.id === 'wood');
+        fld('drop').click();
+        await until(() => doc.querySelector('dialog.itempick[open] .tile.cur'));
+        out.dropCur = await (async () => {
+            const box = doc.querySelector('dialog.itempick .tiles'), tile = box.querySelector('.tile.cur');
+            const b = box.getBoundingClientRect(), r = tile.getBoundingClientRect();
+            return [tile.dataset.id, doc.querySelectorAll('dialog.itempick .tile.cur').length, r.top >= b.top && r.bottom <= b.bottom,
+                doc.querySelector('dialog.itempick .tabs button.on')?.dataset.tab === (sc.S.refs.items.wood?.cat ?? '#none')];
+        })();
+        doc.querySelector('dialog.itempick .tile[data-id="wood"]').click();
+        await until(() => sc.S.draft?.pf.drop?.id === 'wood');
         await until(() => game().__dbg.DB.prefab('fire_pit')?.class === 'chop' && sb()._insts.f1?.go.view);
         out.clsSb = [sb()._insts.f1.go.caps.length, Object.keys(sb()._insts.f1.go.coms).join(), (await pfDisk()).fire_pit.class ?? null];
         await setCls('harvest', 'harvest');
@@ -1122,6 +1144,11 @@ run('prefab-tool', async t => {
     t.check('class chop：沒有 look full 的零件＝⚠', r.chopWarn);
     t.eq('tool 下拉＝item.json 的 cat_sub', r.toolOpts, ',axe,hammer');
     t.eq('drop 選道具＝{id, count:1}', JSON.stringify(r.chopDrop), JSON.stringify({id: 'wood', count: 1}));
+    t.eq('drop 是按鈕（不是原生下拉）、沒填＝（沒有）、沒有 ✕', JSON.stringify(r.dropBtn), JSON.stringify(['BUTTON', '（沒有）', false]));
+    t.eq('drop 挑完：挑選器關掉、按鈕顯示 wood、有 ✕', JSON.stringify(r.dropPicked), JSON.stringify([true, true, true]));
+    t.eq('drop ✕ 清掉＝（沒有）', r.dropClear, '（沒有）');
+    t.eq('drop 沒填：挑選器沒有框起來的', r.dropNoCur, true);
+    t.eq('drop 有填：挑選器切到它的分類、框起目前那個、捲到看得到', JSON.stringify(r.dropCur), JSON.stringify(['wood', 1, true, true]));
     t.eq('class：寫草稿、sandbox 實例不掛元件、prefab.json 不動', JSON.stringify(r.clsSb), JSON.stringify([0, 'view', null]));
     t.eq('換 class：清掉不屬於的參數、列新 class 的', JSON.stringify(r.clsSwitch), JSON.stringify([null, null, true, false, true]));
     t.eq('class 選 fixture＝拿掉欄位、沒有參數', JSON.stringify(r.clsNone), JSON.stringify([true, true]));

@@ -178,6 +178,7 @@ dialog.itempick { width: 720px; }
 .itempick .tiles { height: 60vh; overflow: auto; display: flex; flex-wrap: wrap; align-content: flex-start; gap: 6px; }
 .itempick .tile { position: relative; width: 72px; display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 4px; border: 2px solid #3a3d44; cursor: pointer; }
 .itempick .tile:hover { border-color: #888; }
+.itempick .tile.cur { border-color: #2f6db5; background: #24344a; }
 .itempick .tile .lab { font-size: 13px; text-align: center; word-break: break-all; }
 .itempick .tile .ico { background: none; }
 .itempick .tile .n { position: absolute; top: 2px; right: 2px; min-width: 16px; padding: 0 3px; border-radius: 8px; background: #2f6db5; font-size: 12px; text-align: center; }

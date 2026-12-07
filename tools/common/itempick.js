@@ -9,12 +9,13 @@ const ALL = '#all', NONE = '#none';
 let dlg;
 const ensure = () => dlg ??= document.body.appendChild(h('dialog', {class: 'itempick'}));
 
-export function pickItem(items, {title = '選擇道具', filter = () => true, count = () => 0, onPick, multi = true} = {})
+// cur＝目前選的 id：打開時切到它的分類、框起來、捲到它
+export function pickItem(items, {title = '選擇道具', filter = () => true, count = () => 0, onPick, multi = true, cur} = {})
 {
     ensure();
     const ids = Object.keys(items).filter(id => filter(id, items[id]));
     const catOf = (id) => (items[id].cat && CATS.includes(items[id].cat) ? items[id].cat : NONE);
-    let tab = ALL;
+    let tab = cur && ids.includes(cur) ? catOf(cur) : ALL;
     const search = h('input', {class: 'search', placeholder: '搜尋 id／名稱', dataset: {k: 'itempick.search'}});
     const tabsEl = h('div', {class: 'tabs'}), tilesEl = h('div', {class: 'tiles'});
     const match = (id) => {
@@ -36,7 +37,7 @@ export function pickItem(items, {title = '選擇道具', filter = () => true, co
             `${t === ALL ? '全部' : t === NONE ? '無分類' : CAT_NAMES[t]} ${n(t)}`)));
         tilesEl.replaceChildren(...shown().map(id => {
             const it = items[id], c = count(id);
-            return h('div', {class: 'tile', dataset: {id}, title: `${id}　${it.cat ? CAT_NAMES[it.cat] ?? it.cat : '無分類'}　${it.gold ?? 0} 金`,
+            return h('div', {class: id === cur ? 'tile cur' : 'tile', dataset: {id}, title: `${id}　${it.cat ? CAT_NAMES[it.cat] ?? it.cat : '無分類'}　${it.gold ?? 0} 金`,
                     onclick: (e) => pick(id, e.ctrlKey || e.metaKey)},
                 IC.iconEl(it.icon, 48), h('div', {class: 'lab'}, it.lab ?? id), c > 0 && h('span', {class: 'n'}, String(c)));
         }));
@@ -54,5 +55,6 @@ export function pickItem(items, {title = '選擇道具', filter = () => true, co
     dlg.onclick = (e) => {if (e.target === dlg) dlg.close();};
     dlg.showModal();
     search.focus();
+    tilesEl.querySelector('.tile.cur')?.scrollIntoView({block: 'center'});
     return new Promise(res => dlg.addEventListener('close', () => res(), {once: true}));
 }

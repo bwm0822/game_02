@@ -7,6 +7,7 @@ import {$, h, status, ask, showWarn} from '../common/dom.js';
 import * as SH from '../common/shell.js';
 import * as FS from '../common/fs.js';
 import * as IC from '../common/icons.js';
+import {pickItem} from '../common/itempick.js';
 import * as H from '../common/hist.js';
 import {str, setAt, getAt} from '../common/obj.js';
 import {createForm} from '../common/form.js';
@@ -1029,9 +1030,17 @@ function paramRows(pf, set, row)
         };
         let el;
         if (type === PF_TYPE.toolcat) el = pick(toolCats().map(c => [c, c]), v, (x) => set({[k]: x}), '（不用工具）');
+        // 道具不用原生下拉：幾百筆的清單會蓋到游標，放開滑鼠反白就跑到游標底下
         else if (type === PF_TYPE.yield)
-            el = [pick(Object.entries(S.refs.items).map(([id, it]) => [id, it?.lab ? `${id}（${it.lab}）` : id]), v?.id, (id) => set({[k]: id ? {...v, id, count: v?.count ?? 1} : undefined}), '（沒有）'),
+        {
+            const it = v?.id && S.refs.items[v.id], bad = v?.id && !it;
+            el = [h('button', {type: 'button', style: 'display:inline-flex;align-items:center;gap:4px', dataset: {k}, title: bad ? `item.json 沒有「${v.id}」` : '點一下挑道具',
+                    onclick: () => pickItem(S.refs.items, {title: `${k}：選擇道具`, multi: false, cur: v?.id,
+                        onPick: (id) => set({[k]: {...v, id, count: v?.count ?? 1}})})},
+                    v?.id ? [IC.iconEl(it?.icon, 20), `${bad ? '⚠ ' : ''}${v.id}${it?.lab ? `（${it.lab}）` : ''}`] : '（沒有）'),
+                v?.id && h('button', {type: 'button', dataset: {k: `${k}.clear`}, title: '清掉', onclick: () => set({[k]: undefined})}, '✕'),
                 ' ×', num(v?.count, (c) => v?.id && set({[k]: {...v, count: c ?? 1}}), 'count')];
+        }
         else if (type === 'bool') el = h('input', {type: 'checkbox', checked: !!v, dataset: {k}, onchange: (e) => set({[k]: e.target.checked || undefined})});
         else if (type === 'int') el = num(v, (x) => set({[k]: x}));
         else el = h('input', {size: 12, value: v ?? '', placeholder: ph, dataset: {k}, onchange: (e) => set({[k]: e.target.value.trim() || undefined})});
