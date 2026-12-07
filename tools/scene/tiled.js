@@ -1,5 +1,5 @@
 // prefab → Tiled（docs/prefab.md 第 5 步）：每筆 prefab 產生
-//   縮圖 textures/prefabs/prefab-<id>.png（永遠出現的 png 零件合成，大小＝thumb＝所有狀態 png 的外框）
+//   縮圖 textures/prefabs/prefab-<id>.png（預設狀態的 png 零件合成，大小＝thumb＝所有狀態 png 的外框）
 //   tilesets/prefabs.tsj 一格（圖片集合型；tile id 一旦給了就不換，地圖裡的 gid 才不會跑掉）
 //   templates/prefabs/<id>.tj（gid＝那格、寬高＝thumb、屬性 prefab，type＝prefab 的 class（沒寫＝fixture）；已有的保留其他屬性）
 // 遊戲裡 ItemView 有 prefab 就不畫 gid 那張縮圖，錨點用 thumb 從 tile 物件左下角換回來
@@ -8,7 +8,7 @@ import * as IC from '../common/icons.js';
 import {stringify, eolOf} from '../common/tiledjson.js';
 import {roleRefs, renameRoleRefs, refsWith} from '../common/maproles.js';
 import {joinPath} from '../../src/data/navgrid.js';
-import {thumbImgs} from '../../src/core/prefab.js';
+import {defaultImgs} from '../../src/core/prefab.js';
 import {ENUM, classOf} from '../../src/data/caps.js';
 
 const ASSETS = 'public/assets';
@@ -40,13 +40,13 @@ export async function partImg(img)
     return IC.frameOf(img);
 }
 
-// 永遠出現（沒寫 look）的 png 零件照 depth 合成進 thumb 框；一張都畫不出來＝半透明底＋外框
+// 預設狀態（沒寫 look＋look 等於 prefab 的 look）的 png 零件照 depth 合成進 thumb 框；一張都畫不出來＝半透明底＋外框
 export async function renderThumb(pf, thumb = pf.thumb ?? DEF_THUMB)
 {
     const cv = Object.assign(document.createElement('canvas'), {width: Math.max(1, thumb.w), height: Math.max(1, thumb.h)});
     const g = cv.getContext('2d');
     let n = 0;
-    for (const p of thumbImgs(pf))
+    for (const p of defaultImgs(pf))
     {
         const r = await partImg(p.img);
         if (!r) continue;

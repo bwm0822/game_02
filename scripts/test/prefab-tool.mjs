@@ -430,16 +430,18 @@ run('prefab-tool', async t => {
         await sc.deletePrefab('dc2', true);
         await sc.flush();
 
-        // ---------- 縮圖規則：圖＝沒寫 look 的 png、範圍＝所有狀態的 png（含角度）、畫不出東西＝框 ----------
+        // ---------- 縮圖規則：圖＝預設狀態的 png（沒寫 look＋look 等於 prefab 的 look）、範圍＝所有狀態的 png（含角度）、畫不出東西＝框 ----------
         const tb = (pf) => sc.thumbFor(pf);
         const barrel = await tb({parts: [{img: 'Barrel'}]});
         out.thumbRule = [barrel, await tb({look: 'on', parts: [{img: 'Barrel'}, {img: 'Barrel', y: -40, look: 'off'}]}),
             await tb({parts: [{img: 'Barrel', angle: 90}]}), await tb({parts: [{img: 'Barrel', off: true}, {light: {r: 10}}]})];
         const px = (cv, x, y) => [...cv.getContext('2d').getImageData(x, y, 1, 1).data].join();
-        const lookOnly = await sc.TL.renderThumb({look: 'on', parts: [{img: 'Barrel', look: 'on'}]}, barrel);
+        const otherLook = await sc.TL.renderThumb({look: 'on', parts: [{img: 'Barrel', look: 'off'}]}, barrel);
+        const defLook = await sc.TL.renderThumb({look: 'on', parts: [{img: 'Barrel', look: 'on'}]}, barrel);
         const plain = await sc.TL.renderThumb({parts: [{img: 'Barrel'}]}, barrel);
-        out.thumbDraw = [px(lookOnly, 2, 2) === px(lookOnly, barrel.w >> 1, barrel.h >> 1), px(lookOnly, 0, 0).split(',')[3] !== '0',
-            px(plain, barrel.w >> 1, barrel.h >> 1) !== px(lookOnly, barrel.w >> 1, barrel.h >> 1)];
+        const mid = (cv) => px(cv, barrel.w >> 1, barrel.h >> 1);
+        out.thumbDraw = [px(otherLook, 2, 2) === mid(otherLook), px(otherLook, 0, 0).split(',')[3] !== '0',
+            mid(plain) !== mid(otherLook), mid(defLook) === mid(plain)];
         // 左欄圖示：沒草稿＝縮圖（不是第一個零件），有草稿＝即時合成的 canvas
         const fpKey = (await cDisk()).prefabs.find(o => o.prefab === 'fire_pit').key;
         const libIcon = () => doc.querySelector(`#tree .item[data-key="${fpKey}"]`);
@@ -1042,7 +1044,7 @@ run('prefab-tool', async t => {
     t.check('縮圖範圍：包含別的狀態的 png', tLook.h > tBarrel.h && tLook.y < tBarrel.y, JSON.stringify(r.thumbRule));
     t.check('縮圖範圍：算旋轉後的外接框（轉 90° 寬高對調）', tRot.w === tBarrel.h && tRot.h === tBarrel.w, JSON.stringify(r.thumbRule));
     t.eq('縮圖範圍：只有停用的 png／光源＝沒有（用預設 32×32）', tNone, null);
-    t.eq('縮圖圖：寫了 look 的 png 不畫、畫不出東西＝半透明框；沒 look 的照畫', JSON.stringify(r.thumbDraw), '[true,true,true]');
+    t.eq('縮圖圖：別的狀態的 png 不畫、畫不出東西＝半透明框；沒 look 的、預設狀態的照畫', JSON.stringify(r.thumbDraw), '[true,true,true,true]');
     t.eq('左欄圖示：沒草稿＝縮圖、有草稿＝即時合成', JSON.stringify(r.libIcon), '[false,true]');
     t.check('重產縮圖：範圍變了、地圖在用 → 提示偏移、一筆 undo', r.regen[0] && r.regen[1].includes('⚠ fire_pit') && r.regen[1].includes('maps/t.json') && r.regen[2] === 1, JSON.stringify(r.regen));
     t.check('重產縮圖：undo 回到舊範圍', r.regenUndo);
