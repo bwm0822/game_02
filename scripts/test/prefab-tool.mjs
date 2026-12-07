@@ -853,7 +853,10 @@ run('prefab-tool', async t => {
             // 取消不動
             const p1 = sc.editHoverPoly('fire_pit');
             await until(() => hpDlg()?.open);
-            hpDlg().querySelector('[data-k=clear]').click();
+            const hpBtn = hpDlg().querySelector('[data-k=clear]'), hpWas = hpBtn.disabled;
+            hpBtn.click();
+            await raf2();
+            out.hpClearBtn = [hpWas, hpDlg().__hp.S.P, hpBtn.disabled];
             hpDlg().querySelectorAll('.buttons button')[1].click();
             await p1;
             out.hpCancel = !!sc.S.draft.pf.hoverPoly;
@@ -1126,6 +1129,7 @@ run('prefab-tool', async t => {
     t.eq('hover 外框：頂點吸整數、Shift 吸世界格線交點、點第一點閉合', JSON.stringify(r.hpPts), JSON.stringify([true, r.hpExp]));
     t.eq('hover 外框：確定進草稿（prefab.json 不動）、右欄顯示點數', JSON.stringify(r.hpDraft), JSON.stringify([true, null, '多邊形 4 點']));
     t.check('hover 外框：搬錨點時多邊形反向挪', r.hpShift);
+    t.eq('hover 外框：清掉＝拿掉多邊形、反灰', JSON.stringify(r.hpClearBtn), JSON.stringify([false, null, true]));
     t.check('hover 外框：取消不動', r.hpCancel);
     t.check('hover 外框：✕ 拿掉欄位', r.hpClear);
     t.eq('（前置）屬性區摺起來', r.propsFolded, true);

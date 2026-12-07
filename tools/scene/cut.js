@@ -206,6 +206,13 @@ export function cutDialog({src, title, base, dir, dirPicker, world, check, ancho
         S[k] = {x: 0, y: 0};
         draw();
     }}, '歸零');
+    const clear = h('button', {type: 'button', dataset: {k: 'clear'}, title: '拿掉切割（確定後只存一張）', onclick: () => {
+        if (!S.P) return;
+        commit();
+        S.P = null;
+        S.err = null;
+        draw();
+    }}, '清掉');
     // png 位移：整數世界 px（保留零件原本的小數）；Shift＝圖框最近的邊吸世界格線（兩軸各自挑邊），沒有世界格線＝位移吸 16
     const moveTo = (M0, dp, e) => {
         const w = wOf(dp);
@@ -326,6 +333,7 @@ export function cutDialog({src, title, base, dir, dirPicker, world, check, ancho
         for (const k in nums) if (document.activeElement !== nums[k]) nums[k].value = S.F[k];
         size.textContent = `→ ${B.x1 - B.x0}×${B.y1 - B.y0}`;
         const cut = !!S.P, only = (aMoved() || mMoved()) && !cut && !frMoved();
+        clear.disabled = !cut;
         rowOne.hidden = cut || only;
         onlyA.hidden = !only;
         rowIn.hidden = rowOut.hidden = front.hidden = !cut;
@@ -487,9 +495,10 @@ export function cutDialog({src, title, base, dir, dirPicker, world, check, ancho
                 AM && h('div', {class: 'row2'}, ...modeBtns),
                 AM && h('div', {class: 'row2'}, aTxt, zero('A')),
                 AM && h('div', {class: 'row2'}, mTxt, zero('M')),
+                h('div', {class: 'row2'}, clear),
                 h('div', {class: 'hint'}, '拖圖框外的黃色把手改圖框（吸整數像素，往外補透明、往內裁掉）；圖框外的會蓋暗。',
                     AM ? '「✥ 錨點」拖橘色準星／點圖＝搬 prefab 錨點（內容不動、吸整數世界 px、Shift 吸半格＝交點／邊中點／格子中心）；「✋ 移 png」拖＝這片 png 跟著移（Shift 圖框的邊吸格線）；這兩個模式不加頂點、把手不作用，Esc 回切割。' : '',
-                    '點頂點圍出「圈內」就是切成兩張（圈內／圈外），不圍＝只存一張；頂點吸整數像素，像素中心在圈內才算。',
+                    '點頂點圍出「圈內」就是切成兩張（圈內／圈外），不圍＝只存一張；頂點吸整數像素，像素中心在圈內才算；「清掉」＝拿掉整個切割，只存一張。',
                     '按住 Shift＝把手／頂點吸到最近的格線（沒勾格線也吸，按著時格線暫時畫出來）。',
                     `點第一點或雙擊閉合、Ctrl 鎖 45°；閉合後拖頂點、點邊插點；指著頂點按 Del 刪點、Backspace 退一點；Ctrl+Z／Y 復原；滾輪縮放（×${GRID_K} 以上有像素格線）、中鍵平移`),
                 h('div', {class: 'cutsave'}, h('div', {class: 'row2'}, dirTxt, pickBtn), tree, rowOne, onlyA, rowIn, rowOut, front))),
@@ -507,7 +516,7 @@ export function cutDialog({src, title, base, dir, dirPicker, world, check, ancho
             res(v);
         };
         ok.onclick = async () => {
-            if (S.P && !S.P.closed) {S.err = '多邊形還沒閉合（不切割就按 Backspace 退光）'; return draw();}
+            if (S.P && !S.P.closed) {S.err = '多邊形還沒閉合（不切割就按「清掉」）'; return draw();}
             const ad = {...S.A}, pd = {...S.M};
             if (!S.P && !frMoved() && (aMoved() || mMoved())) return done({pts: null, fr: {...S.F}, names: null, dir: S.dir, inFront, ad, pd});
             const names = (S.P ? [nIn, nOut] : [one]).map(x => x.value.trim().replace(/\.png$/i, ''));

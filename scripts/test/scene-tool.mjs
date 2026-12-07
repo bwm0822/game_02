@@ -706,6 +706,16 @@ run('scene-tool', async t => {
             const near = (v, u0) => Math.round(u0 + Math.round((v - u0) / 8) * 8);
             out.cutSnap = [[q.x, q.y], [near(13.2, CW / 2 + p.x), near(21.7, CH - p.y)]];
         }
+        {
+            // 清掉＝拿掉整個切割（一步 undo）、沒點時反灰
+            const btn = cd.querySelector('[data-k=clear]'), n = cd.__cut.S.P.pts.length, was = btn.disabled;
+            btn.click();
+            await raf2();
+            const gone = [cd.__cut.S.P, btn.disabled, cd.querySelector('[data-k=name]').closest('label').hidden];
+            cd.dispatchEvent(new win.KeyboardEvent('keydown', {key: 'z', ctrlKey: true, bubbles: true}));
+            await raf2();
+            out.cutClear = [was, ...gone, cd.__cut.S.P?.pts.length === n, btn.disabled];
+        }
         cd.querySelectorAll('.buttons button')[1].click();
         await cutDone;
         out.cutCancel = [(await scDisk()).props.length, (await scDisk()).props[0].img];
@@ -1178,6 +1188,7 @@ run('scene-tool', async t => {
     t.check('編輯圖片：undo 回一個原圖擺設', r.cutUndo && r.cutUndo.key === 'p2' && r.cutUndo.img.startsWith('file:') && r.cutUndo.pct === 50, JSON.stringify(r.cutUndo));
     t.eq('編輯圖片：Ctrl 鎖 45°（再吸整數）', JSON.stringify(r.cutShift), JSON.stringify([[10, 10], [30, 10]]));
     t.eq('編輯圖片：Shift 吸世界格線交點（沒勾格線也吸、再吸整數）', JSON.stringify(r.cutSnap[0]), JSON.stringify(r.cutSnap[1]));
+    t.eq('編輯圖片：清掉＝拿掉切割、反灰、回一張；Ctrl+Z 救回', JSON.stringify(r.cutClear), JSON.stringify([false, null, true, false, true, false]));
     t.check('編輯圖片：取消不動', r.cutCancel[0] === 1 && r.cutCancel[1].startsWith('file:'), JSON.stringify(r.cutCancel));
     {
         const f = r.cutFrame;

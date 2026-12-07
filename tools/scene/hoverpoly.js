@@ -64,6 +64,8 @@ export async function hoverPolyDialog({pf, title, world})
     const lineSnap = (v, o) => Math.round((v + o) / G.step) * G.step - o;
     const place = (p, from, e) => toInt(e.shiftKey ? {x: lineSnap(p.x, off.x), y: lineSnap(p.y, off.y)} : e.ctrlKey && from ? snap45(from, p) : p);
     const poly = polyTool({S, tol, place, snap, commit});
+    const clear = h('button', {type: 'button', dataset: {k: 'clear'}, title: '拿掉多邊形（確定後回到照 png／zone 方框描）',
+        onclick: () => {if (!S.P) return; commit(); S.P = null; S.err = null; draw();}}, '清掉');
 
     const draw = () => {
         const {K, cw, ch, o} = pz.begin(g, (gg, w, hh) => {gg.fillStyle = '#202226'; gg.fillRect(0, 0, w, hh);});
@@ -109,6 +111,7 @@ export async function hoverPolyDialog({pf, title, world})
         g.stroke();
         poly.paint(g, K, '#fff');
         const P = S.P;
+        clear.disabled = !P;
         msg.textContent = S.err ?? (P?.closed ? `外框 ${P.pts.length} 點` : P ? '還沒閉合（點第一點或雙擊）' : '沒有多邊形＝確定後拿掉 hoverPoly（照 png／方框描）');
     };
     const pz = panzoom(cv, {frame: () => {
@@ -150,8 +153,6 @@ export async function hoverPolyDialog({pf, title, world})
     const saveGrid = () => ls.set(LS_GRID, JSON.stringify(G));
     const ok = h('button', {type: 'button', dataset: {k: 'ok'}}, '確定');
     const cancel = h('button', {type: 'button'}, '取消');
-    const clear = h('button', {type: 'button', dataset: {k: 'clear'}, title: '拿掉多邊形（確定後回到照 png／zone 方框描）',
-        onclick: () => {if (!S.P) return; commit(); S.P = null; S.err = null; draw();}}, '清掉');
     const layerRow = (l) => h('label', {class: 'row2', title: l.r ? '' : '圖不存在'},
         h('input', {type: 'checkbox', checked: l.on, dataset: {k: `layer${l.i}`}, onchange: (e) => {l.on = e.target.checked; draw();}}),
         `#${l.i + 1} ${l.p.img.replace(/^file:.*\//, '')}`,
