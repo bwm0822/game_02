@@ -302,7 +302,7 @@ async function summarize(name)
             }
             if (!isRoleObj(o)) continue;
             roles++;
-            const rid = String(o.props.id), xs = roleIssues(rid, S.roles), {root} = placeOf(o, map.tilewidth, map.tileheight);
+            const rid = String(o.props.id), xs = roleIssues(rid, S.roles), {root} = placeOf(o, map.tilewidth, map.tileheight, S.roles[rid]);
             for (const x of xs) issues.push(x.msg);
             dots.push({oid: o.id, rid, layer: l.name, x: root.x, y: root.y, level: xs.some(x => x.level === 'error') ? 'error' : xs.length ? 'warn' : null});
         }
@@ -874,7 +874,7 @@ async function loadMapState(st)
     const d = await mapDataOf(st.name);
     st.data = d;
     if (!d) return;
-    st.all = roleObjs(d).map(it => ({...it, at: placeOf(it.o, d.map.tilewidth, d.map.tileheight)})).sort((a, b) => a.at.root.y - b.at.root.y);
+    st.all = roleObjs(d).map(it => ({...it, at: placeOf(it.o, d.map.tilewidth, d.map.tileheight, S.roles[it.rid])})).sort((a, b) => a.at.root.y - b.at.root.y);
     applyHide(st);
     st.issues = new Map();
     for (const x of checkMapRoles(d, S.roles, MV.gridOf(d))) (st.issues.get(x.oid) ?? st.issues.set(x.oid, []).get(x.oid)).push(x);

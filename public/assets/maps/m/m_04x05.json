@@ -491,15 +491,13 @@
                 }, 
                 {
                  "id":173,
-                 "template":"..\/..\/templates\/roles\/rogues-1.tj",
-                 "type":"npc",
+                 "template":"..\/..\/templates\/roles\/rogue-1.tj",
                  "x":1216,
                  "y":2368
                 }, 
                 {
                  "id":175,
-                 "template":"..\/..\/templates\/roles\/rogues-2.tj",
-                 "type":"npc",
+                 "template":"..\/..\/templates\/roles\/rogue-2.tj",
                  "x":1088,
                  "y":2464
                 }, 
@@ -624,10 +622,6 @@
         {
          "firstgid":202,
          "source":"..\/..\/tilesets\/free_items.tsj"
-        }, 
-        {
-         "firstgid":250,
-         "source":"..\/..\/tilesets\/npcs.tsj"
         }],
  "tilewidth":32,
  "type":"map",

@@ -1166,13 +1166,16 @@ export class RoleView extends View
         return this;
     }
 
-    // Tiled 的角色 tile 物件(位置＝物件中心，wid/hei＝物件大小)：錨點＝左下角那一格的中心；點物件(大小 0)＝點本身
+    // Tiled 的角色 tile 物件(位置＝物件中心，wid/hei＝物件大小)：錨點＝左下角＋(−thumb.x, −(thumb.y+thumb.h))(role.json 的縮圖框，相對錨點)，
+    // 沒有 thumb＝左下角那一格的中心(同 mapcheck.js 的 roleFoot)；點物件(大小 0)＝點本身
     _setAnchor(modify)
     {
         if(modify && this.wid>0)
         {
-            this._root.x += GM.TILE_W/2 - this.wid/2;
-            this._root.y += this.hei/2 - GM.TILE_H/2;
+            const t = this.meta.thumb;
+            const fx = t ? -t.x : GM.TILE_W/2, fy = t ? t.y + t.h : GM.TILE_H/2;
+            this._root.x += fx - this.wid/2;
+            this._root.y += this.hei/2 - fy;
         }
         this._img = {x:-GM.TILE_W/2, y:-GM.TILE_H/2, w:GM.TILE_W, h:GM.TILE_H};   // 建完部位再量(_measure)
         return this;

@@ -36,12 +36,12 @@ function setBg(c, store)
 
 // 回傳要畫的部件，照遊戲的順序（部位、裝備）再依 depth 穩定排序；被裝備藏掉的部位（hiddenParts）不畫
 // 掛在支點上的（NODE）數字相對 body 的支點、其他相對 rig（body 的 x/y/a），p 是換回 shape 座標的副本
-// 角色的部位是 part.json 的 id（parts＝part.json）
-export function partsOf(r, items, parts)
+// 角色的部位是 part.json 的 id（parts＝part.json）；withEquips 沒給＝照預覽的「裝備」勾選
+export function partsOf(r, items, parts, withEquips = P.equips)
 {
     const out = [];
     const body = partFor(parts, r, 'body');
-    const equips = P.equips ? (r.inv?.equips ?? []).map(e => items[isObj(e) ? e.id : e]).filter(it => it?.equip) : [];
+    const equips = withEquips ?(r.inv?.equips ?? []).map(e => items[isObj(e) ? e.id : e]).filter(it => it?.equip) : [];
     const held = heldOf(equips, CAT), hands = handItems(equips, CAT);
     const add = (p, k) => {
         if (!isObj(p)) return;

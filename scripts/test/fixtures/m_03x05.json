@@ -23,19 +23,19 @@
          "objects":[
                 {
                  "id":1,
-                 "template":"..\/..\/templates\/animals\/wolf.tj",
+                 "template":"..\/..\/templates\/roles\/wolf.tj",
                  "x":512,
                  "y":224
                 }, 
                 {
                  "id":2,
-                 "template":"..\/..\/templates\/animals\/wolf.tj",
+                 "template":"..\/..\/templates\/roles\/wolf.tj",
                  "x":256,
                  "y":160
                 }, 
                 {
                  "id":3,
-                 "template":"..\/..\/templates\/animals\/wolf.tj",
+                 "template":"..\/..\/templates\/roles\/wolf.tj",
                  "x":32,
                  "y":288
                 }],
@@ -52,19 +52,19 @@
          "objects":[
                 {
                  "id":4,
-                 "template":"..\/..\/templates\/roles\/rogues-1.tj",
+                 "template":"..\/..\/templates\/roles\/rogue-1.tj",
                  "x":512,
                  "y":672
                 }, 
                 {
                  "id":5,
-                 "template":"..\/..\/templates\/roles\/rogues-1.tj",
+                 "template":"..\/..\/templates\/roles\/rogue-1.tj",
                  "x":32,
                  "y":224
                 }, 
                 {
                  "id":6,
-                 "template":"..\/..\/templates\/roles\/rogues-1.tj",
+                 "template":"..\/..\/templates\/roles\/rogue-1.tj",
                  "x":1120,
                  "y":96
                 }],

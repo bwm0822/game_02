@@ -22,16 +22,19 @@ const SETUP = async () => {
         layers: [{data: new Array(W * W).fill(0), height: W, id: 1, name: 'map', opacity: 1, type: 'tilelayer', visible: true, width: W, x: 0, y: 0},
             {draworder: 'topdown', id: 2, name: 'layer3', objects: objs, opacity: 1, type: 'objectgroup', visible: true, x: 0, y: 0}],
         nextlayerid: 3, nextobjectid: 10, orientation: 'orthogonal', renderorder: 'right-down', tiledversion: '1.11.0', tileheight: 32,
-        tilesets: [{firstgid: 1, source: '../tilesets/monsters.tsj'}, {firstgid: 200, source: '../tilesets/npcs.tsj'}],
+        tilesets: [{firstgid: 1, source: '../tilesets/roles.tsj'}],
         tilewidth: 32, type: 'map', version: '1.10', width: W});
+    const rtiles = (await (await fetch('/assets/tilesets/roles.tsj')).json()).tiles;
+    const gidOf = (rid) => rtiles.find(x => x.image.endsWith(`/role-${rid}.png`)).id + 1;
     const npc = (id, gid, rid, x, y, w) => ({gid, height: 64, id, name: '', properties: [{name: 'id', type: 'string', value: rid}], rotation: 0, type: 'npc', visible: true, width: w, x, y});
     const port = (id, name, map, to, x, y) => ({height: 32, id, name, properties: [{name: 'map', type: 'string', value: map}, {name: 'entry', type: 'string', value: to}],
         rotation: 0, type: 'port', visible: true, width: 32, x, y});
-    await write(maps, 'fixture-01.json', fx([npc(1, 205, 'rogue', 64, 128, 32), npc(3, 1, 'orc', 192, 320, 64)]));
+    await write(maps, 'fixture-01.json', fx([npc(1, gidOf('rogue-1'), 'rogue', 64, 128, 32), npc(3, gidOf('orc'), 'orc', 192, 320, 64)]));
     await write(maps, 'fixture-02.json', fx([port(1, 'to-kh', 'm_04x05/karen-home', 'door', 64, 64), port(2, 'to-nowhere', 'no-such-map', 'door', 160, 64),
         port(3, 'to-kh-bad', 'm_04x05/karen-home', 'nope', 256, 64)]));
-    const tdir = await dir(assets, 'templates', 'animals');
-    await write(tdir, 'wolf.tj', await (await fetch('/assets/templates/animals/wolf.tj')).text());
+    await write(await dir(assets, 'tilesets'), 'roles.tsj', await (await fetch('/assets/tilesets/roles.tsj')).text());
+    const tdir = await dir(assets, 'templates', 'roles');
+    await write(tdir, 'wolf.tj', await (await fetch('/assets/templates/roles/wolf.tj')).text());
     await write(await dir(assets, 'templates'), 'point.tj', await (await fetch('/assets/templates/point.tj')).text());
     return {assets};
 };
@@ -934,13 +937,13 @@ run('map-tool', async t => {
     t.check('調色盤：有狼、沒有玩家、種類分頁只列有的', r.palette[0] && !r.palette[1] && r.palette[2] === '全部,動物,怪物,土匪,NPC,其他', JSON.stringify(r.palette));
     t.check('點調色盤：放置模式、提示列、反白', r.placing.join() === 'wolf,true,wolf', r.placing.join());
     t.eq('放置模式滑過：鬼影在那格', r.ghost, '3,3');
-    const KH_TPL = '../../templates/animals/wolf.tj';
+    const KH_TPL = '../../templates/roles/wolf.tj';
     t.check('放狼：建 roles 層（nextlayerid／nextobjectid +1）、template 物件、站在點的那格、放完結束、選到新的',
         r.placed[0] && r.placed[1] && r.placed[2] && r.placed[3] === JSON.stringify({id: JSON.parse(r.placed[3] ?? '{}').id, template: KH_TPL, x: 96, y: 128}) && r.placed[4] === null && r.placed[5],
         JSON.stringify(r.placed));
     t.eq('畫面上狼站在 3,3', r.placedRoot, 'wolf@3,3');
     t.check('寫完廣播 maps/<地圖>.json、徽章跟著更新', r.saved1 && r.badge3 === 1, `${r.saved1} ${r.badge3}`);
-    t.check('照 Tiled 排版（\\/ 跳脫、物件陣列縮排）', r.text.includes('"template":"..\\/..\\/templates\\/animals\\/wolf.tj"') && r.text.includes('"name":"roles"'));
+    t.check('照 Tiled 排版（\\/ 跳脫、物件陣列縮排）', r.text.includes('"template":"..\\/..\\/templates\\/roles\\/wolf.tj"') && r.text.includes('"name":"roles"'));
     const orcObj = (id, x) => JSON.stringify({height: 0, id, name: '', point: true, properties: [{name: 'id', propertytype: 'RoleId', type: 'string', value: 'orc'}], rotation: 0, type: 'npc', visible: true, width: 0, x, y: 112});
     t.check('沒 template：點物件（x/y＝格子中心＝錨點）', r.orcs.length === 2 && r.orcs[0] === orcObj(JSON.parse(r.orcs[0]).id, 176) && r.orcs[1] === orcObj(JSON.parse(r.orcs[1]).id, 208), r.orcs.join('\n    '));
     t.check('Shift＋點連放、Esc 結束', r.orcPlace === 'orc' && r.esc === null, `${r.orcPlace} ${r.esc}`);
@@ -1095,14 +1098,16 @@ run('map-tool', async t => {
         const v01 = JSON.parse(await read('maps/fixture-01.json'));
         out.orc = [v01.layers.flatMap(l => l.objects ?? []).find(o => o.id === 3)?.properties.find(x => x.name === 'id').value,
             Object.keys(JSON.parse(await read('json/role.json'))).includes('orc_x'), saved.includes('maps/fixture-01.json')];
-        // wolf：用 template → 改 template 的值（其他一字不動）
-        const tplBefore = await read('templates/animals/wolf.tj');
+        // wolf：用自己的 Tiled template → 改 template 的值、檔名跟著改（roletiled.js），地圖裡的路徑也改
+        const tplBefore = await read('templates/roles/wolf.tj');
         p = re.rename('wolf', 'wolf_x');
         await answer(d => {out.wolfDlg = d.querySelector('.body').textContent; return 'ok';});
         await p;
         await sleep(100);
-        const tplAfter = await read('templates/animals/wolf.tj');
-        out.wolf = [tplAfter === tplBefore.replace('"value":"wolf"', '"value":"wolf_x"'), tplAfter !== tplBefore, saved.includes('templates/animals/wolf.tj')];
+        const tplAfter = await read('templates/roles/wolf_x.tj');
+        const gone = await read('templates/roles/wolf.tj').then(() => false, () => true);
+        out.wolf = [tplAfter === tplBefore.replace('"value":"wolf"', '"value":"wolf_x"'), gone, saved.includes('templates/roles/wolf_x.tj'),
+                    (await read('maps/m/m_03x05.json')).includes('templates\\/roles\\/wolf_x.tj')];
         // 刪除：有地圖用到擋；沒人用的照常
         p = re.remove('orc_x');
         await answer(d => {out.delBlock = [d.querySelector('.title').textContent, d.querySelector('.body').textContent]; return 'ok';});
@@ -1116,8 +1121,8 @@ run('map-tool', async t => {
     });
     t.check('角色改名：對話框列出地圖物件', /maps\/fixture-01\.json：物件 3/.test(r2.orcDlg), r2.orcDlg);
     t.check('角色改名：地圖物件的 id 跟著改、role.json 存好、廣播', r2.orc.every(Boolean) && r2.orc[0] === 'orc_x', r2.orc.join());
-    t.check('角色改名：對話框列出 template 跟在用的地圖', /templates\/animals\/wolf\.tj（template，.*maps\/m\/m_03x05\.json/.test(r2.wolfDlg), r2.wolfDlg);
-    t.check('角色改名：template 只換那個值、廣播', r2.wolf.every(Boolean), r2.wolf.join());
+    t.check('角色改名：對話框列出 template 跟在用的地圖', /templates\/roles\/wolf\.tj（template，.*maps\/m\/m_03x05\.json/.test(r2.wolfDlg), r2.wolfDlg);
+    t.check('角色改名：template 只換那個值、檔名跟著改、地圖路徑跟著改、廣播', r2.wolf.every(Boolean), r2.wolf.join());
     t.check('刪除角色：地圖還在用就擋', r2.delBlock[0] === '不能刪 orc_x' && /fixture-01/.test(r2.delBlock[1]) && r2.stillThere, r2.delBlock.join(' | '));
     t.eq('刪除沒人用的角色照常問', r2.delNormal, '刪除 bandit-5');
 });

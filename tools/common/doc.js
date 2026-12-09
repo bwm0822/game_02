@@ -59,8 +59,9 @@ export async function scanRefsIn(assets, id, skip)
     return out;
 }
 
-// opt: {file, dir（public/assets 底下的資料夾，預設 json）, noun, external, draw, validateAll, onNew, innerRefs(id), renameRefs(from, to), onSaved(file), afterSave(), decode, encode, ext}
-// ext（選填）：改名時連帶改、刪除時擋的其他檔案，見 rename()
+// opt: {file, dir（public/assets 底下的資料夾，預設 json）, noun, external, draw, validateAll, onNew, innerRefs(id), renameRefs(from, to), onSaved(file), beforeSave(), afterSave(), decode, encode, ext}
+// beforeSave：檢查完、寫檔前（可以 commit 改資料），回傳 false＝取消存檔
+// ext（選填）：改名時連帶改、刪除時擋的其他檔案，見 rename()；refs(id, 'delete')＝刪除時問的
 // decode(json) → {id: 資料}、encode({id: 資料}) → json：檔案本身不是 {id: 資料} 時（story.json）轉接，undo／合併都以 id 為單位
 export function createDoc(opt)
 {
@@ -195,6 +196,7 @@ export function createDoc(opt)
             const r = await ask(`有 ${warns.length} 個問題`, ul(warns), [['save', '仍然存檔'], ['cancel', '取消']]);
             if (r !== 'save') return status('取消存檔');
         }
+        if (await opt.beforeSave?.() === false) return status('取消存檔');
         const text = JSON.stringify(encode(S.data), null, 2);
         await FS.writeFile(S.assets.json, opt.file, new Blob([text]));
         S.diskText = text;
@@ -264,7 +266,7 @@ export function createDoc(opt)
 
     async function remove(id)
     {
-        const ext = opt.ext?.blockDelete && await opt.ext.refs(id);
+        const ext = opt.ext?.blockDelete && await opt.ext.refs(id, 'delete');
         if (ext?.n > 0)
         {
             await ask(`不能刪 ${id}`, [h('div', null, opt.ext.blockDelete), innerList(ext.lines)], [['ok', '知道了']]);

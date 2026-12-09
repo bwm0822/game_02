@@ -1,5 +1,5 @@
 // 地圖上的角色物件檢查（工具的地圖分頁、scripts/maps.js 共用）：type npc＋屬性 id 的物件
-// 位置照 RoleView._setAnchor()：有大小的物件（tile 物件以左下為原點、其他以左上）＝左下角那一格的中心，點物件＝點本身＝root（站的那格）
+// 位置照 RoleView._setAnchor()：有大小的物件（tile 物件以左下為原點、其他以左上）＝左下角＋roleFoot()（role.json 的 thumb，沒有＝左下角那一格的中心），點物件＝點本身＝root（站的那格）
 import {buildGrid} from './navgrid.js';
 import {objTypes, usageOf, capsOf} from './caps.js';
 
@@ -21,12 +21,15 @@ export function portIssue(o, namesOf)
     return null;
 }
 
-// root＝錨點（站的那格的中心）；cen／w／h＝工具畫角色的大概範圍（FIG）
-export function placeOf(o, tw = 32, th = 32)
+// 錨點相對 Tiled 物件左下角的位置（錨點＝左下角＋(x, −y)）：role.json 有 thumb（縮圖框，相對錨點）照它，沒有＝左下角那一格的中心（同 RoleView._setAnchor）
+export const roleFoot = (role, tw = 32, th = 32) => (role?.thumb ? {x: -role.thumb.x, y: role.thumb.y + role.thumb.h} : {x: tw / 2, y: th / 2});
+
+// root＝錨點（站的那格的中心）；cen／w／h＝工具畫角色的大概範圍（FIG）；role＝role.json 那筆（看 thumb）
+export function placeOf(o, tw = 32, th = 32, role = null)
 {
     const w = o.width ?? 0, hh = o.height ?? 0;
-    const bottom = o.gid ? o.y : o.y + hh;
-    const root = w > 0 ? {x: o.x + tw / 2, y: bottom - th / 2} : {x: o.x, y: o.y};
+    const bottom = o.gid ? o.y : o.y + hh, f = roleFoot(role, tw, th);
+    const root = w > 0 ? {x: o.x + f.x, y: bottom - f.y} : {x: o.x, y: o.y};
     return {root, cen: {x: root.x, y: root.y + FIG.cy}, w: FIG.w, h: FIG.h};
 }
 
@@ -76,7 +79,7 @@ export function checkMapRoles(d, roles, grid = null)
     for (const o of d.objs)
     {
         if (!isRoleObj(o)) continue;
-        const rid = String(o.props.id), {root} = placeOf(o, tw, th);
+        const rid = String(o.props.id), {root} = placeOf(o, tw, th, roles[rid]);
         const tile = [Math.floor(root.x / tw), Math.floor(root.y / th)];
         const add = (level, msg) => out.push({level, oid: o.id, rid, tile, msg});
         for (const x of roleIssues(rid, roles)) add(x.level, x.msg);

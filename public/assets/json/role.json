@@ -132,7 +132,13 @@
     "shoes": "shoes-outfit-trump",
     "handF": "handF",
     "handB": "handB",
-    "cloth": "cloth-outfit-trump"
+    "cloth": "cloth-outfit-trump",
+    "thumb": {
+      "x": -16,
+      "y": -49,
+      "w": 34,
+      "h": 65
+    }
   },
   "melanie": {
     "kind": "npc",
@@ -200,7 +206,13 @@
     "cloth": "cloth-outfit-melania",
     "shoes": "shoes-outfit-melania",
     "handF": "handF",
-    "handB": "handB"
+    "handB": "handB",
+    "thumb": {
+      "x": -16,
+      "y": -45,
+      "w": 32,
+      "h": 61
+    }
   },
   "musk": {
     "kind": "npc",
@@ -281,7 +293,13 @@
     "handF": "handF",
     "handB": "handB",
     "shoes": "shoes-outfit-blacksmith",
-    "cloth": "cloth-outfit-blacksmith"
+    "cloth": "cloth-outfit-blacksmith",
+    "thumb": {
+      "x": -16,
+      "y": -48,
+      "w": 32,
+      "h": 64
+    }
   },
   "karen": {
     "kind": "npc",
@@ -355,7 +373,13 @@
     "handB": "handB",
     "hat": "hat-outfit-vegetable-seller",
     "cloth": "cloth-outfit-vegetable-seller",
-    "shoes": "shoes-outfit-vegetable-seller"
+    "shoes": "shoes-outfit-vegetable-seller",
+    "thumb": {
+      "x": -16,
+      "y": -51,
+      "w": 35,
+      "h": 67
+    }
   },
   "xi": {
     "kind": "npc",
@@ -436,7 +460,13 @@
     "shoes": "shoes-outfit-xi",
     "cloth": "cloth-outfit-xi",
     "handF": "handF",
-    "handB": "handB"
+    "handB": "handB",
+    "thumb": {
+      "x": -16,
+      "y": -48,
+      "w": 32,
+      "h": 64
+    }
   },
   "macron": {
     "kind": "npc",
@@ -512,7 +542,13 @@
     "cloth": "cloth-outfit-macron",
     "shoes": "shoes-outfit-macron",
     "handF": "handF",
-    "handB": "handB"
+    "handB": "handB",
+    "thumb": {
+      "x": -16,
+      "y": -48,
+      "w": 32,
+      "h": 64
+    }
   },
   "guard-1": {
     "kind": "npc",
@@ -607,7 +643,13 @@
         "go": "bed",
         "type": "sleep"
       }
-    ]
+    ],
+    "thumb": {
+      "x": -16,
+      "y": -52,
+      "w": 38,
+      "h": 68
+    }
   },
   "guard-2": {
     "kind": "npc",
@@ -699,7 +741,13 @@
         "go": "p2",
         "type": "work"
       }
-    ]
+    ],
+    "thumb": {
+      "x": -16,
+      "y": -52,
+      "w": 38,
+      "h": 68
+    }
   },
   "kidman": {
     "kind": "npc",
@@ -768,7 +816,13 @@
     "handB": "handB",
     "hair": "hair-kidman",
     "shoes": "shoes-outfit-kidman",
-    "cloth": "cloth-outfit-kidman"
+    "cloth": "cloth-outfit-kidman",
+    "thumb": {
+      "x": -16,
+      "y": -45,
+      "w": 32,
+      "h": 61
+    }
   },
   "jobs": {
     "kind": "npc",
@@ -809,7 +863,13 @@
     "handF": "handF",
     "handB": "handB",
     "shoes": "shoes-outfit-jobs",
-    "cloth": "cloth-outfit-jobs"
+    "cloth": "cloth-outfit-jobs",
+    "thumb": {
+      "x": -16,
+      "y": -47,
+      "w": 32,
+      "h": 63
+    }
   },
   "villager-f-1": {
     "kind": "npc",
@@ -845,7 +905,13 @@
         "items": []
       }
     },
-    "schedule": []
+    "schedule": [],
+    "thumb": {
+      "x": -16,
+      "y": -44,
+      "w": 32,
+      "h": 60
+    }
   },
   "villager-f-2": {
     "kind": "npc",
@@ -881,7 +947,13 @@
         "items": []
       }
     },
-    "schedule": []
+    "schedule": [],
+    "thumb": {
+      "x": -16,
+      "y": -43,
+      "w": 32,
+      "h": 59
+    }
   },
   "villager-f-3": {
     "kind": "npc",
@@ -917,7 +989,13 @@
       }
     },
     "schedule": [],
-    "icon": "portrait-villager-f-3"
+    "icon": "portrait-villager-f-3",
+    "thumb": {
+      "x": -16,
+      "y": -42,
+      "w": 32,
+      "h": 58
+    }
   },
   "villager-f-4": {
     "kind": "npc",
@@ -953,7 +1031,13 @@
         "items": []
       }
     },
-    "schedule": []
+    "schedule": [],
+    "thumb": {
+      "x": -16,
+      "y": -43,
+      "w": 32,
+      "h": 59
+    }
   },
   "villager-f-5": {
     "kind": "npc",
@@ -989,7 +1073,13 @@
         "items": []
       }
     },
-    "schedule": []
+    "schedule": [],
+    "thumb": {
+      "x": -16,
+      "y": -43,
+      "w": 32,
+      "h": 59
+    }
   },
   "villager-m-1": {
     "kind": "npc",
@@ -1024,7 +1114,13 @@
         "items": []
       }
     },
-    "schedule": []
+    "schedule": [],
+    "thumb": {
+      "x": -16,
+      "y": -49,
+      "w": 32,
+      "h": 65
+    }
   },
   "villager-m-2": {
     "kind": "npc",
@@ -1060,7 +1156,13 @@
         "items": []
       }
     },
-    "schedule": []
+    "schedule": [],
+    "thumb": {
+      "x": -16,
+      "y": -51,
+      "w": 36,
+      "h": 67
+    }
   },
   "villager-m-3": {
     "kind": "npc",
@@ -1095,7 +1197,13 @@
       }
     },
     "schedule": [],
-    "icon": "portrait-villager-m-3"
+    "icon": "portrait-villager-m-3",
+    "thumb": {
+      "x": -16,
+      "y": -50,
+      "w": 32,
+      "h": 66
+    }
   },
   "villager-m-4": {
     "kind": "npc",
@@ -1130,7 +1238,13 @@
       }
     },
     "schedule": [],
-    "icon": "portrait-villager-m-4"
+    "icon": "portrait-villager-m-4",
+    "thumb": {
+      "x": -16,
+      "y": -47,
+      "w": 32,
+      "h": 63
+    }
   },
   "villager-m-5": {
     "kind": "npc",
@@ -1166,7 +1280,13 @@
       }
     },
     "schedule": [],
-    "icon": "portrait-villager-m-5"
+    "icon": "portrait-villager-m-5",
+    "thumb": {
+      "x": -16,
+      "y": -49,
+      "w": 32,
+      "h": 65
+    }
   },
   "rogue-1": {
     "kind": "rogue",
@@ -1211,6 +1331,12 @@
         "cur": 0,
         "max": 100
       }
+    },
+    "thumb": {
+      "x": -16,
+      "y": -46,
+      "w": 34,
+      "h": 62
     }
   },
   "rogue-2": {
@@ -1259,6 +1385,12 @@
         "cur": 0,
         "max": 100
       }
+    },
+    "thumb": {
+      "x": -16,
+      "y": -46,
+      "w": 55,
+      "h": 62
     }
   },
   "bandit-1": {
@@ -1315,6 +1447,12 @@
       "equips": [
         "hammer-1"
       ]
+    },
+    "thumb": {
+      "x": -16,
+      "y": -48,
+      "w": 36,
+      "h": 64
     }
   },
   "bandit-2": {
@@ -1371,6 +1509,12 @@
       "equips": [
         "dagger-1"
       ]
+    },
+    "thumb": {
+      "x": -16,
+      "y": -49,
+      "w": 32,
+      "h": 65
     }
   },
   "bandit-3": {
@@ -1427,6 +1571,12 @@
       "equips": [
         "bow-1"
       ]
+    },
+    "thumb": {
+      "x": -16,
+      "y": -47,
+      "w": 47,
+      "h": 63
     }
   },
   "bandit-4": {
@@ -1483,6 +1633,12 @@
       "equips": [
         "sword-1"
       ]
+    },
+    "thumb": {
+      "x": -16,
+      "y": -49,
+      "w": 38,
+      "h": 65
     }
   },
   "bandit-5": {
@@ -1539,6 +1695,12 @@
       "equips": [
         "staff-1"
       ]
+    },
+    "thumb": {
+      "x": -48,
+      "y": -49,
+      "w": 75,
+      "h": 65
     }
   },
   "orc": {
@@ -1579,6 +1741,12 @@
         "cur": 0,
         "max": 100
       }
+    },
+    "thumb": {
+      "x": -16,
+      "y": -48,
+      "w": 49,
+      "h": 64
     }
   },
   "wolf": {
@@ -1621,6 +1789,12 @@
         "cur": 0,
         "max": 100
       }
+    },
+    "thumb": {
+      "x": -16,
+      "y": -23,
+      "w": 63,
+      "h": 39
     }
   },
   "horse": {
@@ -1662,6 +1836,12 @@
         "cur": 0,
         "max": 100
       }
+    },
+    "thumb": {
+      "x": -16,
+      "y": -43,
+      "w": 61,
+      "h": 59
     }
   },
   "dummy": {
@@ -1686,6 +1866,12 @@
       "hpMax": 500,
       "def": 0,
       "eva": 0
+    },
+    "thumb": {
+      "x": -16,
+      "y": -42,
+      "w": 32,
+      "h": 58
     }
   }
 }

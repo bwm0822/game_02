@@ -23,19 +23,19 @@
          "objects":[
                 {
                  "id":1,
-                 "template":"..\/..\/templates\/animals\/wolf.tj",
+                 "template":"..\/..\/templates\/roles\/wolf.tj",
                  "x":2112,
                  "y":512
                 }, 
                 {
                  "id":2,
-                 "template":"..\/..\/templates\/animals\/wolf.tj",
+                 "template":"..\/..\/templates\/roles\/wolf.tj",
                  "x":1344,
                  "y":864
                 }, 
                 {
                  "id":3,
-                 "template":"..\/..\/templates\/animals\/wolf.tj",
+                 "template":"..\/..\/templates\/roles\/wolf.tj",
                  "x":1088,
                  "y":1504
                 }],
@@ -51,61 +51,22 @@
          "name":"@bandits",
          "objects":[
                 {
-                 "height":0,
                  "id":9,
-                 "name":"",
-                 "point":true,
-                 "properties":[
-                        {
-                         "name":"id",
-                         "propertytype":"RoleId",
-                         "type":"string",
-                         "value":"bandit-2"
-                        }],
-                 "rotation":0,
-                 "type":"npc",
-                 "visible":true,
-                 "width":0,
-                 "x":2288,
-                 "y":1648
+                 "template":"..\/..\/templates\/roles\/bandit-2.tj",
+                 "x":2272,
+                 "y":1664
                 }, 
                 {
-                 "height":0,
                  "id":10,
-                 "name":"",
-                 "point":true,
-                 "properties":[
-                        {
-                         "name":"id",
-                         "propertytype":"RoleId",
-                         "type":"string",
-                         "value":"bandit-3"
-                        }],
-                 "rotation":0,
-                 "type":"npc",
-                 "visible":true,
-                 "width":0,
-                 "x":2128,
-                 "y":1680
+                 "template":"..\/..\/templates\/roles\/bandit-3.tj",
+                 "x":2112,
+                 "y":1696
                 }, 
                 {
-                 "height":0,
                  "id":11,
-                 "name":"",
-                 "point":true,
-                 "properties":[
-                        {
-                         "name":"id",
-                         "propertytype":"RoleId",
-                         "type":"string",
-                         "value":"bandit-1"
-                        }],
-                 "rotation":0,
-                 "type":"npc",
-                 "visible":true,
-                 "width":0,
-                 "x":2384,
-                 "y":1744
+                 "template":"..\/..\/templates\/roles\/bandit-1.tj",
+                 "x":2368,
+                 "y":1760
                 }],
          "opacity":1,
          "type":"objectgroup",
@@ -120,7 +81,7 @@
          "objects":[
                 {
                  "id":8,
-                 "template":"..\/..\/templates\/animals\/horse.tj",
+                 "template":"..\/..\/templates\/roles\/horse.tj",
                  "x":2368,
                  "y":1376
                 }],

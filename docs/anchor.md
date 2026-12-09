@@ -23,12 +23,14 @@
 
 ## Tiled 的角色物件
 
-Tiled 的 tile 物件 `x,y` 是左下角（Tiled 規定），換算規則固定、不讀 role.json：
+Tiled 的 tile 物件 `x,y` 是左下角（Tiled 規定），錨點＝左下角＋`roleFoot(role)`（`mapcheck.js`；`RoleView._setAnchor()`、`placeOf()`、地圖分頁 `edit.js` 的 `makeRole()` 共用同一規則）：
 
-- 有大小的物件（tile／矩形）：錨點＝**左下角那一格的中心**（`RoleView._setAnchor()`、`mapcheck.js` 的 `placeOf()`、地圖分頁 `edit.js` 的 `makeRole()`）。
+- 有大小的物件（tile／矩形）：role.json 有 `thumb`（Tiled 縮圖框，相對錨點）＝錨點在左下角往右 `−thumb.x`、往上 `thumb.y+thumb.h`；沒有 `thumb`＝**左下角那一格的中心**（舊規則）。
 - 點物件：點本身就是錨點。
 
-人形 32×64、野獸 64×64 的位置跟以前一樣；轉檔時只有 3 個點物件盜賊（m_03x05）往下挪 16。
+`thumb` 由角色分頁產生（`tools/role/roletiled.js`，2026-12-09）：框的左下角一定對齊格線、錨點＝框裡某一格的中心，所以 Tiled 開格線吸附擺角色，錨點一定落在格子中心。左／下：合成圖超出錨點那格時每滿一格擴一格，最後的零頭超過 1/4 格（8px）也擴、沒超過就裁掉；右／上有多少畫多少（至少到錨點那格）。框的左／下變了，角色分頁會把地圖上用這個 template 的物件反向挪（錨點不動）；只有右／上變不用挪。
+
+人形 32×64、野獸 64×64 的位置跟以前一樣；轉檔時只有 3 個點物件盜賊（m_03x05）往下挪 16。2026-12-09 地圖上的角色全部換成自動產生的 `templates/roles/<id>.tj`（錨點不動）。
 
 ## view.rect／pivot
 

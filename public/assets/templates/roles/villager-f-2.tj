@@ -1,25 +1,25 @@
 { "object":
     {
-     "gid":43,
-     "height":64,
-     "id":150,
+     "gid":12,
+     "height":59,
+     "id":1,
      "name":"",
      "properties":[
             {
              "name":"id",
              "propertytype":"RoleId",
              "type":"string",
-             "value":"wolf"
+             "value":"villager-f-2"
             }],
      "rotation":0,
      "type":"npc",
      "visible":true,
-     "width":64
+     "width":32
     },
  "tileset":
     {
      "firstgid":1,
-     "source":"..\/..\/tilesets\/animals.tsj"
+     "source":"..\/..\/tilesets\/roles.tsj"
     },
  "type":"template"
 }

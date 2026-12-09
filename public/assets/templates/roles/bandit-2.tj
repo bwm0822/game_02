@@ -1,0 +1,25 @@
+{ "object":
+    {
+     "gid":24,
+     "height":65,
+     "id":1,
+     "name":"",
+     "properties":[
+            {
+             "name":"id",
+             "propertytype":"RoleId",
+             "type":"string",
+             "value":"bandit-2"
+            }],
+     "rotation":0,
+     "type":"npc",
+     "visible":true,
+     "width":32
+    },
+ "tileset":
+    {
+     "firstgid":1,
+     "source":"..\/..\/tilesets\/roles.tsj"
+    },
+ "type":"template"
+}

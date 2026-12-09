@@ -1,0 +1,25 @@
+{ "object":
+    {
+     "gid":14,
+     "height":59,
+     "id":1,
+     "name":"",
+     "properties":[
+            {
+             "name":"id",
+             "propertytype":"RoleId",
+             "type":"string",
+             "value":"villager-f-4"
+            }],
+     "rotation":0,
+     "type":"npc",
+     "visible":true,
+     "width":32
+    },
+ "tileset":
+    {
+     "firstgid":1,
+     "source":"..\/..\/tilesets\/roles.tsj"
+    },
+ "type":"template"
+}

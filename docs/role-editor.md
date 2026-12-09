@@ -39,6 +39,18 @@
 - 新角色：輸入 id 跟 kind，人形範本（玩家／NPC／盜賊，`HUMAN_KINDS`）多選性別（預設男，男不寫 `sex`），套 `template(kind, sex)`（人形放標準身體＋`handF`／`handB`，獸形照舊＋該 kind 常用欄位）；子分類預設帶目前選的角色的（同 kind 才帶），有子分類排在同子分類最後、沒有排在同 kind 最後；要照現有角色改就用「複製」。
 - role.json 裡沒有角色互相引用的欄位，改名只動 key；其他地方（`story.json` 的 who、`dialog.json` 的 NPC key、Tiled 地圖、`src/` 寫死的 id…）只列不改。改名會讓翻譯情境 `role.<id>` 變 orphan，到翻譯分頁處理（[lang-tool.md](lang-tool.md)）。
 
+## Tiled 三件組（2026-12-09，`roletiled.js`）
+
+比照 prefab（[prefab.md](prefab.md) 第 5 步），每個**非玩家**角色自動產生，讓角色能像 prefab 一樣在 Tiled 拖進地圖：
+
+- 縮圖 `textures/roles/thumbs/role-<id>.png`：照遊戲第一眼的樣子合成（`partsOf(r, items, parts, true)`＝部位＋身上裝備＋手上的，面向預設方向），1:1 遊戲單位。
+- `tilesets/roles.tsj` 一個分頁，一人一格（tile id 一旦給了不換，地圖裡的 gid 才不會跑掉）；`templates/roles/<id>.tj`（`type:"npc"`、屬性 `id`＝`RoleId`、寬高＝縮圖）。三件組的讀寫跟 prefab 共用 `tools/common/tiledset.js` 的 `tiledSet()`。
+- role.json 的 `thumb:{x,y,w,h}`＝縮圖框相對錨點，遊戲／地圖分頁用它從 Tiled 物件左下角反推錨點（規則見 [anchor.md](anchor.md)「Tiled 的角色物件」，`frameOf()`／`cellsFor()`）。表單不顯示（「其他欄位」也不列），標題列「⟳ Tiled」的 hover 看得到。
+- **什麼時候產生**：存檔時（`opt.beforeSave`／`afterSave`）改過的角色自動重產；標題列「⟳ Tiled」＝這個、工具列「⟳ Tiled 全部」＝全部非玩家（都會一起存檔）。部位／試穿／紙娃娃改了長相不會自動重產，要按 ⟳。畫不出來（圖讀不到／全透明）的列在警告裡。
+- **框的左／下變了**：地圖上用這個 template 的物件反向挪同樣的格數（`shiftMaps()`，錨點不動、照 Tiled 排版寫回），狀態列列出改了哪些地圖、提醒 Tiled 開著的要重新載入。地圖寫了就寫了，不在角色分頁的 undo 裡。
+- **改名**：除了地圖／template 的 `id`，template 檔名、地圖裡的 template 路徑、縮圖 png、tsj 那格的圖一起改（`TS.rename()`）。**刪除**：地圖在用擋（自己的 template 沒地圖在用不算），沒在用就存檔時三件組一起刪。**改成玩家**：地圖在用擋存檔；沒在用拿掉三件組＋`thumb`，改回來重產。
+- 一次性遷移（`migrate()`，2026-12-09 已跑）：地圖上舊 template／點物件的角色換成新 template、錨點不動；舊的 `npcs.tsj`／`animals.tsj`／`monsters.tsj`、手做的 role template 刪了（png 還有部位在用，留著）。
+
 ## 檢查
 
 `lab`、數字／布林型別、kind、style、sprite／icon 在 textures.json、部位 id 在 part.json 而且 kind 對、`meat`/`skin`/物品欄／裝備的道具存在（裝備還要有 `equip`）、物品數超過容量、技能存在、作息（上面）。只警告不擋存檔。
@@ -51,9 +63,10 @@
 | `preview.js` | 靜態合成預覽 `previewEl(role, items, parts, {pivots, alpha, noHide})`、`partsOf()`（特效工具也用）、`fillBg()`／`frameOf()`（試穿也用）；縮放平移交給 `panzoom.js`，支點 hit-test 的 `geo.vc`＝原點在畫布上的位置換成世界單位 |
 | `main.js` | 檢查、表單（物品欄格子、作息卡片、部位選圖器、由頭+髮產生）、子分類（新增／改名／刪除／拖曳／右鍵選單）、清單分組、總覽表、新增 |
 | `schedmap.js` | 右欄「作息」地圖（[schedule-tool.md](schedule-tool.md)） |
+| `roletiled.js` | Tiled 三件組：`renderRole()`（合成＋框）、`syncRole()`、`shiftMaps()`、`migrate()`、`TS`（`tiledSet()`） |
 | `role.css` | 預覽、右欄分頁、分段標題、道具格子、部位選圖器、拖曳 ghost／右鍵選單 |
 | `../common/portrait.js` | 頭＋頭髮合成頭像 `portraitOf()` |
 
-測試：`node scripts/test/role.mjs`（OPFS 當假的專案根目錄，含 `src/`：原樣往返、段落收合、整筆 JSON 模式、根目錄模式、物品欄寫法保留、加道具對話框（頁籤／搜尋／Ctrl＋點／+1／裝備篩選／點 icon 換道具）、作息增刪與檢查、預覽有畫出部件與裝備、女角套 equip.f、改名掃 assets/src、新增範本、分組、總覽與子分類篩選、子分類右鍵／新增／撞名／拖曳／改名合併／刪除／改 kind 清掉／新角色帶子分類、合併）、`node scripts/test/role-part.mjs`（部位欄、選圖器只列同 kind／無／取消、改名連帶存 role.json、撞名擋、刪除有人用擋、由頭+髮產生的尺寸與覆蓋確認、沒頭的角色停用）。
+測試：`node scripts/test/role.mjs`（OPFS 當假的專案根目錄，含 `src/`：原樣往返、段落收合、整筆 JSON 模式、根目錄模式、物品欄寫法保留、加道具對話框（頁籤／搜尋／Ctrl＋點／+1／裝備篩選／點 icon 換道具）、作息增刪與檢查、預覽有畫出部件與裝備、女角套 equip.f、改名掃 assets/src、新增範本、分組、總覽與子分類篩選、子分類右鍵／新增／撞名／拖曳／改名合併／刪除／改 kind 清掉／新角色帶子分類、合併）、`node scripts/test/role-tiled.mjs`（Tiled 三件組：框規則、全部重產、遷移錨點不動、框變了挪物件、改名、刪除、改成玩家）、`node scripts/test/role-part.mjs`（部位欄、選圖器只列同 kind／無／取消、改名連帶存 role.json、撞名擋、刪除有人用擋、由頭+髮產生的尺寸與覆蓋確認、沒頭的角色停用）。
 
 不做的：翻譯（`lab`/`des` 的譯文在翻譯分頁編，見 [lang-tool.md](lang-tool.md)）、改其他檔案的引用、預覽動畫／打光、調零件擺放（用試穿分頁調數字，見 [fit-tool.md](fit-tool.md)）、新增部位條目（紙娃娃「存到 pool…」或部位分頁）。

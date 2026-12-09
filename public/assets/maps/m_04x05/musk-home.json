@@ -98,10 +98,6 @@
         {
          "firstgid":505,
          "source":"..\/..\/tilesets\/props.tsj"
-        }, 
-        {
-         "firstgid":522,
-         "source":"..\/..\/tilesets\/npcs.tsj"
         }],
  "tilewidth":32,
  "type":"map",

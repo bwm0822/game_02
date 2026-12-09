@@ -22,6 +22,7 @@ import * as SP from '../../src/data/schedplan.js';
 import {bestPath} from '../../src/data/navgrid.js';
 import * as ME from '../common/pointedit.js';
 import * as MR from '../common/maproles.js';
+import * as RT from './roletiled.js';
 import * as SB from './schedbar.js';
 import * as GT from './gantt.js';
 import * as SE from './schedit.js';
@@ -40,20 +41,24 @@ const D = createDoc({
     ext: {
         title: '地圖／template 裡會一起改的（立刻寫檔，role.json 也一起存）',
         blockDelete: '還有地圖／template 用到這個角色，先到地圖分頁換掉或刪掉：',
-        refs: async (id) => {
+        // 刪除時自己的 Tiled template 沒地圖在用不算（存檔時一起刪）
+        refs: async (id, why) => {
             if (!S.assets) return null;
             const data = await MR.roleRefs(S.assets.dir, id);
+            if (why === 'delete') data.tpls = data.tpls.filter(t => t.rel !== RT.TS.own(id) || t.maps.length);
             return {data, lines: MR.refLines(data), n: MR.refCount(data)};
         },
         rename: async (from, to, data) => {
             let files;
-            try {files = await MR.renameRoleRefs(S.assets.dir, data, from, to);}
+            try {files = [...await MR.renameRoleRefs(S.assets.dir, data, from, to), ...await RT.TS.rename(S.assets.dir, from, to)];}
             catch (e) {showWarn(`地圖沒改完：${e.message}`); return;}
             await D.save();
             for (const f of files) {SH.notifySaved(f); if (f.startsWith('maps/')) forgetMap(f.slice(5).replace(/\.json$/, ''));}
             status(`已改名 ${from} → ${to}：role.json 跟 ${files.join('、')} 都寫好了`);
         },
     },
+    beforeSave: () => tiledBefore(),
+    afterSave: () => tiledAfter(),
     onSaved: (file) => {
         if (file === 'item.json' || file === 'part.json' || file === 'local.json') loadRefs().then(render);
         // 地圖分頁寫了地圖：丟掉烤好的圖重讀
@@ -551,6 +556,73 @@ async function genPortrait(id)
     set(id, ['icon'], name);
     status(`已產生 ${PORTRAIT_DIR.slice(1).join('/')}/${name}.png，icon 改成 ${name}（圖片清單會自動更新）`);
 }
+
+// ---------- Tiled 三件組（roletiled.js） ----------
+// 存檔時：改過的（＋⟳ 指定的）非玩家角色重產縮圖、寫 thumb；刪掉的、改成玩家的拿掉三件組（地圖有用到就擋存檔）
+S.regen = new Set();
+let tiledJobs = null;
+
+async function tiledBefore()
+{
+    tiledJobs = null;
+    if (!S.assets) return;
+    const ids = Object.keys(S.data);
+    const toPlayer = ids.filter(id => S.data[id].kind === 'player' && S.saved[id] && S.saved[id].kind !== 'player');
+    for (const id of toPlayer)
+        if (RT.mapUsed(await MR.roleRefs(S.assets.dir, id)))
+        {
+            showWarn(`${id} 改成玩家角色，但還有地圖在用（先到地圖分頁換掉或刪掉）`);
+            return false;
+        }
+    const jobs = [], fail = [];
+    for (const id of ids.filter(id => RT.hasTiled(S.data[id]) && (D.dirty(id) || S.regen.has(id))))
+    {
+        const res = await RT.renderRole(S.data[id], S.ext.items, S.ext.parts);
+        if (res) jobs.push({id, ...res, old: S.data[id].thumb ?? null});
+        else fail.push(id);
+    }
+    const strip = ids.filter(id => !RT.hasTiled(S.data[id]) && S.data[id].thumb);
+    if (jobs.length || strip.length)
+        commit(() => {
+            for (const j of jobs) S.data[j.id].thumb = j.thumb;
+            for (const id of strip) delete S.data[id].thumb;
+        });
+    tiledJobs = {jobs, fail, drops: [...Object.keys(S.saved).filter(id => !S.data[id]), ...toPlayer]};
+}
+
+async function tiledAfter()
+{
+    const t = tiledJobs;
+    tiledJobs = null;
+    S.regen.clear();
+    if (!t || (!t.jobs.length && !t.drops.length && !t.fail.length)) return;
+    const assets = S.assets.dir, maps = new Set();
+    try
+    {
+        for (const j of t.jobs)
+        {
+            await RT.syncRole(assets, j.id, j.cv);
+            for (const m of await RT.shiftMaps(assets, j.id, j.old, j.thumb)) maps.add(m);
+        }
+        for (const id of t.drops) await RT.TS.drop(assets, id);
+    }
+    catch (e) {return showWarn(`Tiled 縮圖沒寫完：${e.message}`);}
+    SH.notifySaved('tilesets/roles.tsj');
+    for (const j of t.jobs) SH.notifySaved(RT.TS.own(j.id));
+    for (const m of maps) {SH.notifySaved(m); forgetMap(m.slice(5).replace(/\.json$/, ''));}
+    const msg = [t.jobs.length && `Tiled 縮圖 ${t.jobs.length} 個`, t.drops.length && `拿掉 ${t.drops.join('、')} 的 Tiled 三件組`,
+                 maps.size && `地圖上的角色跟著挪了：${[...maps].join('、')}（Tiled 開著的話要重新載入）`].filter(Boolean).join('；');
+    if (t.fail.length) showWarn(`畫不出縮圖（部位的圖讀不到或全透明）：${t.fail.join('、')}${msg ? `\n${msg}` : ''}`);
+    else status(`已存檔：${msg}`);
+}
+
+// ⟳：指定的角色重產（連同還沒存的修改一起存檔）
+async function regenTiled(ids)
+{
+    for (const id of ids) S.regen.add(id);
+    await D.save();
+}
+$('btnTiledAll').onclick = () => regenTiled(Object.keys(S.data).filter(id => RT.hasTiled(S.data[id])));
 
 // ---------- 表單：物品欄 ----------
 // 存檔保留原寫法：字串就留字串（數量改成不是 1 才變 {id, count}），物件就留物件
@@ -1400,7 +1472,7 @@ function schedBox(id, v)
 // ---------- 表單 ----------
 function otherBox(id, r)
 {
-    const known = (k) => !!SC.FIELDS[k];
+    const known = (k) => !!SC.FIELDS[k] || k === 'thumb';
     const raw = Object.fromEntries(Object.entries(r).filter(([k]) => !known(k)));
     const open = S.open['#raw'] ??= false, n = Object.keys(raw).length;
     return h('div', {class: 'box'},
@@ -1463,6 +1535,8 @@ function renderForm()
                 !S.json && [h('button', {type: 'button', onclick: () => allOpen(true)}, '全部展開'),
                             h('button', {type: 'button', onclick: () => allOpen(false)}, '全部收合')],
                 F.modeBtn(),
+                RT.hasTiled(r) && h('button', {type: 'button', title: `重產 Tiled 縮圖＋template（會一起存檔）${r.thumb ? `\n目前框：${JSON.stringify(r.thumb)}` : '\n還沒產生過'}`,
+                    onclick: () => regenTiled([id])}, '⟳ Tiled'),
                 h('button', {type: 'button', onclick: () => D.askRename(id)}, '改名…'),
                 h('button', {type: 'button', onclick: () => D.dup(id)}, '複製'),
                 h('button', {type: 'button', onclick: () => D.remove(id)}, '刪除…')),
@@ -1603,4 +1677,4 @@ async function loadRefs()
 // 給無頭測試用
 window.__re = {S, SM, PZ, SP, SE, ME, SB, GT, openSch, planOf,updateNav, checkStale, renamePoint, deletePoint, toggleRouteEdit, setAssets: D.setAssets, reload: D.reload, save: D.save, commit, set, undo: D.undo, redo: D.redo, add, askNew, dup: D.dup,
                rename: D.rename, remove: D.remove, addSch, scanRefs: D.scanRefs, validate, validateAll, render, IC, JE, SC,
-               pickPart, renamePart, deletePart, genPortrait, loadRefs, grpsOf, newGrp, renameGrp, removeGrp, dropRole, setGrp, setKind, ALL};
+               pickPart, renamePart, deletePart, genPortrait, regenTiled, RT, loadRefs, grpsOf, newGrp, renameGrp, removeGrp, dropRole, setGrp, setKind, ALL};
