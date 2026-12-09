@@ -40,6 +40,7 @@ Tiled 的 tile 物件 `x,y` 是左下角（Tiled 規定），錨點＝左下角�
 - **體型** `bb.tile = {tw, th, ax, ay}`（`bodyOf(grid)`）：錨點在身體第幾欄（從左數）、第幾列（從下數）。**錨點可以在身體任一格的格心**（不能壓在格線上），1×1＝`{1,1,0,0}`。
 - **體型圖**（`Map._graphOf(tile)`）：用到才建（lazy，從當下的 1x1 算），只照尺寸分（`2x1`、`2x2`…），每格＝身體左下格放這裡時整個身體的最大 weight（有牆／出界＝0）；1x1 變了 `_setGridExt()` 重算會蓋到它的左下格。錨點↔左下格的換算（`_base()`）全包在 `Map` 裡：`calcPath`、`getWeightByTile(tx,ty,tile)`、`isStandable(p,tile)`、`getValidPoint(p,{tile})` 吃錨點、回錨點。
 - **走路／站位**：`gw(pt)`（ctx）＝先拿掉自己的 weight 再查體型圖（往右走不被自己擋），`move` 跟 `checkPath` 都用它；擊退先拿掉被推那隻的 weight、逐格 `isStandable(p, 它的 tile)`；`getEmptyPt` 帶自己的 tile。
+- **點當目的地**：`findPath`／`showPath` 只給 `ep`（沒有 `ent`）時，用 `Map.coverEps(ep, tile)` 展開成「身體會蓋到 ep 那格的所有錨點位置」（錨點剛好在 ep 的排第一個＝平手優先），交給 `getPath()` 挑 cost 最低的＝**身體蓋到就算到**（2×1 狼要去 (x,y) 但 (x+1,y) 有人 → 站 (x-1..x, y)）；1×1 展開後只有 ep，行為不變。
 - **靠近**：`Map.ringEps(rect, tile, {diag})`＝身體貼著目標格子範圍時錨點可放的位置，`getApproachEps(rect, moverTile)` 是它的四方向版、衝刺落點（`_dashLandingAt(rect, range)`）用含斜角版，距離＝兩個身體之間隔幾格。
 - **命中／視線**：`_roleAt`、範圍／扇形技能、火牆、`los` 的角色擋都看 `tiles()` 任一格（一隻只算一次；身體蓋到起點或終點的角色不擋）。
 - **瞄準**：`root.aimAt(from)`＝身體上離 from 最近那一格的格心（近戰前撲、轉向、遠程、衝刺、擊退方向）。

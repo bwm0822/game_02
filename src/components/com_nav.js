@@ -62,7 +62,7 @@ export class COM_Nav extends Com
     _showPath({ep,ent})
     {
         const{root,bb}=this.ctx;
-        const eps = ent ? ent.getPts(root) : [ep];
+        const eps = ent ? ent.getPts(root) : this.map.coverEps(ep, bb.tile);
         root.removeWeight?.();
         const path = this._getPath(root.pos, eps)
         root.addWeight?.();
@@ -74,7 +74,7 @@ export class COM_Nav extends Com
     {
         const{root,bb}=this.ctx;
         root.removeWeight?.();
-        const eps = ent ? ent.getPts(root) : [ep];
+        const eps = ent ? ent.getPts(root) : this.map.coverEps(ep, bb.tile);
         const path = this._getPath(root.pos, eps)
         root.addWeight?.();
         bb.path = path;

@@ -210,10 +210,44 @@ run('佔多格角色', async t => {
     t.eq('錨點在右格：bb.tile', v.rtile, JSON.stringify({tw:2, th:1, ax:1, ay:0}));
     t.eq('錨點在右格：tiles()＝左邊一格跟錨點', v.rtiles, '[[0,0],[1,0]]');
     t.check('錨點在右格：路上整身不在牆裡', v.rpath);
-    t.eq('錨點在右格：終點是錨點格', v.rend, '[1,4]');
+    t.check('錨點在右格：終點身體蓋到 (1,4)', v.rend === '[1,4]' || v.rend === '[2,4]', v.rend);
     t.eq('2x2 錨點左上：bb.tile', v.btile, JSON.stringify({tw:2, th:2, ax:0, ay:1}));
     t.eq('2x2 錨點左上：tiles() 往右往下', v.btiles, JSON.stringify([[2,3],[2,4],[3,3],[3,4]].sort()));
     t.check('2x2：尋路不炸', v.bpath);
     t.eq('建出 2x1、2x2 兩張', JSON.stringify(v.keys), '["2x1","2x2"]');
     t.eq('2x2：下排變牆會同步(th=2 迴圈)', JSON.stringify(v.sync), '[1,0,1]');
+
+    // ---- 給點當目的地：身體蓋到就算到 ----
+    const c = await t.eval((d, ox, oy) => {
+        const gs = d.game.scene.getScene('GameScene'), map = gs.map, W = d.GM.W;
+        const at = (i,j) => map.tileToWorld(ox+i, oy+j);
+        const rel = (p) => map.worldToTile(p.x, p.y).map((v,k)=>v-[ox,oy][k]);
+        const Npc = map.constructor.classOf('npc');
+        const o = {};
+        o.cover = JSON.stringify(map.coverEps(at(1,1), {tw:2, th:1, ax:0, ay:0}).map(rel));
+        o.cover22 = JSON.stringify(map.coverEps(at(1,1), {tw:2, th:2, ax:0, ay:1}).map(rel));
+        o.cover1 = JSON.stringify(map.coverEps(at(1,1)).map(rel));
+
+        // 馬身體 (2..3,0)，人在 (2,1)，點 (1,1)：錨點放 (1,1) 會撞人 → 改站 (0..1,1)
+        const wolf = new Npc(gs, at(2,0).x, at(2,0).y); wolf.init_runtime('wolf');
+        map.updateGrid(at(2,1), W.BLOCK, {w:32, h:32});
+        wolf.findPath({ep:at(1,1)});
+        const pts = wolf.bb.path?.pts ?? [];
+        o.ok = wolf.bb.path?.state>0 && pts.length>0;
+        o.end = pts.length ? JSON.stringify(rel(pts.at(-1))) : null;
+        wolf.clearPath();
+        // 身體已經蓋住目的地＝原地
+        wolf.findPath({ep:at(3,0)});
+        o.here = wolf.bb.path?.state>0 && wolf.bb.path.pts.length===0;
+        wolf.clearPath();
+        map.updateGrid(at(2,1), -W.BLOCK, {w:32, h:32});
+        wolf.removeWeight(); wolf.destroy();
+        return o;
+    }, ox, oy);
+    t.eq('coverEps 2x1：錨點在 ep 排第一、再左一格', c.cover, '[[1,1],[0,1]]');
+    t.eq('coverEps 2x2 錨點左上(身體往下長)', c.cover22, JSON.stringify([[1,1],[0,0],[1,0],[0,1]]));
+    t.eq('coverEps 1x1＝只有 ep', c.cover1, '[[1,1]]');
+    t.check('錨點撞人時改用身體蓋到目的地的位置', c.ok);
+    t.eq('終點＝(0,1)（身體 0..1 蓋到 (1,1)）', c.end, '[0,1]');
+    t.check('身體已蓋住目的地＝不用走', c.here);
 });

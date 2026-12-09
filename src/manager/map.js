@@ -184,6 +184,17 @@ class Map
     // 錨點格 → 身體左下格(體型圖的格子)
     _base(tx, ty, {ax=0, ay=0}={}) {return [tx-ax, ty+ay];}
 
+    // 身體會蓋到 ep 那格的所有錨點位置(錨點剛好在 ep 的排第一個)
+    coverEps(ep, {tw=1, th=1, ax=0, ay=0}={})
+    {
+        const [ex,ey] = this.worldToTile(ep.x, ep.y);
+        const eps = [this.tileToWorld(ex,ey)];
+        for(let ty=ey-ay; ty<=ey-ay+th-1; ty++)
+            for(let tx=ex+ax-tw+1; tx<=ex+ax; tx++)
+                if(tx!==ex || ty!==ey) {eps.push(this.tileToWorld(tx,ty));}
+        return eps;
+    }
+
     //------------------------------------------------------
     //  Public
     //------------------------------------------------------
