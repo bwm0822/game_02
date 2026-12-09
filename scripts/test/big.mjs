@@ -236,6 +236,21 @@ run('佔多格角色', async t => {
         o.ok = wolf.bb.path?.state>0 && pts.length>0;
         o.end = pts.length ? JSON.stringify(rel(pts.at(-1))) : null;
         wolf.clearPath();
+        // 游標預覽：方塊畫在游標格 (1,1)、錨點 (0,1) 不在游標格＝最後一點要畫
+        const P0 = d.GM.player, mkey = d.GM.ICON.MARK.split(':')[0];
+        d.GM.player = wolf;
+        gs.showPath(at(1,1));
+        d.GM.player = P0;
+        const sp = gs.children.list.find(c => c.texture?.key===mkey && c.depth===Infinity && c.visible);
+        o.mark = sp ? JSON.stringify(rel(sp)) : null;
+        o.markEnd = gs._path ? JSON.stringify(rel(gs._path.ep)) : null;
+        o.dots = gs._path?.pts?.length ?? -1;
+        gs._path = null;
+        let n = 0;
+        const g = wolf.coms[Object.keys(wolf.coms).find(k => wolf.coms[k]._showPath)]?._graph;
+        if (g) {const f = g.fillCircleShape; g.fillCircleShape = (...a) => {n++; return f.apply(g, a);}; wolf.showPath({ep:at(1,1)}); g.fillCircleShape = f;}
+        o.drawn = n;
+        wolf.clearPath();
         // 身體已經蓋住目的地＝原地
         wolf.findPath({ep:at(3,0)});
         o.here = wolf.bb.path?.state>0 && wolf.bb.path.pts.length===0;
@@ -250,4 +265,7 @@ run('佔多格角色', async t => {
     t.check('錨點撞人時改用身體蓋到目的地的位置', c.ok);
     t.eq('終點＝(0,1)（身體 0..1 蓋到 (1,1)）', c.end, '[0,1]');
     t.check('身體已蓋住目的地＝不用走', c.here);
+    t.eq('游標預覽：錨點＝(0,1)', c.markEnd, '[0,1]');
+    t.eq('游標預覽：方塊畫在游標格 (1,1)', c.mark, '[1,1]');
+    t.eq('錨點≠游標格：最後一點也畫', c.drawn, c.dots);
 });

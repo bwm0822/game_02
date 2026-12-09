@@ -600,14 +600,16 @@ export class GameScene extends Scene
         const path = GM.player.showPath({ep,ent});
         if(path)
         {
+            // 佔多格角色的錨點可能不在游標格，方塊一律畫在游標格
+            const mp = ent ? path.ep : this.map.tileToWorld(...this.map.worldToTile(ep.x, ep.y));
             if(path.state===GM.PATH_OK)
             {
                 if(this._ent) {UiMark.close();}
-                else {UiMark.show(path.ep,GM.COLOR.WHITE);}
+                else {UiMark.show(mp,GM.COLOR.WHITE);}
             }
             else
             {
-                UiMark.show(path.ep,GM.COLOR.RED);
+                UiMark.show(mp,GM.COLOR.RED);
             }
         }
         else

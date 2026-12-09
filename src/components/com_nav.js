@@ -55,6 +55,12 @@ export class COM_Nav extends Com
         this._graph.clear();
     }
 
+    _sameTile(a, b)
+    {
+        const [ax,ay] = this.map.worldToTile(a.x, a.y), [bx,by] = this.map.worldToTile(b.x, b.y);
+        return ax===bx && ay===by;
+    }
+
     _updatePath() {this._drawPath(this.bb.path);}
 
     _updateDebugPath() {this._drawPath(this.bb.path,{alpha:0.5,size:10});}
@@ -66,7 +72,7 @@ export class COM_Nav extends Com
         root.removeWeight?.();
         const path = this._getPath(root.pos, eps)
         root.addWeight?.();
-        if(path) {this._drawPath(path,{drawLast:!!ent});}
+        if(path) {this._drawPath(path,{drawLast:!!ent || !this._sameTile(path.ep, ep)});}
         return path;
     }
 
