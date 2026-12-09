@@ -374,6 +374,14 @@ class Map
         return returnnull ? null : p;
     }
 
+    // 在 from 旁邊空地掉一個地上的道具(content＝{id,count,...})；com 不直接 new 地圖物件，走 ctx.dropItem()
+    dropItem(from, content)
+    {
+        const at = this.getValidPoint(from, {th:GM.W.EMPTY, random:true, includeP:false});
+        const cls = Map.classOf('pickup');
+        return new cls(this.scene, from.x, from.y-32).init_runtime(content).falling(at);
+    }
+
     // 計算 mover 靠近 target 時，mover anchor 的所有合法候選位置
     // targetTile/moverTile = {tw, th}，anchor 在左下角 tile
     // checkWeight=false 時只做幾何計算，不過濾動態權重（供 isAt 判斷用）

@@ -1,7 +1,6 @@
 import Com from './com.js'
 import Utility from '../core/utility.js'
 import DB from '../data/db.js'
-import Pickup from '../items/pickup.js'
 import AudioManager from '../manager/audio.js'
 import {GM} from '../core/setting.js'
 import {T,dlog} from '../core/debug.js'
@@ -151,10 +150,8 @@ export class COM_Storage extends Com
 
     _drop(ent)
     {
-        let p = this.ctx.ept(this.pos,{th:GM.W.EMPTY,random:true,includeP:false});
-        let go = new Pickup(this.scene,this.pos.x,this.pos.y-32).init_runtime(ent.content);
-        go.falling(p);
-        const {send}=this.ctx;
+        const {send, dropItem}=this.ctx;
+        dropItem(ent.content);
         send('msg','_drop_item'.lab({item:ent.label}));
         ent.empty();
         AudioManager.drop();

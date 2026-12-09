@@ -2,7 +2,6 @@ import Com from './com.js'
 import DB from '../data/db.js'
 import {GM} from '../core/setting.js'
 import TimeSystem from '../systems/time.js'
-import Pickup from '../items/pickup.js'
 import AudioManager from '../manager/audio.js'
 import Local from '../infra/local.js'
 const _tag = 'harvest';
@@ -120,7 +119,7 @@ export class COM_Chop extends COM_Harvest
 
     async _take(taker)
     {
-        const {scene, root, send, ept} = this.ctx;
+        const {root, send, dropItem} = this.ctx;
         const p = this._p;
         let putDown = null;
         if(p.tool)
@@ -149,9 +148,7 @@ export class COM_Chop extends COM_Harvest
         if(p.drop)
         {
             const {id, count = 1} = p.drop;
-            const pos = root.pos;
-            const at = ept(pos, {th:GM.W.EMPTY, random:true, includeP:false});
-            new Pickup(scene, pos.x, pos.y - 32).init_runtime({id, count}).falling(at);
+            dropItem({id, count});
             send('msg', '_harvest_drop'.lab({item:_lab(id), count}));
         }
         return true;

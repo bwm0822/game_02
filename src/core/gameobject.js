@@ -66,8 +66,9 @@ export class GameObject extends Phaser.GameObjects.Container
                         send : this._send.bind(this),
                         ept : this._getEmptyPt.bind(this),
                         fpt : this._getFleePt.bind(this),
-                        probe : this._probe.bind(this), 
-                        gw : this._getWeight.bind(this), 
+                        probe : this._probe.bind(this),
+                        gw : this._getWeight.bind(this),
+                        dropItem : (content)=>this.scene.map.dropItem(this.pos, content),
                     }}
 
     // 所有可操作的指令
