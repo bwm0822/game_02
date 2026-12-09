@@ -55,7 +55,7 @@ export default class DB
 
         this._workDB = scene.cache.json.get('work') ?? {};
 
-        this._fixtureDB = scene.cache.json.get('fixture') ?? {};
+        this._usageDB = scene.cache.json.get('usage') ?? {};
 
         this._navDB = scene.cache.json.get('navgraph');
 
@@ -130,10 +130,10 @@ export default class DB
     // work.json 的一筆＝NPC 怎麼用這類 prefab(key＝作息 do＝prefab kind)；不是工作的 do(idle、patrol…)查不到是正常的
     static work(id) { return this._workDB?.[id]; }
 
-    // fixture.json＝物件種類的預設組合 {<type>:{caps, occlude}}(Tiled type、item.json device.class、存檔 class 都查它)
-    static fixture(type) { return this._fixtureDB?.[type]; }
+    // usage.json＝Fixture 的能力組合 {<usage>:{caps, occlude}}(prefab usage、Tiled type、item.json device.type、存檔 type 都查它)
+    static usage(usage) { return this._usageDB?.[usage]; }
 
-    static fixtures() { return this._fixtureDB ?? {}; }
+    static usages() { return this._usageDB ?? {}; }
 
     static navgraph() { return this._navDB; }
 

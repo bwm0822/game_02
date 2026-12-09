@@ -53,5 +53,5 @@ export default class Remains extends GameObject
         return this;
     }
 
-    save() {super.save({class:'remains', ...this.pos, born:this._born});}
+    save() {super.save({type:'remains', ...this.pos, born:this._born});}
 }

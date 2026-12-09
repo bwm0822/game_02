@@ -10,7 +10,7 @@ const MAP_DIR = `${ASSETS}/maps`;
 const roles = JSON.parse(fs.readFileSync(`${ASSETS}/json/role.json`, 'utf-8'));
 const readJson = (rel) => {try {return JSON.parse(fs.readFileSync(`${ASSETS}/${rel}`, 'utf-8'));} catch {return null;}};
 const prefabs = readJson('json/prefab.json') ?? {};
-const presets = readJson('json/fixture.json') ?? {};
+const usages = readJson('json/usage.json') ?? {};
 
 function mapNames(dir, pre = '', out = [])
 {
@@ -56,12 +56,12 @@ for (const name of all)
     }
     for (const o of d.objs.filter(isReadObj))
     {
-        const x = readIssue(o, prefabs, presets);
+        const x = readIssue(o, prefabs, usages);
         if (x) report(x.level, `maps/${name}.json 物件 ${o.id}（閱讀）`, x.msg);
     }
     for (const o of d.objs)
     {
-        const x = typeIssue(o, presets);
+        const x = typeIssue(o, usages);
         if (x) report(x.level, `maps/${name}.json 物件 ${o.id}`, x.msg);
     }
 }
@@ -73,7 +73,7 @@ for (const name of all)
         if (f.isDirectory()) {tplTypes(path.join(dir, f.name), `${pre}${f.name}/`); continue;}
         if (!f.name.endsWith('.tj')) continue;
         const o = readJson(`templates/${pre}${f.name}`)?.object;
-        const x = o && typeIssue({type: o.type || o.class || ''}, presets);
+        const x = o && typeIssue({type: o.type || o.class || ''}, usages);
         if (x) report(x.level, `templates/${pre}${f.name}`, x.msg);
     }
 })(`${ASSETS}/templates`);

@@ -1,7 +1,7 @@
 // prefab → Tiled（docs/prefab.md 第 5 步）：每筆 prefab 產生
 //   縮圖 textures/prefabs/prefab-<id>.png（預設狀態的 png 零件合成，大小＝thumb＝所有狀態 png 的外框）
 //   tilesets/prefabs.tsj 一格（圖片集合型；tile id 一旦給了就不換，地圖裡的 gid 才不會跑掉）
-//   templates/prefabs/<id>.tj（gid＝那格、寬高＝thumb、屬性 prefab，type＝prefab 的 class（沒寫＝fixture）；已有的保留其他屬性）
+//   templates/prefabs/<id>.tj（gid＝那格、寬高＝thumb、屬性 prefab，type＝prefab 的 usage（沒寫＝deco）；已有的保留其他屬性）
 // 遊戲裡 ItemView 有 prefab 就不畫 gid 那張縮圖，錨點用 thumb 從 tile 物件左下角換回來
 import * as FS from '../common/fs.js';
 import * as IC from '../common/icons.js';
@@ -9,7 +9,7 @@ import {stringify, eolOf} from '../common/tiledjson.js';
 import {roleRefs, renameRoleRefs, refsWith} from '../common/maproles.js';
 import {joinPath} from '../../src/data/navgrid.js';
 import {defaultImgs} from '../../src/core/prefab.js';
-import {ENUM, classOf} from '../../src/data/caps.js';
+import {ENUM, usageOf} from '../../src/data/caps.js';
 
 const ASSETS = 'public/assets';
 const PNG_DIR = `${ASSETS}/textures/prefabs`;
@@ -126,9 +126,9 @@ export async function syncPrefab(root, id, pf)
     await writeTsj(t);
     const dir = await mkdirs(root, TPL_DIR);
     const old = await readJson(dir, `${id}.tj`);
-    const obj = old?.data?.object ?? {id: 1, name: '', type: 'fixture', rotation: 0, visible: true};
+    const obj = old?.data?.object ?? {id: 1, name: '', type: 'deco', rotation: 0, visible: true};
     const props = (obj.properties ?? []).filter(p => p.name !== 'prefab');
-    Object.assign(obj, {type: classOf(null, pf), gid: tile.id + 1, width: cv.width, height: cv.height, properties: [{name: 'prefab', propertytype: ENUM.prefab, type: 'string', value: id}, ...props]});
+    Object.assign(obj, {type: usageOf(null, pf), gid: tile.id + 1, width: cv.width, height: cv.height, properties: [{name: 'prefab', propertytype: ENUM.prefab, type: 'string', value: id}, ...props]});
     await writeJson(dir, `${id}.tj`, {object: obj, tileset: {firstgid: 1, source: '../../tilesets/prefabs.tsj'}, type: 'template'}, old?.eol);
     return tile.id;
 }

@@ -372,7 +372,7 @@ function draw()
     renderDatalists({
         items: Object.keys(S.items),
         cat_sub: [...SC.FIELDS.cat_sub.suggest, ...its.flatMap(it => it.cat_sub ?? [])],
-        class: [...SC.FIELDS.device.fields.class.suggest, ...its.map(it => it.device?.class)],
+        type: [...SC.FIELDS.device.fields.type.suggest, ...its.map(it => it.device?.type)],
         key: [...SC.STATS, ...effs.map(e => e.key)],
         id: [...SC.EFF_FIELDS.id.suggest, ...S.fx, ...effs.map(e => e.id)],
         anim: S.anims ?? [],

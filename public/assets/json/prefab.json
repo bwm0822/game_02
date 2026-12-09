@@ -142,7 +142,7 @@
     "saveLook": false
   },
   "inn-01": {
-    "class": "port",
+    "usage": "port",
     "grid": {
       "x": -96,
       "y": -64,
@@ -207,7 +207,7 @@
     "occlude": "solid"
   },
   "house-01": {
-    "class": "port",
+    "usage": "port",
     "saveLook": false,
     "parts": [
       {
@@ -267,7 +267,7 @@
     "occlude": "solid"
   },
   "house-02": {
-    "class": "port",
+    "usage": "port",
     "parts": [
       {
         "img": "house-02",
@@ -326,7 +326,7 @@
     "occlude": "solid"
   },
   "sign-01": {
-    "class": "sign",
+    "usage": "sign",
     "lab": "路標",
     "parts": [
       {
@@ -356,7 +356,7 @@
     }
   },
   "tree": {
-    "class": "chop",
+    "usage": "chop",
     "tool": "axe",
     "hits": 3,
     "look": "full",
@@ -403,7 +403,7 @@
     "respawn": 60
   },
   "appletree": {
-    "class": "harvest",
+    "usage": "harvest",
     "yield": {
       "id": "apple",
       "count": 1
@@ -440,7 +440,7 @@
     }
   },
   "grapetree": {
-    "class": "harvest",
+    "usage": "harvest",
     "yield": {
       "id": "grapes",
       "count": 1
@@ -477,7 +477,7 @@
     }
   },
   "mushtree": {
-    "class": "harvest",
+    "usage": "harvest",
     "yield": {
       "id": "mushroom",
       "count": 1

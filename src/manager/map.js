@@ -15,16 +15,16 @@ import {T,dlog} from '../core/debug.js'
 import {playParticle} from '../core/particle.js'
 import {objTypes} from '../data/caps.js'
 
-// 不是 Fixture 的 class；其他(fixture.json 的預設組合)都是 Fixture.of(type)
+// 不是 Fixture 的 class；其他(usage.json 的 key)都是 Fixture.of(type)
 const OTHER_CLASS = {pickup:Pickup, npc:Npc, point:Point, remains:Remains, dummy:Dummy};
 
 
 class Map
 {
-    // Tiled type／item.json device.class／存檔 runtime 的 class → class
+    // Tiled type／item.json device.type／存檔 runtime 的 type → class
     static classOf(type)
     {
-        return OTHER_CLASS[type] ?? (DB.fixture(type) ? Fixture.of(type) : undefined);
+        return OTHER_CLASS[type] ?? (DB.usage(type) ? Fixture.of(type) : undefined);
     }
 
     constructor(scene)
@@ -76,7 +76,7 @@ class Map
             });
 
             let objs = map.createFromObjects(layer.name,
-                objTypes(DB.fixtures()).map(type=>({type, classType:Map.classOf(type)}))
+                objTypes(DB.usages()).map(type=>({type, classType:Map.classOf(type)}))
                     .filter(c=>!(scene.sandbox && c.type==='npc')));   // sandbox 的角色只有場景分頁自己放的
             objs.forEach((obj) => {obj.init_prefab?.()});
             layer.objects.forEach((obj)=>this._objParticle(scene, obj, objs));

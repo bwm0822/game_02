@@ -12,13 +12,13 @@ import {COM_Manu} from '../components/com_manufacture.js'
 import {COM_Pickable} from '../components/com_pickable.js'
 import {COM_Port, COM_Node} from '../components/com_port.js'
 import {COM_Chop, COM_Harvest} from '../components/com_harvest.js'
-import {CAPS, capsOf, classOf} from '../data/caps.js'
+import {CAPS, capsOf, usageOf} from '../data/caps.js'
 import DB from '../data/db.js'
 
 const COMS = {chop:COM_Chop, harvest:COM_Harvest, read:COM_Read, bed:COM_Bed, storage:COM_Storage, lock:COM_Lock, door:COM_Door, lamp:COM_Lamp,
               well:COM_Well, manu:COM_Manu, pickable:COM_Pickable, port:COM_Port, node:COM_Node};
 
-// 地圖物件的通用組裝者：class(fixture.json 的 key；有 prefab＝prefab 的 class)決定能力(caps)，照能力掛元件(docs/prefab.md)
+// 地圖物件的通用組裝者：usage(usage.json 的 key；有 prefab＝prefab 的 usage)決定能力(caps)，照能力掛元件(docs/prefab.md)
 export default class Fixture extends GameObject
 {
     static _cls = {};
@@ -26,21 +26,21 @@ export default class Fixture extends GameObject
     static of(type) {return this._cls[type] ??= class extends Fixture {get objType() {return type;}};}
 
     // 建它的 type（不能叫 type：Phaser 的 GameObject 自己有 type 欄位）
-    get objType() {return 'fixture';}
-    // 實際的 class：有 prefab 照 prefab 的 class，_build 前＝objType
-    get preset() {return this._preset ?? this.objType;}
+    get objType() {return 'deco';}
+    // 實際的 usage：有 prefab 照 prefab 的 usage，_build 前＝objType
+    get usage() {return this._usage ?? this.objType;}
     get caps() {return this._caps ?? [];}
     hasCap(cap) {return this.caps.includes(cap);}
 
-    // prefab 的 occlude 由 ItemView 蓋掉這個；預設組合沒寫＝solid
-    get occludeType() {return GM.OCCLUDE[DB.fixture(this.preset)?.occlude?.toUpperCase()] ?? GM.OCCLUDE.SOLID;}
+    // prefab 的 occlude 由 ItemView 蓋掉這個；usage 沒寫＝solid
+    get occludeType() {return GM.OCCLUDE[DB.usage(this.usage)?.occlude?.toUpperCase()] ?? GM.OCCLUDE.SOLID;}
 
     // noCaps＝只建外觀(場景分頁的 prefab 實例)
     _build(viewCfg={}, noCaps=false)
     {
         const pf = this.bb.prefab ? DB.prefab(this.bb.prefab) : null;
-        this._preset = classOf(this.objType, pf);
-        this._caps = noCaps ? [] : capsOf(this.preset, DB.fixtures());
+        this._usage = usageOf(this.objType, pf);
+        this._caps = noCaps ? [] : capsOf(this.usage, DB.usages());
         if(this._caps.some(c=>CAPS[c].act)) {this.bb.interactive = true;}
 
         this._caps.filter(c=>CAPS[c].pre).forEach(c=>this.addCom(new COMS[c]()));
@@ -56,7 +56,7 @@ export default class Fixture extends GameObject
         return this;
     }
 
-    // 放置道具(item.json device.class)／存檔重建(runtime 的 class)：外觀跟數值照 item.json 那筆的 bb
+    // 放置道具(item.json device.type)／存檔重建(runtime 的 type)：外觀跟數值照 item.json 那筆的 bb
     init_runtime(obj)
     {
         if(!super.init_prefab()) {return;}
@@ -87,7 +87,7 @@ export default class Fixture extends GameObject
 
     save()
     {
-        super.save(this._rtId!=null ? {...this.pos, class:this.preset, id:this._rtId} : {});
+        super.save(this._rtId!=null ? {...this.pos, type:this.objType, id:this._rtId} : {});
     }
 
     static ghost(scene, obj)

@@ -333,7 +333,7 @@ export class GameScene extends Scene
         if(objs)
         {
             objs.forEach((obj)=>{
-                const cls = Map.classOf(obj.class??'pickup');
+                const cls = Map.classOf(obj.type??'pickup');
                 if(cls) {new cls(this,obj.x,obj.y).init_runtime(obj);}
             });
             Record.game.scenes[this._data.map].runtime = [];
@@ -767,7 +767,7 @@ export class GameScene extends Scene
         }
 
         const pf = dat.bb?.prefab ? DB.prefab(dat.bb.prefab) : null;
-        this._placeGhost = (pf ? prefabGhost(this, pf) : Map.classOf(dat.device.class)?.ghost?.(this, ent.content))
+        this._placeGhost = (pf ? prefabGhost(this, pf) : Map.classOf(dat.device.type)?.ghost?.(this, ent.content))
             ?.setDepth(Infinity).setAlpha(0.5).setVisible(false);
     }
 
@@ -819,7 +819,7 @@ export class GameScene extends Scene
     {
         if(!this.isPlaceable(pt)) {return;}
         const {dat, ent} = this._placeData;
-        const cls = Map.classOf(dat.device.class);
+        const cls = Map.classOf(dat.device.type);
         if(!cls) {return;}
         const {cx, cy} = this._placeAt(pt);
         new cls(this, cx, cy).init_runtime(ent.content);

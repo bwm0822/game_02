@@ -10,7 +10,7 @@ run('plant', async t => {
         const {default: Fixture} = await import('/src/items/fixture.js');
         const tree = d.objs().find(o => o instanceof Fixture && o.bb.prefab === 'tree');
         window.__pl = {tree};
-        return tree && {p: tree.preset, caps: tree.caps.join(), coms: Object.keys(tree.coms).sort().join(), look: tree.getLook(), act: Object.keys(tree.acts).join(),
+        return tree && {p: tree.usage, caps: tree.caps.join(), coms: Object.keys(tree.coms).sort().join(), look: tree.getLook(), act: Object.keys(tree.acts).join(),
                         i: !!tree.view.interactive, occ: tree.occludeType === d.GM.OCCLUDE.SOLID};
     });
     t.eq('地圖上的樹：prefab tree＝class chop、COM_Chop、full、可互動、solid', JSON.stringify(tree0),
@@ -61,7 +61,7 @@ run('plant', async t => {
         const n = (id) => p.queryItem(i => i.id === id).reduce((s, i) => s + (i.count ?? 1), 0);
         const apple = mk('appletree', 987801), mush = mk('mushtree', 987802);
         const a0 = n('apple'), m0 = n('mushroom');
-        const first = [apple.preset, Object.keys(apple.acts).join(), apple.getLook()];
+        const first = [apple.usage, Object.keys(apple.acts).join(), apple.getLook()];
         for (let i = 0; i < 3; i++) await apple.coms.harvest._onAct(p);
         const imgsOn = (go) => go.view._parts.filter(e => e.holder?.visible).map(e => e.p.img);
         const ap = [n('apple') - a0, apple.harvest, apple.getLook(), apple.view._zone.input.enabled, imgsOn(apple).join()];

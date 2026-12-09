@@ -344,7 +344,7 @@ run('prefab', async t => {
         const gs = d.game.scene.getScene('GameScene');
         const {default: Fixture} = await import('/src/items/fixture.js');
         const Pot = Fixture.of('pot');
-        d.DB._prefabDB.t_pot = {class: 'pot', look: 'off', acts: {turn_on: 'on'}, thumb: {x: -20, y: -40, w: 40, h: 40},
+        d.DB._prefabDB.t_pot = {usage: 'pot', look: 'off', acts: {turn_on: 'on'}, thumb: {x: -20, y: -40, w: 40, h: 40},
                                 parts: [{img: 'Barrel'}, {img: 'Crate', y: -20, look: 'on'}, {light: {r: 60}, look: 'on'}]};
         d.DB._itemDB.t_potitem = {...d.DB.item('pot'), bb: {prefab: 't_pot'}};
         const pl = d.GM.player, out = {};
@@ -366,7 +366,7 @@ run('prefab', async t => {
         const n0 = rt.length;
         go.save();
         const e = rt[n0];
-        out.saved = [e.class, e.id, e.x - cell.x, e.y - cell.y, e.look];
+        out.saved = [e.type, e.id, e.x - cell.x, e.y - cell.y, e.look];
         rt.splice(n0, 1);
         go.emit('remove');
         const go2 = new Pot(gs, e.x, e.y);

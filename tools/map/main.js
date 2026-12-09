@@ -93,7 +93,7 @@ async function loadRefs()
 {
     S.roles = await readJsonFile('role.json', {});
     S.prefabs = await readJsonFile('prefab.json', {});
-    S.fixtures = await readJsonFile('fixture.json', {});
+    S.usages = await readJsonFile('usage.json', {});
     S.items = await readJsonFile('item.json', {});
     S.parts = await PT.readParts(S.assets.json).catch(() => ({}));
     const nav = S.nav = await readJsonFile('navgraph.json', {nodes: {}, edges: {}});
@@ -289,12 +289,12 @@ async function summarize(name)
                 if (!tplCache.has(p)) tplCache.set(p, MV.readJson(p));
                 tpl = await tplCache.get(p);
             }
-            const o = attachCaps(resolveObject(raw, tpl), S.prefabs, S.fixtures);
+            const o = attachCaps(resolveObject(raw, tpl), S.prefabs, S.usages);
             if (o.name) names.add(o.name);
             if (isPortObj(o)) ports.push(o);
             if (isPrefabObj(o)) {const x = prefabIssue(o, S.prefabs); if (x) issues.push(`物件 ${o.id}：${x.msg}`);}
-            {const x = typeIssue(o, S.fixtures); if (x) issues.push(`物件 ${o.id}：${x.msg}`);}
-            if (isReadObj(o)) {const x = readIssue(o, S.prefabs, S.fixtures); if (x) issues.push(`物件 ${o.id}：${x.msg}`);}
+            {const x = typeIssue(o, S.usages); if (x) issues.push(`物件 ${o.id}：${x.msg}`);}
+            if (isReadObj(o)) {const x = readIssue(o, S.prefabs, S.usages); if (x) issues.push(`物件 ${o.id}：${x.msg}`);}
             if (o.name && o.type !== 'npc')
             {
                 const w = o.width || map.tilewidth, hh = o.height || map.tileheight;
@@ -1627,7 +1627,7 @@ addEventListener('keydown', (e) => {
 });
 SH.onSaved((file) => {
     if (!S.assets) return;
-    if (file === 'role.json' || file === 'prefab.json' || file === 'fixture.json') act(loadRefs().then(() => resummarize(S.maps.map(m => m.name))).then(render));
+    if (file === 'role.json' || file === 'prefab.json' || file === 'usage.json') act(loadRefs().then(() => resummarize(S.maps.map(m => m.name))).then(render));
     else if (['item.json', 'part.json'].includes(file)) act(loadRefs().then(render));
     else if (file === 'story.json') act(loadSpawns().then(renderRight));
     // template 改了（角色分頁改名）：快取全丟、整個重讀

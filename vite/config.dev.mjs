@@ -12,7 +12,7 @@ const TSJ = norm(resolve('public/assets/tilesets')) + '/';
 const IMG = norm(resolve('images')) + '/';
 const IMG_WATCH = /\.png$|\.pdproj\.json$/i;
 const JSON_DIR = norm(resolve('public/assets/json')) + '/';
-const TT_JSON = /^(prefab|role|item|particle|fixture)\.json$/;
+const TT_JSON = /^(prefab|role|item|particle|usage)\.json$/;
 const MAPS = norm(resolve('public/assets/maps')) + '/';
 const TPL = norm(resolve('public/assets/templates')) + '/';
 

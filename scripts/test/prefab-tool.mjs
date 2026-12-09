@@ -23,7 +23,7 @@ run('prefab-tool', async t => {
         const proj = await dir(opfs, 'game');
         const json = await dir(proj, 'public', 'assets', 'json');
         await write(json, 'item.json', JSON.stringify({wood: {cat: 'CAT_ITEM'}, axe: {cat_sub: ['axe']}, hammer: {cat_sub: 'hammer'}}));
-        await write(json, 'fixture.json', await (await fetch('/assets/json/fixture.json')).text());
+        await write(json, 'usage.json', await (await fetch('/assets/json/usage.json')).text());
         await write(json, 'role.json', await (await fetch('/assets/json/role.json')).text());
         // sandbox 的 DB 讀的是真的 particle.json：用遊戲裡有的 id（fire-charge 的 emitZone 是圓 (0,-16) r18）
         await write(json, 'particle.json', JSON.stringify({'fire-charge': {img: 'p-dot', mode: 'stream', emitZone: {type: 'edge', source: {x: 0, y: -16, r: 18}, quantity: 12}}}));
@@ -801,14 +801,14 @@ run('prefab-tool', async t => {
         hvSel().dispatchEvent(new win.Event('change'));
         out.hvNone = await until(() => sc.S.draft && !('hover' in sc.S.draft.pf)) && [!!hvSel(), (await pfDisk()).fire_pit.hover ?? null];
 
-        // ---------- class：下拉寫草稿（fixture＝拿掉）、下面列 class 的 prefab 參數、換 class 清掉不屬於的參數、缺 full 零件 ⚠；sandbox 實例不掛元件 ----------
-        const clsSel = () => doc.querySelector('#right [data-k="class"]');
-        const setCls = async (v, want) => {clsSel().value = v; clsSel().dispatchEvent(new win.Event('change')); await until(() => (sc.S.draft?.pf.class ?? null) === want);};
+        // ---------- usage：下拉寫草稿（deco＝拿掉）、下面列 usage 的 prefab 參數、換 usage 清掉不屬於的參數、缺 full 零件 ⚠；sandbox 實例不掛元件 ----------
+        const clsSel = () => doc.querySelector('#right [data-k="usage"]');
+        const setCls = async (v, want) => {clsSel().value = v; clsSel().dispatchEvent(new win.Event('change')); await until(() => (sc.S.draft?.pf.usage ?? null) === want);};
         const fld = (k) => doc.querySelector(`#right [data-k="${k}"]`);
         out.clsOpts = [[...clsSel().options].map(o => o.value).includes('chop'), clsSel().value, !!fld('caps')];
         await setCls('chop', 'chop');
         out.chopParams = ['tool', 'hits.v', 'drop', 'drop.count', 'respawn.v'].map(k => !!fld(k));
-        out.chopWarn = /full/.test(fld('classWarn')?.title ?? '');
+        out.chopWarn = /full/.test(fld('usageWarn')?.title ?? '');
         out.kdChop = (() => {
             // 實例區（prefab／位置／狀態）不算；屬性區的方塊／動作／api 列另有自己的寫法
             const ks = [...doc.querySelectorAll('#right table.props td.k')].filter(td => !td.closest('tr[data-box]') && !td.closest('tr[data-act]') && !td.closest('tr[data-api]') &&
@@ -847,12 +847,12 @@ run('prefab-tool', async t => {
         })();
         doc.querySelector('dialog.itempick .tile[data-id="wood"]').click();
         await until(() => sc.S.draft?.pf.drop?.id === 'wood');
-        await until(() => game().__dbg.DB.prefab('fire_pit')?.class === 'chop' && sb()._insts.f1?.go.view);
-        out.clsSb = [sb()._insts.f1.go.caps.length, Object.keys(sb()._insts.f1.go.coms).join(), (await pfDisk()).fire_pit.class ?? null];
+        await until(() => game().__dbg.DB.prefab('fire_pit')?.usage === 'chop' && sb()._insts.f1?.go.view);
+        out.clsSb = [sb()._insts.f1.go.caps.length, Object.keys(sb()._insts.f1.go.coms).join(), (await pfDisk()).fire_pit.usage ?? null];
         await setCls('harvest', 'harvest');
         out.clsSwitch = [sc.S.draft.pf.hits ?? null, sc.S.draft.pf.drop ?? null, !!fld('times.v'), !!fld('hits.v'), !!fld('yield')];
-        await setCls('fixture', null);
-        out.clsNone = [!('class' in sc.S.draft.pf), !fld('times.v')];
+        await setCls('deco', null);
+        out.clsNone = [!('usage' in sc.S.draft.pf), !fld('times.v')];
 
         // ---------- hover 多邊形：「編輯外框…」對話框（底圖預設＝預設狀態的 png）畫 4 點閉合、Shift 吸世界格線交點；確定進草稿、sandbox 照草稿；
         //            搬錨點跟著反向挪；✕ 拿掉；取消不動 ----------
@@ -1058,7 +1058,7 @@ run('prefab-tool', async t => {
     t.eq('Tiled：prefabs.tsj（name＝檔名、tile id 照產生順序）', JSON.stringify([tname, ttiles]), JSON.stringify(['prefabs', [[0, '../textures/prefabs/prefab-forge.png'], [1, '../textures/prefabs/prefab-brazier.png']]]));
     t.check('Tiled：tsj 圖大小＝縮圖外框', tw);
     t.check('Tiled：template gid＝那格、寬高＝縮圖外框', tgid && tsize, JSON.stringify(r.tiled));
-    t.eq('Tiled：template 預設 type fixture、屬性 prefab（PrefabId 下拉）、指 prefabs.tsj', JSON.stringify([ttype, tprops, tsrc]), JSON.stringify(['fixture', [{name: 'prefab', propertytype: 'PrefabId', type: 'string', value: 'brazier'}], '../../tilesets/prefabs.tsj']));
+    t.eq('Tiled：template 預設 type deco、屬性 prefab（PrefabId 下拉）、指 prefabs.tsj', JSON.stringify([ttype, tprops, tsrc]), JSON.stringify(['deco', [{name: 'prefab', propertytype: 'PrefabId', type: 'string', value: 'brazier'}], '../../tilesets/prefabs.tsj']));
     t.eq('改名：prefab.json＋場景實例', JSON.stringify(r.rename), JSON.stringify([['forge', 'fire_pit'], ['fire_pit']]));
     t.eq('改名：地圖的 template 路徑、物件的 prefab 屬性、template 檔名＋屬性、縮圖、tsj 圖（id 不變）', JSON.stringify(r.renameTiled),
          JSON.stringify(['../templates/prefabs/fire_pit.tj', 'fire_pit', true, false, 'fire_pit', true, false, [[1, '../textures/prefabs/prefab-fire_pit.png']]]));
@@ -1147,9 +1147,9 @@ run('prefab-tool', async t => {
     t.eq('測試互動：zone 裡左鍵照常選取＋拖，不做遊戲的左鍵動作', JSON.stringify(r.tmLeft), JSON.stringify(['f1', true, 'off']));
     t.eq('測試互動取消勾：重建、zone 拿掉', JSON.stringify(r.tmOff), JSON.stringify([false, false]));
     t.eq('hover 選外框＝拿掉欄位、prefab.json 不動（草稿）', JSON.stringify(r.hvNone), JSON.stringify([true, null]));
-    t.eq('class：下拉有 fixture.json 的 key、沒寫＝fixture、沒有能力勾選', JSON.stringify(r.clsOpts), JSON.stringify([true, 'fixture', false]));
-    t.eq('class chop：列 tool／hits／drop（＋數量）／respawn', JSON.stringify(r.chopParams), JSON.stringify([true, true, true, true, true]));
-    t.check('class chop：沒有 look full 的零件＝⚠', r.chopWarn);
+    t.eq('usage：下拉有 usage.json 的 key、沒寫＝deco、沒有能力勾選', JSON.stringify(r.clsOpts), JSON.stringify([true, 'deco', false]));
+    t.eq('usage chop：列 tool／hits／drop（＋數量）／respawn', JSON.stringify(r.chopParams), JSON.stringify([true, true, true, true, true]));
+    t.check('usage chop：沒有 look full 的零件＝⚠', r.chopWarn);
     t.eq('tool 下拉＝item.json 的 cat_sub', r.toolOpts, ',axe,hammer');
     t.eq('屬性區每個欄名都有說明（hover）；chop 參數照 caps.js 的 pfDes', JSON.stringify(r.kdChop), JSON.stringify([true, true, true, true]));
     t.eq('drop 選道具＝{id, count:1}', JSON.stringify(r.chopDrop), JSON.stringify({id: 'wood', count: 1}));
@@ -1158,9 +1158,9 @@ run('prefab-tool', async t => {
     t.eq('drop ✕ 清掉＝（沒有）', r.dropClear, '（沒有）');
     t.eq('drop 沒填：挑選器沒有框起來的', r.dropNoCur, true);
     t.eq('drop 有填：挑選器切到它的分類、框起目前那個、捲到看得到', JSON.stringify(r.dropCur), JSON.stringify(['wood', 1, true, true]));
-    t.eq('class：寫草稿、sandbox 實例不掛元件、prefab.json 不動', JSON.stringify(r.clsSb), JSON.stringify([0, 'view', null]));
-    t.eq('換 class：清掉不屬於的參數、列新 class 的', JSON.stringify(r.clsSwitch), JSON.stringify([null, null, true, false, true]));
-    t.eq('class 選 fixture＝拿掉欄位、沒有參數', JSON.stringify(r.clsNone), JSON.stringify([true, true]));
+    t.eq('usage：寫草稿、sandbox 實例不掛元件、prefab.json 不動', JSON.stringify(r.clsSb), JSON.stringify([0, 'view', null]));
+    t.eq('換 usage：清掉不屬於的參數、列新 usage 的', JSON.stringify(r.clsSwitch), JSON.stringify([null, null, true, false, true]));
+    t.eq('usage 選 deco＝拿掉欄位、沒有參數', JSON.stringify(r.clsNone), JSON.stringify([true, true]));
     t.eq('hover 外框對話框：底圖預設勾＝預設狀態的 png', JSON.stringify(r.hpLayers[0]), JSON.stringify(r.hpLayers[1]));
     t.eq('hover 外框：頂點吸整數、Shift 吸世界格線交點、點第一點閉合', JSON.stringify(r.hpPts), JSON.stringify([true, r.hpExp]));
     t.eq('hover 外框：確定進草稿（prefab.json 不動）、右欄顯示點數', JSON.stringify(r.hpDraft), JSON.stringify([true, null, '多邊形 4 點']));

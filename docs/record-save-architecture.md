@@ -37,7 +37,7 @@ save(data={})
 
 ### 3.1 元件都沒提供資料時，還是會存一個空物件進 `runtime`
 
-`GameObject.save()` 原本無條件呼叫 `this._saveData(data)`，即使合併完 `data` 還是 `{}`。對 `uid===-1` 的物件來說，`setByUid` 是直接 `push`，空物件也照樣被 push 進 `runtime[]`。下次 `GameScene.createRuntime()` 讀到這種空資料，`obj.class` 是 `undefined`（會 fallback 成 `'pickup'`），`Pickup.init_runtime(content)` 裡 `content.id` 也是 `undefined`，`DB.item(undefined)` 查不到資料，直接對 `undefined.drop` 取值崩潰（`Cannot read properties of undefined (reading 'drop')`）。
+`GameObject.save()` 原本無條件呼叫 `this._saveData(data)`，即使合併完 `data` 還是 `{}`。對 `uid===-1` 的物件來說，`setByUid` 是直接 `push`，空物件也照樣被 push 進 `runtime[]`。下次 `GameScene.createRuntime()` 讀到這種空資料，`obj.type`（當時叫 `obj.class`）是 `undefined`（會 fallback 成 `'pickup'`），`Pickup.init_runtime(content)` 裡 `content.id` 也是 `undefined`，`DB.item(undefined)` 查不到資料，直接對 `undefined.drop` 取值崩潰（`Cannot read properties of undefined (reading 'drop')`）。
 
 修法：合併完的 `data` 是空物件就直接 `return`，不呼叫 `_saveData()`（見上面 §2 的程式碼）。
 

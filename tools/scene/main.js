@@ -22,7 +22,7 @@ import {cutDialog, editPieces} from './cut.js';
 import {hoverPolyDialog} from './hoverpoly.js';
 import * as P from './panel.js';
 import {thumbOf, thumbBoxImgs} from '../../src/core/prefab.js';
-import {CAPS, PF_TYPE, PF_KEYS, capsOf, classOf, pfParams, pfDes} from '../../src/data/caps.js';
+import {CAPS, PF_TYPE, PF_KEYS, capsOf, usageOf, pfParams, pfDes} from '../../src/data/caps.js';
 import {scan, listTextures} from '../texture/scan.js';
 import * as RN from '../texture/rename.js';
 
@@ -35,7 +35,7 @@ const ls = {
 const SLOTS = [['CAT_WEAPON', '武器'], ['CAT_HELMET', '頭盔'], ['CAT_CHESTPLATE', '護甲'], ['CAT_GLOVES', '手套'], ['CAT_BOOTS', '靴子'], ['CAT_EQUIP', '道具']];
 // 這些檔改了 sandbox 的 DB 就舊了：整個重開
 // （particle.json 不用：load 訊息帶整份，DB._particleDB 直接換）
-const GAME_FILES = ['role.json', 'item.json', 'part.json', 'anim.json', 'fx.json', 'ability.json', 'local.json', 'textures.json', 'fixture.json'];
+const GAME_FILES = ['role.json', 'item.json', 'part.json', 'anim.json', 'fx.json', 'ability.json', 'local.json', 'textures.json', 'usage.json'];
 
 const S = {
     root: null,
@@ -52,7 +52,7 @@ const S = {
     lightIcon: ls.get(LS.lightIcon) !== '0',
     particleIcon: ls.get(LS.particleIcon) !== '0',
     test: false,                    // 工具列「測試互動」（只測 hover；不記，每次開都沒勾）
-    refs: {roles: {}, items: {}, abilities: {}, fx: {}, particles: {}, local: {}, fixtures: {}},
+    refs: {roles: {}, items: {}, abilities: {}, fx: {}, particles: {}, local: {}, usages: {}},
     part: null,                     // 選中 prefab 實例時右欄展開的零件（prefab.parts 的 index）
     psel: null,                     // 選中 prefab 實例時右鍵選取的方塊／零件 {key, boxes, parts}（pselOf()）
     pfJson: false,                  // prefab 右欄整筆 JSON 模式（換實例保持）
@@ -985,28 +985,28 @@ function fxSelect(value, set)
 
 const BOXES = [['grid', '占格（grid）'], ['zone', '可點（zone）']];
 // 有右鍵動作、名字（可觀察）或要互動的能力卻沒有 zone＝遊戲裡點不到
-const pfCaps = (pf) => capsOf(classOf(null, pf ?? {}), S.refs.fixtures);
+const pfCaps = (pf) => capsOf(usageOf(null, pf ?? {}), S.refs.usages);
 const noZone = (pf) => !pf?.zone && (!!pf?.lab || Object.keys(pf?.acts ?? {}).length > 0 || pfCaps(pf).some(c => CAPS[c]?.act));
 
-// prefab 的 class（fixture.json 的 key，src/data/caps.js）：決定能力（遊戲照它掛元件）跟下面列的 prefab 參數；fixture＝純裝飾（不寫）
-//  換 class：不屬於新 class 的參數一起拿掉
-function classSel(pf, set)
+// prefab 的 usage（usage.json 的 key，src/data/caps.js）：決定能力（遊戲照它掛元件）跟下面列的 prefab 參數；deco＝純裝飾（不寫）
+//  換 usage：不屬於新 usage 的參數一起拿掉
+function usageSel(pf, set)
 {
-    const cls = classOf(null, pf), keys = Object.keys(S.refs.fixtures);
-    const capLab = (k) => capsOf(k, S.refs.fixtures).map(c => CAPS[c].lab).join('＋') || '純裝飾';
-    const sel = h('select', {dataset: {k: 'class'}, onchange: () => {
-        const v = sel.value, keep = Object.keys(pfParams(v, S.refs.fixtures));
-        set({class: v === 'fixture' ? undefined : v, ...Object.fromEntries(PF_KEYS.filter(k => !keep.includes(k) && pf[k] !== undefined).map(k => [k, undefined]))});
-    }}, keys.map(k => h('option', {value: k}, `${k}（${capLab(k)}）`)), !keys.includes(cls) && h('option', {value: cls}, `⚠ ${cls}`));
-    sel.value = cls;
+    const usage = usageOf(null, pf), keys = Object.keys(S.refs.usages);
+    const capLab = (k) => capsOf(k, S.refs.usages).map(c => CAPS[c].lab).join('＋') || '純裝飾';
+    const sel = h('select', {dataset: {k: 'usage'}, onchange: () => {
+        const v = sel.value, keep = Object.keys(pfParams(v, S.refs.usages));
+        set({usage: v === 'deco' ? undefined : v, ...Object.fromEntries(PF_KEYS.filter(k => !keep.includes(k) && pf[k] !== undefined).map(k => [k, undefined]))});
+    }}, keys.map(k => h('option', {value: k}, `${k}（${capLab(k)}）`)), !keys.includes(usage) && h('option', {value: usage}, `⚠ ${usage}`));
+    sel.value = usage;
     return sel;
 }
 
-// class 缺的東西：fixture.json 沒有、要的 look 沒有零件、yield 型別的必填參數（harvest 的 yield）沒填
-function classWarn(pf)
+// usage 缺的東西：usage.json 沒有、要的 look 沒有零件、yield 型別的必填參數（harvest 的 yield）沒填
+function usageWarn(pf)
 {
-    const cls = classOf(null, pf);
-    if (!S.refs.fixtures[cls]) return `fixture.json 沒有 class「${cls}」：遊戲當成沒有能力`;
+    const usage = usageOf(null, pf);
+    if (!S.refs.usages[usage]) return `usage.json 沒有「${usage}」：遊戲當成沒有能力`;
     const miss = pfCaps(pf).flatMap(c => CAPS[c].needLooks ?? []).filter(l => !(pf.parts ?? []).some(p => p.look === l && !p.off));
     if (miss.length) return `沒有零件寫 look「${miss.join('、')}」：採前採後長得一樣（看不到東西）`;
     if (pfCaps(pf).includes('harvest') && !pf.yield?.id) return '沒填摘到什麼（yield）';
@@ -1021,11 +1021,11 @@ const WEIGHT_DES = '有 grid 時佔格的尋路成本，加在 tile 的 weight �
 // 有說明的欄名：hover 出說明（問號游標）
 const kd = (k, des) => h('span', {class: 'kd', title: des}, k);
 
-// class 的 prefab 參數（caps.js 的 CAPS[].pf）：一個參數一列，空白＝預設值；欄名 hover＝CAPS[].pfDes
+// usage 的 prefab 參數（caps.js 的 CAPS[].pf）：一個參數一列，空白＝預設值；欄名 hover＝CAPS[].pfDes
 function paramRows(pf, set, row)
 {
-    const cls = classOf(null, pf), des = pfDes(cls, S.refs.fixtures);
-    return Object.entries(pfParams(cls, S.refs.fixtures)).map(([k, [type, def]]) => {
+    const usage = usageOf(null, pf), des = pfDes(usage, S.refs.usages);
+    return Object.entries(pfParams(usage, S.refs.usages)).map(([k, [type, def]]) => {
         const v = pf[k], ph = def != null ? String(def) : '';
         const num = (val, on, f = 'v') => h('input', {type: 'number', step: 1, min: 0, class: 'n', value: val ?? '', placeholder: ph, dataset: {k: `${k}.${f}`},
             onchange: (e) => on(e.target.value === '' ? undefined : Math.round(+e.target.value))});
@@ -1051,7 +1051,7 @@ function paramRows(pf, set, row)
         else if (type === 'bool') el = h('input', {type: 'checkbox', checked: !!v, dataset: {k}, onchange: (e) => set({[k]: e.target.checked || undefined})});
         else if (type === 'int') el = num(v, (x) => set({[k]: x}));
         else el = h('input', {size: 12, value: v ?? '', placeholder: ph, dataset: {k}, onchange: (e) => set({[k]: e.target.value.trim() || undefined})});
-        return row(kd(k, (des[k] ? `${des[k]}\n` : '') + `prefab 參數（class「${cls}」）`), el);
+        return row(kd(k, (des[k] ? `${des[k]}\n` : '') + `prefab 參數（usage「${usage}」）`), el);
     });
 }
 
@@ -1132,7 +1132,7 @@ function dragLive(m)
     if (m.start) cells.find(([el, , live]) => el && live)?.[0].scrollIntoView({block: 'nearest'});}
 
 
-// prefab 的 occlude：沒寫＝照 class（fixture.json，fixture＝solid）
+// prefab 的 occlude：沒寫＝照 usage（usage.json，deco＝solid）
 const OCCLUDE = [['', '預設（照物件種類）'], ['none', 'none：不遮也不被檢查'], ['drop', 'drop：掉落物'], ['device', 'device：只遮掉落物'], ['solid', 'solid：遮掉落物、裝置、角色']];
 function occSel(pf, set)
 {
@@ -1198,12 +1198,12 @@ function prefabPanel(id)
             h('td', null, lb('x'), n('x'), lb('y'), n('y'), '  ', lb('w'), n('w'), lb('h'), n('h')));
     };
     const d = draftOf(id), t = d ? d.thumb : pf.thumb;
-    const cw = classWarn(pf);
-    const warn = (acts.some(([a]) => !S.refs.local[a]) || noZone(pf) || cw) && h('span', {class: 'warn', title: '有動作 id 不在 local.json、有右鍵動作／名字卻沒有 zone，或 class 缺東西'}, ' ⚠');
+    const cw = usageWarn(pf);
+    const warn = (acts.some(([a]) => !S.refs.local[a]) || noZone(pf) || cw) && h('span', {class: 'warn', title: '有動作 id 不在 local.json、有右鍵動作／名字卻沒有 zone，或用途（usage）缺東西'}, ' ⚠');
     return [
         ...foldSec('right.props', ['屬性', warn], () => [
             h('table', {class: 'props'},
-                row(kd('名字', '遊戲裡顯示的名字；有寫＝右鍵多一個「觀察」。要能互動得靠 class 有互動能力'), h('input', {size: 16, value: pf.lab ?? '', dataset: {k: 'lab'}, placeholder: '有寫＝遊戲裡可 hover、右鍵觀察',
+                row(kd('名字', '遊戲裡顯示的名字；有寫＝右鍵多一個「觀察」。要能互動得靠用途（usage）有互動能力'), h('input', {size: 16, value: pf.lab ?? '', dataset: {k: 'lab'}, placeholder: '有寫＝遊戲裡可 hover、右鍵觀察',
                     onchange: (e) => setPf1({lab: e.target.value.trim() || undefined})})),
                 row(kd('說明', '觀察面板上顯示的說明文字'), h('textarea', {rows: 2, cols: 24, dataset: {k: 'des'}, placeholder: '觀察面板顯示的說明',
                     onchange: (e) => setPf1({des: e.target.value.trim() || undefined})}, pf.des ?? '')),
@@ -1214,12 +1214,12 @@ function prefabPanel(id)
                         setPf1({kind: v || undefined});
                     }}),
                     h('datalist', {id: 'pfKinds'}, [...new Set(Object.values(S.prefabs).map(p => p.kind).filter(Boolean))].sort().map(k => h('option', {value: k})))),
-                row(kd('class', '決定物件的能力（fixture.json 的 key），遊戲照它掛元件（砍、摘、門、床…），下面會列這個 class 的參數；fixture＝純裝飾'), classSel(pf, setPf1), cw && h('span', {class: 'warn', dataset: {k: 'classWarn'}, title: cw}, ' ⚠')),
+                row(kd('用途', 'usage：決定物件的能力（usage.json 的 key），遊戲照它掛元件（砍、摘、門、床…），下面會列這個 usage 的參數；deco＝純裝飾'), usageSel(pf, setPf1), cw && h('span', {class: 'warn', dataset: {k: 'usageWarn'}, title: cw}, ' ⚠')),
                 ...paramRows(pf, setPf1, row),
                 row(kd('存狀態', '狀態（look）要不要跟著存檔；沒勾＝每次進地圖都回到預設狀態'), h('label', {title: '沒勾＝寫 saveLook:false：狀態不存檔，進地圖一律是預設狀態（物件 class 有寫 saveLook 就照 class）'},
                     h('input', {type: 'checkbox', checked: pf.saveLook !== false, dataset: {k: 'saveLook'}, onchange: (e) => setPf1({saveLook: e.target.checked ? undefined : false})}),
                     ' 跟著存檔')),
-                row(kd('遮擋', '擺放時的遮擋規則（none／drop／device／solid），沒寫＝照 class 的預設組合'), occSel(pf, setPf1)),
+                row(kd('遮擋', '擺放時的遮擋規則（none／drop／device／solid），沒寫＝照用途（usage）的預設'), occSel(pf, setPf1)),
                 row(kd('weight', WEIGHT_DES), h('input', {type: 'number', step: 1, min: -1, class: 'n', value: pf.weight ?? '', dataset: {k: 'weight'}, placeholder: '1000',
                     title: WEIGHT_DES,
                     onchange: (e) => setPf1({weight: e.target.value === '' ? undefined : Math.max(-1, Math.round(+e.target.value))})}),
@@ -3316,7 +3316,7 @@ async function loadRefs()
     const json = await FS.tryDir(await FS.tryDir(await FS.tryDir(S.root, 'public'), 'assets'), 'json');
     const read = async (name) => {const fh = json && await FS.tryFile(json, name); return fh ? JSON.parse(await (await fh.getFile()).text()) : {};};
     S.refs = {roles: await read('role.json'), items: await read('item.json'), abilities: await read('ability.json'),
-              fx: await read('fx.json'), particles: await read('particle.json'), local: await read('local.json'), fixtures: await read('fixture.json')};
+              fx: await read('fx.json'), particles: await read('particle.json'), local: await read('local.json'), usages: await read('usage.json')};
     S.maps = await scanMaps(await FS.tryDir(await FS.tryDir(S.root, 'public'), 'assets'));
 }
 
@@ -3363,7 +3363,7 @@ SH.onSaved((file) => {
     else if (file === ST.PARTICLE) queue(async () => {await loadRefs(); refresh();}).then(draftConflict);
     else if (GAME_FILES.includes(file))
     {
-        if (['role.json', 'item.json', 'ability.json', 'fx.json', 'local.json', 'fixture.json'].includes(file)) queue(async () => {await loadRefs(); refresh();}).then(() => file === 'item.json' && draftConflict());
+        if (['role.json', 'item.json', 'ability.json', 'fx.json', 'local.json', 'usage.json'].includes(file)) queue(async () => {await loadRefs(); refresh();}).then(() => file === 'item.json' && draftConflict());
         // 加了圖（包括「存檔…」存進 textures/）：sandbox 自己補載新 key，不重開；同 key 換內容要按重開
         if (file === 'textures.json') toGame({sb: 'textures'});
         else reloadGame();

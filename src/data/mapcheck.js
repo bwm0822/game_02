@@ -1,7 +1,7 @@
 // 地圖上的角色物件檢查（工具的地圖分頁、scripts/maps.js 共用）：type npc＋屬性 id 的物件
 // 位置照 RoleView._setAnchor()：有大小的物件（tile 物件以左下為原點、其他以左上）＝左下角那一格的中心，點物件＝點本身＝root（站的那格）
 import {buildGrid} from './navgrid.js';
-import {objTypes, classOf, capsOf} from './caps.js';
+import {objTypes, usageOf, capsOf} from './caps.js';
 
 // 工具畫角色、點選用的大概範圍：寬 FIG.w、高 FIG.h，中心在錨點＋(0, FIG.cy)（站在錨點那格、往上兩格高）
 export const FIG = {w: 32, h: 64, cy: -16};
@@ -40,12 +40,12 @@ export function roleIssues(rid, roles)
     return [];
 }
 
-// 遊戲會建成 GameObject 的 Tiled type＝caps.js 的 objTypes()（fixture.json 的 class＋pickup/npc/point）；空 type＝純標記／資料，不建
-// 有 prefab（attachCaps 掛了 pf）：class 照 prefab，type 是別的 class＝警告（template 的 type 會跟著 prefab）
-export function typeIssue(o, presets)
+// 遊戲會建成 GameObject 的 Tiled type＝caps.js 的 objTypes()（usage.json 的 key＋pickup/npc/point）；空 type＝純標記／資料，不建
+// 有 prefab（attachCaps 掛了 pf）：usage 照 prefab，type 是別的 usage＝警告（template 的 type 會跟著 prefab）
+export function typeIssue(o, usages)
 {
-    if (o.type && !objTypes(presets).includes(o.type)) return {level: 'warn', msg: `type「${o.type}」遊戲不認識，不會建出來`};
-    if (o.pf && o.type && presets?.[o.type] && o.type !== classOf(o.type, o.pf)) return {level: 'warn', msg: `type「${o.type}」跟 prefab「${o.props.prefab}」的 class「${classOf(o.type, o.pf)}」不一樣，遊戲照 prefab`};
+    if (o.type && !objTypes(usages).includes(o.type)) return {level: 'warn', msg: `type「${o.type}」遊戲不認識，不會建出來`};
+    if (o.pf && o.type && usages?.[o.type] && o.type !== usageOf(o.type, o.pf)) return {level: 'warn', msg: `type「${o.type}」跟 prefab「${o.props.prefab}」的 usage「${usageOf(o.type, o.pf)}」不一樣，遊戲照 prefab`};
     return null;
 }
 
@@ -57,13 +57,13 @@ export function prefabIssue(o, prefabs)
     return prefabs?.[id] ? null : {level: 'error', msg: `prefab.json 沒有「${id}」`};
 }
 
-// 寫了 text：class 要有 read 能力（如 sign）才讀得到、prefab 沒 zone＝點不到（警告）
+// 寫了 text：usage 要有 read 能力（如 sign）才讀得到、prefab 沒 zone＝點不到（警告）
 export const isReadObj = (o) => o.props?.text != null && o.props.text !== '';
-export function readIssue(o, prefabs, presets)
+export function readIssue(o, prefabs, usages)
 {
     const pf = isPrefabObj(o) ? prefabs?.[String(o.props.prefab)] : null;
-    const cls = classOf(o.type, pf);
-    if (!capsOf(cls, presets).includes('read')) return {level: 'warn', msg: `寫了 text 但 class「${cls ?? ''}」沒有閱讀能力（用 sign），讀不到`};
+    const usage = usageOf(o.type, pf);
+    if (!capsOf(usage, usages).includes('read')) return {level: 'warn', msg: `寫了 text 但 usage「${usage ?? ''}」沒有閱讀能力（用 sign），讀不到`};
     if (pf && !pf.zone) return {level: 'warn', msg: `寫了 text 但 prefab「${o.props.prefab}」沒有 zone，點不到`};
     return null;
 }

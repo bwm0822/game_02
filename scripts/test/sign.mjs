@@ -17,15 +17,15 @@ run('sign', async t => {
     t.eq('extract：情境 map.<地圖名>', JSON.stringify(ents), JSON.stringify([{ctx: `map.${MAP}`, src: '往北：鐵匠鋪'}, {ctx: `map.${MAP}`, src: '村口告示'}]));
 
     // ---- 地圖檢查 ----
-    const pfs = {'sign-01': {class: 'sign', zone: {x: 0, y: 0, w: 1, h: 1}}, nozone: {class: 'sign'}, deco: {zone: {x: 0, y: 0, w: 1, h: 1}}};
+    const pfs = {'sign-01': {usage: 'sign', zone: {x: 0, y: 0, w: 1, h: 1}}, nozone: {usage: 'sign'}, deco: {zone: {x: 0, y: 0, w: 1, h: 1}}};
     t.check('isReadObj：寫了 text 才算', isReadObj({props: {text: 'a'}}) && !isReadObj({props: {text: ''}}) && !isReadObj({props: {}}));
-    const presets = {fixture: {caps: []}, door: {caps: ['door']}, sign: {caps: ['read']}};
-    t.eq('readIssue：prefab class sign＋有 zone＝沒問題（type 不算）', readIssue({type: 'fixture', props: {text: 'a', prefab: 'sign-01'}}, pfs, presets), null);
-    t.eq('readIssue：type sign（沒 prefab）＝沒問題', readIssue({type: 'sign', props: {text: 'a'}}, pfs, presets), null);
-    t.check('readIssue：門沒有 read＝警告讀不到', readIssue({type: 'door', props: {text: 'a'}}, pfs, presets)?.level === 'warn');
-    t.check('readIssue：prefab 沒寫 class＝fixture＝警告', readIssue({type: 'sign', props: {text: 'a', prefab: 'deco'}}, pfs, presets)?.level === 'warn');
-    t.check('readIssue：不是 Fixture＝警告讀不到', readIssue({type: 'npc', props: {text: 'a'}}, pfs, presets)?.level === 'warn');
-    t.check('readIssue：prefab 沒 zone＝警告點不到', /zone/.test(readIssue({type: 'fixture', props: {text: 'a', prefab: 'nozone'}}, pfs, presets)?.msg ?? ''));
+    const usages = {deco: {caps: []}, door: {caps: ['door']}, sign: {caps: ['read']}};
+    t.eq('readIssue：prefab usage sign＋有 zone＝沒問題（type 不算）', readIssue({type: 'deco', props: {text: 'a', prefab: 'sign-01'}}, pfs, usages), null);
+    t.eq('readIssue：type sign（沒 prefab）＝沒問題', readIssue({type: 'sign', props: {text: 'a'}}, pfs, usages), null);
+    t.check('readIssue：門沒有 read＝警告讀不到', readIssue({type: 'door', props: {text: 'a'}}, pfs, usages)?.level === 'warn');
+    t.check('readIssue：prefab 沒寫 usage＝deco＝警告', readIssue({type: 'sign', props: {text: 'a', prefab: 'deco'}}, pfs, usages)?.level === 'warn');
+    t.check('readIssue：不是 Fixture＝警告讀不到', readIssue({type: 'npc', props: {text: 'a'}}, pfs, usages)?.level === 'warn');
+    t.check('readIssue：prefab 沒 zone＝警告點不到', /zone/.test(readIssue({type: 'deco', props: {text: 'a', prefab: 'nozone'}}, pfs, usages)?.msg ?? ''));
 
     // ---- 遊戲 ----
     await t.newGame();

@@ -36,7 +36,7 @@
              "value":-1
             }],
      "rotation":0,
-     "type":"fixture",
+     "type":"deco",
      "visible":true,
      "width":128
     },

@@ -1,8 +1,8 @@
-// 物件能力（docs/prefab.md「能力 caps」）：class（fixture.json 的 key）決定能力，Fixture 照能力掛元件，遊戲跟工具共用這份清單＋capsOf()；不 import 元件（工具也讀）
+// 物件能力（docs/prefab.md「能力 caps」）：usage（usage.json 的 key）決定能力，Fixture 照能力掛元件，遊戲跟工具共用這份清單＋capsOf()；不 import 元件（工具也讀）
 // act＝需要互動（有任一個＝bb.interactive）；pre＝要在 ItemView 之前掛；lab＝工具顯示
 // props＝這個能力讀的 Tiled 屬性 {名字: 型別}（Tiled 的 class 成員，scripts/tiledtypes.js 產生）：
 //   型別＝string/int/float/bool 或 ENUM 的值（下拉）；遊戲預設不是 0/''/false 的寫 [型別, 預設值]
-// pf＝只能寫在 prefab 的參數（prefab 最上層，場景分頁屬性區照 class 列），同 props 格式，另有 PF_TYPE 的型別
+// pf＝只能寫在 prefab 的參數（prefab 最上層，場景分頁屬性區照 usage 列），同 props 格式，另有 PF_TYPE 的型別
 export const ENUM = {prefab:'PrefabId', role:'RoleId', item:'ItemId', map:'MapName', particle:'ParticleId'};
 // prefab 參數的特殊型別：toolcat＝item.json 的 cat_sub 之一、yield＝{id: item.json 的 id, count}
 export const PF_TYPE = {toolcat:'toolcat', yield:'yield'};
@@ -29,7 +29,7 @@ export const CAPS = {
     node:     {act:true, lab:'出口節點', props:PORT_PROPS},
 };
 
-// 所有 Fixture 都讀的 Tiled 屬性；text/title 是 read 能力的（只有 class 有 read 才讀得到）
+// 所有 Fixture 都讀的 Tiled 屬性；text/title 是 read 能力的（只有 usage 有 read 才讀得到）
 // 量圖片邊的 al…zh（docs/anchor.md）、json_pts、weight、isBlock 不列：錨點／grid／zone／pts／weight／isBlock 在 prefab 設，舊物件要用就在 Tiled 手動加（遊戲照讀）
 export const FIXTURE_PROPS = {prefab:ENUM.prefab, look:'string', particle:ENUM.particle, px:'int', py:'int', respawn:'int'};
 // 不是 Fixture 的 type 讀的 Tiled 屬性
@@ -44,7 +44,7 @@ const FIXTURE_GROUPS = [['particle', 'px', 'py']];
 
 // type → Tiled class 成員 {名字: [型別, 預設值]}：預設組合＝能力各自的 props（照 CAPS 順序）＋FIXTURE_PROPS
 // used＝{type: Set(屬性名)}（地圖／template 裡那個 type 實際寫過的）：有給就只列用到的共用成員（沒列的 Tiled 裡手動加，遊戲照讀）
-export function classMembers(presets, used)
+export function classMembers(usages, used)
 {
     const norm = (props)=>Object.fromEntries(Object.entries(props).map(([k, v])=>[k, Array.isArray(v) ? v : [v, undefined]]));
     const pick = (type)=>{
@@ -54,43 +54,43 @@ export function classMembers(presets, used)
         return Object.fromEntries(Object.entries(FIXTURE_PROPS).filter(([k])=>u.has(k)));
     };
     const out = {};
-    for(const type of Object.keys(presets ?? {}))
+    for(const type of Object.keys(usages ?? {}))
     {
-        const caps = capsOf(type, presets);
+        const caps = capsOf(type, usages);
         out[type] = norm(Object.assign({}, ...caps.map(c=>CAPS[c].props ?? {}), pick(type)));
     }
     for(const [type, props] of Object.entries(OTHER_PROPS)) {out[type] = norm(props);}
     return out;
 }
 
-// 物件的 class：有 prefab＝prefab 的 class（沒寫＝fixture），沒有＝type（Tiled type／device.class／存檔 class）
-export const classOf = (type, pf)=>pf ? (pf.class ?? 'fixture') : type;
+// 物件的 usage：有 prefab＝prefab 的 usage（沒寫＝deco），沒有＝type（Tiled type／device.type／存檔 type）
+export const usageOf = (type, pf)=>pf ? (pf.usage ?? 'deco') : type;
 
-// class 的能力＝fixture.json 那筆的 caps；照 CAPS 的順序、去重、不認識的丟掉
-export function capsOf(cls, presets)
+// usage 的能力＝usage.json 那筆的 caps；照 CAPS 的順序、去重、不認識的丟掉
+export function capsOf(usage, usages)
 {
-    const want = new Set(presets?.[cls]?.caps ?? []);
+    const want = new Set(usages?.[usage]?.caps ?? []);
     return Object.keys(CAPS).filter(c=>want.has(c));
 }
 
-// class 的 prefab 參數 {名字: [型別, 預設值]}（照能力順序合併）
-export function pfParams(cls, presets)
+// usage 的 prefab 參數 {名字: [型別, 預設值]}（照能力順序合併）
+export function pfParams(usage, usages)
 {
     const out = {};
-    for(const c of capsOf(cls, presets))
+    for(const c of capsOf(usage, usages))
         for(const [k, v] of Object.entries(CAPS[c].pf ?? {})) {out[k] = Array.isArray(v) ? v : [v, undefined];}
     return out;
 }
 
-// class 的 prefab 參數說明 {名字: 文字}（同名參數照能力順序，後面的蓋前面）
-export function pfDes(cls, presets)
+// usage 的 prefab 參數說明 {名字: 文字}（同名參數照能力順序，後面的蓋前面）
+export function pfDes(usage, usages)
 {
-    return Object.assign({}, ...capsOf(cls, presets).map(c=>CAPS[c].pfDes ?? {}));
+    return Object.assign({}, ...capsOf(usage, usages).map(c=>CAPS[c].pfDes ?? {}));
 }
 
-// 所有能力的 prefab 參數名（換 class 時清掉不屬於新 class 的）
+// 所有能力的 prefab 參數名（換 usage 時清掉不屬於新 usage 的）
 export const PF_KEYS = [...new Set(Object.values(CAPS).flatMap(c=>Object.keys(c.pf ?? {})))];
 
-// 遊戲會建成 GameObject 的 Tiled type：fixture.json 的預設組合＋不是 Fixture 的這幾個
+// 遊戲會建成 GameObject 的 Tiled type：usage.json 的 key＋不是 Fixture 的這幾個
 export const OTHER_TYPES = Object.keys(OTHER_PROPS);
-export const objTypes = (presets)=>[...Object.keys(presets ?? {}), ...OTHER_TYPES];
+export const objTypes = (usages)=>[...Object.keys(usages ?? {}), ...OTHER_TYPES];

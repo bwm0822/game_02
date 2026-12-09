@@ -1868,7 +1868,7 @@
       "lit": true
     },
     "device": {
-      "class": "pot"
+      "type": "pot"
     },
     "lab": "鍋子",
     "des": "可烹煮食物"
@@ -1878,7 +1878,7 @@
     "icon": "dummy",
     "gold": 50,
     "device": {
-      "class": "dummy"
+      "type": "dummy"
     },
     "lab": "木樁",
     "des": "練習攻擊用的木樁，可放置、可拿取"

@@ -10,7 +10,7 @@ import {ROLE_PARTS, flatPart, hiddenParts} from '../core/equip.js'
 import Role from './role.js'
 
 //--------------------------------------------------
-// 練習木樁：物品(device.class='dummy')放置後變成這個角色，拿取變回物品
+// 練習木樁：物品(device.type='dummy')放置後變成這個角色，拿取變回物品
 // HP 歸 0 只倒地不移除，「恢復」補滿 HP、清狀態、站起來
 //--------------------------------------------------
 export default class Dummy extends Role
@@ -74,7 +74,7 @@ export default class Dummy extends Role
         emit(GM.EVT.TURNEND);
     }
 
-    save() {super.save({class:'dummy'});}
+    save() {super.save({type:'dummy'});}
 
     // 跟 RoleView._addPart 同樣的組法，部位相對錨點(container 原點)
     static ghost(scene, obj)

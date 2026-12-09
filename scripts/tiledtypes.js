@@ -82,13 +82,13 @@ export function usedProps()
 
 export function propertyTypes()
 {
-    const presets = readJson('json/fixture.json');
-    const members = classMembers(presets, usedProps());
+    const usages = readJson('json/usage.json');
+    const members = classMembers(usages, usedProps());
     const out = [];
     let id = 1;
     for (const [name, values] of Object.entries(enumValues()))
         out.push({id: id++, name, storageType: 'string', type: 'enum', values, valuesAsFlags: false});
-    for (const type of objTypes(presets))
+    for (const type of objTypes(usages))
     {
         const ms = Object.entries(members[type] ?? {}).map(([n, [t, v]]) => (ENUMS.has(t)
             ? {name: n, propertyType: t, type: 'string', value: v ?? ''}
@@ -102,7 +102,7 @@ export function propertyTypes()
 function enumMembers()
 {
     const out = {};
-    for (const [type, ms] of Object.entries(classMembers(readJson('json/fixture.json'))))
+    for (const [type, ms] of Object.entries(classMembers(readJson('json/usage.json'))))
         out[type] = Object.fromEntries(Object.entries(ms).filter(([, [t]]) => ENUMS.has(t)).map(([n, [t]]) => [n, t]));
     return out;
 }

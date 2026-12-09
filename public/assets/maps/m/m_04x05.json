@@ -38,7 +38,7 @@
                 {
                  "id":1,
                  "template":"..\/..\/templates\/buildings\/inn-1.tj",
-                 "type":"fixture",
+                 "type":"deco",
                  "x":1568,
                  "y":768
                 }, 
@@ -58,7 +58,7 @@
                 {
                  "id":191,
                  "template":"..\/..\/templates\/prefabs\/forge.tj",
-                 "type":"fixture",
+                 "type":"deco",
                  "x":1408,
                  "y":1984
                 }, 
@@ -80,6 +80,12 @@
                  "template":"..\/..\/templates\/prefabs\/house-02.tj",
                  "x":864,
                  "y":1184
+                }, 
+                {
+                 "id":199,
+                 "template":"..\/..\/templates\/prefabs\/appletree.tj",
+                 "x":1216,
+                 "y":2144
                 }],
          "opacity":1,
          "properties":[
@@ -597,7 +603,7 @@
          "y":0
         }],
  "nextlayerid":6,
- "nextobjectid":199,
+ "nextobjectid":200,
  "orientation":"orthogonal",
  "renderorder":"right-down",
  "tiledversion":"1.11.0",

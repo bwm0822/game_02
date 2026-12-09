@@ -693,7 +693,7 @@
                     "value": ""
                 }
             ],
-            "name": "fixture",
+            "name": "deco",
             "type": "class",
             "useAs": [
                 "object"
