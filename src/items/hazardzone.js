@@ -47,11 +47,15 @@ export default class HazardZone extends GameObject
     {
         super._updateTime();
 
+        // 身體任一格在區域裡就算(一隻只算一次)，tick 特效播在第一個碰到的格子
+        const map = this.scene.map;
+        const [cx,cy] = map.worldToTile(this.x, this.y);
         this.scene.roles.forEach(role=>{
             if(!role.isAlive) {return;}
-            const ox = Math.round((role.x-this.x)/GM.TILE_W);
-            const oy = Math.round((role.y-this.y)/GM.TILE_H);
-            if(!this.hasCell(ox,oy)) {return;}
+            const ts = role.tiles?.() ?? [map.worldToTile(role.x, role.y)];
+            const hit = ts.map(([tx,ty])=>[tx-cx, ty-cy]).find(([ox,oy])=>this.hasCell(ox,oy));
+            if(!hit) {return;}
+            const [ox,oy] = hit;
             role.emit(GM.EVT.UNDERATK, this._caster?.id);   // 觸發好感度下降/AI 仇恨判定，跟一般攻擊命中一致
             role.addEffs?.(this._ability.effects, 'target', 'hit');
             this.playTick(ox, oy);

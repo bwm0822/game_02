@@ -91,14 +91,14 @@ export class COM_Nav extends Com
 
     _clearPath() {this.bb.path = null;}
 
-    // 檢查下一個點是否被阻擋
+    // 檢查下一個點是否被阻擋(整個身體)
     _checkPath()
     {
-        const{bb}=this.ctx;
+        const{bb,gw}=this.ctx;
         const pt = bb.path?.pts[0];
         if(pt)
         {
-            let w = this.scene.map.getWeight(pt);
+            let w = gw(pt);
             // 被阻擋，就清除路徑 
             if(w > GM.W.BLOCK) {this._clearPath(); return false;}
         }

@@ -14,6 +14,7 @@ import Dummy from '../roles/dummy.js'
 import {T,dlog} from '../core/debug.js'
 import {playParticle} from '../core/particle.js'
 import {objTypes} from '../data/caps.js'
+import {footprint, bodyTiles} from '../data/navgrid.js'
 
 // 不是 Fixture 的 class；其他(usage.json 的 key)都是 Fixture.of(type)
 const OTHER_CLASS = {pickup:Pickup, npc:Npc, point:Point, remains:Remains, dummy:Dummy};
@@ -137,39 +138,51 @@ class Map
         this.blockGrid = block;
     }
 
-    _createGraphExt({tw,th}={})
+    // 體型圖：每格＝身體左下格放在這裡時，整個身體(往右 tw、往上 th)的最大 weight，有牆或出界＝0
+    _bodyWeight(tx, ty, tw, th)
+    {
+        const rows = this.map.height, cols = this.map.width;
+        let maxW = 0;
+        for (let dy = 0; dy < th; dy++)
+        {
+            for (let dx = 0; dx < tw; dx++)
+            {
+                const ny = ty-dy, nx = tx+dx;
+                if (ny<0 || ny>=rows || nx<0 || nx>=cols) {return 0;}
+                const w = this.graph.grid[ny][nx].weight;
+                if (w===0) {return 0;}
+                if (w>maxW) {maxW=w;}
+            }
+        }
+        return maxW;
+    }
+
+    _createGraphExt(tw, th)
     {
         const rows = this.map.height, cols = this.map.width;
         const grid = [];
         for (let ty = 0; ty < rows; ty++)
         {
             const row = [];
-            for (let tx = 0; tx < cols; tx++)
-            {
-                let passable = true, maxW = 0;
-                outer:
-                for (let dy = 0; dy < th; dy++)
-                {
-                    for (let dx = 0; dx < tw; dx++)
-                    {
-                        const ny = ty-dy, nx = tx+dx;
-                        if (ny<0 || nx>=cols) {passable=false; break outer;}
-                        const w = this.graph.grid[ny][nx].weight;
-                        if (w===0) {passable=false; break outer;}
-                        if (w>maxW) {maxW=w;}
-                    }
-                }
-                row.push(passable ? maxW : 0);
-            }
+            for (let tx = 0; tx < cols; tx++) {row.push(this._bodyWeight(tx, ty, tw, th));}
             grid.push(row);
         }
-        if(!this.graphExt) {this.graphExt={};}
-        const key = `${tw}x${th}`;
-        this.graphExt[key]=new Graph(grid, {diagonal:this._diagonal});
-        this.graphExt[key].tw=tw;
-        this.graphExt[key].th=th;
-
+        const graph = new Graph(grid, {diagonal:this._diagonal});
+        graph.tw = tw;
+        graph.th = th;
+        return graph;
     }
+
+    // 體型圖用到才建(從當下的 1x1 算)；只照尺寸分，錨點偏移(ax,ay)在 _base() 換算
+    _graphOf({tw=1, th=1}={})
+    {
+        if(tw===1 && th===1) {return this.graph;}
+        const key = `${tw}x${th}`;
+        return this.graphExt[key] ??= this._createGraphExt(tw, th);
+    }
+
+    // 錨點格 → 身體左下格(體型圖的格子)
+    _base(tx, ty, {ax=0, ay=0}={}) {return [tx-ax, ty+ay];}
 
     //------------------------------------------------------
     //  Public
@@ -201,8 +214,7 @@ class Map
 
         // 5) 產生 graphs
         this._createGraph(map, diagonal, weight);
-        this._createGraphExt({tw:2, th:1});
-        this.graphs={'1x1':this.graph,...this.graphExt};
+        this.graphExt = {};
 
         // 6) 繪製 object layer
         this._createObjectLayer(scene, map, mapName);
@@ -229,19 +241,22 @@ class Map
         const map = this.map;
 
         const [ex,ey] = this.worldToTile(ep.x, ep.y);
+        const ept = this.tileToWorld(ex,ey);
+
+        // 錨點格換成身體左下格，在體型圖上走；路點再換回錨點
+        const [bex,bey] = this._base(ex, ey, tile);
+        const [bsx,bsy] = this._base(...this.worldToTile(sp.x, sp.y), tile);
+        const inside = (x,y)=>x>=0 && x<map.width && y>=0 && y<map.height;
 
         // 1. 終點 超出 map 範圍，(隱藏框框)
-        if(ex<0||ex>=map.width||ey<0||ey>=map.height) {return;}
+        if(!inside(bex,bey)) {return;}
+        if(!inside(bsx,bsy)) {return {state:GM.PATH.NONE, ep:ept, cost:Infinity};}
 
         // 2.
-        const [sx,sy] = this.worldToTile(sp.x, sp.y);
-
-        const key = `${tile.tw}x${tile.th}`;
-        const graph = this.graphs[key];
-        const end   = graph.grid[ey][ex];
-        const start = graph.grid[sy][sx];
-
-        const ept = this.tileToWorld(ex,ey);
+        const graph = this._graphOf(tile);
+        const end   = graph.grid[bey][bex];
+        const start = graph.grid[bsy][bsx];
+        const {ax=0, ay=0} = tile ?? {};
 
         if(end.weight===0)   // 終點為不可通過的點，(顯示紅色框框)
         {
@@ -261,7 +276,7 @@ class Map
             }
             else
             {
-                const pts = result.map((node)=>this.tileToWorld(node.y,node.x)); //注意:node.x/y位置要對調
+                const pts = result.map((node)=>this.tileToWorld(node.y+ax,node.x-ay)); //注意:node.x/y位置要對調
                 // 如果到達目的地之前的 g >= W_BLOCK，代表有非牆壁的阻擋物(如:人、門)
                 const block = len>=2 && result.at(-2).g>=GM.W.BLOCK;
                 const state = block ? GM.PATH.BLK : GM.PATH.OK;
@@ -349,13 +364,15 @@ class Map
         return null;
     }
 
+    // tile＝體型(bb.tile)：整個身體的最大 weight 要在 (0, th]
     getValidPoint(p, {th=GM.W.BLOCK,
                         random=false,
                         includeP=true,
-                        returnnull=false}={})
+                        returnnull=false,
+                        tile}={})
     {
         const isValid=(g)=>{
-            const w=this.getWeightByTile(g.x,g.y);
+            const w=this.getWeightByTile(g.x,g.y,tile);
             return w>0 && w<=th;
         }
 
@@ -382,44 +399,25 @@ class Map
         return new cls(this.scene, from.x, from.y-32).init_runtime(content).falling(at);
     }
 
-    // 計算 mover 靠近 target 時，mover anchor 的所有合法候選位置
-    // targetTile/moverTile = {tw, th}，anchor 在左下角 tile
-    // checkWeight=false 時只做幾何計算，不過濾動態權重（供 isAt 判斷用）
-    getApproachEps(targetPos, targetTile, moverTile)
+    // 身體(體型 tile)貼著格子範圍 rect({x0,y0,x1,y1}) 時，錨點可以放的格子 [[tx,ty],…]：上下左右貼邊，diag＝再加四個斜角
+    ringEps(rect, tile, {diag=false}={})
     {
-        const ttw = targetTile?.tw ?? 1, tth = targetTile?.th ?? 1;
-        const tw  = moverTile?.tw  ?? 1, th  = moverTile?.th  ?? 1;
-        const tW_2 = this.map.tW_half, tH_2 = this.map.tH_half;
-        // targetPos 是 posG (grid 中心)，換算成 anchor (左下 tile 中心)
-        const [Tx, Ty] = this.worldToTile(
-            targetPos.x - (ttw - 1) * tW_2,
-            targetPos.y + (tth - 1) * tH_2
-        );
+        const {x0,y0,x1,y1} = rect;
+        const {tw=1, th=1, ax=0, ay=0} = tile ?? {};
+        const out = [];
+        const push = (bx,by)=>out.push([bx+ax, by-ay]);      // 身體左下格 → 錨點格
+        for (let by = y0; by <= y1+th-1; by++) {push(x0-tw, by); push(x1+1, by);}
+        for (let bx = x0-tw+1; bx <= x1; bx++) {push(bx, y0-1); push(bx, y1+th);}
+        if(diag) {push(x0-tw, y0-1); push(x1+1, y0-1); push(x0-tw, y1+th); push(x1+1, y1+th);}
+        return out;
+    }
 
-        const eps = [];
-        const tile = moverTile ?? {tw:1,th:1};
-        const push = (tx, ty) => {
-            const w = this.getWeightByTile(tx, ty, tile);
-            if (w!==0) {eps.push(this.tileToWorld(tx, ty));}
-        };
-
-        // 左: anchor.x = Tx-tw，y 遍歷 target 的 anchor y 範圍
-        for (let j = 0; j < tth; j++)
-            push(Tx - tw, Ty - tth + 1 + j);
-
-        // 右: anchor.x = Tx+ttw
-        for (let j = 0; j < tth; j++)
-            push(Tx + ttw, Ty - tth + 1 + j);
-
-        // 上: anchor.y = Ty-tth，x 遍歷左右重疊範圍
-        for (let i = 0; i < ttw + tw - 1; i++)
-            push(Tx - tw + 1 + i, Ty - tth);
-
-        // 下: anchor.y = Ty+th (mover 的底部在 target 底部+1 的下方)
-        for (let i = 0; i < ttw + tw - 1; i++)
-            push(Tx - tw + 1 + i, Ty + th);
-
-        return eps;
+    // mover 靠近 rect(目標佔的格子範圍)時，錨點的候選位置(世界座標)；整個身體站不下(有牆／出界)的不列
+    getApproachEps(rect, moverTile)
+    {
+        return this.ringEps(rect, moverTile)
+            .filter(([tx,ty])=>this.getWeightByTile(tx, ty, moverTile)>0)
+            .map(([tx,ty])=>this.tileToWorld(tx, ty));
     }
 
     tileToWorld(tx,ty)
@@ -438,39 +436,31 @@ class Map
         return this.tileToWorld(tx,ty);
     }
 
+    // grid(中心 p、寬高 w,h) 佔的格子範圍 {x0,y0,x1,y1}(含)，規則在 navgrid.js 的 footprint()
+    footprint(p,{w,h})
+    {
+        return footprint(p, {w,h}, this.map.tileWidth, this.map.tileHeight);
+    }
+
     // grid(中心 p、寬高 w,h) 登記 weight 時佔用的 tiles
     gridTiles(p,{w,h})
     {
-        if(w>this.map.tileWidth || h>this.map.tileHeight)
+        const {x0,y0,x1,y1} = this.footprint(p,{w,h});
+        const tiles = [];
+        for(let tx=x0;tx<=x1;tx++)
         {
-            const w_2 = Math.floor(w/2)-2;
-            const h_2 = Math.floor(h/2)-2;
-
-            const [tx0,ty0] = this.worldToTile(p.x-w_2, p.y-h_2);
-            const [tx1,ty1] = this.worldToTile(p.x+w_2, p.y+h_2);
-
-            const tiles = [];
-            for(let tx=tx0;tx<=tx1;tx++)
-            {
-                for(let ty=ty0;ty<=ty1;ty++) {tiles.push([tx,ty]);}
-            }
-            return tiles;
+            for(let ty=y0;ty<=y1;ty++) {tiles.push([tx,ty]);}
         }
-        return [this.worldToTile(p.x, p.y)];
+        return tiles;
     }
 
     updateGrid(p,weight,{w,h})
     {
-        const rows = this.map.height, cols = this.map.width;
-        const big = w>this.map.tileWidth || h>this.map.tileHeight;
-        let pts=[];
         this.gridTiles(p,{w,h}).forEach(([tx,ty])=>{
-            if(tx<0 || tx>=cols || ty<0 || ty>=rows) {return;}
+            if(!this.isInside(tx,ty)) {return;}
             this.graph.grid[ty][tx].weight += weight;
             this._updateGridExt(tx,ty);
-            pts.push(big ? this.tileToWorld(tx,ty) : p);
         });
-        return pts;
     }
 
     _updateGridExt(tx,ty)
@@ -482,31 +472,16 @@ class Map
         }
     }
 
+    // (tx,ty) 變了：身體會蓋到它的左下格(往左 tw-1、往下 th-1)都重算
     _setGridExt(graph,tx,ty)
     {
-        if (!graph) return;
-        const rows = this.map.height, cols = this.map.width;
         const tw=graph.tw, th=graph.th;
-
-        for (let ay = ty+(th-1); ay<=ty; ay++)
+        for (let by = ty; by<=ty+th-1; by++)
         {
-            for (let ax = tx-(tw-1); ax<=tx; ax++)
+            for (let bx = tx-(tw-1); bx<=tx; bx++)
             {
-                if (ax<0 || ay<0 || ax>=cols || ay>=rows) continue;
-                let passable = true, maxW = 0;
-                outer:
-                for (let dy = 0; dy<th; dy++)
-                {
-                    for (let dx = 0; dx<tw; dx++)
-                    {
-                        const ny = ay-dy, nx = ax+dx;
-                        if (ny>=rows || nx>=cols) {passable=false; break outer;}
-                        const w = this.graph.grid[ny][nx].weight;
-                        if (w===0) {passable=false; break outer;}
-                        if (w>maxW) {maxW=w;}
-                    }
-                }
-                graph.grid[ay][ax].weight = passable ? maxW : 0;
+                if (!this.isInside(bx,by)) continue;
+                graph.grid[by][bx].weight = this._bodyWeight(bx, by, tw, th);
             }
         }
     }
@@ -547,11 +522,11 @@ class Map
         return this.getWeightByTile(tx,ty)>0 && !this.isBlocked(tx,ty);
     }
 
-    // 角色可以站上去：可走、不擋，且沒被角色/物件佔用(角色 weight=BLOCK)
-    isStandable(p)
+    // 角色可以站上去：可走、不擋，且沒被角色/物件佔用(角色 weight=BLOCK)；tile＝體型，p＝錨點，身體每一格都要；自己佔的格子呼叫端先 removeWeight
+    isStandable(p, tile)
     {
         const [tx,ty] = this.worldToTile(p.x,p.y);
-        return this.isOpenGround(tx,ty) && this.getWeightByTile(tx,ty)<GM.W.BLOCK;
+        return bodyTiles(tx, ty, tile).every(([x,y])=>this.isOpenGround(x,y) && this.getWeightByTile(x,y)<GM.W.BLOCK);
     }
 
     // 視線判定：supercover 走過 from→to 經過的格子(起終點不檢查)，isBlocked(地圖外/牆/isBlock 物件) 就擋；
@@ -561,13 +536,15 @@ class Map
         const [x0,y0] = this.worldToTile(from.x, from.y);
         const [x1,y1] = this.worldToTile(to.x, to.y);
 
+        // 角色佔的每一格都擋；身體蓋到起點或終點的(自己、目標)整隻不擋
         const occ = new Set();
         if(roles)
         {
             this.scene.roles.forEach(role=>{
                 if(!role.isAlive) {return;}
-                const [tx,ty] = this.worldToTile(role.x, role.y);
-                occ.add(`${tx},${ty}`);
+                const ts = role.tiles?.() ?? [this.worldToTile(role.x, role.y)];
+                if(ts.some(([tx,ty])=>(tx===x0 && ty===y0) || (tx===x1 && ty===y1))) {return;}
+                ts.forEach(([tx,ty])=>occ.add(`${tx},${ty}`));
             });
         }
         const blocked = (tx,ty)=>this.isBlocked(tx,ty) || occ.has(`${tx},${ty}`) ||
@@ -623,12 +600,12 @@ class Map
         this._updateGridExt(tx,ty);
     }
 
-    getWeightByTile(tx,ty,{tw=1,th=1}={})
+    // (tx,ty)＝錨點格；tile＝體型(bb.tile)：回傳整個身體的最大 weight(有牆＝0)，身體出界＝-1
+    getWeightByTile(tx,ty,tile)
     {
-        if(!this.isInside(tx,ty)){return -1;}
-        let key = `${tw}x${th}`;
-        const graph = this.graphs[key];
-        return graph.grid[ty][tx].weight; 
+        const [bx,by] = this._base(tx,ty,tile);
+        if(!this.isInside(bx,by)){return -1;}
+        return this._graphOf(tile).grid[by][bx].weight;
     }
 
     processMap(map)

@@ -90,6 +90,36 @@ export function placeObject(o)
     return {cen, posG, grid, pts};
 }
 
+// grid 方塊(中心 posG、寬高 w,h)佔的格子範圍 {x0,y0,x1,y1}(含)：比一格大＝四邊往內縮 2px 量壓到的格子，不然＝中心那格
+// 遊戲(Map.footprint)跟工具共用，佔格的唯一來源
+export function footprint(posG, {w, h}, tw=32, th=32)
+{
+    const fx = (x)=>Math.floor(x/tw), fy = (y)=>Math.floor(y/th);
+    if(w>tw || h>th)
+    {
+        const w2 = Math.floor(w/2)-2, h2 = Math.floor(h/2)-2;
+        return {x0:fx(posG.x-w2), y0:fy(posG.y-h2), x1:fx(posG.x+w2), y1:fy(posG.y+h2)};
+    }
+    const x = fx(posG.x), y = fy(posG.y);
+    return {x0:x, y0:y, x1:x, y1:y};
+}
+
+// 角色的體型 {tw,th,ax,ay}：錨點站在格心時 grid 佔幾格，錨點在第幾欄(ax，從左數)、第幾列(ay，從下數)；沒 grid＝1×1
+export function bodyOf(grid, tw=32, th=32)
+{
+    if(!grid) {return {tw:1, th:1, ax:0, ay:0};}
+    const f = footprint({x:tw/2+grid.x+grid.w/2, y:th/2+grid.y+grid.h/2}, grid, tw, th);
+    return {tw:f.x1-f.x0+1, th:f.y1-f.y0+1, ax:-f.x0, ay:f.y1};
+}
+
+// 錨點格 → 身體每一格 [[tx,ty],…]
+export function bodyTiles(tx, ty, {tw=1, th=1, ax=0, ay=0}={})
+{
+    const out = [];
+    for(let dy=0; dy<th; dy++) {for(let dx=0; dx<tw; dx++) {out.push([tx-ax+dx, ty+ay-dy]);}}
+    return out;
+}
+
 export function objectWeight(o)
 {
     if(o.caps?.includes('door')) {return W_DOOR;}    // 關著的門 NPC 撞到會打開(COM_Door)，路網當成可通行
@@ -131,7 +161,7 @@ export function decodeLayer(layer, flags=false)
     throw new Error(`不支援的 tile layer 編碼：${layer.name} ${layer.encoding}/${layer.compression}`);
 }
 
-// 同 Map._createGraph() + 物件登記的 weight(Map.updateGrid/gridTiles)；回傳 grid[ty][tx]，0＝牆
+// 同 Map._createGraph() + 物件登記的 weight(Map.updateGrid／footprint)；回傳 grid[ty][tx]，0＝牆
 export function buildGrid(map, tilesets, objs)
 {
     const cols = map.width, rows = map.height, tw = map.tilewidth, th = map.tileheight;
@@ -150,27 +180,16 @@ export function buildGrid(map, tilesets, objs)
         });
     }
 
-    const toTile = (x,y)=>[Math.floor(x/tw), Math.floor(y/th)];
     for(const o of objs)
     {
         const wei = objectWeight(o);
         if(!wei) {continue;}
         const {posG, grid:g} = placeObject(o);
         if(!g.w || !g.h) {continue;}
-        let tiles;
-        if(g.w>tw || g.h>th)
+        const f = footprint(posG, g, tw, th);
+        for(let ty=Math.max(0,f.y0); ty<=Math.min(rows-1,f.y1); ty++)
         {
-            const w2 = Math.floor(g.w/2)-2, h2 = Math.floor(g.h/2)-2;
-            const [x0,y0] = toTile(posG.x-w2, posG.y-h2);
-            const [x1,y1] = toTile(posG.x+w2, posG.y+h2);
-            tiles = [];
-            for(let tx=x0;tx<=x1;tx++) {for(let ty=y0;ty<=y1;ty++) {tiles.push([tx,ty]);}}
-        }
-        else {tiles = [toTile(posG.x, posG.y)];}
-        for(const [tx,ty] of tiles)
-        {
-            if(tx<0||tx>=cols||ty<0||ty>=rows) {continue;}
-            grid[ty][tx] += wei;
+            for(let tx=Math.max(0,f.x0); tx<=Math.min(cols-1,f.x1); tx++) {grid[ty][tx] += wei;}
         }
     }
 

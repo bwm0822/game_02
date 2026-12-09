@@ -1,6 +1,6 @@
 // 地圖上的角色物件檢查（工具的地圖分頁、scripts/maps.js 共用）：type npc＋屬性 id 的物件
 // 位置照 RoleView._setAnchor()：有大小的物件（tile 物件以左下為原點、其他以左上）＝左下角＋roleFoot()（role.json 的 thumb，沒有＝左下角那一格的中心），點物件＝點本身＝root（站的那格）
-import {buildGrid} from './navgrid.js';
+import {buildGrid, bodyOf, bodyTiles} from './navgrid.js';
 import {objTypes, usageOf, capsOf} from './caps.js';
 
 // 工具畫角色、點選用的大概範圍：寬 FIG.w、高 FIG.h，中心在錨點＋(0, FIG.cy)（站在錨點那格、往上兩格高）
@@ -85,7 +85,13 @@ export function checkMapRoles(d, roles, grid = null)
         for (const x of roleIssues(rid, roles)) add(x.level, x.msg);
         if (tile[0] < 0 || tile[1] < 0 || tile[0] >= d.map.width || tile[1] >= d.map.height) {add('error', `站在地圖外（格 ${tile.join(',')}）`); continue;}
         grid ??= buildGrid(d.map, d.tilesets, d.objs);
-        if (grid[tile[1]][tile[0]] === 0) add('warn', `站在擋住的格子（格 ${tile.join(',')}）`);
+        // 大型角色看整個身體（grid 相對錨點），一隻一條
+        const body = bodyTiles(tile[0], tile[1], bodyOf(roles[rid]?.grid, tw, th));
+        const out_ = body.filter(([x, y]) => x < 0 || y < 0 || x >= d.map.width || y >= d.map.height);
+        const wall = body.filter(([x, y]) => !out_.some(o => o[0] === x && o[1] === y) && grid[y][x] === 0);
+        const at = (ts) => `格 ${ts.map(t => t.join(',')).join('、')}`;
+        if (out_.length) add('warn', `身體超出地圖（${at(out_)}）`);
+        else if (wall.length) add('warn', `站在擋住的格子（${at(wall)}）`);
     }
     return out;
 }

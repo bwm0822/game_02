@@ -8,6 +8,7 @@ import FxCell, {zoneDelays} from '../core/fxcell.js'
 import {playParticle} from '../core/particle.js'
 import {setSpot, setFlicker} from '../core/spotlight.js'
 import {thumbOf} from '../core/prefab.js'
+import {bodyOf} from '../data/navgrid.js'
 import {OUTLINE_ONLY} from '../core/outlineonly.js'
 import {equipFor, equipParts, hiddenParts, heldOf, handItems, isHandheld, handOf, ROLE_PARTS, WRISTS, pivotOf, atPivot, fromPivot, rigOf} from '../core/equip.js'
 const _tag = 'view';
@@ -214,6 +215,10 @@ class View extends Phaser.GameObjects.Container
     get posG() {const g = this._grid, p = this.anchor; return g ? {x:p.x+g.x, y:p.y+g.y} : {x:p.x, y:p.y};}
     // grid的BBox=>{x,y,h,w,hh,hw}，x,y為BBox中心點(world space)；沒有 grid＝錨點那一格
     get gridBB() {return {...(this._grid ?? ONE_TILE),...this.posG}}
+    // 佔的格子範圍 {x0,y0,x1,y1}(含)；沒有 grid＝錨點那一格
+    _footprint() {return this.scene.map.footprint(this.posG, this._grid ?? ONE_TILE);}
+    // 佔的每一格 [[tx,ty],…]
+    _tiles() {const {x0,y0,x1,y1} = this._footprint(), out = []; for(let y=y0;y<=y1;y++) {for(let x=x0;x<=x1;x++) {out.push([x,y]);}} return out;}
     // 圖的範圍(相對錨點 {x,y,w,h})：單張圖＝圖片矩形、prefab＝縮圖外框、角色＝部位合成的範圍；遮擋、點選、fx 對齊用
     get rect() {return this._img;}
     // 可互動方塊(相對錨點 {x,y,w,h})，沒有＝null
@@ -582,16 +587,17 @@ class View extends Phaser.GameObjects.Container
         const {modify, depth, alpha} = config;
         this._init(modify, depth, alpha);
 
-        // 算出 grid 所佔的 tile，尋路 會用到；沒有 grid＝1×1
+        // 體型 {tw,th,ax,ay}(錨點在身體第幾欄／列)，尋路、站位會用到；沒有 grid＝1×1
         const{bb} = this.ctx;
-        const g = this._grid ?? ONE_TILE;
-        bb.tile = { tw : Math.ceil(g.w/GM.TILE_W),
-                    th : Math.ceil(g.h/GM.TILE_H) };
+        const g = this._grid;
+        bb.tile = bodyOf(g && {x:g.x-g.hw, y:g.y-g.hh, w:g.w, h:g.h}, GM.TILE_W, GM.TILE_H);
 
         // 1.提供 [外部操作的指令]
         // 2.在上層(root)綁定API/Property，提供給其他元件或外部使用
         root.addP('posG',{get:()=>this.posG});  // 在 root 新增 get，指向 posG
         root.addP('gridBB',{get:()=>this.gridBB});    // 在 root 新增 get，指向 gridBB
+        root.footprint = this._footprint.bind(this);
+        root.tiles = this._tiles.bind(this);
         root.isTouch = this.isTouch;
         root.setTargeted = this._setTargeted.bind(this);
         root.refreshOutline = this._refreshOutline.bind(this);

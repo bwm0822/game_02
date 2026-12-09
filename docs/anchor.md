@@ -32,6 +32,19 @@ Tiled 的 tile 物件 `x,y` 是左下角（Tiled 規定），錨點＝左下角�
 
 人形 32×64、野獸 64×64 的位置跟以前一樣；轉檔時只有 3 個點物件盜賊（m_03x05）往下挪 16。2026-12-09 地圖上的角色全部換成自動產生的 `templates/roles/<id>.tj`（錨點不動）。
 
+## 佔多格（大型角色，2026-12-09）
+
+狼／馬是 `grid:{x:-16,y:-16,w:64,h:32}`（錨點在左格、往右多佔一格）。規則：
+
+- **佔哪幾格**只有一個來源：`navgrid.js` 的 `footprint(posG, grid)`（grid 比一格大＝四邊往內縮 2px 量壓到的格子，不然＝中心那格），遊戲 `Map.footprint()`／`gridTiles()`、登記 weight／block、工具 `buildGrid()`、`mapcheck` 都用它；GameObject 有 `root.footprint()`（範圍）、`root.tiles()`（每一格）。
+- **體型** `bb.tile = {tw, th, ax, ay}`（`bodyOf(grid)`）：錨點在身體第幾欄（從左數）、第幾列（從下數）。**錨點可以在身體任一格的格心**（不能壓在格線上），1×1＝`{1,1,0,0}`。
+- **體型圖**（`Map._graphOf(tile)`）：用到才建（lazy，從當下的 1x1 算），只照尺寸分（`2x1`、`2x2`…），每格＝身體左下格放這裡時整個身體的最大 weight（有牆／出界＝0）；1x1 變了 `_setGridExt()` 重算會蓋到它的左下格。錨點↔左下格的換算（`_base()`）全包在 `Map` 裡：`calcPath`、`getWeightByTile(tx,ty,tile)`、`isStandable(p,tile)`、`getValidPoint(p,{tile})` 吃錨點、回錨點。
+- **走路／站位**：`gw(pt)`（ctx）＝先拿掉自己的 weight 再查體型圖（往右走不被自己擋），`move` 跟 `checkPath` 都用它；擊退先拿掉被推那隻的 weight、逐格 `isStandable(p, 它的 tile)`；`getEmptyPt` 帶自己的 tile。
+- **靠近**：`Map.ringEps(rect, tile, {diag})`＝身體貼著目標格子範圍時錨點可放的位置，`getApproachEps(rect, moverTile)` 是它的四方向版、衝刺落點（`_dashLandingAt(rect, range)`）用含斜角版，距離＝兩個身體之間隔幾格。
+- **命中／視線**：`_roleAt`、範圍／扇形技能、火牆、`los` 的角色擋都看 `tiles()` 任一格（一隻只算一次；身體蓋到起點或終點的角色不擋）。
+- **瞄準**：`root.aimAt(from)`＝身體上離 from 最近那一格的格心（近戰前撲、轉向、遠程、衝刺、擊退方向）。
+- Tiled 的 `thumb`／`roleFoot` 跟 grid 無關，不用改。測試 `scripts/test/big.mjs`。
+
 ## view.rect／pivot
 
 - `view.rect`：圖的範圍（相對錨點）。單張圖＝圖片矩形、prefab＝縮圖外框、角色＝部位合成的範圍（不含武器、手上的工具），`_measure()` 在建立跟換裝（`_updateEquips()`）時量一次（量的時候 shape 暫時回靜止姿勢、不翻面），轉身時繞支點鏡射。給 `getShapeRect()`（遮擋、sandbox 點選）、fx 的 `cell.align`（`cellPos()`）、`bodyTween()` 的底部支點、debug 畫面用。

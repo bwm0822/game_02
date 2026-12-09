@@ -985,7 +985,8 @@ run('map-tool', async t => {
     t.check('左欄：角色不存在的地圖標 ⚠', /沒有角色「rogue」/.test(r.v01[0]) && r.v01[1] === '⚠1', r.v01.join(' | '));
     t.check('擋路格、具名 NPC 標警告', r.iss.some(s => /^warn:wolf:站在擋住的格子/.test(s)) && r.iss.some(s => /^warn:karen:.*具名 NPC/.test(s)), r.iss.join(' | '));
     t.eq('左欄徽章只算不用格子的（具名 NPC）', r.badgeKH, '⚠1');
-    t.eq('角色清單標 ⚠', r.rowWarn, 2);
+    // 第 3 條：之前放的狼右半身壓在牆上（佔多格整身檢查）
+    t.check('角色清單標 ⚠', r.rowWarn === 3, `${r.rowWarn}：${r.iss.join(' | ')}`);
     t.check('選取的角色列出問題', /具名 NPC/.test(r.pickWarn), r.pickWarn);
 
     // ---- 第 6 步 ----

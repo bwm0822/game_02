@@ -255,28 +255,19 @@ export class GameObject extends Phaser.GameObjects.Container
         return this.scene.map.flee(this.pos,src,this.bb.tile);
     }
 
-    // 取的空地
+    // 取的空地(整個身體站得下)
     _getEmptyPt(pt,config={})
     {
-        return this.scene.map.getValidPoint(pt,config);
+        return this.scene.map.getValidPoint(pt,{tile:this.bb.tile, ...config});
     }
 
-    // 取得 weight
+    // 錨點放到 pt 時整個身體的 weight(先拿掉自己佔的，免得大型角色往右走被自己擋)
     _getWeight(pt)
     {
-        const{bb}=this.ctx;
-        if(bb.tile.tw>1||bb.tile.th>1)
-        {
-            this.removeWeight?.()
-            const w=this.scene.map.getWeight(pt,bb.tile);
-            this.addWeight?.()
-            return w;
-        }
-        else
-        {
-            return this.scene.map.getWeight(pt);
-        }
-       
+        this.removeWeight?.();
+        const w = this.scene.map.getWeight(pt, this.bb.tile);
+        this.addWeight?.();
+        return w;
     }
 
     // 在 src(this/bb) 加入 get/set, ro 為 readonly
@@ -329,8 +320,22 @@ export class GameObject extends Phaser.GameObjects.Container
     getPts(mover)
     {
         if (this._pts) {return this._pts.map((p) => ({x: p.x + this.pos.x, y: p.y + this.pos.y}));}
-        if(this.occludeType!==GM.OCCLUDE.NONE) {return this.scene.map.getApproachEps(this.posG, this.bb.tile, mover?.bb.tile);}
+        if(this.occludeType!==GM.OCCLUDE.NONE) {return this.scene.map.getApproachEps(this.footprint(), mover?.bb.tile);}
         return [this.posG];
+    }
+
+    // 從 from 瞄準這個物件：身體上離 from 最近那一格的格心(近戰前撲、轉向、遠程、擊退方向)
+    aimAt(from)
+    {
+        const map = this.scene.map;
+        const ts = this.tiles?.() ?? [map.worldToTile(this.x, this.y)];
+        let best = null, bd = Infinity;
+        for(const [tx,ty] of ts)
+        {
+            const p = map.tileToWorld(tx,ty), d = Math.hypot(p.x-from.x, p.y-from.y);
+            if(d<bd) {bd = d; best = p;}
+        }
+        return best;
     }
     
     // 插入元件(component)

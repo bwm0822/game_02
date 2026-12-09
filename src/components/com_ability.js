@@ -4,6 +4,7 @@ import {GM} from '../core/setting.js'
 import Utility from '../core/utility.js'
 import {computeHealing} from '../core/combat.js'
 import HazardZone from '../items/hazardzone.js'
+import {bodyTiles} from '../data/navgrid.js'
 const _tag = 'ability';
 
 //--------------------------------------------------
@@ -229,7 +230,7 @@ export class COM_Ability extends Com
                 const [tx,ty] = map.worldToTile(px,py);
                 const p = {x:px, y:py};
                 const block = loose ? !map.isInside(tx,ty)
-                            : dash  ? !(map.isStandable(p) || this._roleAt(p)) || !this._dashLandingAt(p, ability.range)
+                            : dash  ? !(map.isStandable(p) || this._roleAt(p)) || !this._dashLandingAt(this._roleAt(p)?.footprint?.() ?? this._tileRect(p), ability.range)
                                     : map.isBlocked(tx,ty) || (checkBlock && !map.los(this, p, {roles:ability?.roles ?? false}));
                 a[yi][xi] = {x:px-tw_2, y:py-th_2, width:tw, height:th, block:block};
             }
@@ -369,44 +370,58 @@ export class COM_Ability extends Com
         const [tx,ty] = map.worldToTile(pos.x, pos.y);
         return this.scene.roles.find(role=>{
             if(role===root || !role.isAlive) {return false;}
-            const [rx,ry] = map.worldToTile(role.x, role.y);
-            return rx===tx && ry===ty;
+            const ts = role.tiles?.() ?? [map.worldToTile(role.x, role.y)];
+            return ts.some(([rx,ry])=>rx===tx && ry===ty);
         });
     }
 
-    // DASH 落點：自己→目標直線被擋(地形/角色/站不上去的格子)就不能衝；目標周圍 8 格中站得上去、直線衝得到(路徑可走且沒被地形/角色擋)、距離自己不超過 range 的格子，取歐式距離最近的；
-    // 同距離取「落點→目標」跟「自己→目標」方向最接近的；已經貼身就是原地
+    // DASH 落點(身體對身體)：自己→目標直線被擋(地形/角色/站不上去的格子)就不能衝；錨點放下去身體貼著目標身體(含斜角)、整個身體站得上去、
+    // 直線衝得到(路徑可走且沒被地形/角色擋)、距離自己不超過 range 的位置，取歐式距離最近的；同距離取「落點→目標」跟「自己→目標」方向最接近的；已經貼身就是原地
     _dashLanding(target)
     {
         const {root} = this.ctx;
         if(!target?.isAlive || target===root) {return null;}
-        return this._dashLandingAt(target.pos, this._ability.range);
+        return this._dashLandingAt(target.footprint?.() ?? this._tileRect(target.pos), this._ability.range);
     }
 
-    _dashLandingAt(pos, range)
+    _tileRect(pos)
     {
+        const [x,y] = this.scene.map.worldToTile(pos.x, pos.y);
+        return {x0:x, y0:y, x1:x, y1:y};
+    }
+
+    // rect＝目標佔的格子範圍 {x0,y0,x1,y1}
+    _dashLandingAt(rect, range)
+    {
+        const {root, bb} = this.ctx;
         const map = this.scene.map;
         const [tw,th] = [GM.TILE_W, GM.TILE_H];
-        const me = map.getPt(this), t = map.getPt(pos);
+        const me = map.getPt(this);
+        const [mx,my] = map.worldToTile(me.x, me.y);
         const cheb = (p)=>Math.max(Math.abs(Math.round((p.x-me.x)/tw)), Math.abs(Math.round((p.y-me.y)/th)));
-        const dist = cheb(t);
+        // 兩個身體之間隔幾格(貼著＝1、重疊＝0)
+        const body = (ax,ay)=>{const ts = bodyTiles(ax, ay, bb.tile); return {x0:Math.min(...ts.map(t=>t[0])), x1:Math.max(...ts.map(t=>t[0])), y0:Math.min(...ts.map(t=>t[1])), y1:Math.max(...ts.map(t=>t[1]))};};
+        const gap = (a)=>Math.max(rect.x0-a.x1, a.x0-rect.x1, rect.y0-a.y1, a.y0-rect.y1, 0);
+        // 目標身上離自己最近那一格
+        const near = (p)=>map.tileToWorld(Math.min(rect.x1, Math.max(rect.x0, map.worldToTile(p.x,p.y)[0])), Math.min(rect.y1, Math.max(rect.y0, map.worldToTile(p.x,p.y)[1])));
+        const t = near(me);
+        const dist = gap(body(mx,my));
         if(dist>range || !map.los(me, t, {walk:true})) {return null;}
         if(dist<=1) {return me;}
 
         const dir = Math.atan2(t.y-me.y, t.x-me.x);
         let best = null;
-        for(let ox=-1; ox<=1; ox++)
+        root.removeWeight?.();
+        for(const [ax,ay] of map.ringEps(rect, bb.tile, {diag:true}))
         {
-            for(let oy=-1; oy<=1; oy++)
-            {
-                if(!ox && !oy) {continue;}
-                const p = {x:t.x+ox*tw, y:t.y+oy*th};
-                if(cheb(p)>range || !map.isStandable(p) || !map.los(me, p, {walk:true})) {continue;}
-                const d = Math.hypot(p.x-me.x, p.y-me.y);
-                const diff = Math.abs(Phaser.Math.Angle.Wrap(Math.atan2(t.y-p.y, t.x-p.x)-dir));
-                if(!best || d<best.d-0.001 || (Math.abs(d-best.d)<=0.001 && diff<best.diff)) {best = {x:p.x, y:p.y, d, diff};}
-            }
+            const p = map.tileToWorld(ax, ay);
+            if(cheb(p)>range || !map.isStandable(p, bb.tile) || !map.los(me, p, {walk:true})) {continue;}
+            const d = Math.hypot(p.x-me.x, p.y-me.y);
+            const q = near(p);
+            const diff = Math.abs(Phaser.Math.Angle.Wrap(Math.atan2(q.y-p.y, q.x-p.x)-dir));
+            if(!best || d<best.d-0.001 || (Math.abs(d-best.d)<=0.001 && diff<best.diff)) {best = {x:p.x, y:p.y, d, diff};}
         }
+        root.addWeight?.();
         return best && {x:best.x, y:best.y};
     }
 
@@ -601,11 +616,18 @@ export class COM_Ability extends Com
         const keys = new Set(tiles.map(t=>`${t.ox},${t.oy}`));
         const targets = this.scene.roles.filter(role=>{
             if(role===root || !role.isAlive) {return false;}
-            const ox = Math.round((role.x-this.x)/GM.TILE_W);
-            const oy = Math.round((role.y-this.y)/GM.TILE_H);
-            return keys.has(`${ox},${oy}`);
+            return this._offsets(role, this).some(([ox,oy])=>keys.has(`${ox},${oy}`));
         });
         return targets.length ? targets : null;
+    }
+
+    // 角色身體每一格相對 center 那格的格數 [[ox,oy],…]
+    _offsets(role, center)
+    {
+        const map = this.scene.map;
+        const [cx,cy] = map.worldToTile(center.x, center.y);
+        const ts = role.tiles?.() ?? [map.worldToTile(role.x, role.y)];
+        return ts.map(([tx,ty])=>[tx-cx, ty-cy]);
     }
 
     _highlight(targets)
@@ -622,11 +644,7 @@ export class COM_Ability extends Com
         const {start:xs, end:xe} = this._axisRange(w);
         const {start:ys, end:ye} = this._axisRange(h);
         const [th,tw] = [GM.TILE_H, GM.TILE_W];
-        const occupied = new Set(targets.map(t=>{
-            const tx = Math.round((t.x-center.x)/tw);
-            const ty = Math.round((t.y-center.y)/th);
-            return `${tx},${ty}`;
-        }));
+        const occupied = new Set(targets.flatMap(t=>this._offsets(t, center).map(([x,y])=>`${x},${y}`)));
 
         const tiles = [];
         for(let x=xs; x<=xe; x++)
@@ -649,12 +667,14 @@ export class COM_Ability extends Com
         const {start:xs, end:xe} = this._axisRange(w);
         const {start:ys, end:ye} = this._axisRange(h);
 
+        // 身體任一格在範圍內(而且看得到那一格)就算，一隻只算一次
         return this.scene.roles.filter(role=>{
             if((excludeSelf && role===root) || !role.isAlive) {return false;}
-            const ox = Math.round((role.x-center.x)/GM.TILE_W);
-            const oy = Math.round((role.y-center.y)/GM.TILE_H);
-            if(ox<xs || ox>xe || oy<ys || oy>ye) {return false;}
-            return checkBlock===false || this.scene.map.los(center, role, {roles:this._ability.roles ?? false});
+            return this._offsets(role, center).some(([ox,oy])=>{
+                if(ox<xs || ox>xe || oy<ys || oy>ye) {return false;}
+                const p = {x:center.x+ox*GM.TILE_W, y:center.y+oy*GM.TILE_H};
+                return checkBlock===false || this.scene.map.los(center, p, {roles:this._ability.roles ?? false});
+            });
         });
     }
 

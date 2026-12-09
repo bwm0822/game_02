@@ -51,6 +51,9 @@ export class COM_Action extends Com
         });
     }
 
+    // 瞄準點：大型目標＝身體上離自己最近那一格的格心
+    _aim(target) {return target.aimAt?.(this.root) ?? target.pos;}
+
     async _moveTo(pt,{duration=200,ease='expo.in'}={})
     {
         if(!pt) {return;}
@@ -78,9 +81,10 @@ export class COM_Action extends Com
     async _attack_Melee(target, onHit, anim=DEFAULT_ANIM.melee)
     {
         const {root}=this.ctx
-        root.face?.(target.pos);
+        const aim = this._aim(target);
+        root.face?.(aim);
         root.setDepth(root.y+FRONT);
-        const ok = await this._lungeAnim(anim, target.pos);
+        const ok = await this._lungeAnim(anim, aim);
         const hit = onHit?.();
         if(ok) {await root.anim_rest?.({duration:150, ease:'quad.out'});}
         await hit;
@@ -105,18 +109,19 @@ export class COM_Action extends Com
     {
         const {root} = this.ctx;
         const [sx, sy] = [root.x, root.y];
-        const [tx, ty] = [target.pos.x, target.pos.y];
+        const aim = this._aim(target);
+        const [tx, ty] = [aim.x, aim.y];
         const len = Math.hypot(tx-sx, ty-sy);
         const reach = Math.max(0, len-20);
         const contact = len ? {x:sx+(tx-sx)/len*reach, y:sy+(ty-sy)/len*reach} : {x:sx, y:sy};
         const onUpdate = ()=>root.setDepth(root.y+FRONT);
 
-        root.face?.(target.pos);
+        root.face?.(aim);
         onUpdate();
         root.removeWeight?.();
         root.addWeight?.(landing);
         root.anim_idle?.(false);
-        await root.anim_play?.(ability?.anim ?? 'chop', target.pos, {ready:()=>this._step(contact, Math.max(60, 60*reach/GM.TILE_W), 'quad.in', {onUpdate})});
+        await root.anim_play?.(ability?.anim ?? 'chop', aim, {ready:()=>this._step(contact, Math.max(60, 60*reach/GM.TILE_W), 'quad.in', {onUpdate})});
         const hit = this._onDamage(target, ability);
         await Promise.all([this._step(landing, 150, 'quad.out', {onUpdate}), hit]);
         root.updateDepth();
@@ -127,21 +132,22 @@ export class COM_Action extends Com
     {
         const map = this.scene.map;
         const [tw,th] = [GM.TILE_W, GM.TILE_H];
-        const [dx, dy] = [(target.x-this.root.x)/tw, (target.y-this.root.y)/th];
+        const aim = target.aimAt?.(this.root) ?? target;
+        const [dx, dy] = [(aim.x-this.root.x)/tw, (aim.y-this.root.y)/th];
         const m = Math.max(Math.abs(dx), Math.abs(dy));
         if(!m) {return;}
         const [sx, sy] = [Math.round(dx/m), Math.round(dy/m)];   // 量化成 8 方向；衝刺時攻擊者停在目標前不到一格，不能用格數四捨五入
 
+        // 整個身體都要站得下；先拿掉目標自己佔的格子(往自己身上推一格時不會被自己擋)
         let pt = null;
+        target.removeWeight?.();
         for(let i=1; i<=tiles; i++)
         {
             const p = {x:target.x+sx*tw*i, y:target.y+sy*th*i};
-            if(!map.isStandable(p)) {break;}
+            if(!map.isStandable(p, target.bb?.tile)) {break;}
             pt = p;
         }
-        if(!pt) {return;}
-
-        target.removeWeight?.();
+        if(!pt) {target.addWeight?.(); return;}
         target.addWeight?.(pt);
         await new Promise((resolve)=>{
             this.scene.tweens.add({targets:target, x:pt.x, y:pt.y, duration:120, ease:'quad.out', onComplete:resolve});
@@ -152,14 +158,15 @@ export class COM_Action extends Com
     async _attack_Ranged(target, onHit, anim=DEFAULT_ANIM.ranged, trail=null)
     {
         const {root}=this.ctx
-        root.face?.(target.pos);
-        await root.anim_play?.(anim, target.pos);
-        root.anim_lunge?.(target.pos, -4, {duration:60, ease:'quad.out'})
+        const aim = this._aim(target);
+        root.face?.(aim);
+        await root.anim_play?.(anim, aim);
+        root.anim_lunge?.(aim, -4, {duration:60, ease:'quad.out'})
             ?.then(ok=>ok && root.anim_rest?.({duration:120, ease:'quad.inOut'}));
         const sprite = {img:'arrow', deg:0, trail};
         await new Promise((resolve)=>{
                 new Projectile(this.scene, this.root.x, this.root.y, sprite)
-                    .shoot( target.pos.x, target.pos.y,
+                    .shoot( aim.x, aim.y,
                             {onComplete:()=>{onHit?.();resolve();}}
                         );
             });
@@ -169,10 +176,11 @@ export class COM_Action extends Com
     _attack_Spell(target, onHit, sprite)
     {
         const {root}=this.ctx
-        root.face?.(target.pos);
+        const aim = this._aim(target);
+        root.face?.(aim);
         return new Promise((resolve)=>{
                 new Projectile(this.scene, this.root.x, this.root.y, {...sprite, trail:DB.particle(sprite.particle)})
-                    .shoot( target.pos.x, target.pos.y,
+                    .shoot( aim.x, aim.y,
                             {onComplete:()=>{onHit?.();resolve();}, bias:0}
                         );
             })
@@ -276,7 +284,7 @@ export class COM_Action extends Com
         {
             const pt = bb.path.pts[0];
 
-            // 判斷前面是否有障礙物（寬角色只查新進入的 tile，避免自擋）
+            // 判斷前面是否有障礙物（整個身體，gw 先拿掉自己佔的格子，避免自擋）
             const w = gw(pt);
             
             if(w > GM.W.BLOCK) // 前面有障礙物
