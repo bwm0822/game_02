@@ -67,6 +67,7 @@ export class Preloader extends Scene
         this.load.json('usage', 'json/usage.json');
         this.load.json('navgraph', 'json/navgraph.json');
         this.load.json('story', 'json/story.json');
+        this.load.json('ui', 'json/ui.json');
         Record.loadSetting();
         if(Lang.needsTable) {this.load.json('lang', `lang/${Lang.code}.json`);}
         this.load.json('world', 'maps/main.world');

@@ -1,0 +1,94 @@
+// ui.json 建面板（src/ui/uibuild.js）：node scripts/test/uibuild.mjs
+// 加 --record：照目前程式錄面板版面快照到 scripts/test/snap/（搬面板前錄一次，搬完比對差 >1px ✘）
+import {run} from './harness.mjs'
+import fs from 'fs'
+
+const SNAP = './scripts/test/snap';
+const PANELS = ['inv'];
+const record = process.argv.includes('--record');
+
+run('uibuild', async t => {
+    await t.newGame();
+
+    for (const tag of PANELS)
+    {
+        const cur = await t.eval(async (d, tag) => {
+            const f = d.Ui.get(tag);
+            f.show(d.GM.player);
+            f.layout();
+            const r = o => {const b = o.getBounds?.() ?? {x: o.x, y: o.y, width: o.width ?? 0, height: o.height ?? 0}; return [b.x, b.y, b.width, b.height].map(Math.round);};
+            const out = [[f.constructor.name, ...r(f)]];
+            for (const o of f.getAllChildren()) {out.push([o.constructor.name, ...r(o)]);}
+            f.close();
+            return out;
+        }, tag);
+        const file = `${SNAP}/ui-${tag}.json`;
+        if (record)
+        {
+            fs.mkdirSync(SNAP, {recursive:true});
+            fs.writeFileSync(file, JSON.stringify(cur, null, 0).replace(/\],\[/g, '],\n['));
+            t.ok(`${tag}：錄了 ${cur.length} 個物件`);
+            continue;
+        }
+        if (!fs.existsSync(file)) {continue;}
+        const old = JSON.parse(fs.readFileSync(file, 'utf8'));
+        const diff = [];
+        for (let i = 0; i < Math.max(old.length, cur.length); i++)
+        {
+            const a = old[i], b = cur[i];
+            if (!a || !b || a[0] !== b[0] || a.slice(1).some((v, k) => Math.abs(v - b[k + 1]) > 1)) {diff.push(`#${i} ${JSON.stringify(a)} → ${JSON.stringify(b)}`);}
+        }
+        t.check(`${tag}：版面跟快照一樣（${old.length} 個物件）`, !diff.length, diff.slice(0, 5).join('；'));
+    }
+    if (record) {return;}
+
+    const r = await t.eval(async d => {
+        const {buildUi} = await import('/src/ui/uibuild.js');
+        const scene = d.game.scene.getScene('UI');
+        const {default: UiFrame} = await import('/src/ui/uiframe.js');
+        const out = {};
+        d.DB._uiDB.panels.__t = {
+            anchor: 'right-bottom', x: -10, orientation: 'y', space: 'FRAME', bg: true,
+            children: [
+                {type: 'top', lab: 'bag'},
+                {type: 'panel', id: 'row', orientation: 'x', bg: 'BORDER', space: {$: 'LRTB_5', item: 5}, expand: true, children: [
+                    {type: 'rect', id: 'box', width: 30, height: 20},
+                    {type: 'text', id: 'txt', text: '你好'},
+                ]},
+                {type: 'custom', id: 'cv', width: 120, height: 40},
+                {type: 'list', id: 'ls', item: '__row', orientation: 'y'},
+            ],
+        };
+        d.DB._uiDB.templates.__row = {type: 'panel', orientation: 'x', children: [{type: 'text', id: 'name'}]};
+        class T extends UiFrame
+        {
+            static need = ['row', 'txt', 'nope'];
+            constructor(s) {super(s, {ui: '__t'}); this.layout();}
+        }
+        const f = new T(scene);
+        out.ids = ['row', 'box', 'txt', 'cv', 'ls'].map(id => !!f.$(id));
+        out.txt = f.$('txt').text;
+        out.top = f.getElement('top')?.constructor.name;
+        out.box = [f.$('box').width, f.$('box').height];
+        out.cv = [Math.round(f.$('cv').width), Math.round(f.$('cv').height)];
+        out.origin = [f.originX, f.originY, Math.round(f.right), Math.round(f.bottom), d.GM.w, d.GM.h];
+        f.fill('ls', ['甲', '乙', '丙'], (row, v) => row.$('name').setText(v));
+        out.rows = f.$('ls').getElement('items').map(o => o.$('name').text);
+        f.fill('ls', ['丁'], (row, v) => row.$('name').setText(v));
+        out.rows2 = f.$('ls').getElement('items').length;
+        out.missing = f._uiMissing;
+        f.destroy();
+        delete d.DB._uiDB.panels.__t;
+        delete d.DB._uiDB.templates.__row;
+        return out;
+    });
+    t.eq('id 都查得到', JSON.stringify(r.ids), '[true,true,true,true,true]');
+    t.eq('text 原文', r.txt, '你好');
+    t.eq('top 是標題列', r.top, 'OverlapSizer');
+    t.eq('rect 大小', JSON.stringify(r.box), '[30,20]');
+    t.eq('custom 佔位大小', JSON.stringify(r.cv), '[120,40]');
+    t.eq('anchor right-bottom＋x 偏移', JSON.stringify(r.origin.slice(0, 4)), JSON.stringify([1, 1, r.origin[4] - 10, r.origin[5]]));
+    t.eq('list fill 照樣板建', JSON.stringify(r.rows), '["甲","乙","丙"]');
+    t.eq('再 fill 清掉舊的', r.rows2, 1);
+    t.eq('need 缺的 id', JSON.stringify(r.missing), '["nope"]');
+});

@@ -4,6 +4,8 @@ import * as ui from './uicomponents.js'
 import {GM} from '../core/setting.js'
 import UiCursor from './uicursor.js'
 import UiMark from './uimark.js'
+import {T, dlog} from '../core/debug.js'
+import {rootCfg, buildUi, buildTemplate} from './uibuild.js'
 
 //--------------------------------------------------
 // 類別 : UI 視窗框架
@@ -12,7 +14,9 @@ import UiMark from './uimark.js'
 //  參數 : 
 //  config = {
 //      cover: true,
+//      ui: 'inv',   // ui.json 的面板 id：根節點參數當 Sizer config，children 建進來（this.$(id) 查）
 //  }
+//  static need = ['gold',...]：ui.json 一定要有的 id（缺了 dlog、scripts/ui.js 檢查）
 //--------------------------------------------------
 export default class UiFrame extends Sizer
 {
@@ -20,8 +24,8 @@ export default class UiFrame extends Sizer
 
     constructor(scene, config, tag)
     {
-        const {cover,...cfg}=config;
-        super(scene, cfg);
+        const {cover,ui:uiId,...cfg}=config;
+        super(scene, uiId ? {...rootCfg(uiId), ...cfg} : cfg);
 
         this._tag=tag;
         Ui.addToList(this);
@@ -35,6 +39,38 @@ export default class UiFrame extends Sizer
             if(tag) {Ui.addLayer(scene, tag, this);}
             else {scene.add.existing(this);}
         }
+
+        if(uiId) {this.build(scene, uiId);}
+    }
+
+    build(scene, id)
+    {
+        const {ids, types} = buildUi(this, scene, id);
+        this._ui = ids;
+        this._uiTypes = types;
+        this._uiMissing = (this.constructor.need ?? []).filter(k => !ids[k]);
+        if(this._uiMissing.length) {dlog(T.WARN)(`ui.json 面板 ${id} 缺 id：${this._uiMissing.join('、')}`);}
+        return this;
+    }
+
+    $(id) {return this._ui?.[id];}
+
+    $type(type) {return this._uiTypes?.[type] ?? [];}
+
+    // list 節點照樣板重建項目：cb(row, data, i)，row.$(id) 查樣板裡的節點
+    fill(id, data, cb)
+    {
+        const list = this.$(id), tpl = list?._uiNode?.item;
+        if(!list) {return this;}
+        list.removeAll(true);
+        data.forEach((d, i) => {
+            const row = buildTemplate(this, this.scene, tpl);
+            if(!row) {return;}
+            list.add(row, row._uiExt);
+            cb?.(row, d, i);
+        });
+        this.layout();
+        return this;
     }
 
     get tag() {return this._tag;}

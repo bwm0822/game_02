@@ -60,7 +60,15 @@ export default class DB
         this._navDB = scene.cache.json.get('navgraph');
 
         this._storyDB = flattenStory(scene.cache.json.get('story'));
+
+        const ui = scene.cache.json.get('ui') ?? {};
+        this._uiDB = {...ui, panels:ui.panels ?? {}, templates:ui.templates ?? {}};
     }
+
+    // ui.json：面板根節點／list 項目樣板（src/ui/uibuild.js）
+    static ui(id) { return this._uiDB?.panels[id]; }
+
+    static uiTemplate(id) { return this._uiDB?.templates[id]; }
 
     static lut(key)
     {

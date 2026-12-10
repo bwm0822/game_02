@@ -2,6 +2,7 @@ import {GM,UI} from '../core/setting.js'
 import {T,dlog} from '../core/debug.js'
 import Utility from '../core/utility.js'
 
+import './uitypes.js'
 import PressService from '../services/pressService.js'
 import DragService from '../services/dragService.js'
 
