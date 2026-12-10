@@ -481,9 +481,13 @@ run('role', async t => {
         re.commit(() => {items()[1].count = 4;});
         document.querySelectorAll('#view .cell .pick')[1].click();
         out.swapTitle = dlg().querySelector('.title').textContent;
+        const cur1 = items()[1].id ?? items()[1], cat1 = S.ext.items[cur1].cat;
+        out.swapCur = [dlg().querySelector('.tabs .on')?.dataset.tab === cat1, dlg().querySelector('.tile.cur')?.dataset.id === cur1];
+        tabBtn('#all').click();
         ctrl(tile('apple'));
         out.swap = [dlg().open, JSON.stringify(items()[1])];
         document.querySelectorAll('#view .cell .pick')[0].click();
+        tabBtn('#all').click();
         tile('apple').click();
         out.swapStr = JSON.stringify(items()[0]);
         while (S.hi > h0) re.undo();
@@ -503,6 +507,7 @@ run('role', async t => {
     t.check('道具對話框：點一下加裝備並關窗', ip.eqAdd[0] === false && JSON.parse(ip.eqAdd[1]).length === 1, JSON.stringify(ip.eqAdd));
     t.check('道具對話框：裝備重複點照樣多一格', JSON.parse(ip.eqDup).length === 2, ip.eqDup);
     t.eq('點格子 icon 換道具：保留數量、Ctrl 也關窗', JSON.stringify([ip.swapTitle, ip.swap]), JSON.stringify(['換成…', [false, JSON.stringify({id: 'apple', count: 4})]]));
+    t.eq('點格子 icon 換道具：開在目前道具的分類、框起來', JSON.stringify(ip.swapCur), JSON.stringify([true, true]));
     t.eq('點格子 icon 換字串道具', ip.swapStr, '"apple"');
     t.check('換道具 undo 回原樣', ip.undo2);
 
