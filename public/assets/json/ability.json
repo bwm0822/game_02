@@ -232,7 +232,8 @@
       "particle": "ember"
     },
     "fx": {
-      "particle": "fire-burst"
+      "particle": "fire-burst",
+      "img": ""
     },
     "effects": [
       {
