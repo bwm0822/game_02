@@ -1,0 +1,29 @@
+// ui.json 節點型別的規格（純資料，遊戲／檢查／編輯器共用；建物件的 make 在 src/ui/uitypes.js）
+// kids＝可以有 children；ext＝加進父 Sizer 的預設參數；params＝型別自己的欄位
+// 參數型別：num／str／enum（values）／space（UI.SPACE 名字或物件）／bg（UI.BG 名字）／lab（local.json key）／text（原文）／template／cat（GM.CAT 名字用 | 連）／json
+const SIZE = {width:{type:'num'}, height:{type:'num'}};
+const PANEL = {orientation:{type:'enum', values:['x', 'y'], def:'x'}, space:{type:'space'}, bg:{type:'bg'}, ...SIZE};
+const TEXT = {lab:{type:'lab'}, text:{type:'text'}};
+
+export const SCHEMA =
+{
+    panel:   {kids:true, params:PANEL},
+    list:    {params:{...PANEL, item:{type:'template'}}},
+    custom:  {params:{...SIZE, orientation:PANEL.orientation}},
+    text:    {params:{...TEXT, fontSize:{type:'num'}, color:{type:'str'}, wrapWidth:{type:'num'}, images:{type:'json'}}},
+    rect:    {params:{...SIZE, bg:{type:'bg'}}},
+    top:     {params:TEXT, ext:{padding:{left:0, right:0}, expand:true, key:'top'}},
+    storage: {params:{column:{type:'num', def:4}, row:{type:'num', def:4}, slotSize:{type:'num'}}},
+    equip:   {params:{slot:{type:'num'}, cat:{type:'cat'}, size:{type:'num'}}},
+    doll:    {params:SIZE},
+};
+
+// 節點上加進父 Sizer 用的欄位（padding 同 space 寫法）
+export const EXT_KEYS = ['align', 'expand', 'proportion', 'padding', 'offsetX', 'offsetY'];
+
+export const ALIGNS = ['center', 'left', 'right', 'top', 'bottom', 'left-top', 'left-center', 'left-bottom', 'center-top', 'center-bottom', 'right-top', 'right-center', 'right-bottom'];
+
+// 面板根節點的欄位
+export const ROOT = {anchor:{type:'anchor'}, x:{type:'num'}, y:{type:'num'}, ...PANEL, bg:{type:'rootbg'}};
+
+export const ANCHORS = ['left', 'center', 'right'].flatMap(h => ['top', 'center', 'bottom'].map(v => `${h}-${v}`));

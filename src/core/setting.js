@@ -1,4 +1,3 @@
-import ShakePosition from "phaser3-rex-plugins/plugins/behaviors/shake/ShakePosition";
 import {handOf} from './equip.js';
 
 export let player=null;     // 全域玩家物件

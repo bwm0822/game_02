@@ -2,13 +2,11 @@ import {GM, UI} from '../core/setting.js'
 import {T, dlog} from '../core/debug.js'
 import {tr} from '../infra/lang.js'
 import DB from '../data/db.js'
+import {EXT_KEYS} from '../data/uischema.js'
 
 // ui.json（docs/ui-architecture.md）：panels.<id> 是面板根節點、templates.<id> 是 list 的項目樣板
 // TYPES 由 uitypes.js 填（它 import uiclass，uiclass 又有面板繼承 UiFrame，直接 import 會循環）
 export const TYPES = {};
-
-// 節點上加進父 Sizer 用的欄位
-export const EXT_KEYS = ['align', 'expand', 'proportion', 'padding', 'offsetX', 'offsetY'];
 const path = (obj, s) => String(s).split('.').reduce((o, k) => o?.[k], obj);
 
 // space／padding：數字、UI.SPACE 的名字（可帶 .，如 LRTBI.p5）、物件（$＝名字當底再蓋）

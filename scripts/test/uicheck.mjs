@@ -1,0 +1,59 @@
+// ui.json 檢查（src/data/uicheck.js，純 node）：node scripts/test/uicheck.mjs
+import {checkUi, scanUiSrc} from '../../src/data/uicheck.js'
+
+let failed = 0;
+const eq = (msg, a, b) => {
+    const ok = JSON.stringify(a) === JSON.stringify(b);
+    if (!ok) failed++;
+    console.log(ok ? `  ✔ ${msg}` : `  ✘ ${msg}（實際 ${JSON.stringify(a)}，預期 ${JSON.stringify(b)}）`);
+};
+console.log('▶ uicheck');
+
+const src = scanUiSrc({
+    'src/ui/a.js': `// {ui:'nope'} 註解不算\nclass A { static need = ['gold', 'bag']; constructor(s){super(s, {ui:'a'});} }`,
+    'src/ui/b.js': `super(s, {ui: "ghost"})`,
+});
+eq('掃 src：ui id 跟 need', src, {uses:{a:['src/ui/a.js'], ghost:['src/ui/b.js']}, need:{a:['gold', 'bag']}});
+
+const ui = {
+    panels: {
+        a: {anchor:'right-top', space:'FRAME', bg:true, children:[
+            {type:'top', lab:'nokey'},
+            {type:'panel', space:{$:'LRTB_5', item:5}, align:'left', children:[
+                {type:'text', id:'gold'},
+                {type:'text', id:'gold'},
+                {type:'equip', cat:'HELMET|WAT'},
+            ]},
+            {type:'rect', bg:'NOPE', children:[]},
+            {type:'list', id:'ls', item:'missing'},
+            {type:'custom'},
+            {type:'zzz'},
+            {type:'panel', space:'NOSPACE', padding:'LRTB_5', align:'middle', foo:1},
+        ]},
+        b: {anchor:'up', children:[]},
+    },
+    templates: {row:{type:'panel', children:[]}},
+};
+const issues = checkUi(ui, {src, local:{bag:{lab:'背包'}}});
+const got = issues.map(x => `${x.level} ${x.where}${x.path.length ? ' ' + x.path.join('.') : ''} ${x.msg}`);
+eq('每種問題都抓到', got, [
+    'warn panels.a 0 local.json 沒有 nokey',
+    'error panels.a 1.1 id 重複：gold',
+    'error panels.a 1.2 cat：GM.CAT 沒有 WAT',
+    'error panels.a 2 rect 不能有 children',
+    'error panels.a 2 bg：UI.BG 沒有 NOPE',
+    'error panels.a 3 item：樣板 missing 不存在',
+    'warn panels.a 4 custom 沒寫 width／height',
+    'error panels.a 5 不認識的 type：zzz',
+    'error panels.a 6 space：UI.SPACE 沒有 NOSPACE',
+    'error panels.a 6 align 只能是 center／left／right／top／bottom／left-top／left-center／left-bottom／center-top／center-bottom／right-top／right-center／right-bottom',
+    'warn panels.a 6 不認識的欄位 foo',
+    'error panels.a 程式需要的 id 不見了：bag',
+    'error panels.b anchor：anchor 只能是 left-top／left-center／left-bottom／center-top／center-center／center-bottom／right-top／right-center／right-bottom',
+    "warn panels.b 沒有面板 class 用它（{ui:'b'}）",
+    'warn templates.row 沒有 list 用這個樣板',
+    'error src/ui/b.js ui.json 沒有面板 ghost',
+]);
+
+console.log(failed ? `✘ uicheck：${failed} 個失敗` : '✔ uicheck：全部通過');
+process.exitCode = failed ? 1 : 0;

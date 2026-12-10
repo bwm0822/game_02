@@ -1,0 +1,114 @@
+import {GM, UI} from '../core/setting.js'
+import {SCHEMA, EXT_KEYS, ROOT, ANCHORS, ALIGNS} from './uischema.js'
+
+// ui.json 檢查（node scripts/ui.js、介面分頁共用）：回傳 [{level:'error'|'warn', where:'panels.<id>'|'templates.<id>', path:[子節點索引…], msg}]
+// src＝scanUiSrc() 的結果（面板 class 用到哪些 ui id、need 哪些 id），local＝local.json
+
+const path = (obj, s) => String(s).split('.').reduce((o, k) => o?.[k], obj);
+
+// 掃 src/ui/*.js 的文字：{ui:'<id>'} 跟 static need = [...]（一個檔一個面板 class）
+export function scanUiSrc(files)
+{
+    const uses = {}, need = {};
+    for(const [file, raw] of Object.entries(files))
+    {
+        const text = raw.replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/.*$/gm, '');
+        const ids = [...text.matchAll(/\bui\s*:\s*['"]([\w-]+)['"]/g)].map(m => m[1]);
+        const n = text.match(/static\s+need\s*=\s*\[([^\]]*)\]/);
+        const list = n ? [...n[1].matchAll(/['"]([^'"]+)['"]/g)].map(m => m[1]) : [];
+        for(const id of ids)
+        {
+            (uses[id] ??= []).push(file);
+            if(list.length) {need[id] = [...new Set([...(need[id] ?? []), ...list])];}
+        }
+    }
+    return {uses, need};
+}
+
+function spaceIssue(v)
+{
+    if(v === undefined || typeof v === 'number') {return null;}
+    if(typeof v === 'string') {return path(UI.SPACE, v) ? null : `UI.SPACE 沒有 ${v}`;}
+    if(typeof v !== 'object' || Array.isArray(v)) {return `間距要是數字、UI.SPACE 名字或物件`;}
+    if(v.$ !== undefined) {return spaceIssue(String(v.$));}
+    return null;
+}
+
+function paramIssue(spec, v, templates)
+{
+    switch(spec.type)
+    {
+        case 'num': return typeof v === 'number' ? null : '要是數字';
+        case 'str': case 'text': case 'lab': return typeof v === 'string' ? null : '要是字串';
+        case 'enum': return spec.values.includes(v) ? null : `只能是 ${spec.values.join('／')}`;
+        case 'space': return spaceIssue(v);
+        case 'bg': return typeof v === 'object' || UI.BG[v] ? null : `UI.BG 沒有 ${v}`;
+        case 'rootbg': return v === true || typeof v === 'object' || UI.BG[v] ? null : `UI.BG 沒有 ${v}`;
+        case 'anchor': return ANCHORS.includes(v) ? null : `anchor 只能是 ${ANCHORS.join('／')}`;
+        case 'template': return templates[v] ? null : `樣板 ${v} 不存在`;
+        case 'cat': {const bad = String(v).split('|').map(s => s.trim()).filter(s => GM.CAT[s] === undefined); return bad.length ? `GM.CAT 沒有 ${bad.join('、')}` : null;}
+        default: return null;
+    }
+}
+
+export function checkUi(ui, {src = {uses:{}, need:{}}, local = {}} = {})
+{
+    const out = [];
+    const panels = ui?.panels ?? {}, templates = ui?.templates ?? {};
+    const usedTpl = new Set();
+
+    const walk = (n, where, p, ids, isRoot) => {
+        const add = (level, msg) => out.push({level, where, path:p, msg});
+        if(!n || typeof n !== 'object') {add('error', '節點要是物件'); return;}
+        let params;
+        if(isRoot) {params = ROOT;}
+        else
+        {
+            const spec = SCHEMA[n.type];
+            if(!spec) {add('error', `不認識的 type：${n.type}`); return;}
+            params = spec.params;
+            if(n.children && !spec.kids) {add('error', `${n.type} 不能有 children`);}
+            if(n.type === 'list' && !n.item) {add('error', 'list 沒寫 item（樣板）');}
+            if(n.type === 'list' && n.item) {usedTpl.add(n.item);}
+            if(n.type === 'custom' && (n.width === undefined || n.height === undefined)) {add('warn', 'custom 沒寫 width／height');}
+        }
+        if(n.id !== undefined)
+        {
+            if(ids.has(n.id)) {add('error', `id 重複：${n.id}`);}
+            ids.add(n.id);
+        }
+        if(n.lab !== undefined && n.text !== undefined) {add('warn', 'lab 跟 text 只要寫一個');}
+        if(typeof n.lab === 'string' && !local[n.lab]) {add('warn', `local.json 沒有 ${n.lab}`);}
+        for(const [k, v] of Object.entries(n))
+        {
+            if(k === 'type' || k === 'id' || k === 'children') {continue;}
+            if(!isRoot && EXT_KEYS.includes(k))
+            {
+                if(k === 'padding') {const x = spaceIssue(v); x && add('error', `padding：${x}`);}
+                if(k === 'align' && !ALIGNS.includes(v)) {add('error', `align 只能是 ${ALIGNS.join('／')}`);}
+                continue;
+            }
+            const spec = params[k];
+            if(!spec) {add('warn', `不認識的欄位 ${k}`); continue;}
+            const x = paramIssue(spec, v, templates);
+            if(x) {add('error', `${k}：${x}`);}
+        }
+        (n.children ?? []).forEach((c, i) => walk(c, where, [...p, i], ids, false));
+    };
+
+    for(const [id, n] of Object.entries(panels))
+    {
+        const ids = new Set();
+        walk(n, `panels.${id}`, [], ids, true);
+        const miss = (src.need[id] ?? []).filter(k => !ids.has(k));
+        if(miss.length) {out.push({level:'error', where:`panels.${id}`, path:[], msg:`程式需要的 id 不見了：${miss.join('、')}`});}
+        if(!src.uses[id]) {out.push({level:'warn', where:`panels.${id}`, path:[], msg:'沒有面板 class 用它（{ui:\'' + id + '\'}）'});}
+    }
+    for(const [id, n] of Object.entries(templates))
+    {
+        walk(n, `templates.${id}`, [], new Set(), false);
+    }
+    for(const id of Object.keys(templates)) {if(!usedTpl.has(id)) {out.push({level:'warn', where:`templates.${id}`, path:[], msg:'沒有 list 用這個樣板'});}}
+    for(const [id, files] of Object.entries(src.uses)) {if(!panels[id]) {out.push({level:'error', where:files.join('、'), path:[], msg:`ui.json 沒有面板 ${id}`});}}
+    return out;
+}
