@@ -68,7 +68,7 @@ export function computeDamage(attacker, defender, skill)
         type = GM.CRIT;
     }
 
-    // 6. 浮動傷害(0.85 ~ 1.05)
+    // 6. 浮動傷害(0.95 ~ 1.05)
     damage *= 0.95 + Math.random() * 0.1;
     damage = Math.round(Math.max(1, damage))
 
