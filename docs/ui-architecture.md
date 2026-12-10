@@ -22,7 +22,7 @@
 
 所有具體面板都 `extends UiFrame`（繼承 rexUI 的 `Sizer`）。
 
-- **建構期** `constructor(scene, config, tag)`：`config.cover` 若給值，會另外包一層全螢幕遮罩 container（可設定點擊遮罩即關閉 `touchClose`）；沒有 `cover` 則面板直接加進該 tag 對應的 layer。自動呼叫 `Ui.addToList(this)`。
+- **建構期** `constructor(scene, config, tag)`：`config.cover` 若給值，會另外包一層全螢幕遮罩 container（可設定點擊遮罩即關閉 `touchClose`）；沒有 `cover` 則面板直接加進該 tag 對應的 layer。自動呼叫 `Ui.addToList(this)`。`config.ui:'<id>'`＝版面照 `ui.json` 的 `panels.<id>` 建（見 1.4）。
 - **生命週期**：`show()`/`hide()` 開關可見性；`close()` 預設是 `this.hide()`，各面板通常會 override 並額外呼叫 `unregister()`。
 - **輔助方法**：
   - `addBg(scene,config)`：加入背景矩形，滑鼠移入時 `send('clearpath')`
@@ -59,11 +59,16 @@ export default class UiInv extends UiFrame {
 
 `createUI(scene)` 依序 `new` 出所有面板單例，**順序即 z-order**（越後面越上層），因此 `UiCursor`、`UiInfo`、`UiOption`、`UiMessage`、`UiPopup`、`UiConfirm`、`UiButtons`、`UiChangeScene` 排在最後。
 
+### 1.4 版面資料化（ui.json）
+
+面板的版面可以寫在 `public/assets/json/ui.json`（rexUI Sizer 巢狀樹，工具殼「介面」分頁視覺化編），面板 class 只寫行為：`super(scene, {ui:'inv'}, tag)`、`static need = [...]`（必要 id）、`this.$(id)`／`this.$type(type)`／`this.fill(listId, data, cb)`。格式、型別表、檢查、預覽場景、搬面板的流程見 [ui-editor.md](ui-editor.md)。目前已搬：`UiInv`；其他面板還是下面 §4 的寫法，**新面板優先用 ui.json**。
+
 ## 2. 共用基礎設施
 
 | 檔案 | 提供內容 | 何時使用 |
 |---|---|---|
 | `uiframe.js` | `UiFrame` 基底類別 | 寫任何新面板一定 `extends UiFrame` |
+| `uibuild.js`／`uitypes.js` | 照 ui.json 建面板（`buildUi`／`buildTemplate`）、型別怎麼建（規格在 `src/data/uischema.js`） | 面板用 `{ui:'<id>'}` 時自動用；加新節點型別改這兩個＋uischema |
 | `uicomponents.js` | 元件工廠函式集：`Pic`/`Icon`、`uRect`、`uBbc`（BBCode 文字）、`uDes`、`uPanel`/`uLabel`/`uButton`（`UI.BTN.DEF/ITEM/OPTION/CHECK/FOLD/DROP`）、`uBar`/`uProgress`、`uScroll`、`uStorage`、`uGrid`/`uFix`、`uTabs`、`uSlider`/`uDropdown`、`uInput`、`uFold`、`uGroup` | 建立面板內任何 UI 元素，優先用這裡而不要直接呼叫 rexUI API |
 | `uiclass.js` | ⚠️ 不是 UI 類別註冊表，是遊戲物件層級的可互動元件：`Slot`（物品格，含拖曳/右鍵選單/tooltip）、`EquipSlot`、`MatSlot`、`OutputSlot`、`AbilitySlot`、`AbilityItem`/`Ability`、`Effect` | 面板要顯示「物品格/技能格/buff 圖示」時直接 import 使用 |
 | `uibuttons.js`（`UiButtons`） | 通用「垂直選單彈窗」 | 需要「點一下彈出幾個選項按鈕」時 |
@@ -111,11 +116,14 @@ export default class UiInv extends UiFrame {
 **⚠️ 已知死代碼（暫未清除，需要時再處理）**：
 - `uitest.js`（`UiTest`）：`ui.js` 有 import 但 `createUI()` 從未 new，屬開發期試驗殘留。
 - `uiframe.js` 有未使用的 `import UiMark from './uimark.js'`。
+- `UiInv` 的舊寫法（`addEquips`／`addGold`／`addBag`）2026-12-10 已換成 ui.json。
 - `uidragged.js`／`uicursor.js`／`uicomponents.js`（`Icon`）內留有大段被註解掉的舊版實作。
 
 ## 4. 新增 UI 面板的標準作法
 
-以假設的「成就面板 `UiAchieve`」為例：
+> **優先用 ui.json**：介面分頁新增面板＋擺版面，class 寫 `super(scene, {ui:'<id>', cover?}, UI.TAG.X)`＋`static need`＋`this.$()`，取代下面第 3～4 點的 `addXxx()` 鏈（見 [ui-editor.md](ui-editor.md) §3）。其他步驟（TAG、show／close／register、createUI、入口）照舊。
+
+以假設的「成就面板 `UiAchieve`」為例（舊的全程式寫法）：
 
 1. **命名**：檔名全小寫無底線、`ui` 開頭 → `uiachieve.js`；類別 `UiAchieve`（export default）。
 2. **在 `src/core/setting.js` 的 `UI.TAG` 補上識別字串**：`ACHIEVE:'achieve'`。若要被 `Ui.closeAll()` 分組管理，用 `GM.UI_LEFT/UI_RIGHT/UI_BOTTOM/UI_TOP/UI_CENTER` bitmask。

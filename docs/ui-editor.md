@@ -1,0 +1,119 @@
+# ui.json 與介面分頁
+
+UI 面板的**版面**寫在 `public/assets/json/ui.json`（手寫來源檔，用工具殼「介面」分頁編），遊戲照它建面板；**行為**（show／refresh／拖曳／右鍵）還是寫在面板 class 裡，兩邊用節點的 `id` 當約定（同 Godot `$Name`、Unity UI Toolkit `Q("name")`、Unreal `BindWidget`）。2026-12-10 定案＋7 步完成，先導面板是背包 `UiInv`。
+
+基底架構（`UiFrame`、`uicomponents.js`）見 [ui-architecture.md](ui-architecture.md)。
+
+## 1. 格式
+
+```json
+{
+  "panels": {
+    "inv": {
+      "anchor": "right-top", "width": 100, "height": 100, "orientation": "y", "space": "FRAME", "bg": true,
+      "children": [
+        {"type": "top", "lab": "bag"},
+        {"type": "panel", "id": "equips", "orientation": "y", "bg": "BORDER", "space": "LRTBI_5", "align": "left", "children": [ ... ]},
+        {"type": "storage", "id": "bag", "column": 5, "row": 4}
+      ]
+    }
+  },
+  "templates": {
+    "questRow": {"type": "panel", "orientation": "x", "children": [{"type": "text", "id": "title"}]}
+  }
+}
+```
+
+- **排版模型＝rexUI Sizer 巢狀樹**（不是絕對座標）：容器 `panel` 有 `orientation`（x／y）、`space`、`bg`、`width`／`height`（最小尺寸）；每個節點可寫「在父層裡怎麼排」的 `align`／`expand`／`proportion`／`padding`／`offsetX`／`offsetY`（`EXT_KEYS`）。
+- **面板根節點**（`panels.<id>`）沒有 `type`：`anchor`＝`<left|center|right>-<top|center|bottom>` 貼畫面邊（同時當 origin），`x`／`y` 再偏移；`bg:true`＝`UiFrame.addBg()` 的面板預設底（可互動、滑過 `clearpath`），也可寫 `UI.BG` 名字。`cover`／`register`／`setCamera` 這些行為留在程式。
+- **樣式寫名字**：`space`／`padding` 可以是數字、`UI.SPACE` 的名字（可帶 `.`，如 `LRTBI.p5`）或物件（`{"$": "LRTB_5", "item": 5}`＝拿名字當底再蓋）；`bg` 是 `UI.BG` 的名字。常數還在 `setting.js`，全部面板搬完才把表搬成資料（`styles`，資料只寫名字所以 ui.json 不用改）。
+- **文字**：`lab`＝local.json 的 key（共用的字，如「背包」），`text`＝原文（情境 `uipanel.<面板>`／`uitpl.<樣板>`，[i18n-architecture.md](i18n-architecture.md)）。兩個只寫一個。
+- **id** 只在同一個面板（或樣板）裡唯一，ASCII。
+
+## 2. 型別
+
+規格（純資料，遊戲／檢查／編輯器共用）在 `src/data/uischema.js` 的 `SCHEMA`：`kids`（能不能有 children）、`ext`（加進父 Sizer 的預設參數）、`params`（欄位＋型別 `num/str/enum/space/bg/lab/text/template/cat/json`，介面分頁照它長表單、`uicheck.js` 照它檢查）。怎麼建物件在 `src/ui/uitypes.js` 的 `MAKE`（照 `SCHEMA` 註冊進 `uibuild.js` 的 `TYPES`；分開是因為 `uiclass.js` 裡有面板繼承 `UiFrame`，`uiframe.js` 直接 import 會循環）。
+
+| type | 是什麼 | 主要參數 |
+|---|---|---|
+| `panel` | `uPanel`（Sizer），容器 | orientation／space／bg／width／height |
+| `list` | 容器，項目照樣板重建（`fill()`） | 同 panel＋`item`（樣板 id） |
+| `custom` | 空 Sizer 佔位格，程式自己往裡面塞（技能樹、小地圖這種畫布） | width／height |
+| `text` | `uBbc` | lab／text／fontSize／color／wrapWidth／images（bbcode `[img]`，沒寫寬高＝`GM.FONT_SIZE`） |
+| `rect` | `uRect`（空白、色塊） | width／height／bg |
+| `top` | `uTop` 標題列＋關閉鈕（`frame.close()`），預設 `expand`、`key:'top'` | lab／text |
+| `storage` | `uStorage` 捲動格子（格子由程式 `init()` 填） | column／row／slotSize |
+| `equip` | `EquipSlot` | slot（owner.equips 索引）／cat（`GM.CAT` 名字用 `|` 連）／size |
+| `doll` | `Doll` 紙娃娃 | width／height |
+
+加新型別：`uischema.js` 加規格、`uitypes.js` 的 `MAKE` 加一個建法。帶行為的元件（`Slot` 之類）整個當一種葉子，不拆。
+
+## 3. 程式端
+
+```js
+export default class UiInv extends UiFrame
+{
+    static need = ['doll', 'gold', 'bag'];      // ui.json 一定要有的 id（缺了 dlog，scripts/ui.js 報錯）
+    constructor(scene)
+    {
+        super(scene, {ui:'inv'}, UI.TAG.INV);   // 根節點參數當 Sizer config，children 建進來，origin 照 anchor
+        this._gold = this.$('gold');
+        this._equips = {loop:(cb)=>{this.$type('equip').forEach(cb);}};
+        this.layout().hide();
+    }
+}
+```
+
+- `this.$(id)`＝節點建出來的物件；`this.$type(type)`＝同一種的全部（照樹的順序）。
+- `this.fill(id, data, cb)`（或 `fillList(listObj, …)`）：清掉 list 重建，每筆照樣板建一列再 `cb(row, d, i)`，`row.$(id)` 查樣板裡的節點；項目在 list 裡怎麼排看樣板根節點自己的 `align`／`expand`…；最後 `layout()`。
+- 建出來的物件掛 `_uiNode`（對到的 ui.json 節點），預覽用它對節點路徑。
+- 核心：`src/ui/uibuild.js`（`rootCfg()`／`buildUi()`／`buildTemplate()`／`resolveSpace()`／`resolveBg()`），`UiFrame` 的 `build()`／`$()`／`$type()`／`fill()`；資料 `DB.ui(id)`／`DB.uiTemplate(id)`／`DB.setUi()`，Preloader 載 `json/ui.json`。
+
+## 4. 檢查
+
+`src/data/uicheck.js`（純函式，`setting.js` 也要能在 node 載入：別在它最上層 import Phaser 的東西）：`scanUiSrc(files)` 掃 `src/ui/*.js` 的文字（去掉註解）找 `{ui:'<id>'}` 跟 `static need = [...]`（一個檔一個面板 class），`checkUi(ui, {src, local})` 回傳 `[{level, where:'panels.<id>'|'templates.<id>'|檔名, path:[子節點索引…], msg}]`。
+
+- 錯誤：不認識的 type、不能有 children 的有 children、id 重複、參數型別／enum／anchor／align 不對、`UI.SPACE`／`UI.BG`／`GM.CAT` 沒有那個名字、list 沒寫 item 或樣板不存在、`need` 的 id 不見、程式用了 ui.json 沒有的面板
+- 警告：`lab` 不在 local.json、`lab`＋`text` 都寫、custom 沒寫寬高、不認識的欄位、沒有 class 用的面板、沒有 list 用的樣板
+
+`node scripts/ui.js` 印出來（有錯 exit 1，run_all 自動跑），介面分頁即時標 ⚠＋左下檢查清單。
+
+## 5. 介面分頁（tools/ui/）
+
+殼的「介面」分頁（排在場景後面），三欄：
+
+- **左欄**：面板／樣板清單（＋新增、右鍵改名／複製／刪除；樣板改名連帶改 `list.item`、有 list 用擋刪除；程式用到的面板擋刪除、改名提醒手動改程式）、節點樹（點選、右鍵 新增…／上移／下移／包一層 panel／拆掉這層（子節點留下）／複製（id 拿掉）／刪除、Del、拖曳：上 1/4 插前面、下 1/4 插後面、中間放進容器）、檢查清單（點了跳過去）、↶↷。
+- **中欄**：iframe 跑遊戲 `/?uilab=1`（`src/scenes/UiLab.js`，見下）；工具列 底色／語言／☐ 帶入角色＋角色／重開。
+- **右欄**：選中節點的表單，照 `SCHEMA` 的 params（根節點用 `ROOT`）＋「在父層裡怎麼排」（`EXT_KEYS`，沒設顯示型別預設值）；`space` 欄打數字、名字（自動完成）或 JSON；`lab` 欄自動完成 local.json。
+- **存檔**：每個動作立刻寫 ui.json（現讀 → 改 → 寫，`tools/ui/store.js`）＋全文 undo（硬碟跟記錄的不一樣＝別處改過，不蓋）；格式＝沒有 children、一行放得下（110 字）的節點排一行，其他 2 格縮排。雙擊改 local.json 也進同一疊 undo（照文字工具的格式：2 格縮排、結尾換行照原本）。視窗 focus 時重讀。
+- 記住：選的面板 `tools.ui.sel`、預覽設定 `tools.ui.view`（`{lang, owner, on}`）。
+- 收 `onGoto([kind, id])`（翻譯分頁 ↗）。
+
+## 6. 預覽場景 UiLab
+
+開發版 `/?uilab`：`main.js` 才加進場景清單（正式版不建），Preloader 完直接進（Sandbox＞UiLab＞MainMenu）。畫布是遊戲大小（FIT），面板照 anchor 擺在遊戲裡的位置。
+
+- **空殼**（預設）：`LabFrame`（`close()` 不做事）照 ui.json 建，不呼叫 `show()`、沒有 owner，list 用樣板填 3 列；樣板單獨建在畫面中央。
+- **帶入角色**：分頁送 `owner`（role id）＋`cls`（`scanUiSrc` 找到的面板 class 檔）→ `import('/src/ui/xxx.js')`、`Ui.reset()`、`new Cls(scene)`、`show(木偶)`。木偶＝`Puppet.init_runtime({id})`，放畫面外、`scene.map` 是什麼都不做的 Proxy 替身、`_data.map=''`。樣板／沒有 class 的面板只能看空殼（狀態列提示）。
+- 建完把所有物件 `disableInteractive()`（Slot 的 hover 會叫遊戲 UI），重建時連 layer 一起清。
+- **語言**：`{ul:'lang', code}` 只改記憶體的 `Record.setting.lang`＋`Lang.load()`（原文／qps 不讀檔，其他 fetch `assets/lang/<code>.json`），重建。
+- **畫面上編輯**：hover 藍框＋`type #id` 標籤；點選最深的節點（同深度取後面），Alt＝選中的上一層；拖超過 5px＝搬移（指著的最深節點往上找容器、照容器方向用子節點中心算插第幾個前面，橘框＋插入線，不能拖進自己裡面）；選中有寬高參數的節點（panel／list／custom／rect／doll／面板根）畫三個白把手（右、下、右下），拉＝寫 `width`／`height`（Shift 吸 5）；右鍵＝分頁的節點選單；雙擊有 `lab`／`text` 參數的節點＝改文字（`text` 直接改；`lab` 問「改 local.json（ui.json 裡共用 n 處一起變）／改成這裡自己的 text」）。
+- 訊息（都帶 `ul`）：分頁 → `load {ui, local, kind, id, sel, owner?, cls?}`、`select {path}`、`bg {color}`、`lang {code}`；UiLab → `ready`、`built {real}`、`error {msg}`、`pick {path}`、`menu {path, x, y}`、`move {from, to, index}`（index＝搬之前的索引）、`size {path, size}`、`dbl {path}`。節點路徑在訊息裡是索引陣列，UiLab 內部用 `'0.2.1'` 字串（根＝`''`）。
+
+## 7. 搬面板的流程
+
+1. `scripts/test/uibuild.mjs` 的 `PANELS` 加那個面板的 tag，`node scripts/test/uibuild.mjs --record` 用舊程式錄版面快照（`scripts/test/snap/ui-<tag>.json`：面板＋所有子物件的類別名＋bounds）。
+2. 寫 ui.json、面板 class 改成 `{ui:'<id>'}`＋`static need`＋`$()`。
+3. `node scripts/test/uibuild.mjs`：物件數量、類別、位置大小差 >1px 都 ✘；一致後刪快照（之後測試只查 need 的 id 都在）。
+
+背包 `UiInv` 已搬（254 個物件完全一致）。**明文不搬**：`UiCursor`、`UiDragged`、`UiDebuger`、`UiMark`（不是版面型 UI）。畫布型面板（技能樹、小地圖）用 `custom` 佔位格只把外框資料化。
+
+## 8. 沒做的（定案時排除）
+
+資料綁定（`bind:"owner.gold"`）、絕對座標排版、間距在畫面上拉、遊戲執行中熱重載 ui.json、mod 覆寫 UI。要做 mod 時再在 B1（id 查節點）上面疊綁定。
+
+## 測試
+
+- `node scripts/test/uibuild.mjs`：遊戲裡建面板（need 的 id、`$()`、text、top、rect、custom、anchor、list fill、缺 id），`--record` 錄快照
+- `node scripts/test/uicheck.mjs`（純 node）：`scanUiSrc`、每種檢查、翻譯抽取 `uiTexts`
+- `node scripts/test/ui-tool.mjs`：介面分頁（OPFS 假專案）清單／樹／預覽對節點、表單寫檔、新增／搬移／刪除、undo（含 local.json）、畫面點選／Alt／hover／拖曳／把手／右鍵／雙擊、語言、帶入角色、↗ goto

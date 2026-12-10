@@ -152,6 +152,9 @@
 | storylet（label/hint/text） | `story.let.<id>` |
 | story 節點 | `story.node.<node>` |
 | Tiled 地圖物件的 `text`／`title`（可閱讀，COM_Read） | `map.<地圖名>`（地圖名＝相對 `maps/`、不含 `.json`，如 `map.m/m_04x05`） |
+| ui.json 節點自己寫的 `text`（`lab` 走 local.json） | `uipanel.<面板>`／`uitpl.<樣板>` |
+
+- 介面（2026-12-10）：`langdata.js` 的 `uiTexts(ui)` 抽 ui.json 每個節點的 `text`，`extract(data)` 的 `data.ui`；`scripts/lang.js`、翻譯分頁（`SOURCES` 含 `ui`，↗ 跳介面分頁 `[kind, id]`）一起抽。執行期 `src/ui/uibuild.js` 照同一個情境 `tr()`。見 [ui-editor.md](ui-editor.md)。
 
 - 地圖（2026-12-06）：`langdata.js` 的 `mapTexts()` 抽每個物件屬性裡 `MAP_TEXT_PROPS`（`title`／`text`）的原文（含群組圖層，**寫在 template 上的不算**，要寫在地圖物件上），`extract(data)` 的 `data.maps`＝`{地圖名: Tiled json}`；`scripts/lang.js` 用 fs 讀 `maps/`（`_` 開頭不讀），翻譯分頁選了專案才讀得到（`useProject()` → `loadMaps()`，`PE.listMaps()`，地圖廣播 `maps/*.json` 時重讀）。執行期 `COM_Read` 照 `root.mapName` 組情境 `tr()`。
 
