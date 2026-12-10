@@ -2,6 +2,10 @@ import {Scene} from 'phaser'
 import {loadData} from './MainMenu.js'
 import DB from '../data/db.js'
 import Local from '../infra/local.js'
+import Lang from '../infra/lang.js'
+import Record from '../infra/record.js'
+import Ui from '../ui/uicommon.js'
+import Puppet from '../roles/puppet.js'
 import {GM} from '../core/setting.js'
 import UiFrame from '../ui/uiframe.js'
 import '../ui/uitypes.js'
@@ -10,7 +14,9 @@ import {SCHEMA} from '../data/uischema.js'
 
 // 開發版 /?uilab：工具殼「介面」分頁的 iframe（docs/ui-editor.md），照分頁送來的 ui.json 建一個面板／樣板的空殼（不呼叫 show、沒有 owner）
 // 節點路徑＝子節點索引用 . 連（'0.2.1'），根＝''；訊息都帶 ul 欄位：
-//   分頁 → {ul:'load', ui, local, kind:'panel'|'template', id, sel}、{ul:'select', path}、{ul:'bg', color}
+//   分頁 → {ul:'load', ui, local, kind:'panel'|'template', id, sel, owner?, cls?}、{ul:'select', path}、{ul:'bg', color}、{ul:'lang', code}
+//          owner＝role.json id＋cls＝面板 class 的檔（src/ui/xxx.js）：帶入角色＝new 真的面板 class、用木偶當 owner 跑 show(owner)
+//          （木偶在畫面外、scene.map 是什麼都不做的替身；只看不玩，元件互動照樣關掉）
 //   這裡 → {ul:'ready'}、{ul:'built'}、{ul:'error', msg}、
 //          {ul:'pick', path}（點選；Alt＝選中的上一層）、{ul:'menu', path, x, y}（右鍵，iframe 裡的 client 座標）、
 //          {ul:'move', from, to, index}（拖到容器 to 的第 index 個前面）、{ul:'size', path, size:{width?,height?}}（拉把手）、{ul:'dbl', path}（雙擊）
@@ -61,30 +67,79 @@ export class UiLab extends Scene
             case 'load':
                 DB.setUi(m.ui);
                 if(m.local) {Local._local = m.local;}
-                Object.assign(this, {_kind:m.kind, _id:m.id, _sel:m.sel ? m.sel.join('.') : null});
+                Object.assign(this, {_kind:m.kind, _id:m.id, _sel:m.sel ? m.sel.join('.') : null, _ownerId:m.owner ?? null, _cls:m.cls ?? null});
                 this._build();
                 break;
             case 'select': this._sel = m.path ? m.path.join('.') : null; this._draw(); break;
             case 'bg': this.cameras.main.setBackgroundColor(m.color); break;
+            case 'lang': this._lang(m.code); break;
         }
     }
 
-    _build()
+    // 只換記憶體裡的語言（不存設定）；原文／qps 不用翻譯檔
+    async _lang(code)
     {
-        this._frame?.destroy();
+        Record.setting.lang = code;
+        let file = null;
+        if(Lang.needsTable)
+        {
+            try {file = await (await fetch(`assets/lang/${code}.json`, {cache:'no-store'})).json();}
+            catch(e) {this._send({ul:'error', msg:`讀不到 lang/${code}.json：${e.message}`});}
+        }
+        Lang.load(file);
+        this._build();
+    }
+
+    _ownerOf(id)
+    {
+        if(this._owner?.id === id && this._owner.active) {return this._owner;}
+        this._owner?.destroy();
+        this._owner = null;
+        this._data ??= {map:''};
+        this.map ??= new Proxy({}, {get:()=>()=>{}});
+        const p = new Puppet(this, -4000, -4000);
+        if(!p.init_runtime({id, key:'lab'})) {p.destroy(); return null;}
+        p.setVisible(false);
+        return this._owner = p;
+    }
+
+    _clear()
+    {
+        const f = this._frame;
         this._frame = null;
         this._objs.clear();
         this._nodes.clear();
+        if(!f) {return;}
+        const layer = f._con?.displayList ?? f.displayList;
+        f._con?.destroy();
+        f.destroy();
+        if(layer?.type === 'Layer') {layer.destroy();}
+    }
+
+    async _build()
+    {
+        const token = this._token = (this._token ?? 0) + 1;
+        this._clear();
         const def = this._kind === 'template' ? DB.uiTemplate(this._id) : DB.ui(this._id);
         if(!def) {this._draw(); this._send({ul:'built'}); return;}
+        let f = null, root = null;
         try
         {
-            let f, root;
             if(this._kind === 'template')
             {
                 f = root = new LabFrame(this, {x:GM.w/2, y:GM.h/2});
                 const row = buildTemplate(f, this, this._id);
                 if(row) {f.add(row, row._uiExt); root = row;}
+            }
+            else if(this._ownerId && this._cls)
+            {
+                const {default: Cls} = await import(/* @vite-ignore */ `/${this._cls}`);
+                if(token !== this._token) {return;}
+                const owner = this._ownerOf(this._ownerId);
+                if(!owner) {throw new Error(`role.json 沒有 ${this._ownerId}`);}
+                Ui.reset();
+                f = root = new Cls(this);
+                f.show(owner);
             }
             else
             {
@@ -95,10 +150,11 @@ export class UiLab extends Scene
             this._frame = f;
             for(const o of [f, ...f.getAllChildren()]) {o.disableInteractive?.();}
             this._index(def, root);
-            this._send({ul:'built'});
+            this._send({ul:'built', real:!(f instanceof LabFrame)});
         }
         catch(e)
         {
+            if(f && !this._frame) {this._frame = f; this._clear();}
             this._send({ul:'error', msg:`建不出來：${e.message}`});
         }
         this._draw();

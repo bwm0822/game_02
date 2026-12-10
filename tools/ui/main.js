@@ -8,6 +8,9 @@ import {checkUi, scanUiSrc} from '/src/data/uicheck.js';
 import {UI} from '/src/core/setting.js';
 
 const KEY_SEL = 'tools.ui.sel';
+const KEY_VIEW = 'tools.ui.view';       // {lang, owner, on}：預覽的語言、帶入哪個角色
+const VIEW = {lang: 'zh-TW', owner: '', on: false, ...JSON.parse(localStorage.getItem(KEY_VIEW) ?? '{}')};
+const saveView = () => localStorage.setItem(KEY_VIEW, JSON.stringify(VIEW));
 const ID_RE = /^[A-Za-z_][\w-]*$/;
 const S = {
     root: null,
@@ -77,18 +80,33 @@ async function undoRedo(back)
 }
 
 // ---------- 預覽（UiLab） ----------
+// 帶入角色要有面板 class（src/ui 裡寫 {ui:'<id>'} 的檔），樣板沒有
+const clsOf = () => S.sel?.kind === 'panel' ? S.src.uses[S.sel.id]?.[0] ?? null : null;
 function syncGame()
 {
     if (!S.ready) return;
-    frame.contentWindow.postMessage({ul: 'load', ui: S.ui, local: S.local, kind: S.sel?.kind, id: S.sel?.id, sel: S.path}, '*');
+    const real = VIEW.on && VIEW.owner && clsOf();
+    frame.contentWindow.postMessage({ul: 'load', ui: S.ui, local: S.local, kind: S.sel?.kind, id: S.sel?.id, sel: S.path,
+                                     owner: real ? VIEW.owner : null, cls: real ? clsOf() : null}, '*');
 }
 const syncSel = () => S.ready && frame.contentWindow.postMessage({ul: 'select', path: S.path}, '*');
 
 addEventListener('message', (e) => {
     if (e.source !== frame.contentWindow || !e.data?.ul) return;
     const m = e.data;
-    if (m.ul === 'ready') {S.ready = true; frame.contentWindow.postMessage({ul: 'bg', color: $('selBg').value}, '*'); syncGame();}
+    if (m.ul === 'ready')
+    {
+        S.ready = true;
+        frame.contentWindow.postMessage({ul: 'bg', color: $('selBg').value}, '*');
+        if (VIEW.lang !== 'zh-TW') frame.contentWindow.postMessage({ul: 'lang', code: VIEW.lang}, '*');
+        syncGame();
+    }
     else if (m.ul === 'error') showWarn(m.msg);
+    else if (m.ul === 'built')
+    {
+        S.real = !!m.real;
+        if (VIEW.on && S.sel && !m.real) status(S.sel.kind === 'template' ? '樣板只能看空殼' : clsOf() ? '' : `沒有面板 class 用 ${S.sel.id}，只能看空殼`);
+    }
     else if (m.ul === 'pick') selectNode(m.path);
     else if (m.ul === 'menu')
     {
@@ -584,13 +602,29 @@ function renderIssues()
 function refresh()
 {
     S.issues = checkUi(S.ui, {src: S.src, local: S.local});
-    if (S.sel && !docOf(S.ui)) {S.sel = null; S.path = null;}
+    if (S.loaded && S.sel && !docOf(S.ui)) {S.sel = null; S.path = null;}
     if (S.sel && !nodeAt(docOf(S.ui), S.path)) S.path = [];
     renderList();
     renderTree();
     renderForm();
     renderIssues();
     syncGame();
+}
+
+async function loadView()
+{
+    const langs = await ST.langs();
+    put($('selLang'), h('option', {value: 'zh-TW'}, '原文'), h('option', {value: 'qps'}, 'qps（偽語系）'),
+        langs.filter(c => c !== 'zh-TW' && c !== 'qps').map(c => h('option', {value: c}, c)));
+    $('selLang').value = VIEW.lang;
+    if ($('selLang').value !== VIEW.lang) {VIEW.lang = 'zh-TW'; $('selLang').value = 'zh-TW';}
+    const roles = await ST.readJson('role.json');
+    const ids = Object.keys(roles);
+    put($('selOwner'), ids.map(id => h('option', {value: id}, `${id}${roles[id].lab ? ` ${roles[id].lab}` : ''}`)));
+    if (!roles[VIEW.owner]) VIEW.owner = ids.find(id => roles[id].kind === 'player') ?? ids[0] ?? '';
+    $('selOwner').value = VIEW.owner;
+    $('chkOwner').checked = VIEW.on;
+    $('selOwner').disabled = !VIEW.on;
 }
 
 async function reload()
@@ -601,6 +635,8 @@ async function reload()
         S.ui = await ST.load(S.root);
         S.local = await ST.readJson('local.json');
         S.src = scanUiSrc(await ST.srcFiles());
+        await loadView();
+        S.loaded = true;
         if (S.sel && S.path === null) S.path = [];
         refresh();
     }
@@ -612,6 +648,10 @@ $('btnUndo').onclick = () => undoRedo(true);
 $('btnRedo').onclick = () => undoRedo(false);
 $('btnReload').onclick = reloadGame;
 $('selBg').onchange = (e) => S.ready && frame.contentWindow.postMessage({ul: 'bg', color: e.target.value}, '*');
+$('selLang').onchange = (e) => {VIEW.lang = e.target.value; saveView(); if (S.ready) frame.contentWindow.postMessage({ul: 'lang', code: VIEW.lang}, '*');};
+$('chkOwner').onchange = (e) => {VIEW.on = e.target.checked; $('selOwner').disabled = !VIEW.on; saveView(); status(''); syncGame();};
+$('selOwner').onchange = (e) => {VIEW.owner = e.target.value; saveView(); syncGame();};
+SH.onGoto((path) => {const [kind, id] = path ?? []; if ((kind === 'panel' || kind === 'template') && id) select({kind, id});});
 addEventListener('keydown', (e) => {
     if (e.target.closest?.('input, textarea, select')) return;
     if (e.ctrlKey && e.key === 'z') {e.preventDefault(); undoRedo(true);}

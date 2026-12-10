@@ -95,6 +95,16 @@ export async function srcFiles()
     return out;
 }
 
+// public/assets/lang/*.json 的語言代碼
+export async function langs()
+{
+    const dir = await FS.tryDir(await FS.tryDir(await FS.tryDir(root, 'public'), 'assets'), 'lang');
+    const out = [];
+    if (!dir) return out;
+    for await (const h of dir.values()) if (h.kind === 'file' && h.name.endsWith('.json')) out.push(h.name.slice(0, -5));
+    return out.sort();
+}
+
 export async function readJson(name)
 {
     const dir = await jsonDir();

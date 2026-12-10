@@ -1,5 +1,6 @@
 // ui.json 檢查（src/data/uicheck.js，純 node）：node scripts/test/uicheck.mjs
 import {checkUi, scanUiSrc} from '../../src/data/uicheck.js'
+import {extract} from '../../src/data/langdata.js'
 
 let failed = 0;
 const eq = (msg, a, b) => {
@@ -54,6 +55,11 @@ eq('每種問題都抓到', got, [
     'warn templates.row 沒有 list 用這個樣板',
     'error src/ui/b.js ui.json 沒有面板 ghost',
 ]);
+
+const ex = extract({local: {}, dialog: {}, story: {nodes: {}, storylets: [], threads: {}},
+    ui: {panels: {p: {children: [{type: 'text', text: '原文一'}, {type: 'top', lab: 'bag'}, {type: 'panel', children: [{type: 'text', text: '原文二'}]}]}},
+         templates: {row: {type: 'text', text: '列'}}}});
+eq('翻譯抽取 ui.json 的 text（lab 不算）', ex, [{ctx: 'uipanel.p', src: '原文一'}, {ctx: 'uipanel.p', src: '原文二'}, {ctx: 'uitpl.row', src: '列'}]);
 
 console.log(failed ? `✘ uicheck：${failed} 個失敗` : '✔ uicheck：全部通過');
 process.exitCode = failed ? 1 : 0;

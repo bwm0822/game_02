@@ -28,7 +28,17 @@ export function mapTexts(map)
     return out;
 }
 
-// data = {local, item, role, ability, prefab, dialog(mergeDialog 後), story(flattenStory 後), maps?:{地圖名: Tiled json}}；回傳 [{ctx, src}]，依出現順序不重複
+// ui.json 節點自己寫的原文 text（lab 走 local.json），情境 uipanel.<面板>／uitpl.<樣板>
+export function uiTexts(ui)
+{
+    const out = [];
+    const walk = (ctx, n) => {if (!n) return; if (typeof n.text === 'string') out.push({ctx, src: n.text}); (n.children ?? []).forEach(c => walk(ctx, c));};
+    for (const [id, n] of Object.entries(ui?.panels ?? {})) walk(`uipanel.${id}`, n);
+    for (const [id, n] of Object.entries(ui?.templates ?? {})) walk(`uitpl.${id}`, n);
+    return out;
+}
+
+// data = {local, item, role, ability, prefab, dialog(mergeDialog 後), story(flattenStory 後), maps?:{地圖名: Tiled json}, ui?}；回傳 [{ctx, src}]，依出現順序不重複
 export function extract(data)
 {
     const out = new Map();
@@ -37,6 +47,7 @@ export function extract(data)
         out.set(key(ctx, src), {ctx, src});
     };
     for (const [id, v] of Object.entries(data.local)) {add(`ui.${id}`, v.lab); add(`ui.${id}`, v.des);}
+    for (const {ctx, src} of uiTexts(data.ui)) add(ctx, src);
     for (const dom of ['item', 'role', 'ability', 'prefab'])
         for (const [id, v] of Object.entries(data[dom] ?? {})) {add(`${dom}.${id}`, v.lab); add(`${dom}.${id}`, v.des);}
 

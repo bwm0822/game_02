@@ -31,6 +31,7 @@ const entries = extract({
     dialog: mergeDialog(data('dialog'), data('role')),
     story: flattenStory(data('story')),
     maps: readMaps(),
+    ui: data('ui'),
 });
 const langs = fs.existsSync(LANG_DIR) ? fs.readdirSync(LANG_DIR).filter(f => f.endsWith('.json')).map(f => f.slice(0, -5)) : [];
 for (const lang of langs)

@@ -8,15 +8,15 @@ import {extract, analyze, verify, SHARED, META, DEFAULT_META} from '../../src/da
 import {listMaps, readerOf} from '../common/pointedit.js';
 
 // public/assets/lang/<lang>.json：{_meta, _shared:{原文:{t,r}}, <情境>:{原文:{t,r}}}，只存有譯文的列，格式見 src/data/langdata.js
-const SOURCES = ['local', 'item', 'role', 'ability', 'dialog', 'story', 'prefab'];
+const SOURCES = ['local', 'item', 'role', 'ability', 'dialog', 'story', 'prefab', 'ui'];
 const ALL = '', ORPHAN = '@orphan';
 const LANG_RE = /^[a-z]{2,3}(-[A-Z]{2})?$/;
 const NOT_LANG = ['zh-TW', 'qps'];
 const PREF = 'tools.lang.lang';
 const DOMAIN = {ui: '介面', item: '道具', role: '角色', ability: '能力', prefab: 'prefab', dlg: '對話', line: '台詞', story: '任務',
-                'story.let': '劇情卡', 'story.thread': '任務日誌', 'story.node': '長對話節點', map: '地圖'};
+                'story.let': '劇情卡', 'story.thread': '任務日誌', 'story.node': '長對話節點', map: '地圖', uipanel: '介面面板', uitpl: '介面樣板'};
 const REVIEW = ['', 'mt', 'ok'];
-const TAB_LAB = {local: '文字', item: '道具', role: '角色', ability: '能力', dialog: '對話', story: '任務', scene: '場景', map: '地圖'};
+const TAB_LAB = {local: '文字', item: '道具', role: '角色', ability: '能力', dialog: '對話', story: '任務', scene: '場景', map: '地圖', ui: '介面'};
 
 const opt = {
     file: 'en.json', dir: 'lang', noun: '個情境',
@@ -207,10 +207,10 @@ async function askLang()
 async function loadRefs()
 {
     const get = (f) => fetch(`/assets/json/${f}.json`, {cache: 'no-store'}).then(r => r.json()).catch(() => ({}));
-    const [local, item, role, ability, dialog, story, prefab] = await Promise.all(SOURCES.map(get));
+    const [local, item, role, ability, dialog, story, prefab, ui] = await Promise.all(SOURCES.map(get));
     S.roles = role;
-    S.src = {local, item, role, ability, dialog, story, prefab};
-    S.entries = extract({local, item, role, ability, prefab, dialog: mergeDialog(dialog, role), story: flattenStory(story), maps: S.maps});
+    S.src = {local, item, role, ability, dialog, story, prefab, ui};
+    S.entries = extract({local, item, role, ability, prefab, dialog: mergeDialog(dialog, role), story: flattenStory(story), maps: S.maps, ui});
 }
 
 async function loadMaps(assets)
@@ -230,6 +230,8 @@ function sourceOf(r)
     if (dom === 'ui' && S.src?.local?.[a]) return ['local', [a]];
     if (dom === 'prefab' && S.src?.prefab?.[a]) return ['scene', [a]];
     if (dom === 'map' && S.maps[a]) return ['map', [a]];
+    if (dom === 'uipanel' && S.src?.ui?.panels?.[a]) return ['ui', ['panel', a]];
+    if (dom === 'uitpl' && S.src?.ui?.templates?.[a]) return ['ui', ['template', a]];
     if (dom === 'dlg')
     {
         if (dialog?.[a]?.nodes?.[b]) return ['dialog', [a, 'nodes', b]];

@@ -5,12 +5,13 @@ import fs from 'fs'
 const UI_JSON = fs.readFileSync('./public/assets/json/ui.json', 'utf8');
 const LOCAL = fs.readFileSync('./public/assets/json/local.json', 'utf8');
 const INV_JS = fs.readFileSync('./src/ui/uiinv.js', 'utf8');
+const ROLE = fs.readFileSync('./public/assets/json/role.json', 'utf8');
 
 run('ui-tool', async t => {
     await t.page.goto(new URL('tools/#ui', t.page.url()).href);
     await t.page.waitForFunction(() => window.__tools && document.querySelector('iframe')?.contentWindow.__ui);
 
-    const r = await t.page.evaluate(async (UI_JSON, LOCAL, INV_JS) => {
+    const r = await t.page.evaluate(async (UI_JSON, LOCAL, INV_JS, ROLE) => {
         const T = window.__tools, out = {};
         const sleep = (ms) => new Promise(res => setTimeout(res, ms));
         const until = async (f, n = 400) => {for (let i = 0; i < n && !await f(); i++) await sleep(25); return f();};
@@ -25,6 +26,9 @@ run('ui-tool', async t => {
         await write(json, 'item.json', '{}');
         await write(json, 'ui.json', UI_JSON);
         await write(json, 'local.json', LOCAL);
+        await write(json, 'role.json', ROLE);
+        await write(await dir(proj, 'public', 'assets', 'lang'), 'en.json', '{}');
+        localStorage.removeItem('tools.ui.view');
         await write(await dir(proj, 'src', 'ui'), 'uiinv.js', INV_JS);
         // 工具正在寫的時候讀會 NotReadableError，重試
         const diskText = async (f = 'ui.json') => {for (let i = 0; ; i++) {try {return await (await (await json.getFileHandle(f)).getFile()).text();} catch (e) {if (i > 20) throw e; await sleep(25);}}};
@@ -160,6 +164,37 @@ run('ui-tool', async t => {
         await U.undoRedo(true);
         out.localUndo = JSON.parse(await localText()).bag.lab;
 
+        // 語言：qps 偽語系（只換預覽）→ 換回原文
+        const label = () => lab()._frame?.getElement('top')?.getElement('label')?.text;
+        const selLang = doc.getElementById('selLang');
+        out.langs = [...selLang.options].map(o => o.value).join();
+        selLang.value = 'qps'; selLang.dispatchEvent(new Event('change'));
+        await until(() => label()?.startsWith('【'));
+        out.qps = label();
+        selLang.value = 'zh-TW'; selLang.dispatchEvent(new Event('change'));
+        await until(() => label() === '背包');
+        out.zh = label();
+
+        // 帶入角色：真的 UiInv＋木偶 owner，背包格子照 show() 建
+        const chk = doc.getElementById('chkOwner'), selOwner = doc.getElementById('selOwner');
+        out.ownerDefault = selOwner.value;
+        chk.checked = true; chk.dispatchEvent(new Event('change'));
+        await until(() => lab()._frame?.constructor.name === 'UiInv', 600);
+        out.real = [lab()._frame?.constructor.name, lab()._owner?.id, lab()._frame?.owner === lab()._owner];
+        let slots = 0; lab()._frame?.$('bag').loop(() => slots++);
+        out.slots = slots;
+        out.realIdx = lab()._objs.size;
+        chk.checked = false; chk.dispatchEvent(new Event('change'));
+        await until(() => lab()._frame?.constructor.name === 'LabFrame');
+        out.back = lab()._frame?.constructor.name;
+
+        // 翻譯分頁的 ↗：goto [kind, id]
+        await U.edit(ui => {ui.templates.row9 = {type: 'panel', children: []};});
+        win.postMessage({type: 'goto', path: ['template', 'row9']}, '*');
+        await until(() => U.S.sel?.id === 'row9');
+        out.goto = U.S.sel && `${U.S.sel.kind}.${U.S.sel.id}`;
+        U.select({kind: 'panel', id: 'inv'});
+
         // 選樣板 → 預覽建樣板
         await U.edit(ui => {ui.templates.row2 = {type: 'panel', children: [{type: 'rect', id: 'box', width: 40, height: 30}]};});
         U.select({kind: 'template', id: 'row2'});
@@ -167,7 +202,7 @@ run('ui-tool', async t => {
         out.tpl = [lab()._objs.get('0').width, lab()._objs.get('0').height];
         out.warns = window.__warns ?? win.__warns ?? [];
         return out;
-    }, UI_JSON, LOCAL, INV_JS);
+    }, UI_JSON, LOCAL, INV_JS, ROLE);
 
     t.eq('清單有 inv', r.list, 'inv');
     t.eq('ui.json 沒有問題', r.noIssue, 0);
@@ -199,6 +234,15 @@ run('ui-tool', async t => {
     t.eq('改 local.json', r.localSaved, '包包');
     t.eq('預覽跟著變', r.preview, '包包');
     t.eq('undo 也退 local.json', r.localUndo, '背包');
+    t.eq('語言清單：原文、qps、lang/*.json', r.langs, 'zh-TW,qps,en');
+    t.eq('qps 偽語系', r.qps, '【背包背包】');
+    t.eq('換回原文', r.zh, '背包');
+    t.eq('帶入角色預設第一個玩家', r.ownerDefault, 'wick');
+    t.eq('帶入角色：真的 UiInv、owner 是木偶', JSON.stringify(r.real), '["UiInv","wick",true]');
+    t.eq('show() 建了背包格子', r.slots, 20);
+    t.check('真的面板也對到節點', r.realIdx > 20, `${r.realIdx}`);
+    t.eq('取消勾選回空殼', r.back, 'LabFrame');
+    t.eq('翻譯分頁 ↗ 跳過來選到', r.goto, 'template.row9');
     t.eq('預覽樣板', JSON.stringify(r.tpl), '[40,30]');
     t.eq('沒有警告', JSON.stringify(r.warns), '[]');
 });
