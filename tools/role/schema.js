@@ -42,6 +42,7 @@ export const FIELDS = {
     unique: {label: '唯一（好感）', type: 'bool'},
     survival: {label: '會餓會渴', type: 'bool'},
     animal: {label: '動物（不開門）', type: 'bool'},
+    type: {label: '建成（Tiled）', type: 'enum', options: ['', 'dummy'], names: {'': 'NPC（預設）', dummy: '練習木樁'}},
     attrs: {label: '天生屬性', type: 'obj', fields: Object.fromEntries(STATS.map(k => [k, {label: k, type: 'num'}]))},
     abilities: {label: '技能', type: 'tags'},
     meat: {label: '掉落肉', type: 'itemref'},
@@ -70,7 +71,7 @@ export const FIELDS = {
 export const REQUIRED = [];
 
 export const SECTIONS = [
-    {title: '基本', keys: ['kind', 'grp','lab', 'des', 'icon', 'job', 'gold', 'style', 'trade', 'unique', 'survival', 'animal']},
+    {title: '基本', keys: ['kind', 'grp','lab', 'des', 'icon', 'job', 'gold', 'style', 'trade', 'unique', 'survival', 'animal', 'type']},
     {title: '戰鬥', keys: ['attrs', 'abilities', 'meat', 'skin', 'fall']},
     {title: '外觀', keys: ['faceR', 'sex', 'grid', 'zone', 'body', 'head', 'hair', 'hat', 'handF', 'handB', 'cloth', 'shoes', 'corpse']},
     {title: '物品', keys: ['inv']},

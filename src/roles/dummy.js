@@ -10,7 +10,7 @@ import {ROLE_PARTS, flatPart, hiddenParts} from '../core/equip.js'
 import Role from './role.js'
 
 //--------------------------------------------------
-// 練習木樁：物品(device.type='dummy')放置後變成這個角色，拿取變回物品
+// 練習木樁：物品(device.type='dummy')放置後、或 Tiled 放 type:'dummy' 的角色，變成這個角色，拿取變回物品
 // HP 歸 0 只倒地不移除，「恢復」補滿 HP、清狀態、站起來
 //--------------------------------------------------
 export default class Dummy extends Role
@@ -33,7 +33,10 @@ export default class Dummy extends Role
         if(dead) {this.emit(GM.EVT.ONREVIVE);}
     }
 
-    init_runtime(obj)
+    // Tiled 放的(role.json 寫 type:'dummy' 的角色，map.js 把 npc 物件改建成這個)：照 uid 存讀
+    init_prefab() {return this.init_runtime({id:this.bb.id}, null);}
+
+    init_runtime(obj, data=obj)
     {
         if(!super.init_prefab(obj.id)) {return;}
 
@@ -43,7 +46,7 @@ export default class Dummy extends Role
         bb.interactive = true;
         bb.noCombat = true;
 
-        this.addCom(new RoleView(this.scene), {modify:false})
+        this.addCom(new RoleView(this.scene), {modify:data===null})   // Tiled 的位置＝物件中心，要挪到錨點
             .addCom(new COM_Anim())
             .addCom(new COM_Stats())
             .addCom(new COM_Disp(), {mute:true})
@@ -52,7 +55,7 @@ export default class Dummy extends Role
         this.on(GM.EVT.ONDEAD, this._ondead.bind(this));
         this.on(GM.RESTORE, this._restore.bind(this));
 
-        this.load(obj);
+        this.load(data);
 
         this._setAct(GM.OBSERVE, ()=>GM.EN);
         this._setAct(GM.ATTACK,()=>this.isAlive ? GM.EN : GM.HIDE);

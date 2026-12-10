@@ -74,11 +74,19 @@ class Map
                 if(!obj.properties){obj.properties=[]}
                 obj.properties.push({name:'uid',type:'int',value:obj.id});
                 if(qid) {obj.properties.push({name:'qid',type:'string',value:qid});}
+                // 角色物件在 Tiled 一律是 npc，role.json 寫了 type(如木樁 dummy)就改建成那個 class
+                if(obj.type==='npc')
+                {
+                    const rid = obj.properties.find(p=>p.name==='id')?.value;
+                    const rt = DB.role(rid)?.type;
+                    if(rt && OTHER_CLASS[rt]) {obj.type = rt;}
+                }
             });
 
+            const roleTypes = new Set(['npc', ...DB.roleIds().map(id=>DB.role(id).type).filter(t=>OTHER_CLASS[t])]);
             let objs = map.createFromObjects(layer.name,
-                objTypes(DB.usages()).map(type=>({type, classType:Map.classOf(type)}))
-                    .filter(c=>!(scene.sandbox && c.type==='npc')));   // sandbox 的角色只有場景分頁自己放的
+                [...new Set([...objTypes(DB.usages()), ...roleTypes])].map(type=>({type, classType:Map.classOf(type)}))
+                    .filter(c=>!(scene.sandbox && roleTypes.has(c.type))));   // sandbox 的角色只有場景分頁自己放的
             objs.forEach((obj) => {obj.init_prefab?.()});
             layer.objects.forEach((obj)=>this._objParticle(scene, obj, objs));
         });

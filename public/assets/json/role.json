@@ -1847,6 +1847,7 @@
   "dummy": {
     "lab": "木樁",
     "des": "練習攻擊用",
+    "type": "dummy",
     "icon": "dummy",
     "faceR": true,
     "grid": {
