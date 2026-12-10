@@ -337,6 +337,7 @@
             "type": "enum",
             "values": [
                 "",
+                "burning",
                 "campfire",
                 "ember",
                 "fire-burst",

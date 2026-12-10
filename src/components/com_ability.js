@@ -448,6 +448,14 @@ export class COM_Ability extends Com
         return false;
     }
 
+    // 大型目標身上任一格在施法範圍內就算
+    _bodyInRange(target)
+    {
+        const map = this.scene.map;
+        const ts = target.tiles?.() ?? [map.worldToTile(target.x, target.y)];
+        return ts.some(([tx,ty])=>this._isInRange(map.tileToWorld(tx,ty)));
+    }
+
     // SUMMON 以 pos 為中心會生成的格子(世界座標，格中心)：跟 _use() 一樣依方向對調 w/h，只留 isOpenGround 的格子(規則同 ZoneView)
     _zoneCells(pos)
     {
@@ -552,7 +560,7 @@ export class COM_Ability extends Com
 
         if(scope===GM.SINGLE)
         {
-            return (target?.isAlive && this._isInRange(target.pos)) ? [target] : null;
+            return (target?.isAlive && this._bodyInRange(target)) ? [target] : null;
         }
         if(scope===GM.DASH)    // 衝向目標揮砍後回到落點(_use 交給 root.dashAttack)
         {
@@ -561,7 +569,7 @@ export class COM_Ability extends Com
         }
         if(scope===GM.GROUP)   // 點擊只是確認手勢(需落在施法距離內)，爆炸中心永遠是自己，與點擊位置無關
         {
-            const clickPos = target ? target.pos : pt;
+            const clickPos = pt ?? target?.pos;
             if(!clickPos || !this._isInRange(clickPos)) {return null;}
             return this._groupTargets();
         }

@@ -617,6 +617,12 @@
                  "template":"..\/..\/templates\/roles\/dummy.tj",
                  "x":1408,
                  "y":1536
+                }, 
+                {
+                 "id":213,
+                 "template":"..\/..\/templates\/roles\/orc.tj",
+                 "x":2176,
+                 "y":2400
                 }],
          "opacity":1,
          "type":"objectgroup",
@@ -625,7 +631,7 @@
          "y":0
         }],
  "nextlayerid":6,
- "nextobjectid":213,
+ "nextobjectid":214,
  "orientation":"orthogonal",
  "renderorder":"right-down",
  "tiledversion":"1.11.0",

@@ -150,6 +150,26 @@ run('佔多格角色', async t => {
 
         // 靠近點：1x1 玩家靠近 2x1 狼＝左右各一、上下各兩
         o.approach = JSON.stringify(wolf.getPts(P).map(rel).sort());
+
+        // 9. 命中特效：從右邊打＝炸在右半身、icon 在它上方 16；身上的 icon／泡泡在支點 x
+        P.updatePos(at(5,0));
+        const act = P.coms.action, aim = act._aim(wolf);
+        o.hitAim = JSON.stringify(rel(aim));
+        const fx0 = wolf.fx; let got = null;
+        wolf.fx = (cfg) => {got = cfg;};
+        act._hitFx({fx:{}, icon:'🔥'}, wolf, aim);
+        wolf.fx = fx0;
+        o.hitIcon = got && [got.x, got.y];
+        const view = wolf.view;
+        Object.defineProperty(view, 'pivot', {get: () => ({x:16, y:-16}), configurable:true});
+        const disp = wolf.coms.disp;
+        wolf.speak('hi');
+        o.speakX = disp._sz.x;
+        wolf.speak(null);
+        const n = wolf.list.length;
+        wolf.fx({icon:'🔥'});
+        o.castX = wolf.list[n]?.x;
+        delete view.pivot;
         return o;
     }, ox, oy);
     t.eq('擊退：撞牆前停下(只推 1 格)', k.knock, '[1,0]');
@@ -165,6 +185,10 @@ run('佔多格角色', async t => {
     t.eq('從左邊瞄準＝錨點格', k.aimL, '[0,0]');
     t.check('getValidPoint 給的位置整隻站得下', k.validBody && k.valid !== '[0,1]', k.valid);
     t.eq('靠近點(1x1 靠近 2x1)', k.approach, JSON.stringify([[-1,0],[0,-1],[0,1],[1,-1],[1,1],[2,0]].sort()));
+    t.eq('命中點＝離施法者最近那格(右半身)', k.hitAim, '[1,0]');
+    t.eq('命中 icon 在命中點上方 16', JSON.stringify(k.hitIcon), '[32,-16]');
+    t.eq('說話泡泡在支點 x', k.speakX, 16);
+    t.eq('施法 icon 在支點 x', k.castX, 16);
 
     // ---- 錨點在右格、2x2 ----
     const v = await t.eval((d, ox, oy) => {
@@ -268,4 +292,43 @@ run('佔多格角色', async t => {
     t.eq('游標預覽：錨點＝(0,1)', c.markEnd, '[0,1]');
     t.eq('游標預覽：方塊畫在游標格 (1,1)', c.mark, '[1,1]');
     t.eq('錨點≠游標格：最後一點也畫', c.drawn, c.dots);
+
+    // ---- 技能射程看整個身體、瞄準避開被牆擋的格子 ----
+    const s = await t.eval((d, ox, oy) => {
+        const gs = d.game.scene.getScene('GameScene'), map = gs.map, P = d.GM.player;
+        const at = (i,j) => map.tileToWorld(ox+i, oy+j);
+        const rel = (p) => map.worldToTile(p.x, p.y).map((v,k)=>v-[ox,oy][k]);
+        const Npc = map.constructor.classOf('npc');
+        gs.roles = gs.roles.filter(r => r.scene);   // 前面段落 destroy() 的測試角色還留在清單裡
+        const wolf = new Npc(gs, at(0,1).x, at(0,1).y); wolf.init_runtime('wolf');    // 身體 (0..1,1)
+        const ab = P.coms.ability, o = {};
+        const resolve = (ability, pt) => {ab._ability = ability; ab._rangeGrid = null; const r = ab._resolveTargets(wolf, pt); ab._ability = null; ab._rangeGrid = null; return r;};
+
+        // 1. 單體：玩家 (5,1)，錨點離 5、右半身離 4
+        P.updatePos(at(5,1));
+        const fb = d.DB.ability('fireball');
+        o.single4 = resolve({...fb, range:4})?.[0] === wolf;
+        o.single3 = resolve({...fb, range:3});
+
+        // 2. 群體：點右半身(範圍內)、錨點在範圍外
+        o.group = (resolve({tag:'atk', scope:'group', w:9, h:9, range:4}, at(1,1)) ?? []).includes(wolf);
+
+        // 3. 瞄準：玩家 (1,4) 正下方，(1,2) 是牆 → 瞄錨點格 (0,1)；兩條都擋 → 退回最近 (1,1)
+        P.updatePos(at(1,4));
+        const bg = map.blockGrid, [wx,wy] = [ox+1, oy+2], [vx,vy] = [ox, oy+2], [ux,uy] = [ox, oy+3];
+        bg[wy][wx] = 1;
+        o.aimWall = JSON.stringify(rel(wolf.aimAt(P)));
+        bg[vy][vx] = 1; bg[uy][ux] = 1;
+        o.aimAll = JSON.stringify(rel(wolf.aimAt(P)));
+        bg[wy][wx] = 0; bg[vy][vx] = 0; bg[uy][ux] = 0;
+        o.aimFree = JSON.stringify(rel(wolf.aimAt(P)));
+        wolf.removeWeight(); wolf.destroy();
+        return o;
+    }, ox, oy);
+    t.check('單體：右半身在射程內就打得到(錨點在外)', s.single4);
+    t.eq('單體：整隻都在射程外＝打不到', s.single3, null);
+    t.check('群體：點右半身(錨點在範圍外)放得出來', s.group);
+    t.eq('瞄準：最近那格被牆擋 → 瞄看得到的錨點格', s.aimWall, '[0,1]');
+    t.eq('瞄準：全部被擋 → 退回最近那格', s.aimAll, '[1,1]');
+    t.eq('瞄準：沒牆＝最近那格', s.aimFree, '[1,1]');
 });

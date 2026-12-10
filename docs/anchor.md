@@ -43,7 +43,8 @@ Tiled 的 tile 物件 `x,y` 是左下角（Tiled 規定），錨點＝左下角�
 - **點當目的地**：`findPath`／`showPath` 只給 `ep`（沒有 `ent`）時，用 `Map.coverEps(ep, tile)` 展開成「身體會蓋到 ep 那格的所有錨點位置」（錨點剛好在 ep 的排第一個＝平手優先），交給 `getPath()` 挑 cost 最低的＝**身體蓋到就算到**（2×1 狼要去 (x,y) 但 (x+1,y) 有人 → 站 (x-1..x, y)）；1×1 展開後只有 ep，行為不變。
 - **靠近**：`Map.ringEps(rect, tile, {diag})`＝身體貼著目標格子範圍時錨點可放的位置，`getApproachEps(rect, moverTile)` 是它的四方向版、衝刺落點（`_dashLandingAt(rect, range)`）用含斜角版，距離＝兩個身體之間隔幾格。
 - **命中／視線**：`_roleAt`、範圍／扇形技能、火牆、`los` 的角色擋都看 `tiles()` 任一格（一隻只算一次；身體蓋到起點或終點的角色不擋）。
-- **瞄準**：`root.aimAt(from)`＝身體上離 from 最近那一格的格心（近戰前撲、轉向、遠程、衝刺、擊退方向）。
+- **單體技能射程**：`_bodyInRange(target)`＝身體任一格在施法範圍框內（沒被擋）就能放；群體技能的點擊確認看游標 `pt`（沒有才用 `target.pos`）。
+- **瞄準**：`root.aimAt(from)`＝身體上離 from 最近那一格的格心（近戰前撲、轉向、遠程、衝刺、擊退方向）；先挑 from 看得到的格子（`los` 只有地形擋），全被擋才退回最近那格（投射物不穿牆）。不做「點哪格打哪格」（2026-12-10 否決）。
 - Tiled 的 `thumb`／`roleFoot` 跟 grid 無關，不用改。測試 `scripts/test/big.mjs`。
 
 ## view.rect／pivot

@@ -324,16 +324,18 @@ export class GameObject extends Phaser.GameObjects.Container
         return [this.posG];
     }
 
-    // 從 from 瞄準這個物件：身體上離 from 最近那一格的格心(近戰前撲、轉向、遠程、擊退方向)
+    // 從 from 瞄準這個物件：身體上離 from 最近那一格的格心(近戰前撲、轉向、遠程、擊退方向)；
+    // 先挑 from 看得到(只有地形擋)的格子，全被擋才退回最近那格(避免投射物穿牆)
     aimAt(from)
     {
         const map = this.scene.map;
         const ts = this.tiles?.() ?? [map.worldToTile(this.x, this.y)];
-        let best = null, bd = Infinity;
+        let best = null, bd = Infinity, seen = false;
         for(const [tx,ty] of ts)
         {
             const p = map.tileToWorld(tx,ty), d = Math.hypot(p.x-from.x, p.y-from.y);
-            if(d<bd) {bd = d; best = p;}
+            const vis = ts.length===1 || map.los(from, p, {roles:false});
+            if((vis && !seen) || (vis===seen && d<bd)) {bd = d; best = p; seen = vis;}
         }
         return best;
     }

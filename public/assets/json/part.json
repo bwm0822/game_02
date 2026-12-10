@@ -131,6 +131,13 @@
     "y": 16,
     "name": "練習木樁"
   },
+  "monsters-12": {
+    "kind": "body",
+    "sprite": "monsters:12",
+    "scale": 2,
+    "x": 16,
+    "y": 16
+  },
   "hand-man": {
     "kind": "hand",
     "sprite": "hand-man",

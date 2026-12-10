@@ -135,6 +135,7 @@ export class COM_Disp extends Com
             this._spk.hide();
         }
 
+        this._sz.x = this._cx();
         this._sz.layout();
     }
 
@@ -179,8 +180,12 @@ export class COM_Disp extends Com
             this._p.tw?.stop();
         }
 
+        this._sz.x = this._cx();
         this._sz.layout();
     }
+
+    // 身體中心(支點)的 x；佔多格的錨點不在身體中間
+    _cx() {return this.ctx.root.view?.pivot?.x ?? 0;}
 
     // _pop(words, {duration=1000,tween=false}={})
     // {
@@ -266,17 +271,20 @@ export class COM_Disp extends Com
     }
 
 
+    // icon 跳一下；x/y 相對錨點，沒寫＝身體中心(支點)上方 32
     async _fx(cfg)
     {
+        const {x=this._cx(), y=-32} = cfg;
         const sp = new Pic(this.scene,30,30,{icon:cfg.icon});
         this.ctx.root.add(sp);
         sp.setOrigin(0.5,0.5);
         sp.setDepth(100);
-        
+        sp.x = x;
+
         return new Promise((resolve)=>{
             this.scene.tweens.add({
                 targets: sp,
-                y: {from:-32, to:-32},
+                y: {from:y, to:y},
                 scale:{from:1, to:2},
                 duration: 500,
                 ease: 'linear',

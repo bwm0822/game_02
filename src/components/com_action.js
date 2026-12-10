@@ -189,12 +189,13 @@ export class COM_Action extends Com
     _attack_Fall(target, onHit, sprite)   // 從目標右上方 angle 度(與地平線夾角)、高 dist 處斜落(流星雨用)，跟 _attack_Spell 差在起點不是施法者
     {
         const {angle=90, dist=300, scale} = sprite;
-        const startX = target.pos.x + dist/Math.tan(Phaser.Math.DegToRad(angle));
-        const startY = target.pos.y - dist;
+        const aim = this._aim(target);
+        const startX = aim.x + dist/Math.tan(Phaser.Math.DegToRad(angle));
+        const startY = aim.y - dist;
         const pic = {...sprite, trail:DB.particle(sprite.particle), ...scale && {size:sprite.size*Phaser.Math.FloatBetween(scale[0], scale[1])}};
         return new Promise((resolve)=>{
                 new Projectile(this.scene, startX, startY, pic)
-                    .shoot( target.pos.x, target.pos.y,
+                    .shoot( aim.x, aim.y,
                             {onComplete:()=>{onHit?.();resolve();}, bias:0}
                         );
             })
@@ -212,13 +213,14 @@ export class COM_Action extends Com
     }
 
     // stage3 命中：命中點噴 fx.particle(不等)＋icon 跳一下(fx.img 寫 '' 就不跳)；target 沒有(空格)就在 pos 播
+    // 打到角色時 pos＝aimAt(離施法者最近那格)，icon 在它上方 16(身體中段，避開頭上的泡泡／傷害數字)
     _hitFx(ability, target, pos)
     {
         const f = ability.fx;
         playParticle(this.scene, DB.particle(f.particle), {x:pos.x, y:pos.y});
         if(f.img === '') {return;}
         const icon = f.img ?? ability.icon;
-        return target ? target.fx?.({icon}) : this._fxAt(pos, icon);
+        return target ? target.fx?.({icon, x:pos.x-target.x, y:pos.y-target.y-16}) : this._fxAt(pos, icon);
     }
 
     async _onDamage(target, ability)
@@ -230,7 +232,7 @@ export class COM_Action extends Com
         if(canKnock && lethal) {await this._knock(target, ability.knock);}   // 致命一擊先擊退再扣血，讓目標在被推到的位置死亡、換屍體
         target.takeDamage(dmg, this._root);
         const knock = canKnock && !lethal ? this._knock(target, ability.knock) : null;
-        if(ability?.fx) {await this._hitFx(ability, target, target.pos);}   // stage3: 命中特效，需明確設定 fx 才會顯示
+        if(ability?.fx) {await this._hitFx(ability, target, this._aim(target));}   // stage3: 命中特效，需明確設定 fx 才會顯示
         await knock;
     }
 

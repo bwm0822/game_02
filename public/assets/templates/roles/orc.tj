@@ -14,7 +14,7 @@
      "rotation":0,
      "type":"npc",
      "visible":true,
-     "width":49
+     "width":64
     },
  "tileset":
     {

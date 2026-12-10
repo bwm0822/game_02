@@ -1699,10 +1699,9 @@
   "orc": {
     "kind": "monster",
     "lab": "獸人",
-    "icon": "monsters:0",
+    "icon": "monsters:12",
     "job": "rogue",
     "gold": 200,
-    "faceR": false,
     "grid": {
       "x": -16,
       "y": -16,
@@ -1715,10 +1714,11 @@
       "w": 64,
       "h": 32
     },
-    "body": "monsters-0",
+    "body": "monsters-12",
     "attrs": {
       "atk": 5,
-      "def": 0
+      "def": 0,
+      "hpMax": 200
     },
     "states": {
       "life": {
@@ -1737,7 +1737,7 @@
     "thumb": {
       "x": -16,
       "y": -48,
-      "w": 49,
+      "w": 64,
       "h": 64
     }
   },

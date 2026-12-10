@@ -5,15 +5,15 @@
     },
     "activeFile": "public/assets/maps/m/m_04x05.json",
     "expandedProjectPaths": [
-        "public/assets/templates/roles",
+        "public/assets/maps/m/m_04x05",
+        "public/assets",
+        "public/assets/tiles",
+        "public/assets/maps/m",
+        "public/assets/maps/m_04x05",
         "public/assets/templates",
         "public",
-        "public/assets/maps/m",
-        "public/assets/tiles",
-        "public/assets",
-        "public/assets/maps/m_04x05",
-        "public/assets/maps/m/m_04x05",
-        "."
+        ".",
+        "public/assets/templates/roles"
     ],
     "file.lastUsedOpenFilter": "全部檔案 (*)",
     "fileStates": {
@@ -376,20 +376,20 @@
             "scale": 0.25,
             "selectedLayer": 3,
             "viewCenter": {
-                "x": 1664,
+                "x": 1674,
                 "y": 1598
             }
         },
         "public/assets/maps/m/m_04x05.json": {
             "expandedObjectLayers": [
-                3,
-                5
+                5,
+                3
             ],
-            "scale": 1.5,
+            "scale": 1,
             "selectedLayer": 3,
             "viewCenter": {
-                "x": 1278.6666666666665,
-                "y": 2446
+                "x": 1582.5,
+                "y": 2308
             }
         },
         "public/assets/maps/m00x00.json": {
@@ -538,7 +538,7 @@
             "scale": 1.1518749999999998,
             "selectedLayer": 2,
             "viewCenter": {
-                "x": 223.98263700488337,
+                "x": 239.60933260987525,
                 "y": 240.04340748779168
             }
         },

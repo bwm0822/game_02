@@ -84,8 +84,8 @@
       "max": 600
     },
     "scale": {
-      "start": 0.5,
-      "end": 0.05
+      "start": 0.7,
+      "end": 0.1
     },
     "alpha": {
       "start": 0.9,
@@ -96,7 +96,7 @@
       "end": "#ff3a10"
     },
     "blendMode": "ADD",
-    "frequency": 40,
+    "frequency": 150,
     "quantity": 2
   },
   "fire-charge": {

@@ -1167,7 +1167,7 @@ export class RoleView extends View
 
         // 從 bb.meta 取得參數
         this.meta = this.ctx.bb.meta??{};
-        this._faceR = this.meta.faceR;
+        this._faceR = !!this.meta.faceR;
 
         return this;
     }
