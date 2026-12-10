@@ -38,14 +38,20 @@ const spaceNames = () => {
     return out;
 };
 
-async function edit(fn, msg)
+const setData = (file, data) => {
+    if (file === ST.LOCAL) {S.local = data; return;}
+    S.ui = data;
+    S.ui.panels ??= {}; S.ui.templates ??= {};
+};
+
+async function edit(fn, msg, file = ST.FILE)
 {
     try
     {
-        const r = await ST.edit(fn);
+        const r = await ST.edit(fn, file);
         if (!r) {status('沒有修改'); return false;}
-        S.ui = r.data;
-        S.undo.push({before: r.before, after: r.after, sel: S.sel, path: S.path});
+        setData(file, r.data);
+        S.undo.push({file, before: r.before, after: r.after, sel: S.sel, path: S.path});
         S.redo = [];
         if (msg) status(msg);
         refresh();
@@ -61,8 +67,7 @@ async function undoRedo(back)
     if (!step) {status(back ? '沒有可以退的' : '沒有可以重做的'); return;}
     try
     {
-        S.ui = await ST.restore(step, back);
-        S.ui.panels ??= {}; S.ui.templates ??= {};
+        setData(step.file, await ST.restore(step, back));
         to.push(from.pop());
         if (step.sel) {S.sel = step.sel; S.path = step.path;}
         status(back ? '已復原' : '已重做');
@@ -75,7 +80,7 @@ async function undoRedo(back)
 function syncGame()
 {
     if (!S.ready) return;
-    frame.contentWindow.postMessage({ul: 'load', ui: S.ui, kind: S.sel?.kind, id: S.sel?.id, sel: S.path}, '*');
+    frame.contentWindow.postMessage({ul: 'load', ui: S.ui, local: S.local, kind: S.sel?.kind, id: S.sel?.id, sel: S.path}, '*');
 }
 const syncSel = () => S.ready && frame.contentWindow.postMessage({ul: 'select', path: S.path}, '*');
 
@@ -84,7 +89,80 @@ addEventListener('message', (e) => {
     const m = e.data;
     if (m.ul === 'ready') {S.ready = true; frame.contentWindow.postMessage({ul: 'bg', color: $('selBg').value}, '*'); syncGame();}
     else if (m.ul === 'error') showWarn(m.msg);
+    else if (m.ul === 'pick') selectNode(m.path);
+    else if (m.ul === 'menu')
+    {
+        selectNode(m.path);
+        const r = frame.getBoundingClientRect();
+        nodeMenu({clientX: r.left + m.x, clientY: r.top + m.y}, m.path);
+    }
+    else if (m.ul === 'move') moveTo(m.from, m.to, m.index);
+    else if (m.ul === 'size') setSize(m.path, m.size);
+    else if (m.ul === 'dbl') editText(m.path);
 });
+
+// 畫面上拖曳：from 搬進 to（容器）的第 index 個前面（index 是搬之前的索引；超過＝最後）
+async function moveTo(from, to, index)
+{
+    let newPath = null;
+    await edit(ui => {
+        const doc = docOf(ui), src = nodeAt(doc, from), parent = nodeAt(doc, to);
+        if (!src || !parent) return false;
+        const before = parent.children?.[index] ?? null;
+        if (before === src) return false;
+        const sp = parentOf(doc, from);
+        sp.children.splice(from.at(-1), 1);
+        if (!sp.children.length && sp !== parent) delete sp.children;
+        parent.children ??= [];
+        const at = before ? parent.children.indexOf(before) : parent.children.length;
+        parent.children.splice(at, 0, src);
+        newPath = pathOf(doc, src);
+    }, '已搬移');
+    if (newPath) selectNode(newPath);
+}
+
+// 畫面上拉把手：size＝{width?, height?}
+async function setSize(path, size)
+{
+    await edit(ui => {
+        const n = nodeAt(docOf(ui), path);
+        if (!n) return false;
+        Object.assign(n, size);
+    }, `已改大小 ${Object.entries(size).map(([k, v]) => `${k}=${v}`).join(' ')}`);
+}
+
+// 雙擊文字：text＝改這裡的原文；lab＝改 local.json 那個 key 的字（共用的地方一起變）或改成這裡自己的 text
+async function editText(path)
+{
+    const n = nodeAt(docOf(S.ui), path);
+    if (!n || !('lab' in (SCHEMA[n.type]?.params ?? {}))) return;
+    if (n.lab)
+    {
+        let uses = 0;
+        eachNode(S.ui, x => {if (x.lab === n.lab) uses++;});
+        const inp = h('input', {type: 'text', value: S.local[n.lab]?.lab ?? '', style: 'width: 280px'});
+        setTimeout(() => {inp.focus(); inp.select();});
+        const how = await ask('改文字', [
+            h('div', null, `lab＝${n.lab}（local.json；ui.json 裡共用 ${uses} 處，程式裡也可能用到）`),
+            h('label', null, '文字', inp),
+        ], [['local', `改 local.json（${uses} 處一起變）`], ['own', '改成這裡自己的文字'], ['', '取消']]);
+        const v = inp.value.trim();
+        if (!how || !v) return;
+        if (how === 'local')
+        {
+            if (!S.local[n.lab]) {showWarn(`local.json 沒有 ${n.lab}`); return;}
+            await edit(local => {local[n.lab].lab = v;}, `已改 local.json 的 ${n.lab}`, ST.LOCAL);
+            syncGame();
+        }
+        else await edit(ui => {const x = nodeAt(docOf(ui), path); delete x.lab; x.text = v;}, '已改成這裡自己的文字');
+        return;
+    }
+    const inp = h('input', {type: 'text', value: n.text ?? '', style: 'width: 280px'});
+    setTimeout(() => {inp.focus(); inp.select();});
+    inp.onkeydown = (e) => {if (e.key === 'Enter') {e.preventDefault(); $('dlgAsk').close('ok');}};
+    if (await ask('改文字', [h('label', null, '原文', inp)], [['ok', '確定'], ['', '取消']]) !== 'ok') return;
+    await setField('text', inp.value === '' ? undefined : inp.value);
+}
 
 function reloadGame()
 {
@@ -397,7 +475,7 @@ function menu(e, items)
     openMenu.style.left = `${Math.min(e.clientX, innerWidth - r.width - 4)}px`;
     openMenu.style.top = `${Math.min(e.clientY, innerHeight - r.height - 4)}px`;
 }
-addEventListener('pointerdown', (e) => {if (openMenu && !openMenu.contains(e.target)) {openMenu.remove(); openMenu = null;}});
+addEventListener('pointerdown', (e) => {if (openMenu && !(e.target instanceof Node && openMenu.contains(e.target))) {openMenu.remove(); openMenu = null;}});
 
 // ---------- 右欄：表單 ----------
 async function setField(key, value)

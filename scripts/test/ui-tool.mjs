@@ -27,7 +27,7 @@ run('ui-tool', async t => {
         await write(json, 'local.json', LOCAL);
         await write(await dir(proj, 'src', 'ui'), 'uiinv.js', INV_JS);
         // 工具正在寫的時候讀會 NotReadableError，重試
-        const diskText = async () => {for (let i = 0; ; i++) {try {return await (await (await json.getFileHandle('ui.json')).getFile()).text();} catch (e) {if (i > 20) throw e; await sleep(25);}}};
+        const diskText = async (f = 'ui.json') => {for (let i = 0; ; i++) {try {return await (await (await json.getFileHandle(f)).getFile()).text();} catch (e) {if (i > 20) throw e; await sleep(25);}}};
         const disk = async () => JSON.parse(await diskText());
 
         localStorage.removeItem('tools.ui.sel');
@@ -45,7 +45,7 @@ run('ui-tool', async t => {
 
         // 點節點 → 預覽的選取框
         doc.querySelector('#tree .item[data-path="1"]').click();
-        await until(() => lab()._sel?.join('.') === '1');
+        await until(() => lab()._sel === '1');
         out.selBox = lab()._g.commandBuffer.length > 0;
         out.form = doc.querySelector('#right .sec').textContent.startsWith('panel');
 
@@ -85,6 +85,81 @@ run('ui-tool', async t => {
         await until(async () => !(await disk()).panels.inv.children.some(c => c.id === 'hello'));
         out.deleted = !(await disk()).panels.inv.children.some(c => c.id === 'hello');
 
+        // ---------- 畫面上（UiLab）----------
+        const L = lab();
+        const ptr = (x, y, o = {}) => ({worldX: x, worldY: y, downTime: o.t ?? performance.now(), rightButtonDown: () => !!o.right, event: {altKey: !!o.alt, shiftKey: !!o.shift, clientX: x, clientY: y}});
+        const center = (p) => {const b = L._objs.get(p).getBounds(); return [b.centerX, b.centerY];};
+        const click = (p, o = {}) => {const [x, y] = center(p); L._down(ptr(x, y, {...o, t: (o.t ?? 0) + performance.now() + 1000})); L._up(ptr(x, y));};
+        await until(() => L._id === 'inv' && L._objs.get('1.0.0.0'));
+
+        // 點選＝最深的節點；Alt＝上一層
+        L._last = null;
+        click('1.0.0.1');
+        await until(() => U.S.path?.join('.') === '1.0.0.1');
+        out.pick = U.S.path.join('.');
+        L._last = null;
+        click('1.0.0.1', {alt: true});
+        await until(() => U.S.path?.join('.') === '1.0.0');
+        out.alt = U.S.path.join('.');
+
+        // hover 畫藍框＋標籤
+        L._move(ptr(...center('3')));
+        out.hover = [L._hover, L._tag.visible, L._tag.text];
+
+        // 拖曳：頭盔拖到靴子下面＝左欄最後
+        L._last = null;
+        const [hx, hy] = center('1.0.0.0'), bb = L._objs.get('1.0.0.2').getBounds();
+        L._down(ptr(hx, hy, {t: performance.now() + 5000}));
+        L._move(ptr(hx, hy + 20));
+        L._move(ptr(bb.centerX, bb.bottom - 3));
+        out.dropAt = L._drag?.at && [L._drag.at.to, L._drag.at.index];
+        L._up(ptr(bb.centerX, bb.bottom - 3));
+        await until(async () => (await disk()).panels.inv.children[1].children[0].children[0].children.at(-1).cat === 'HELMET');
+        out.dragged = (await disk()).panels.inv.children[1].children[0].children[0].children.map(c => c.cat).join();
+        out.dragSel = U.S.path.join('.');
+
+        // 把手：rect（80×80）右下角拉 +20／+10
+        await until(() => lab()._objs.get('1.0.1.1.1'));
+        L._last = null;
+        click('1.0.1.1.1');
+        await until(() => L._sel === '1.0.1.1.1');
+        const rb = L._objs.get('1.0.1.1.1').getBounds();
+        L._last = null;
+        L._down(ptr(rb.right, rb.bottom, {t: performance.now() + 9000}));
+        out.resizing = L._rs?.edge;
+        L._move(ptr(rb.right + 20, rb.bottom + 10));
+        L._up(ptr(rb.right + 20, rb.bottom + 10));
+        await until(async () => (await disk()).panels.inv.children[1].children[0].children[1].children[1].children[1].width === 100);
+        const rn = (await disk()).panels.inv.children[1].children[0].children[1].children[1].children[1];
+        out.resized = [rn.width, rn.height];
+
+        // 右鍵＝分頁的右鍵選單
+        await until(() => lab()._objs.get('3'));
+        const [sx, sy] = center('3');
+        L._down(ptr(sx, sy, {right: true}));
+        await until(() => doc.querySelector('.ctxmenu'));
+        out.menu = [U.S.path.join('.'), [...doc.querySelectorAll('.ctxmenu button')].map(b => b.textContent).includes('包一層 panel')];
+        win.dispatchEvent(new PointerEvent('pointerdown'));
+
+        // 雙擊標題列（lab bag）→ 改 local.json；預覽跟著變
+        L._last = null;
+        const [tx, ty] = center('0');
+        const t0 = performance.now() + 20000;
+        L._down(ptr(tx, ty, {t: t0})); L._up(ptr(tx, ty));
+        L._down(ptr(tx, ty, {t: t0 + 100}));
+        const dlg = doc.getElementById('dlgAsk');
+        await until(() => dlg.open);
+        out.dblMsg = dlg.querySelector('.body').textContent.includes('lab＝bag');
+        dlg.querySelector('.body input').value = '包包';
+        dlg.querySelector('.buttons button[value="local"]').click();
+        const localText = () => diskText('local.json');
+        await until(async () => JSON.parse(await localText()).bag.lab === '包包');
+        out.localSaved = JSON.parse(await localText()).bag.lab;
+        await until(() => lab()._frame?.getElement('top')?.getElement('label')?.text === '包包');
+        out.preview = lab()._frame?.getElement('top')?.getElement('label')?.text;
+        await U.undoRedo(true);
+        out.localUndo = JSON.parse(await localText()).bag.lab;
+
         // 選樣板 → 預覽建樣板
         await U.edit(ui => {ui.templates.row2 = {type: 'panel', children: [{type: 'rect', id: 'box', width: 40, height: 30}]};});
         U.select({kind: 'template', id: 'row2'});
@@ -111,6 +186,19 @@ run('ui-tool', async t => {
     t.eq('undo 兩次：搬移退回（hello 回最後）', r.undo2, 4);
     t.eq('redo：搬移回來', r.redo, 'hello');
     t.check('Del 刪除節點', r.deleted);
+    t.eq('畫面點選最深的節點', r.pick, '1.0.0.1');
+    t.eq('Alt＋點選上一層', r.alt, '1.0.0');
+    t.eq('hover 畫藍框＋標籤', JSON.stringify(r.hover), '["3",true,"storage #bag"]');
+    t.eq('拖曳：插入線在左欄最後', JSON.stringify(r.dropAt), '["1.0.0",3]');
+    t.eq('拖曳放下寫檔', r.dragged, 'CHESTPLATE,BOOTS,HELMET');
+    t.eq('拖完選到新位置', r.dragSel, '1.0.0.2');
+    t.eq('右下角把手', r.resizing, 'rb');
+    t.eq('拉把手改 width／height', JSON.stringify(r.resized), '[100,90]');
+    t.check('畫面右鍵開分頁的選單', r.menu[0] === '3' && r.menu[1]);
+    t.check('雙擊 lab 文字：問改 local.json', r.dblMsg);
+    t.eq('改 local.json', r.localSaved, '包包');
+    t.eq('預覽跟著變', r.preview, '包包');
+    t.eq('undo 也退 local.json', r.localUndo, '背包');
     t.eq('預覽樣板', JSON.stringify(r.tpl), '[40,30]');
     t.eq('沒有警告', JSON.stringify(r.warns), '[]');
 });

@@ -38,11 +38,13 @@ export async function load(r)
     return read();
 }
 
-async function readText()
+export const LOCAL = 'local.json';
+
+async function readText(file = FILE)
 {
     const dir = await jsonDir();
-    const fh = dir && await FS.tryFile(dir, FILE);
-    return fh ? await (await fh.getFile()).text() : serialize(EMPTY);
+    const fh = dir && await FS.tryFile(dir, file);
+    return fh ? await (await fh.getFile()).text() : file === FILE ? serialize(EMPTY) : '{}';
 }
 
 export async function read()
@@ -53,32 +55,33 @@ export async function read()
     return ui;
 }
 
-async function write(text)
+async function write(text, file = FILE)
 {
-    await FS.writeFile(await jsonDir(true), FILE, new Blob([text]));
-    SH.notifySaved(FILE);
+    await FS.writeFile(await jsonDir(true), file, new Blob([text]));
+    SH.notifySaved(file);
 }
 
-// fn(ui) 改；回傳 false 或 throw＝不寫；寫了回傳 {before, after, data}，沒變回傳 null
-export async function edit(fn)
+// fn(資料) 改；回傳 false 或 throw＝不寫；寫了回傳 {file, before, after, data}，沒變回傳 null
+// local.json 照文字工具（doc.js）的格式：2 格縮排、結尾換行跟原本一樣
+export async function edit(fn, file = FILE)
 {
-    const before = await readText();
+    const before = await readText(file);
     const data = JSON.parse(before);
-    data.panels ??= {};
-    data.templates ??= {};
+    if (file === FILE) {data.panels ??= {}; data.templates ??= {};}
     if (fn(data) === false) return null;
-    const after = serialize(data);
+    const after = file === FILE ? serialize(data) : JSON.stringify(data, null, 2) + (before.endsWith('\n') ? '\n' : '');
     if (after === before) return null;
-    await write(after);
-    return {before, after, data};
+    await write(after, file);
+    return {file, before, after, data};
 }
 
 // undo／redo：back＝true 回到 before；硬碟現在要等於另一邊（不然是別處改過，不蓋）
 export async function restore(step, back)
 {
-    if (await readText() !== (back ? step.after : step.before)) throw new Error(`${FILE} 之後在別處改過了，不能復原這一步`);
+    const file = step.file ?? FILE;
+    if (await readText(file) !== (back ? step.after : step.before)) throw new Error(`${file} 之後在別處改過了，不能復原這一步`);
     const text = back ? step.before : step.after;
-    await write(text);
+    await write(text, file);
     return JSON.parse(text);
 }
 
