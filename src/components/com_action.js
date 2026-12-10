@@ -203,6 +203,9 @@ export class COM_Action extends Com
 
     _castImg(ability) {return ability.cast.img ?? ability.icon;}
 
+    // stage2 飛行：img 同 cast／fx，沒寫＝技能 icon、'' 只有拖尾
+    _travel(ability) {return ability.travel && {...ability.travel, img:ability.travel.img ?? ability.icon};}
+
     // stage1 施法：施法者身上噴 cast.particle(不等)＋icon 跳一下(cast.img 寫 '' 就不跳)
     _castFx(ability)
     {
@@ -340,7 +343,7 @@ export class COM_Action extends Com
 
         if(ability.cast) {await this._castFx(ability);}   // stage1: 施法動作，只播一次
 
-        const travel = ability.travel;
+        const travel = this._travel(ability);
         const doOne = async (target)=>
         {
             if(travel?.randomDelay) {await Utility.delay(Math.random()*travel.randomDelay);}   // 隨機延遲起始時間，避免整批同時/固定順序落下
@@ -366,7 +369,7 @@ export class COM_Action extends Com
 
     async _attackDecor(tiles, ability)   // minCount 補位用：純視覺，對空格播放 travel 動畫+命中特效，不造成傷害
     {
-        const travel = ability.travel;
+        const travel = this._travel(ability);
         if(!travel) {return;}
 
         const doOne = async (tile)=>

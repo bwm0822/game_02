@@ -27,15 +27,21 @@
   - 空格右鍵：新增技能（排在 `ability.json` 裡這棵樹最後一個技能後面）、把未分類的技能放上來。節點右鍵：改名、複製（放在右邊第一個空格）、移出這棵樹、刪除。
 - 右：技能表單，欄位定義在 `schema.js`（遊戲加新欄位改這裡）。顯示＝基本（lab/icon/mode/tag/des）＋有值的已知欄位，其他從「加欄位」叫出來；叫出來還空著的列尾有「刪除」收回去（`F.withDrop()`，只動 `S.extra`、不寫檔不進 undo）。
   - `hits`、`effects` 一筆一張卡片（↑↓⧉×），卡片標題是一行摘要；effects 欄位沿用道具編輯器的 `EFF_FIELDS`／`EFF_BY_TYPE`／`effSummary`，多一個 `reqClass`。卡片裡 schema 沒有的 key 在「額外欄位（JSON）」。
-  - 區域技能（火牆）的 `zoneW`／`zoneH`／`zoneDur`／`zoneFx` 是「區域寬／高／回合／特效」；`zoneFx` 指 fx.json 的 id（下拉列出 fx.json 全部，沒有就警告），外觀到特效分頁編（[fx-tool.md](fx-tool.md)）。
-  - `cast`／`travel`／`fx` 物件（在「其他欄位」JSON 裡）可以寫 `particle`（particle.json 的 id，施法者身上／投射物拖尾／命中點），沒有就警告；粒子到粒子分頁編（[particle-tool.md](particle-tool.md)）。
-  - `travel`／`fx`／`cast` 等沒列到的 key 在最下面「其他欄位」原始 JSON。
+  - 區域技能（火牆）的 `zoneW`／`zoneH`／`zoneDur` 是「區域寬／高／回合」。
+  - **特效框**（`fxBox()`，schema 的 `FX`，在主欄位跟前置之間、預設展開）照播放順序列 動畫 `anim` → 施法 `cast` → 飛行 `travel` → 命中 `fx` → 區域特效 `zoneFx`，只列有寫的，其他從框裡的「加階段」叫出來（`cast`／`fx` 加 `{}`、`travel` 加 `{type:'spell'}`、`anim`／`zoneFx` 叫出空列），卡片 × 拿掉整個階段。這五個 key 在 `SPECIAL`，不進「其他欄位」。
+    - `cast`／`fx`：`particle`＋icon。**清空最後一欄留 `{}`**（`setStage()`，不走 `setAt` 的空物件連帶刪除）：`cast:{}`＝跳技能 icon，跟沒有這個階段（什麼都不播）不一樣。
+    - icon 三選一（`img`，cast／travel／fx 都是）：用技能的（不寫）｜不顯示（`''`）｜自訂（帶技能 icon 起頭、出選圖器）。遊戲 `travel.img` 沒寫也退回技能 icon（`com_action.js` 的 `_travel()`）。
+    - `travel`：標題列 `type` 下拉（無＝拿掉 travel｜spell｜fall｜ranged｜melee），只列那型讀得到的欄位（`TRAVEL_BY_TYPE`：spell＝icon／大小／圖的角度／拖尾粒子；fall 多 落下角度／高度／隨機縮放 `scale:[min,max]`（填一邊另一邊補 1）；ranged＝拖尾粒子；共用 隨機延遲 `randomDelay`、依序 `parallel`（勾＝寫 `false`，預設同時））；數字空格的灰字是遊戲預設值。換 type 藏起來的欄位在記憶體留著（標「存檔清掉：…」），**存檔時**對改過的技能 `cleanTravel()` 清掉（算一步 undo）。
+    - `particle`：可打字＋下拉 particle.json 的 id，不存在標紅（沒 ↗），存在的 ↗ 跳粒子分頁那一筆（[particle-tool.md](particle-tool.md)）；不在這裡新建。
+    - `zoneFx` 指 fx.json 的 id（下拉列出 fx.json 全部，沒有就警告），外觀到特效分頁編（[fx-tool.md](fx-tool.md)）。
+  - 沒列到的 key 在最下面「其他欄位」原始 JSON。
   - 前置只唯讀顯示，要在畫布拉線改。
   - 說明預覽：照遊戲 `utility.js` 的 `fmt_Des()` 展開 token，拿不到施放者屬性，所以 `{#fmt}` 顯示成公式（`10+1.5×智力`）；元素、屬性名查 `local.json` 的 `lab`。
 
 ## 檢查
 
 - 技能：沒有 lab、icon 找不到、數字／enum／bool 欄位型別、hits/effects 不是陣列或卡片欄位型別錯、前置重複／不存在／在別棵樹／**沒有在上面**（遊戲的線只往下畫，會畫歪，線也標紅）、前置繞成一圈、不在任何一棵樹上。
+- 特效框（`fxWarns()`）：`cast`／`travel`／`fx` 不是物件、自訂 icon 找不到、`travel.type` 不認識（遊戲整個不命中）、travel 數字欄型別、`scale` 不是兩個數字；三個 `particle` 不在 particle.json。
 - 說明 token：`{#fmt}`／`{#formula}`／`{#elm}` 的索引超出 hits 筆數（沒有 hits 的技能算 1 筆）、`{#wh}` 沒有 w/h（或 zoneW/zoneH）、其他 token 帶索引、其他 token 對應的欄位沒有值（遊戲顯示空白）。
 - 樹：沒有名稱、節點指到不存在的技能、座標不是非負整數、兩個技能疊同一格、同一技能在兩棵樹。
 

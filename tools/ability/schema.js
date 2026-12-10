@@ -55,14 +55,59 @@ export const FIELDS = {
     reqClass: {label: '需要武器', type: 'list', suggest: ['sword', 'bow']},
     weapon: {label: '武器攻擊', type: 'bool'},
     roles: {label: '被角色擋', type: 'bool'},
-    anim: {label: '動畫', type: 'list', suggest: []},
     zoneW: {label: '區域寬', type: 'int'},
     zoneH: {label: '區域高', type: 'int'},
     zoneDur: {label: '區域回合', type: 'int'},
-    zoneFx: {label: '區域特效', type: 'list', suggest: []},
     hits: {label: '傷害', type: 'cards'},
     effects: {label: '效果', type: 'cards'},
 };
+
+// ---------- 特效框：照播放順序 動畫 → 施法 → 飛行 → 命中 → 區域 ----------
+// img（icon3）：沒寫＝技能的 icon、''＝不顯示、其他＝那個 icon
+const ICON3 = {label: 'icon', type: 'icon3'};
+const PARTICLE = {label: '粒子', type: 'particle'};
+
+export const TRAVEL_TYPES = ['spell', 'fall', 'ranged', 'melee'];
+export const TRAVEL_NAMES = {spell: '法術飛行', fall: '從天落下', ranged: '遠程武器', melee: '近戰武器'};
+export const TRAVEL_FIELDS = {
+    img: ICON3,
+    size: {label: '大小', type: 'num', ph: 25},
+    deg: {label: '圖的角度', type: 'num', ph: -90},
+    angle: {label: '落下角度', type: 'num', ph: 90},
+    dist: {label: '落下高度', type: 'num', ph: 300},
+    scale: {label: '隨機縮放', type: 'range'},
+    particle: {label: '拖尾粒子', type: 'particle'},
+    randomDelay: {label: '隨機延遲 ms', type: 'int'},
+    parallel: {label: '依序', type: 'seq'},
+};
+const TRAVEL_COMMON = ['randomDelay', 'parallel'];
+export const TRAVEL_BY_TYPE = {
+    spell: ['img', 'size', 'deg', 'particle', ...TRAVEL_COMMON],
+    fall: ['img', 'size', 'deg', 'angle', 'dist', 'scale', 'particle', ...TRAVEL_COMMON],
+    ranged: ['particle', ...TRAVEL_COMMON],
+    melee: [...TRAVEL_COMMON],
+};
+export const travelFields = (t) => TRAVEL_BY_TYPE[t?.type] ?? Object.keys(TRAVEL_FIELDS);
+
+// type：obj＝子欄位物件（加出來是 blank()）、travel 另外照 type 列欄位
+export const FX = {
+    anim: {label: '動畫', type: 'list', des: '施法者揮武器的動畫（anim.json）'},
+    cast: {label: '施法', type: 'obj', fields: {particle: PARTICLE, img: ICON3}, blank: () => ({}), des: '施法者身上噴粒子、icon 跳一下'},
+    travel: {label: '飛行', type: 'travel', blank: () => ({type: 'spell'}), des: '從施法者飛到目標'},
+    fx: {label: '命中', type: 'obj', fields: {particle: PARTICLE, img: ICON3}, blank: () => ({}), des: '命中點噴粒子、icon 跳一下'},
+    zoneFx: {label: '區域特效', type: 'list', des: '地面區域的外觀（fx.json）'},
+};
+
+// 存檔前：travel 只留這個 type 讀得到的欄位（切 type 藏起來的在這時候清掉）；回傳有沒有動
+export function cleanTravel(ab)
+{
+    const t = ab.travel;
+    if (!t || typeof t !== 'object' || !TRAVEL_BY_TYPE[t.type]) return false;
+    const keep = new Set(['type', ...TRAVEL_BY_TYPE[t.type]]);
+    const drop = Object.keys(t).filter(k => TRAVEL_FIELDS[k] && !keep.has(k));
+    drop.forEach(k => delete t[k]);
+    return drop.length > 0;
+}
 
 export const BASE = ['lab', 'icon', 'mode', 'tag', 'des'];
 
@@ -74,6 +119,6 @@ export function shownFields(ab)
 }
 
 // 表單另外處理、不進「其他欄位」的 key
-export const SPECIAL = ['refs'];
+export const SPECIAL = ['refs', ...Object.keys(FX)];
 
 export const template = () => ({icon: '❓', mode: 'active', lab: '新技能', des: ''});

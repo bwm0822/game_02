@@ -45,7 +45,7 @@ ADD 粒子放進掛了 postFX（hover 外框 rexOutline）的 container：Phaser
   - `cast.particle`：`_castFx()` 在施法者身上噴（follow），不等；`cast.img` 寫 `''` 就不跳 icon（不寫＝技能 icon，跟以前一樣）。summon 型（`com_ability.js`）走 `root.castFx`
   - `travel.particle`：`Projectile` 的 `trail`（spell／fall／ranged 都有），world＋follow 投射物，命中時 `stop()` 讓殘留的飄散；emitter 比投射物先建，同 depth 畫在後面
   - `fx.particle`：`_hitFx()` 在命中點（目標的 pos，或補位空格）噴，不等；`fx.img` 寫 `''` 就不跳 icon
-  - 能力分頁檢查 `cast`／`travel`／`fx` 的 `particle` 在 particle.json 有沒有（這三個物件還是在「其他欄位」JSON 裡改）
+  - 能力分頁檢查 `cast`／`travel`／`fx` 的 `particle` 在 particle.json 有沒有（這三個物件在表單的「特效框」改，見 [ability-tool.md](ability-tool.md)）
 - fx.json（已完成）：上層 `particle`（狀態期間持續）／`tickParticle`（tick 時噴、不等），`img` 改選填
   - 效果特效（`com_disp.js`）：`_fxOn` 開 `particle`（follow 角色，位置＝`cellPos()`＝cell 的 align＋ox/oy，`fxcell.js` 跟 attachCell 共用），閃一下的特效也常駐粒子（沒 particle 的閃一下照舊不建 entry）；`_fxTick` 噴 `tickParticle`；`_fxOff` stop。沒 img＝不建 cell（body 照樣能套，`bodyTween` 的 holder 可以是空的）
   - 區域（`ZoneView`）：`_playSpawn` 播完才開整片一個 emitter（`area`＝有效格子的外框，`cells`＝有生成的格數），`_playTick` 在那格噴 `tickParticle`，`_playEnd` stop，`_remove` 立刻清；沒 img 的區域格子照樣登記（權重、`hasCell`），只是沒有圖

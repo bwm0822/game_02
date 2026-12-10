@@ -6,8 +6,8 @@ import * as SH from '../common/shell.js';
 import '../common/splitter.js';
 import '../common/combo.js';
 import {$, h, ul, ask, status, showWarn} from '../common/dom.js';
-import {str, setAt, replaceRaw, merge3} from '../common/obj.js';
-import {fieldInput, createForm} from '../common/form.js';
+import {str, setAt, replaceRaw, merge3, isObj} from '../common/obj.js';
+import {fieldInput, numInput, createForm} from '../common/form.js';
 import {renderDatalists} from '../common/views.js';
 import {ID_RE, scanRefsIn} from '../common/doc.js';
 import * as H from '../common/hist.js';
@@ -122,6 +122,8 @@ async function reload()
 async function save()
 {
     if (!S.assets) return showWarn('先在上方選擇專案資料夾');
+    const ids = Object.keys(abs()).filter(dirtyAb);
+    commit(() => ids.forEach(id => SC.cleanTravel(abs()[id])));
     const warns = [...Object.entries(S.drafts).map(([k, d]) => `${S.sel}：JSON 有錯還沒套用（${k}）${d.msg}`), ...validateAll()];
     if (warns.length)
     {
@@ -200,6 +202,7 @@ function validate(id)
         v.forEach((x, i) => {for (const [f, d] of Object.entries(SC.CARDS[k].fields)) checkVal(d, x?.[f], `${k}[${i}].${f}`, out);});
     }
     out.push(...desWarns(ab));
+    out.push(...fxWarns(ab));
     if (ab.zoneFx !== undefined && S.fx.length && !S.fx.includes(ab.zoneFx)) out.push(`區域特效 zoneFx 在 fx.json 沒有：${ab.zoneFx}（到特效分頁建立）`);
     for (const st of ['cast', 'travel', 'fx'])
     {
@@ -217,6 +220,25 @@ function validate(id)
     }
     if (inCycle(id)) out.push('前置繞成一圈，永遠解不開');
     if (!t) out.push('不在任何一棵樹上');
+    return out;
+}
+
+// 特效框：cast／travel／fx 要是物件、travel.type 認得（不認得遊戲直接不命中）、自訂 icon 存在
+function fxWarns(ab)
+{
+    const out = [];
+    for (const [k, def] of Object.entries(SC.FX))
+    {
+        const v = ab[k];
+        if (v === undefined || def.type === 'list') continue;
+        if (!isObj(v)) {out.push(`${k} 應該是物件 { }`); continue;}
+        if (typeof v.img === 'string' && v.img) {const e = IC.check(v.img); if (e) out.push(`${k}.img：${e}`);}
+        if (def.type !== 'travel') continue;
+        if (!SC.TRAVEL_TYPES.includes(v.type)) out.push(`travel.type 不認識：${v.type ?? '（沒寫）'}（遊戲不會命中）`);
+        for (const f of SC.travelFields(v)) checkVal(SC.TRAVEL_FIELDS[f], v[f], `travel.${f}`, out);
+        if (v.scale !== undefined && SC.travelFields(v).includes('scale') && !(Array.isArray(v.scale) && v.scale.length === 2 && v.scale.every(n => typeof n === 'number')))
+            out.push(`travel.scale 應該是 [最小, 最大]：${str(v.scale)}`);
+    }
     return out;
 }
 
@@ -923,11 +945,111 @@ function otherBox(id, ab, known)
         open && F.rawArea(ab, known, raw => commit(() => replaceRaw(abs()[id], known, raw)), '#raw'));
 }
 
+// ---------- 特效框 ----------
+const ICON3 = [['def', '用技能的'], ['none', '不顯示'], ['own', '自訂']];
+
+function icon3Input(ab, val, put, k)
+{
+    const mode = val === undefined ? 'def' : val === '' ? 'none' : 'own';
+    const pick = (m) => put(m === 'def' ? undefined : m === 'none' ? '' : (ab.icon || '❓'));
+    return h('span', {class: 'iconField'},
+        h('select', {dataset: {k}, onchange: e => pick(e.target.value)}, ICON3.map(([v, t]) => h('option', {value: v, selected: v === mode}, t))),
+        mode === 'def' && IC.iconEl(ab.icon, 24),
+        mode === 'own' && fieldInput({type: 'icon'}, val, put, `${k}.own`));
+}
+
+function particleInput(val, put, k)
+{
+    const bad = val !== undefined && S.particles.length > 0 && !S.particles.includes(val);
+    const inp = fieldInput({type: 'list'}, val, put, k);
+    if (bad) {inp.classList.add('bad'); inp.title = `particle.json 沒有：${val}（到粒子分頁建立）`;}
+    return h('span', {class: 'iconField'}, inp,
+        val !== undefined && !bad && h('a', {class: 'go', title: `跳到粒子分頁（${val}）`, onclick: () => SH.gotoTab('particle', [val])}, '↗'));
+}
+
+// [min, max]：只填一邊另一邊補 1
+function rangeInput(val, put, k)
+{
+    const a = Array.isArray(val) ? val : [];
+    const one = (i) => (v) => {const n = [a[0], a[1]]; n[i] = v; put(n.every(x => x === undefined) ? undefined : n.map(x => x ?? 1));};
+    return h('span', {class: 'nums'},
+        h('label', null, 'min', numInput(`${k}.0`, 'scale', 'num', a[0], '', one(0))),
+        h('label', null, 'max', numInput(`${k}.1`, 'scale', 'num', a[1], '', one(1))));
+}
+
+function fxInput(ab, def, val, put, k)
+{
+    switch (def.type)
+    {
+        case 'icon3': return icon3Input(ab, val, put, k);
+        case 'particle': return particleInput(val, put, k);
+        case 'range': return rangeInput(val, put, k);
+        // parallel 預設 true（同時），勾＝寫 false
+        case 'seq': return h('input', {type: 'checkbox', dataset: {k}, checked: val === false, title: '多目標時一個接一個（沒勾＝同時）',
+            onchange: e => put(e.target.checked ? false : undefined)});
+        case 'int': case 'num': return numInput(k, k.split('.').at(-1), def.type, val, def.ph ?? '', put);
+        default: return fieldInput(def, val, put, k);
+    }
+}
+
+// 不用 setAt：清空最後一欄要留 {}（cast:{}＝跳技能 icon，跟沒有這個階段不一樣）
+const setStage = (id, k, f, v) => commit(() => {const o = abs()[id][k]; if (v === undefined) delete o[f]; else o[f] = v;});
+
+function stageCard(id, ab, k)
+{
+    const def = SC.FX[k], o = ab[k];
+    const del = h('button', {type: 'button', dataset: {del: k}, title: '拿掉這個階段', onclick: () => set(id, [k], undefined)}, '×');
+    if (!isObj(o)) return h('div', {class: 'card'}, h('div', {class: 'bar'}, h('span', {class: 'sum warn'}, `格式不對：${str(o)}`), del));
+    const travel = def.type === 'travel';
+    const defs = travel ? SC.TRAVEL_FIELDS : def.fields, fields = travel ? SC.travelFields(o) : Object.keys(def.fields);
+    // 切 type 藏起來的欄位：記憶體裡留著，存檔時清掉
+    const hidden = travel ? Object.keys(o).filter(f => SC.TRAVEL_FIELDS[f] && !fields.includes(f)) : [];
+    const types = SC.TRAVEL_TYPES.includes(o.type) || o.type === undefined ? SC.TRAVEL_TYPES : [...SC.TRAVEL_TYPES, o.type];
+    return h('div', {class: 'card'},
+        h('div', {class: 'bar'},
+            travel && h('select', {dataset: {k: 'fx.travel.type'}, onchange: e => e.target.value ? setStage(id, k, 'type', e.target.value) : set(id, [k], undefined)},
+                h('option', {value: ''}, '無（拿掉飛行）'),
+                types.map(t => h('option', {value: t, selected: t === o.type}, SC.TRAVEL_NAMES[t] ? `${SC.TRAVEL_NAMES[t]}　${t}` : t))),
+            h('span', {class: 'sum dim'}, def.des),
+            hidden.length > 0 && h('span', {class: 'dim', title: '換 type 前填的，現在這型用不到，存檔時清掉'}, `（存檔清掉：${hidden.join('、')}）`),
+            del),
+        fields.length > 0 && h('div', {class: 'sub'}, fields.map(f => h('label', null, h('span', {title: f}, defs[f].label),
+            fxInput(ab, defs[f], o[f], v => setStage(id, k, f, v), `fx.${k}.${f}`)))));
+}
+
+function addStage(id, k)
+{
+    const def = SC.FX[k];
+    S.open['#fx'] = true;
+    if (def.blank) return set(id, [k], def.blank());
+    (S.extra[id] ??= new Set()).add(k);
+    render();
+}
+
+function fxBox(id, ab)
+{
+    const keys = Object.keys(SC.FX);
+    const shown = keys.filter(k => ab[k] !== undefined || S.extra[id]?.has(k)), rest = keys.filter(k => !shown.includes(k));
+    const open = S.open['#fx'] ??= true;
+    return h('div', {class: 'box fxbox'},
+        F.boxBar('#fx', open, true, '特效', h('span', {class: 'dim'}, `（${shown.length}）照播放順序`)),
+        open && h('div', {class: 'fields'},
+            shown.map(k => {
+                const def = SC.FX[k];
+                return [h('span', {class: 'k' + (ab[k] === undefined ? ' unset' : ''), title: `${k}：${def.des}`}, def.label),
+                    def.type === 'list' ? F.withDrop(fieldInput(def, ab[k], v => set(id, [k], v), k), id, k, ab[k], () => set(id, [k], undefined))
+                                        : stageCard(id, ab, k)];
+            }),
+            rest.length > 0 && [h('span', {class: 'k unset'}, '加階段'),
+                h('select', {dataset: {k: 'fx.#add'}, onchange: e => e.target.value && addStage(id, e.target.value)},
+                    h('option', {value: ''}, '…'), rest.map(k => h('option', {value: k}, `${SC.FX[k].label}　${k}`)))]));
+}
+
 function renderForm()
 {
     const id = S.sel, ab = abs()[id];
     if (!ab) return $('pv').replaceChildren(h('div', {class: 'dim'}, '（點樹上的技能）'));
-    const shown = [...new Set([...SC.shownFields(ab), ...(S.extra[id] ?? [])])];
+    const shown = [...new Set([...SC.shownFields(ab), ...[...(S.extra[id] ?? [])].filter(k => SC.FIELDS[k])])];
     const rest = Object.keys(SC.FIELDS).filter(k => !shown.includes(k));
     const known = (k) => !!SC.FIELDS[k] || SC.SPECIAL.includes(k);
     const warns = validate(id);
@@ -947,6 +1069,7 @@ function renderForm()
                 F.withDrop(fieldInput(SC.FIELDS[k], ab[k], v => set(id, [k], v), k), id, k, ab[k]),
                 k === 'des' && [h('span', {class: 'k unset'}, '預覽'), desPreview(ab)],
             ]),
+            fxBox(id, ab),
             h('span', {class: 'k' + (ab.refs ? '' : ' unset'), title: 'refs（在樹上拉線）'}, '前置'),
             h('span', {class: 'refs'}, Array.isArray(ab.refs) && ab.refs.length ? ab.refs.join('、') : h('span', {class: 'dim'}, '—')),
             rest.length && [h('span', {class: 'k unset'}, '加欄位'),
@@ -976,6 +1099,7 @@ function render()
         key: [...SC.STATS, ...sub('effects', 'key')],
         id: [...S.fx, ...sub('effects', 'id')],
         zoneFx: S.fx,
+        particle: S.particles,
     });
     renderList();
     renderTree();

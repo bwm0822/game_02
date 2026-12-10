@@ -65,7 +65,7 @@ run('ability', async t => {
         out.refsRow = document.querySelector('#pv .refs')?.textContent;
         ab.select('fireballvolley');
         out.refsRow2 = document.querySelector('#pv .refs')?.textContent;
-        // 表單沒列到的 key（travel/fx）進其他欄位
+        // cast／travel／fx 在特效框，不進其他欄位
         ab.select('fireball');
         out.other = [...document.querySelectorAll('#pv .box .bar')].find(b => b.textContent.includes('其他欄位'))?.querySelector('.dim').textContent;
 
@@ -199,11 +199,11 @@ run('ability', async t => {
         const A = () => S.doc['ability.json'].data;
         ab.select('fireball');
         S.open.hits = S.open.effects = true; ab.render();
-        out.cards = [...document.querySelectorAll('#pv .card .sum')].map(e => e.textContent);
+        out.cards = [...document.querySelectorAll('#pv .box:not(.fxbox) .card .sum')].map(e => e.textContent);
         fire(document.querySelector('#pv [data-k="hits.0.pow"]'), '2');
         out.hitPow = A().fireball.hits[0].pow;
         ab.addCard('fireball', 'hits');
-        out.addHit = [A().fireball.hits.length, JSON.stringify(A().fireball.hits[1]), document.querySelectorAll('#pv .card').length];
+        out.addHit = [A().fireball.hits.length, JSON.stringify(A().fireball.hits[1]), document.querySelectorAll('#pv .box:not(.fxbox) .card').length];
         // 卡片不認識的 key 在額外欄位
         ab.commit(() => {A().fireball.hits[1].zz = 1;});
         out.hitRaw = !!document.querySelector('#pv details[open] [data-k="hits.1.#raw"], #pv details[open] .je');
@@ -225,6 +225,72 @@ run('ability', async t => {
         const drop = document.querySelector(`#pv button[data-drop="${fk}"]`), before = JSON.stringify(A().heal);
         drop?.click();
         out.drop = [!!drop, !!document.querySelector(`#pv [data-k="${fk}"]`), JSON.stringify(A().heal) === before];
+
+        // ---------- 特效框 ----------
+        const q = (k) => document.querySelector(`#pv [data-k="${k}"]`);
+        ab.select('fireball');
+        out.fxRows = [...document.querySelectorAll('#pv .fxbox .fields > .k:not(.unset)')].map(e => e.textContent);
+        out.fxIcon = [q('fx.cast.img')?.value, q('fx.travel.img')?.value];
+        // icon 三選一：用技能的＝拿掉 img；清空所有欄位 cast 留 {}（跳技能 icon），不會整個不見
+        fire(q('fx.cast.img'), 'def');
+        out.castDef = JSON.stringify(A().fireball.cast);
+        fire(q('fx.cast.particle'), '');
+        out.castEmpty = JSON.stringify(A().fireball.cast);
+        fire(q('fx.cast.img'), 'own');
+        out.castOwn = [A().fireball.cast.img, !!q('fx.cast.img.own')];
+        ab.undo(); ab.undo(); ab.undo();
+        out.castUndo = JSON.stringify(A().fireball.cast);
+        // particle 不存在標紅、沒有 ↗；存在的有 ↗
+        out.ptGo = !!q('fx.fx.particle')?.parentElement.querySelector('a.go');
+        fire(q('fx.fx.particle'), 'nope-p');
+        out.ptBad = [q('fx.fx.particle').classList.contains('bad'), !!q('fx.fx.particle').parentElement.querySelector('a.go')];
+        ab.undo();
+        // travel 換 type：只列這型的欄位、舊的留著（標存檔清掉），存檔時才清
+        fire(q('fx.travel.type'), 'ranged');
+        out.trRanged = [[...document.querySelectorAll('#pv [data-k^="fx.travel."]')].map(e => e.dataset.k).filter(k => k !== 'fx.travel.type').join(),
+                        A().fireball.travel.size, q('fx.travel.type').parentElement.textContent.includes('存檔清掉')];
+        fire(q('fx.travel.type'), 'spell');
+        out.trBack = A().fireball.travel.size;
+        fire(q('fx.travel.type'), 'ranged');
+        await save();
+        out.trSaved = JSON.stringify(JSON.parse(await disk('ability.json')).fireball.travel);
+        for (let i = 0; i < 4; i++) ab.undo();   // 存檔清欄位也是一步
+        out.trUndo = JSON.stringify(A().fireball.travel) === JSON.stringify(JSON.parse(orig['ability.json']).fireball.travel);
+        await save();
+        // 選「無」＝拿掉 travel
+        fire(q('fx.travel.type'), '');
+        out.trNone = 'travel' in A().fireball;
+        ab.undo();
+        // fall：多 angle／dist／scale；依序勾＝parallel:false；scale 填一邊補 1
+        ab.select('meteorshower');
+        out.fall = ['fx.travel.angle', 'fx.travel.dist', 'fx.travel.scale.0'].every(k => !!q(k));
+        q('fx.travel.parallel').click();
+        out.seq = A().meteorshower.travel.parallel;
+        ab.undo();
+        ab.commit(() => {delete A().meteorshower.travel.scale;});
+        fire(q('fx.travel.scale.1'), '4');
+        out.scale = JSON.stringify(A().meteorshower.travel.scale);
+        ab.undo(); ab.undo();
+        // 不認識的 type 警告
+        ab.commit(() => {A().meteorshower.travel.type = 'zz';});
+        out.trBadType = ab.validate('meteorshower').some(w => w.includes('travel.type 不認識：zz'));
+        ab.undo();
+        // 加階段：cast／fx 加 {}、travel 加 spell、anim 叫出空列
+        ab.select('heal');
+        const addFx = () => q('fx.#add');
+        out.addOpts = [...addFx().options].map(o => o.value).filter(Boolean).join();
+        fire(addFx(), 'cast');
+        out.addCast = JSON.stringify(A().heal.cast);
+        fire(addFx(), 'travel');
+        out.addTravel = JSON.stringify(A().heal.travel);
+        fire(addFx(), 'anim');
+        out.addAnim = [!!q('anim'), 'anim' in A().heal];
+        document.querySelector('#pv .fxbox button[data-drop="anim"]')?.click();
+        out.dropAnim = !!q('anim');
+        document.querySelector('#pv .fxbox button[data-del="cast"]').click();
+        out.delCast = 'cast' in A().heal;
+        ab.undo(); ab.undo(); ab.undo();
+        out.fxFinal = ab.validateAll().length;
 
         // 說明預覽：{#fmt} 顯示公式、{#elm} 顯示元素名、{#formula} 自成一行
         ab.select('fireball');
@@ -413,7 +479,7 @@ run('ability', async t => {
     t.eq('沒有前置顯示 —', r.refsRow, '—');
     t.eq('前置唯讀顯示', r.refsRow2, 'fireball');
     t.eq('cast／travel／fx 的 particle 在 particle.json 沒有會警告（有的不警告）', JSON.stringify(r.ptWarn), JSON.stringify([true, 1]));
-    t.check('cast/travel/fx 進其他欄位', r.other?.startsWith('（3）'), r.other);
+    t.check('cast/travel/fx 不進其他欄位', r.other?.startsWith('（0）'), r.other);
     t.eq('改 cd', r.cd, 4);
     t.check('改值不動 key 順序', r.keyOrder);
     t.check('樹列出現未存點', r.dirtyMark);
@@ -470,6 +536,31 @@ run('ability', async t => {
     t.check('卡片 undo', r.hitsUndo);
     t.eq('加欄位 effects 直接加卡', r.addEff, '[{"type":"mod"}]');
     t.eq('加欄位叫出來的空列有刪除鈕、按了收回去、不改資料', JSON.stringify(r.drop), '[true,false,true]');
+
+    t.eq('特效框照播放順序列階段', r.fxRows.join(), '施法,飛行,命中');
+    t.eq('icon 三選一：cast 不顯示、travel 自訂', r.fxIcon.join(), 'none,own');
+    t.eq('用技能的＝拿掉 img', r.castDef, '{"particle":"fire-charge"}');
+    t.eq('清空所有欄位 cast 留 {}', r.castEmpty, '{}');
+    t.eq('自訂＝先帶技能 icon、出選圖器', r.castOwn.join(), '🔥,true');
+    t.eq('cast undo', r.castUndo, '{"img":"","particle":"fire-charge"}');
+    t.check('particle 存在有 ↗', r.ptGo);
+    t.eq('particle 不存在標紅、沒 ↗', r.ptBad.join(), 'true,false');
+    t.eq('travel ranged 只列 particle／randomDelay／parallel、舊欄位留著、標存檔清掉', JSON.stringify(r.trRanged), JSON.stringify(['fx.travel.particle,fx.travel.randomDelay,fx.travel.parallel', 25, true]));
+    t.eq('切回 spell 數字還在', r.trBack, 25);
+    t.eq('存檔清掉這型用不到的', r.trSaved, '{"type":"ranged","particle":"ember"}');
+    t.check('travel undo 回原樣', r.trUndo);
+    t.eq('type 選無＝拿掉 travel', r.trNone, false);
+    t.check('fall 多 angle／dist／scale', r.fall);
+    t.eq('依序勾＝parallel:false', r.seq, false);
+    t.eq('scale 填一邊另一邊補 1', r.scale, '[1,4]');
+    t.check('不認識的 travel.type 警告', r.trBadType);
+    t.eq('加階段選項', r.addOpts, 'anim,cast,travel,fx,zoneFx');
+    t.eq('加施法＝{}', r.addCast, '{}');
+    t.eq('加飛行＝spell', r.addTravel, '{"type":"spell"}');
+    t.eq('加動畫叫出空列、不改資料', r.addAnim.join(), 'true,false');
+    t.eq('空列刪除收回去', r.dropAnim, false);
+    t.eq('× 拿掉階段', r.delCast, false);
+    t.eq('特效框改完沒警告', r.fxFinal, 0);
 
     // 數字欄 ↑↓：同一格連按併成一步 undo（能力分頁自己的 commit）
     const nk = await t.page.evaluate(() => {

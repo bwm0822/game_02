@@ -4,6 +4,12 @@
 #pv .fields input:not([type=checkbox]):not(.num), #pv .fields select { min-width: 0; width: 100%; }
 #pv .refs { color: #bcd; }
 #pv .sub input:not([type=checkbox]):not(.num) { width: 130px; }
+#pv .fxbox .card { margin-bottom: 0; }
+#pv .fxbox .card select { width: auto; }
+#pv .fxbox .card .bar .sum { font-size: 13px; }
+#pv .fxbox .sub .num { width: 70px; }
+#pv .fxbox a.go { color: #8bd; cursor: pointer; }
+#pv .fxbox input.bad { outline: 2px solid #e55; outline-offset: -1px; }
 #list .item.uncat { margin-top: 8px; border-top: 1px solid #333; }
 #list .item.drop { outline: 2px solid #4da3ff; background: #2a3a52; }
 .treebar + .hint { margin: -4px 0 8px; }
