@@ -60,6 +60,45 @@
     "gravityY": -60,
     "blendMode": "ADD"
   },
+  "burning": {
+    "img": "p-soft",
+    "emitZone": {
+      "type": "random",
+      "source": {
+        "x": -12,
+        "y": -48,
+        "w": 24,
+        "h": 48
+      }
+    },
+    "speedY": {
+      "min": -60,
+      "max": -25
+    },
+    "speedX": {
+      "min": -8,
+      "max": 8
+    },
+    "lifespan": {
+      "min": 300,
+      "max": 600
+    },
+    "scale": {
+      "start": 0.5,
+      "end": 0.05
+    },
+    "alpha": {
+      "start": 0.9,
+      "end": 0
+    },
+    "tint": {
+      "start": "#fff1a8",
+      "end": "#ff3a10"
+    },
+    "blendMode": "ADD",
+    "frequency": 40,
+    "quantity": 2
+  },
   "fire-charge": {
     "img": "p-dot",
     "duration": 500,

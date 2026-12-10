@@ -49,18 +49,20 @@ run('fx-tool', async t => {
         D.undo();
 
         // cell 表單：縮放填範圍、翻面選隨機、清空刪 key
-        S.sel = 'burn'; S.view = 'form'; fx.render();
+        S.sel = 'stun'; S.view = 'form'; fx.render();
         fire(q('[data-k="cell.scale"]'), '0.8, 1.2');
-        out.scale = JSON.stringify(S.data.burn.cell.scale);
+        out.scale = JSON.stringify(S.data.stun.cell.scale);
         fire(q('[data-k="cell.flipX"]'), 'random');
-        out.flip = S.data.burn.cell.flipX;
+        out.flip = S.data.stun.cell.flipX;
         fire(q('[data-k="cell.scale"]'), '');
-        out.scaleGone = 'scale' in S.data.burn.cell;
+        out.scaleGone = 'scale' in S.data.stun.cell;
         D.undo(); D.undo(); D.undo();
-        out.undo = JSON.stringify(S.data.burn) === JSON.stringify(JSON.parse(orig).burn);
+        out.undo = JSON.stringify(S.data.stun) === JSON.stringify(JSON.parse(orig).stun);
 
         // 檢查：flash 有 idle 要警告；body 只能 angle
-        out.flashIdle = fx.validate('burn').some(w => w.includes('idle'));
+        D.set('poison', ['idle'], {duration: 300});
+        out.flashIdle = fx.validate('poison').some(w => w.includes('idle'));
+        D.undo();
         D.set('stun', ['body'], {angle: {from: -5, to: 5}, x: 3, duration: 200});
         out.bodyWarn = fx.validate('stun').some(w => w.includes('body 只支援 angle'));
         D.undo();
@@ -74,22 +76,25 @@ run('fx-tool', async t => {
         out.stageUndo = JSON.stringify(S.data.stun) === before;
 
         // tween 表單：時間參數、值的寫法切換、相對值、改屬性名（位置不變）、加屬性、JSON 切換
-        S.sel = 'burn'; S.view = 'form'; fx.render();
-        const burn0 = JSON.stringify(S.data.burn);
+        S.sel = 'stun'; S.view = 'form'; fx.render();
+        const stun0 = JSON.stringify(S.data.stun);
         fire(q('[data-k="spawn.duration"]'), '300');
         fire(q('[data-k="spawn.scale#mode"]'), 'num');
-        out.twNum = [S.data.burn.spawn.duration, S.data.burn.spawn.scale];
-        out.relSign = q('[data-k="tick.y#sign"]')?.value;
-        fire(q('[data-k="tick.y"]'), '6');
-        out.rel = S.data.burn.tick.y;
+        out.twNum = [S.data.stun.spawn.duration, S.data.stun.spawn.scale];
         fire(q('[data-k="spawn.scale#name"]'), 'alpha');
-        out.renameProp = Object.keys(S.data.burn.spawn).join(',');
+        out.renameProp = Object.keys(S.data.stun.spawn).join(',');
         fire(q('[data-k="end.#add"]'), 'angle');
-        out.addProp = S.data.burn.end.angle;
-        D.set('burn', ['spawn', 'ease'], 'Nope.Out');
-        out.easeWarn = fx.validate('burn').some(w => w.includes('Nope.Out'));
-        for (let i = 0; i < 6; i++) D.undo();
-        out.twUndo = JSON.stringify(S.data.burn) === burn0;
+        out.addProp = S.data.stun.end.angle;
+        D.set('stun', ['spawn', 'ease'], 'Nope.Out');
+        out.easeWarn = fx.validate('stun').some(w => w.includes('Nope.Out'));
+        for (let i = 0; i < 5; i++) D.undo();
+        S.sel = 'poison'; fx.render();
+        const poison0 = JSON.stringify(S.data.poison);
+        out.relSign = q('[data-k="end.y#sign"]')?.value;
+        fire(q('[data-k="end.y"]'), '6');
+        out.rel = S.data.poison.end.y;
+        D.undo();
+        out.twUndo = JSON.stringify(S.data.stun) === stun0 && JSON.stringify(S.data.poison) === poison0;
         [...q('#view').querySelectorAll('.box')].find(b => b.querySelector('.bar [title="spawn"]')).querySelector('button.on, .bar button[title="整段用 JSON 改"]').click();
         out.jsonMode = !!q('[data-k="spawn.#json"]');
         S.sel = 'stun'; fx.render();
@@ -123,31 +128,29 @@ run('fx-tool', async t => {
         await until(() => st.fx?.cell.align === 'bottom');
         out.rerender = [q('#view .pv .stage canvas') === cv, st.cur?.cell.holder.y === st.view.rect.y + st.view.rect.h];
         D.undo();
-        // burn：閃一下，不常駐，播完自己消失
-        S.sel = 'burn'; fx.render();
-        await until(() => st.fx?.img === '🔥');
+        // poison：閃一下，不常駐，播完自己消失
+        S.sel = 'poison'; fx.render();
+        await until(() => st.fx?.img === '☠️');
         PV.stop(); PV.on();
         out.flash = [st.cur?.cell ?? null, st.flashes.size];
         await until(() => st.flashes.size === 0);
         out.flashDone = st.flashes.size;
-        // burn 的粒子：閃一下的特效也常駐粒子（particle）；tick 噴 tickParticle；解除停止發射
+        // burn：只有常駐粒子（沒 img、沒 tickParticle）＝不建 cell、不警告，tick 不另外噴；解除停止發射
+        S.sel = 'burn'; fx.render();
+        await until(() => st.fx?.particle === 'burning');
+        out.burnWarns = fx.validate('burn');
+        PV.stop(); PV.on();
         const ptOn = st.cur?.part;
-        out.burnPart = [ptOn?.emitter?.texture.key, !!ptOn?.target];
+        out.burnPart = [ptOn?.emitter?.texture.key, !!ptOn?.target, st.cur?.cell ?? null, st.flashes.size];
         PV.tick();
-        out.burnTick = [st.bursts.size, [...st.bursts].at(-1)?.emitter?.emitting];
+        out.burnTick = [st.bursts.size, st.flashes.size];
         PV.off();
         out.burnOff = [st.cur, ptOn?.emitter?.emitting ?? false];
         PV.stop();
         out.burnStop = [ptOn?.emitter ?? null, st.bursts.size];
-        // 只有粒子、沒 img：不建 cell，粒子照噴；沒有 img 也沒有粒子才警告
-        D.commit(() => {delete S.data.burn.img;});
-        out.noImgWarn = fx.validate('burn').some(w => w.startsWith('沒有圖 img'));
-        await until(() => st.fx && !st.fx.img);
-        PV.stop(); PV.on();
-        out.noImg = [st.flashes.size, !!st.cur?.part];
         D.set('burn', ['particle'], 'nope-p');
         out.badPart = fx.validate('burn').some(w => w.includes('particle 在 particle.json 沒有：nope-p'));
-        D.undo(); D.undo();
+        D.undo();
         PV.stop();
         // 區域特效：firewall 被技能 zoneFx 引用；表單換成區域欄位，預覽排 zoneW×zoneH 格
         S.sel = 'firewall'; PV.P.auto = false; fx.render();
@@ -167,8 +170,8 @@ run('fx-tool', async t => {
         PV.stop();
 
         // 自動循環
-        S.sel = 'burn'; fx.render();
-        await until(() => st.fx?.img === '🔥' && !st.zone);
+        S.sel = 'poison'; fx.render();
+        await until(() => st.fx?.img === '☠️' && !st.zone);
         PV.P.auto = true; PV.replay();
         await until(() => st.flashes.size > 0);
         out.auto = st.flashes.size > 0;
@@ -209,12 +212,11 @@ run('fx-tool', async t => {
     t.eq('改欄位就重播、畫布不重建', JSON.stringify(r.rerender), JSON.stringify([true, true]));
     t.eq('閃一下不常駐', JSON.stringify(r.flash), JSON.stringify([null, 1]));
     t.eq('閃一下播完自己消失', r.flashDone, 0);
-    t.eq('burn 的粒子：上身就常駐、跟著角色', JSON.stringify(r.burnPart), JSON.stringify(['p-soft', true]));
-    t.eq('tick 噴一次 tick 粒子（常駐的＋這次的）', JSON.stringify(r.burnTick), JSON.stringify([2, false]));
+    t.eq('burn 只有粒子：沒有任何警告', JSON.stringify(r.burnWarns), '[]');
+    t.eq('burn 上身：粒子常駐跟著角色、不建 cell、不閃', JSON.stringify(r.burnPart), JSON.stringify(['p-soft', true, null, 0]));
+    t.eq('burn tick：沒 tickParticle、不另外噴也不閃', JSON.stringify(r.burnTick), JSON.stringify([1, 0]));
     t.eq('解除：停止發射', JSON.stringify(r.burnOff), JSON.stringify([null, false]));
     t.eq('停止：粒子全部清掉', JSON.stringify(r.burnStop), JSON.stringify([null, 0]));
-    t.check('有粒子就不警告沒有 img', !r.noImgWarn);
-    t.eq('沒 img：不閃 cell、粒子照噴', JSON.stringify(r.noImg), JSON.stringify([0, true]));
     t.check('particle 指到不存在的 id 會警告', r.badPart);
     t.eq('firewall 是技能 zoneFx 的引用', r.zoneRef, 'ability:firewall:zone');
     t.eq('區域表單：有抖動／逐格間隔／從哪開始，沒有閃一下／body', JSON.stringify(r.zoneForm), JSON.stringify([true, false, true, true, 0]));

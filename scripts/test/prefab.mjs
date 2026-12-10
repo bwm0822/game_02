@@ -14,7 +14,7 @@ run('prefab', async t => {
             grid: {x: -16, y: -16, w: 32, h: 16},
             parts: [
                 {img: 'Barrel'},
-                {img: 'Crate', y: -20, look: 'on', fx: 'burn', depth: 1},
+                {img: 'Crate', y: -20, look: 'on', fx: 'stun', depth: 1},
                 {img: 'Crate', y: -20, look: 'off', sx: 0.5, sy: 0.5},
                 {particle: 'campfire', y: -30, look: 'on'},
                 {light: {r: 100, color: '#ff8800', flicker: {xy: 4}}, y: -16, look: 'on'},
