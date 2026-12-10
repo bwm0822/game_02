@@ -58,9 +58,11 @@ export default class UiFrame extends Sizer
     $type(type) {return this._uiTypes?.[type] ?? [];}
 
     // list 節點照樣板重建項目：cb(row, data, i)，row.$(id) 查樣板裡的節點
-    fill(id, data, cb)
+    fill(id, data, cb) {return this.fillList(this.$(id), data, cb);}
+
+    fillList(list, data, cb)
     {
-        const list = this.$(id), tpl = list?._uiNode?.item;
+        const tpl = list?._uiNode?.item;
         if(!list) {return this;}
         list.removeAll(true);
         data.forEach((d, i) => {

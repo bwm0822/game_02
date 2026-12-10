@@ -1,0 +1,548 @@
+// 介面分頁：編 public/assets/json/ui.json（docs/ui-editor.md）；左＝面板／樣板清單＋節點樹＋檢查、中＝iframe 跑遊戲 /?uilab=1、右＝選中節點的表單
+import {$, h, status, showWarn, ask} from '../common/dom.js';
+import * as SH from '../common/shell.js';
+import '../common/splitter.js';
+import * as ST from './store.js';
+import {SCHEMA, EXT_KEYS, ROOT, ANCHORS, ALIGNS} from '/src/data/uischema.js';
+import {checkUi, scanUiSrc} from '/src/data/uicheck.js';
+import {UI} from '/src/core/setting.js';
+
+const KEY_SEL = 'tools.ui.sel';
+const ID_RE = /^[A-Za-z_][\w-]*$/;
+const S = {
+    root: null,
+    ui: {panels: {}, templates: {}},
+    local: {},
+    src: {uses: {}, need: {}},
+    issues: [],
+    sel: JSON.parse(localStorage.getItem(KEY_SEL) ?? 'null'),   // {kind:'panel'|'template', id}
+    path: null,         // 選中的節點：子節點索引陣列，[]＝根
+    undo: [], redo: [],
+    ready: false,
+    drag: null,
+};
+const frame = $('game');
+const put = (box, ...kids) => box.replaceChildren(...kids.flat(Infinity).filter(c => c !== null && c !== undefined && c !== false && c !== 0));
+
+// ---------- 資料存取 ----------
+const docOf = (ui, sel = S.sel) => sel ? (sel.kind === 'template' ? ui.templates : ui.panels)[sel.id] : null;
+const nodeAt = (doc, path) => path?.reduce((n, i) => n?.children?.[i], doc);
+const parentOf = (doc, path) => nodeAt(doc, path.slice(0, -1));
+const samePath = (a, b) => a && b && a.join('.') === b.join('.');
+const isRoot = (path) => S.sel?.kind === 'panel' && path?.length === 0;
+const canKids = (n, path) => isRoot(path) || !!SCHEMA[n?.type]?.kids;
+const spaceNames = () => {
+    const out = [];
+    const walk = (o, pre) => {for (const [k, v] of Object.entries(o)) {if (v && typeof v === 'object' && !('left' in v || 'item' in v || 'top' in v)) walk(v, `${pre}${k}.`); else out.push(pre + k);}};
+    walk(UI.SPACE, '');
+    return out;
+};
+
+async function edit(fn, msg)
+{
+    try
+    {
+        const r = await ST.edit(fn);
+        if (!r) {status('沒有修改'); return false;}
+        S.ui = r.data;
+        S.undo.push({before: r.before, after: r.after, sel: S.sel, path: S.path});
+        S.redo = [];
+        if (msg) status(msg);
+        refresh();
+        return true;
+    }
+    catch (e) {showWarn(e.message); return false;}
+}
+
+async function undoRedo(back)
+{
+    const from = back ? S.undo : S.redo, to = back ? S.redo : S.undo;
+    const step = from.at(-1);
+    if (!step) {status(back ? '沒有可以退的' : '沒有可以重做的'); return;}
+    try
+    {
+        S.ui = await ST.restore(step, back);
+        S.ui.panels ??= {}; S.ui.templates ??= {};
+        to.push(from.pop());
+        if (step.sel) {S.sel = step.sel; S.path = step.path;}
+        status(back ? '已復原' : '已重做');
+        refresh();
+    }
+    catch (e) {showWarn(e.message);}
+}
+
+// ---------- 預覽（UiLab） ----------
+function syncGame()
+{
+    if (!S.ready) return;
+    frame.contentWindow.postMessage({ul: 'load', ui: S.ui, kind: S.sel?.kind, id: S.sel?.id, sel: S.path}, '*');
+}
+const syncSel = () => S.ready && frame.contentWindow.postMessage({ul: 'select', path: S.path}, '*');
+
+addEventListener('message', (e) => {
+    if (e.source !== frame.contentWindow || !e.data?.ul) return;
+    const m = e.data;
+    if (m.ul === 'ready') {S.ready = true; frame.contentWindow.postMessage({ul: 'bg', color: $('selBg').value}, '*'); syncGame();}
+    else if (m.ul === 'error') showWarn(m.msg);
+});
+
+function reloadGame()
+{
+    S.ready = false;
+    frame.src = `/?uilab=1&t=${Date.now()}`;
+}
+
+// ---------- 選取 ----------
+function select(sel, path = sel ? [] : null)
+{
+    S.sel = sel;
+    S.path = path;
+    localStorage.setItem(KEY_SEL, JSON.stringify(sel));
+    refresh();
+}
+
+function selectNode(path)
+{
+    S.path = path;
+    renderTree();
+    renderForm();
+    syncSel();
+}
+
+// ---------- 左欄：清單 ----------
+function renderList()
+{
+    const box = $('list');
+    const bad = (kind, id) => S.issues.some(x => x.where === `${kind === 'panel' ? 'panels' : 'templates'}.${id}`);
+    const rows = (kind, obj) => Object.keys(obj).map(id => h('div', {
+        class: `item${S.sel?.kind === kind && S.sel.id === id ? ' sel' : ''}`,
+        dataset: {kind, id},
+        onclick: () => select({kind, id}),
+        oncontextmenu: (e) => {e.preventDefault(); docMenu(e, kind, id);},
+    }, h('span', {class: 'id'}, id), bad(kind, id) && h('span', {class: 'mark wmark'}, '⚠')));
+    put(box,
+        h('div', {class: 'sec'}, '面板', h('span', {class: 'grow'}), h('button', {title: '新增面板', onclick: () => newDoc('panel')}, '＋')),
+        rows('panel', S.ui.panels),
+        h('div', {class: 'sec'}, '樣板', h('span', {class: 'grow'}), h('button', {title: '新增樣板（list 的項目）', onclick: () => newDoc('template')}, '＋')),
+        rows('template', S.ui.templates),
+    );
+}
+
+async function askId(title, def = '')
+{
+    const inp = h('input', {type: 'text', value: def, style: 'width: 240px'});
+    setTimeout(() => {inp.focus(); inp.select();});
+    inp.onkeydown = (e) => {if (e.key === 'Enter') {e.preventDefault(); $('dlgAsk').close('ok');}};
+    if (await ask(title, [h('label', null, 'id', inp)], [['ok', '確定'], ['', '取消']]) !== 'ok') return null;
+    const id = inp.value.trim();
+    if (!ID_RE.test(id)) {showWarn(`id「${id}」只能用英數、_、-，開頭不能是數字`); return null;}
+    return id;
+}
+
+async function newDoc(kind)
+{
+    const id = await askId(kind === 'panel' ? '新增面板' : '新增樣板');
+    if (!id) return;
+    const key = kind === 'panel' ? 'panels' : 'templates';
+    if (S.ui[key][id]) {showWarn(`已經有 ${id}`); return;}
+    const def = kind === 'panel' ? {anchor: 'center-center', orientation: 'y', space: 'FRAME', bg: true, children: []} : {type: 'panel', orientation: 'x', children: []};
+    if (await edit(ui => {ui[key][id] = def;}, `已新增 ${id}`)) select({kind, id});
+}
+
+function docMenu(e, kind, id)
+{
+    menu(e, [
+        ['改名…', () => renameDoc(kind, id)],
+        ['複製…', () => copyDoc(kind, id)],
+        null,
+        ['刪除', () => deleteDoc(kind, id)],
+    ]);
+}
+
+const renameIn = (obj, from, to) => {const e = Object.entries(obj); for (const k of Object.keys(obj)) delete obj[k]; for (const [k, v] of e) obj[k === from ? to : k] = v;};
+const eachNode = (ui, fn) => {const walk = (n) => {if (!n) return; fn(n); (n.children ?? []).forEach(walk);}; Object.values(ui.panels).forEach(walk); Object.values(ui.templates).forEach(walk);};
+
+async function renameDoc(kind, id)
+{
+    const to = await askId(`${id} 改名`, id);
+    if (!to || to === id) return;
+    const key = kind === 'panel' ? 'panels' : 'templates';
+    if (S.ui[key][to]) {showWarn(`已經有 ${to}`); return;}
+    const ok = await edit(ui => {
+        renameIn(ui[key], id, to);
+        if (kind === 'template') eachNode(ui, n => {if (n.type === 'list' && n.item === id) n.item = to;});
+    }, `已改名 ${id} → ${to}`);
+    if (!ok) return;
+    if (S.sel?.kind === kind && S.sel.id === id) select({kind, id: to}, S.path);
+    if (kind === 'panel' && S.src.uses[id]) showWarn(`程式用到面板 ${id}，要手動改：\n${S.src.uses[id].join('\n')}`);
+}
+
+async function copyDoc(kind, id)
+{
+    const to = await askId(`複製 ${id}`, `${id}-copy`);
+    if (!to) return;
+    const key = kind === 'panel' ? 'panels' : 'templates';
+    if (S.ui[key][to]) {showWarn(`已經有 ${to}`); return;}
+    if (await edit(ui => {ui[key][to] = structuredClone(ui[key][id]);}, `已複製成 ${to}`)) select({kind, id: to});
+}
+
+async function deleteDoc(kind, id)
+{
+    if (kind === 'panel' && S.src.uses[id]) {showWarn(`程式用到面板 ${id}，不能刪：\n${S.src.uses[id].join('\n')}`); return;}
+    if (kind === 'template')
+    {
+        let used = 0;
+        eachNode(S.ui, n => {if (n.type === 'list' && n.item === id) used++;});
+        if (used) {showWarn(`有 ${used} 個 list 用樣板 ${id}，不能刪`); return;}
+    }
+    if (await ask('刪除', `確定刪除${kind === 'panel' ? '面板' : '樣板'} ${id}？`, [['ok', '刪除'], ['', '取消']]) !== 'ok') return;
+    const key = kind === 'panel' ? 'panels' : 'templates';
+    if (await edit(ui => {delete ui[key][id];}, `已刪除 ${id}`) && S.sel?.kind === kind && S.sel.id === id) select(null);
+}
+
+// ---------- 左欄：節點樹 ----------
+const nodeLabel = (n) => n.lab ? `「${S.local[n.lab]?.lab ?? n.lab}」` : n.text ? `「${n.text}」` : n.type === 'list' ? `→ ${n.item ?? '?'}` : n.type === 'equip' ? `${n.cat ?? ''} #${n.slot ?? ''}` : '';
+
+function renderTree()
+{
+    const box = $('tree');
+    const doc = docOf(S.ui);
+    $('docName').textContent = S.sel ? `${S.sel.kind === 'panel' ? '面板' : '樣板'} ${S.sel.id}` : '';
+    if (!doc) {box.replaceChildren(h('div', {class: 'dim'}, S.sel ? '不見了' : '選一個面板或樣板')); return;}
+    const where = `${S.sel.kind === 'panel' ? 'panels' : 'templates'}.${S.sel.id}`;
+    const rows = [];
+    const walk = (n, path) => {
+        const warn = S.issues.find(x => x.where === where && samePath(x.path, path));
+        const row = h('div', {
+            class: `item${samePath(path, S.path) ? ' sel' : ''}`,
+            style: `padding-left: ${4 + path.length * 14}px`,
+            dataset: {path: path.join('.')},
+            draggable: path.length ? 'true' : undefined,
+            onclick: () => selectNode(path),
+            oncontextmenu: (e) => {e.preventDefault(); selectNode(path); nodeMenu(e, path);},
+        },
+            h('span', {class: 't'}, isRoot(path) ? '面板' : n.type),
+            n.id && h('span', {class: 'id'}, `#${n.id}`),
+            h('span', {class: 'lab'}, nodeLabel(n)),
+            warn && h('span', {class: `mark ${warn.level === 'error' ? 'warn' : 'wmark'}`, title: warn.msg}, '⚠'));
+        if (path.length) dragRow(row, path);
+        else dropRow(row, path);
+        rows.push(row);
+        (n.children ?? []).forEach((c, i) => walk(c, [...path, i]));
+    };
+    walk(doc, []);
+    box.replaceChildren(...rows);
+}
+
+// 拖曳排順序：上 1/4＝插前面、下 1/4＝插後面、中間＝放進去（容器）或插後面
+function dragRow(row, path)
+{
+    row.ondragstart = (e) => {S.drag = path; e.dataTransfer.effectAllowed = 'move'; e.dataTransfer.setData('text/plain', path.join('.'));};
+    row.ondragend = () => {S.drag = null; clearDrop();};
+    dropRow(row, path);
+}
+const clearDrop = () => document.querySelectorAll('#tree .item').forEach(r => r.classList.remove('drop-before', 'drop-after', 'drop-into'));
+function dropWhere(e, row, path)
+{
+    const r = row.getBoundingClientRect(), y = (e.clientY - r.top) / r.height;
+    const n = nodeAt(docOf(S.ui), path);
+    if (!path.length) return 'into';
+    if (y < 0.25) return 'before';
+    if (y > 0.75) return 'after';
+    return canKids(n, path) ? 'into' : 'after';
+}
+function dropRow(row, path)
+{
+    row.ondragover = (e) => {
+        if (!S.drag || S.drag.join('.') === path.join('.') || path.join('.').startsWith(S.drag.join('.') + '.')) return;
+        e.preventDefault();
+        clearDrop();
+        row.classList.add(`drop-${dropWhere(e, row, path)}`);
+    };
+    row.ondragleave = () => row.classList.remove('drop-before', 'drop-after', 'drop-into');
+    row.ondrop = (e) => {
+        e.preventDefault();
+        const from = S.drag, where = dropWhere(e, row, path);
+        clearDrop();
+        S.drag = null;
+        if (from) moveNode(from, path, where);
+    };
+}
+
+// 在 doc 裡把 from 搬到 to 的 before／after／into（用物件比對，搬完再算新路徑）
+async function moveNode(from, to, where)
+{
+    const f = from.join('.'), t = to.join('.');
+    if (t === f || t.startsWith(f + '.')) return;
+    let newPath = null;
+    await edit(ui => {
+        const doc = docOf(ui);
+        const src = nodeAt(doc, from), tgt = nodeAt(doc, to);
+        const sp = parentOf(doc, from);
+        sp.children.splice(from.at(-1), 1);
+        if (!sp.children.length) delete sp.children;
+        let parent, idx;
+        if (where === 'into') {parent = tgt; parent.children ??= []; idx = parent.children.length;}
+        else
+        {
+            parent = findParent(doc, tgt);
+            idx = parent.children.indexOf(tgt) + (where === 'after' ? 1 : 0);
+        }
+        parent.children.splice(idx, 0, src);
+        newPath = pathOf(doc, src);
+    }, '已搬移');
+    if (newPath) selectNode(newPath);
+}
+const findParent = (doc, node) => {
+    let out = null;
+    const walk = (n) => {if (out) return; if (n.children?.includes(node)) {out = n; return;} (n.children ?? []).forEach(walk);};
+    walk(doc);
+    return out;
+};
+const pathOf = (doc, node) => {
+    let out = null;
+    const walk = (n, p) => {if (out) return; if (n === node) {out = p; return;} (n.children ?? []).forEach((c, i) => walk(c, [...p, i]));};
+    walk(doc, []);
+    return out;
+};
+
+// ---------- 節點右鍵 ----------
+function nodeMenu(e, path)
+{
+    const doc = docOf(S.ui), n = nodeAt(doc, path), root = !path.length;
+    const parent = root ? null : parentOf(doc, path), i = path.at(-1);
+    menu(e, [
+        ['新增節點…', () => addNode(path)],
+        null,
+        ['上移', () => moveNode(path, [...path.slice(0, -1), i - 1], 'before'), root || i === 0],
+        ['下移', () => moveNode(path, [...path.slice(0, -1), i + 1], 'after'), root || i >= parent.children.length - 1],
+        ['包一層 panel', () => wrapNode(path), root],
+        ['拆掉這層（子節點留下）', () => unwrapNode(path), root || n.type !== 'panel'],
+        null,
+        ['複製', () => dupNode(path), root],
+        ['刪除', () => deleteNode(path), root],
+    ]);
+}
+
+async function addNode(path)
+{
+    const doc = docOf(S.ui), n = nodeAt(doc, path), root = !path.length;
+    const sel = h('select', null, Object.keys(SCHEMA).map(t => h('option', {value: t}, t)));
+    const pos = h('select', null,
+        canKids(n, path) && h('option', {value: 'into'}, '放在裡面（最後）'),
+        !root && h('option', {value: 'after'}, '插在後面'),
+        !root && h('option', {value: 'before'}, '插在前面'));
+    if (await ask('新增節點', [h('label', null, 'type', sel), h('label', null, '位置', pos)], [['ok', '新增'], ['', '取消']]) !== 'ok') return;
+    const node = {type: sel.value};
+    if (SCHEMA[node.type].kids) node.children = [];
+    let newPath = null;
+    await edit(ui => {
+        const d = docOf(ui), tgt = nodeAt(d, path);
+        if (pos.value === 'into') {tgt.children ??= []; tgt.children.push(node);}
+        else {const p = parentOf(d, path); p.children.splice(path.at(-1) + (pos.value === 'after' ? 1 : 0), 0, node);}
+        newPath = pathOf(d, node);
+    }, `已新增 ${node.type}`);
+    if (newPath) selectNode(newPath);
+}
+
+async function wrapNode(path)
+{
+    await edit(ui => {
+        const d = docOf(ui), p = parentOf(d, path), n = nodeAt(d, path);
+        p.children[path.at(-1)] = {type: 'panel', orientation: 'x', children: [n]};
+    }, '已包一層 panel');
+    selectNode(path);
+}
+
+async function unwrapNode(path)
+{
+    await edit(ui => {
+        const d = docOf(ui), p = parentOf(d, path), n = nodeAt(d, path);
+        p.children.splice(path.at(-1), 1, ...(n.children ?? []));
+        if (!p.children.length) delete p.children;
+    }, '已拆掉這層');
+    selectNode(path.slice(0, -1));
+}
+
+async function dupNode(path)
+{
+    await edit(ui => {
+        const d = docOf(ui), p = parentOf(d, path), c = structuredClone(nodeAt(d, path));
+        const strip = (x) => {delete x.id; (x.children ?? []).forEach(strip);};
+        strip(c);
+        p.children.splice(path.at(-1) + 1, 0, c);
+    }, '已複製（id 拿掉）');
+    selectNode([...path.slice(0, -1), path.at(-1) + 1]);
+}
+
+async function deleteNode(path)
+{
+    await edit(ui => {
+        const d = docOf(ui), p = parentOf(d, path);
+        p.children.splice(path.at(-1), 1);
+        if (!p.children.length) delete p.children;
+    }, '已刪除');
+    selectNode(path.slice(0, -1));
+}
+
+// ---------- 右鍵選單 ----------
+let openMenu = null;
+function menu(e, items)
+{
+    openMenu?.remove();
+    openMenu = document.body.appendChild(h('div', {class: 'ctxmenu'}, items.map(it => it
+        ? h('button', {disabled: !!it[2], onclick: () => {openMenu.remove(); openMenu = null; it[1]();}}, it[0])
+        : h('hr'))));
+    const r = openMenu.getBoundingClientRect();
+    openMenu.style.left = `${Math.min(e.clientX, innerWidth - r.width - 4)}px`;
+    openMenu.style.top = `${Math.min(e.clientY, innerHeight - r.height - 4)}px`;
+}
+addEventListener('pointerdown', (e) => {if (openMenu && !openMenu.contains(e.target)) {openMenu.remove(); openMenu = null;}});
+
+// ---------- 右欄：表單 ----------
+async function setField(key, value)
+{
+    const path = S.path;
+    await edit(ui => {
+        const n = nodeAt(docOf(ui), path);
+        if (!n) return false;
+        if (value === undefined) delete n[key]; else n[key] = value;
+    });
+}
+
+const showSpace = (v) => v === undefined ? '' : typeof v === 'object' ? JSON.stringify(v) : String(v);
+function parseSpace(s)
+{
+    s = s.trim();
+    if (!s) return undefined;
+    if (/^-?\d+(\.\d+)?$/.test(s)) return Number(s);
+    if (s.startsWith('{')) return JSON.parse(s);
+    return s;
+}
+
+function field(key, spec, n)
+{
+    const v = n[key];
+    const set = (x) => setField(key, x);
+    switch (spec.type)
+    {
+        case 'num': return h('input', {type: 'number', value: v ?? '', placeholder: spec.def ?? '', onchange: (e) => set(e.target.value === '' ? undefined : Number(e.target.value))});
+        case 'str': case 'text': return h('input', {type: 'text', value: v ?? '', onchange: (e) => set(e.target.value === '' ? undefined : e.target.value)});
+        case 'lab': return h('input', {type: 'text', value: v ?? '', list: 'dlLocal', title: v ? S.local[v]?.lab ?? '（local.json 沒有）' : '', onchange: (e) => set(e.target.value.trim() || undefined)});
+        case 'cat': return h('input', {type: 'text', value: v ?? '', placeholder: 'HELMET|RING', onchange: (e) => set(e.target.value.trim() || undefined)});
+        case 'enum': case 'anchor': {
+            const vals = spec.type === 'anchor' ? ANCHORS : spec.values;
+            return h('select', {onchange: (e) => set(e.target.value || undefined)}, h('option', {value: ''}, spec.def ? `（${spec.def}）` : '（未設定）'), vals.map(x => h('option', {value: x, selected: x === v}, x)));
+        }
+        case 'bg': case 'rootbg': {
+            const obj = v && typeof v === 'object';
+            return h('select', {onchange: (e) => set(e.target.value === '' ? undefined : e.target.value === 'true' ? true : e.target.value === '{}' ? v : e.target.value)},
+                h('option', {value: ''}, '（無）'),
+                spec.type === 'rootbg' && h('option', {value: 'true', selected: v === true}, '面板預設底'),
+                Object.keys(UI.BG).map(x => h('option', {value: x, selected: x === v}, x)),
+                obj && h('option', {value: '{}', selected: true}, `（物件）${JSON.stringify(v)}`));
+        }
+        case 'space': return h('input', {type: 'text', value: showSpace(v), list: 'dlSpace', placeholder: '數字、名字或 {"$":"名字","item":5}', onchange: (e) => {
+            try {set(parseSpace(e.target.value));}
+            catch {showWarn(`${key}：JSON 格式不對`); e.target.classList.add('bad');}
+        }});
+        case 'template': return h('select', {onchange: (e) => set(e.target.value || undefined)}, h('option', {value: ''}, '（未設定）'), Object.keys(S.ui.templates).map(x => h('option', {value: x, selected: x === v}, x)));
+        case 'json': return h('textarea', {rows: 3, value: v === undefined ? '' : JSON.stringify(v), onchange: (e) => {
+            const s = e.target.value.trim();
+            try {set(s ? JSON.parse(s) : undefined);}
+            catch {showWarn(`${key}：JSON 格式不對`); e.target.classList.add('bad');}
+        }});
+        default: return h('input', {type: 'text', value: v === undefined ? '' : JSON.stringify(v), disabled: true});
+    }
+}
+
+const EXT = {align: {type: 'enum', values: ALIGNS}, expand: {type: 'bool'}, proportion: {type: 'num'}, padding: {type: 'space'}, offsetX: {type: 'num'}, offsetY: {type: 'num'}};
+
+function renderForm()
+{
+    const box = $('right');
+    const doc = docOf(S.ui), n = nodeAt(doc, S.path);
+    if (!n) {box.replaceChildren(h('div', {class: 'dim'}, '選一個節點')); return;}
+    const root = isRoot(S.path);
+    const params = root ? ROOT : SCHEMA[n.type]?.params ?? {};
+    const row = (k, el, hint) => h('tr', null, h('td', {class: 'k', title: hint ?? ''}, k), h('td', null, el));
+    const idInp = h('input', {type: 'text', value: n.id ?? '', placeholder: '程式用 this.$(id) 查', onchange: (e) => {
+        const id = e.target.value.trim();
+        if (id && !ID_RE.test(id)) {showWarn(`id「${id}」只能用英數、_、-，開頭不能是數字`); e.target.value = n.id ?? ''; return;}
+        setField('id', id || undefined);
+    }});
+    const issues = S.issues.filter(x => x.where === `${S.sel.kind === 'panel' ? 'panels' : 'templates'}.${S.sel.id}` && samePath(x.path, S.path));
+    put(box,
+        h('div', {class: 'sec'}, root ? `面板 ${S.sel.id}` : `${n.type}`, h('span', {class: 'hint'}, `  ${S.path.length ? S.path.join('.') : '根'}`)),
+        issues.length && h('div', null, issues.map(x => h('div', {class: x.level === 'error' ? 'warn' : 'wmark'}, `⚠ ${x.msg}`))),
+        h('table', null,
+            !root && row('id', idInp),
+            Object.entries(params).map(([k, spec]) => row(k, field(k, spec, n)))),
+        !root && h('div', {class: 'sec'}, '在父層裡怎麼排'),
+        !root && h('table', null, Object.entries(EXT).map(([k, spec]) => row(k, spec.type === 'bool'
+            ? h('select', {onchange: (e) => setField(k, e.target.value === '' ? undefined : e.target.value === 'true')},
+                h('option', {value: ''}, `（${SCHEMA[n.type]?.ext?.[k] !== undefined ? JSON.stringify(SCHEMA[n.type].ext[k]) : '預設'}）`),
+                h('option', {value: 'true', selected: n[k] === true}, 'true'),
+                h('option', {value: 'false', selected: n[k] === false}, 'false'))
+            : field(k, spec, n)))),
+        h('datalist', {id: 'dlSpace'}, spaceNames().map(x => h('option', {value: x}))),
+        h('datalist', {id: 'dlLocal'}, Object.entries(S.local).map(([k, v]) => h('option', {value: k}, v.lab ?? ''))),
+    );
+}
+
+// ---------- 檢查 ----------
+function renderIssues()
+{
+    const box = $('issues');
+    const err = S.issues.filter(x => x.level === 'error').length;
+    put(box,
+        h('div', {class: 'dim', style: 'cursor: default'}, S.issues.length ? `檢查：${err} 個錯誤、${S.issues.length - err} 個警告` : '檢查：沒有問題'),
+        S.issues.map(x => h('div', {class: x.level, onclick: () => {
+            const [k, id] = x.where.split('.');
+            if (k === 'panels' || k === 'templates') select({kind: k === 'panels' ? 'panel' : 'template', id}, x.path);
+        }}, `${x.where}${x.path.length ? ' ' + x.path.join('.') : ''}：${x.msg}`)));
+}
+
+function refresh()
+{
+    S.issues = checkUi(S.ui, {src: S.src, local: S.local});
+    if (S.sel && !docOf(S.ui)) {S.sel = null; S.path = null;}
+    if (S.sel && !nodeAt(docOf(S.ui), S.path)) S.path = [];
+    renderList();
+    renderTree();
+    renderForm();
+    renderIssues();
+    syncGame();
+}
+
+async function reload()
+{
+    if (!S.root) return;
+    try
+    {
+        S.ui = await ST.load(S.root);
+        S.local = await ST.readJson('local.json');
+        S.src = scanUiSrc(await ST.srcFiles());
+        if (S.sel && S.path === null) S.path = [];
+        refresh();
+    }
+    catch (e) {showWarn(`讀 ui.json 失敗：${e.message}`);}
+}
+
+// ---------- 接線 ----------
+$('btnUndo').onclick = () => undoRedo(true);
+$('btnRedo').onclick = () => undoRedo(false);
+$('btnReload').onclick = reloadGame;
+$('selBg').onchange = (e) => S.ready && frame.contentWindow.postMessage({ul: 'bg', color: e.target.value}, '*');
+addEventListener('keydown', (e) => {
+    if (e.target.closest?.('input, textarea, select')) return;
+    if (e.ctrlKey && e.key === 'z') {e.preventDefault(); undoRedo(true);}
+    else if (e.ctrlKey && (e.key === 'y' || (e.shiftKey && e.key === 'Z'))) {e.preventDefault(); undoRedo(false);}
+    else if (e.key === 'Delete' && S.path?.length) deleteNode(S.path);
+});
+addEventListener('focus', reload);
+SH.onSaved((f) => {if (f === 'local.json') reload();});
+SH.onProject((dir) => {S.root = dir; reload();});
+reloadGame();
+
+window.__ui = {S, edit, select, selectNode, moveNode, undoRedo, nodeAt, docOf, reload};

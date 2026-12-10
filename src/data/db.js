@@ -61,7 +61,13 @@ export default class DB
 
         this._storyDB = flattenStory(scene.cache.json.get('story'));
 
-        const ui = scene.cache.json.get('ui') ?? {};
+        this.setUi(scene.cache.json.get('ui'));
+    }
+
+    // 介面分頁的預覽（UiLab）換成工具送來的 ui.json
+    static setUi(ui)
+    {
+        ui ??= {};
         this._uiDB = {...ui, panels:ui.panels ?? {}, templates:ui.templates ?? {}};
     }
 

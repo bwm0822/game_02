@@ -25,12 +25,15 @@ import Local from './infra/local.js';
 import Ui from './ui/uicommon.js';
 import {GM, UI as UI_DEF} from './core/setting.js';
 import { Sandbox } from './scenes/Sandbox';
+import { UiLab } from './scenes/UiLab';
 import {installSpotLight} from './core/spotlight.js';
 import {installPostFxBlend} from './core/postfxblend.js';
 import {installOutlineOnly} from './core/outlineonly.js';
 
 // 開發版 /?sandbox：工具殼「場景」分頁的 iframe，Preloader 完直接進 Sandbox（不經主選單、不寫存檔），畫布跟著 iframe 大小
 const SANDBOX = import.meta.env.DEV && new URLSearchParams(location.search).has('sandbox');
+// 開發版 /?uilab：工具殼「介面」分頁的 iframe，Preloader 完直接進 UiLab（只建一個面板的空殼）
+const UILAB = import.meta.env.DEV && new URLSearchParams(location.search).has('uilab');
 
 //  Find out more information about the Game Config at:
 //  https://newdocs.phaser.io/docs/3.70.0/Phaser.Types.Core.GameConfig
@@ -109,6 +112,7 @@ const config = {
         UI,
         Top,
         ...(SANDBOX ? [Sandbox] : []),
+        ...(UILAB ? [UiLab] : []),
     ]
 };
 

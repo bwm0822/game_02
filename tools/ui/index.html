@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<title>介面</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="../common/style.css">
+<style>
+    #left { width: 260px; font-size: 14px; }
+    #left .sec { display: flex; align-items: center; gap: 4px; color: #aaa; font-weight: bold; margin-top: 4px; }
+    #left .sec button { padding: 0 6px; font-size: 12px; font-weight: normal; }
+    #list { flex: none; max-height: 35%; overflow: auto; }
+    #tree { flex: 1; overflow: auto; border-top: 1px solid #333; padding-top: 6px; }
+    #tree .item { gap: 4px; }
+    #tree .item .t { color: #ddd; }
+    #tree .item .id { color: #9cf; }
+    #tree .item .lab { font-size: 12px; }
+    #tree .item.drop-before { box-shadow: inset 0 2px 0 #ffd633; }
+    #tree .item.drop-after { box-shadow: inset 0 -2px 0 #ffd633; }
+    #tree .item.drop-into { outline: 1px dashed #ffd633; outline-offset: -1px; }
+    .warn { color: #f88; }
+    .wmark { color: #fc8; }
+    #issues { flex: none; max-height: 22%; overflow: auto; border-top: 1px solid #333; padding-top: 4px; font-size: 12px; }
+    #issues div { cursor: pointer; padding: 1px 2px; }
+    #issues div:hover { background: #33363c; }
+    #issues .error { color: #f88; }
+    #issues .warn { color: #fc8; }
+    #left #status { font-size: 13px; word-break: break-all; }
+    #view { flex: 1; display: flex; flex-direction: column; min-width: 0; }
+    #bar { flex: none; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; padding: 5px 8px; background: #25272b; border-bottom: 1px solid #111; font-size: 14px; }
+    #bar .name { font-weight: bold; color: #ddd; }
+    #gamebox { flex: 1; min-height: 0; position: relative; background: #202226; }
+    #game { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
+    #right { flex: none; width: 320px; box-sizing: border-box; overflow: auto; padding: 8px 10px; background: #25272b; border-left: 1px solid #111; font-size: 14px; }
+    #right .sec { color: #aaa; font-weight: bold; margin: 12px 0 4px; }
+    #right .sec:first-child { margin-top: 0; }
+    #right table { border-collapse: collapse; width: 100%; }
+    #right td { padding: 2px 6px 2px 0; vertical-align: middle; }
+    #right td.k { color: #888; white-space: nowrap; width: 1%; }
+    #right input[type=text], #right input[type=number], #right select { width: 100%; }
+    #right textarea { font: 13px ui-monospace, Consolas, monospace; }
+    #right .hint { color: #888; font-size: 12px; }
+    #right .bad { outline: 1px solid #f55; }
+    .ctxmenu { position: fixed; z-index: 20; display: flex; flex-direction: column; min-width: 140px; padding: 4px 0; background: #2b2d31; border: 1px solid #666; box-shadow: 0 4px 12px rgba(0,0,0,.5); font-size: 14px; }
+    .ctxmenu button { border: 0; border-radius: 0; background: none; text-align: left; padding: 3px 12px; white-space: nowrap; }
+    .ctxmenu button:hover:not(:disabled) { background: #2f6db5; }
+    .ctxmenu button:disabled { color: #777; }
+    .ctxmenu hr { width: 100%; margin: 3px 0; border: none; border-top: 1px solid #555; }
+    #dlgAsk .body { display: flex; flex-direction: column; gap: 6px; margin: 8px 0; }
+    #dlgAsk .body label { display: flex; align-items: center; gap: 6px; }
+    #dlgAsk .buttons { display: flex; gap: 6px; justify-content: flex-end; }
+</style>
+</head>
+<body>
+<main>
+    <aside id="left">
+        <div id="list"></div>
+        <div id="tree"></div>
+        <div id="issues"></div>
+        <div style="display: flex; gap: 4px; align-items: center"><span class="grow"></span><button id="btnUndo" title="復原（Ctrl+Z，直接寫回 ui.json）">↶</button><button id="btnRedo" title="重做（Ctrl+Y）">↷</button></div>
+        <span id="status" class="dim"></span>
+    </aside>
+    <section id="view">
+        <div id="bar">
+            <span class="name" id="docName"></span>
+            <label title="預覽底色">底色 <select id="selBg">
+                <option value="#202226">深灰</option>
+                <option value="#000000">黑</option>
+                <option value="#808080">灰</option>
+                <option value="#ffffff">白</option>
+            </select></label>
+            <button id="btnReload" title="重開預覽">重開</button>
+            <span class="grow"></span>
+            <span class="dim">左欄點節點選取、右鍵新增／搬移／刪除、可拖曳排順序；改了立刻寫 ui.json</span>
+        </div>
+        <div id="gamebox"><iframe id="game"></iframe></div>
+    </section>
+    <aside id="right" data-resize-right></aside>
+</main>
+
+<dialog id="dlgAsk">
+    <form method="dialog">
+        <div class="title"></div>
+        <div class="body"></div>
+        <div class="buttons"></div>
+    </form>
+</dialog>
+
+<script type="module" src="./main.js"></script>
+</body>
+</html>
