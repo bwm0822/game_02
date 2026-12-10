@@ -1101,6 +1101,7 @@ function render()
         zoneFx: S.fx,
         particle: S.particles,
     });
+    $('dl-particle').prepend(h('option', {value: '', label: '（無）'}));
     renderList();
     renderTree();
     renderForm();

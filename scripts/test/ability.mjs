@@ -245,6 +245,12 @@ run('ability', async t => {
         fire(q('fx.fx.particle'), 'nope-p');
         out.ptBad = [q('fx.fx.particle').classList.contains('bad'), !!q('fx.fx.particle').parentElement.querySelector('a.go')];
         ab.undo();
+        // 粒子清單最上面（無）＝拿掉 particle
+        const ptIn = q('fx.fx.particle');
+        ptIn.dispatchEvent(new MouseEvent('mousedown', {bubbles: true}));
+        const opt0 = document.querySelector('.combo:not([hidden]) .opt');
+        out.ptNone = [opt0?.textContent, (opt0?.click(), JSON.stringify(A().fireball.fx))];
+        ab.undo();
         // travel 換 type：只列這型的欄位、舊的留著（標存檔清掉），存檔時才清
         fire(q('fx.travel.type'), 'ranged');
         out.trRanged = [[...document.querySelectorAll('#pv [data-k^="fx.travel."]')].map(e => e.dataset.k).filter(k => k !== 'fx.travel.type').join(),
@@ -545,6 +551,7 @@ run('ability', async t => {
     t.eq('cast undo', r.castUndo, '{"img":"","particle":"fire-charge"}');
     t.check('particle 存在有 ↗', r.ptGo);
     t.eq('particle 不存在標紅、沒 ↗', r.ptBad.join(), 'true,false');
+    t.eq('粒子清單最上面（無）＝拿掉 particle', JSON.stringify(r.ptNone), JSON.stringify(['（無）', '{"img":""}']));
     t.eq('travel ranged 只列 particle／randomDelay／parallel、舊欄位留著、標存檔清掉', JSON.stringify(r.trRanged), JSON.stringify(['fx.travel.particle,fx.travel.randomDelay,fx.travel.parallel', 25, true]));
     t.eq('切回 spell 數字還在', r.trBack, 25);
     t.eq('存檔清掉這型用不到的', r.trSaved, '{"type":"ranged","particle":"ember"}');
