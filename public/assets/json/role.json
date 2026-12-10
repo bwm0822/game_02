@@ -1294,7 +1294,6 @@
     "icon": "head-trump",
     "job": "rogue",
     "gold": 200,
-    "type": "enemy",
     "faceR": true,
     "grid": {
       "x": -16,
@@ -1345,7 +1344,6 @@
     "icon": "head-trump",
     "job": "rogue",
     "gold": 200,
-    "type": "enemy",
     "faceR": true,
     "grid": {
       "x": -16,
@@ -1400,7 +1398,6 @@
     "icon": "portrait-bandit-1",
     "job": "rogue",
     "gold": 200,
-    "type": "enemy",
     "faceR": true,
     "grid": {
       "x": -16,
@@ -1462,7 +1459,6 @@
     "icon": "portrait-bandit-2",
     "job": "rogue",
     "gold": 200,
-    "type": "enemy",
     "faceR": true,
     "grid": {
       "x": -16,
@@ -1524,7 +1520,6 @@
     "icon": "portrait-bandit-3",
     "job": "rogue",
     "gold": 200,
-    "type": "enemy",
     "faceR": true,
     "grid": {
       "x": -16,
@@ -1586,7 +1581,6 @@
     "icon": "portrait-bandit-4",
     "job": "rogue",
     "gold": 200,
-    "type": "enemy",
     "faceR": true,
     "grid": {
       "x": -16,
@@ -1648,7 +1642,6 @@
     "icon": "portrait-bandit-5",
     "job": "rogue",
     "gold": 200,
-    "type": "enemy",
     "faceR": true,
     "grid": {
       "x": -16,
@@ -1709,7 +1702,6 @@
     "icon": "monsters:0",
     "job": "rogue",
     "gold": 200,
-    "type": "enemy",
     "faceR": false,
     "grid": {
       "x": -16,

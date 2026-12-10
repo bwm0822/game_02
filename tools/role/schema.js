@@ -1,4 +1,4 @@
-// role.json 的欄位定義：表單、總覽表、檢查都看這份；沒列到的 key（stats/states/weapon/type 這些遊戲沒在讀的）放「其他欄位」原樣保留
+// role.json 的欄位定義：表單、總覽表、檢查都看這份；沒列到的 key（stats/states/weapon 這些遊戲沒在讀的）放「其他欄位」原樣保留
 // type 跟道具編輯器共用 tools/common/form.js 的 fieldInput()；inv、schedule 是自己畫的
 import AI from '../../src/components/ai/com_ai.js?raw';
 import {handOf} from '../../src/core/equip.js';
