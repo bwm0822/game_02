@@ -1,92 +1,24 @@
 import UiFrame from './uiframe.js'
-import * as ui from './uicomponents.js'
 import {GM,UI} from '../core/setting.js'
 import Ui from './uicommon.js'
-import {Slot, EquipSlot, Doll} from './uiclass.js'
-// import UiCover from './uicover.js'
-// import UiCursor from './uicursor.js'
+import {Slot} from './uiclass.js'
 
+// 版面在 ui.json 的 panels.inv；裝備格的 slot 是 owner.equips 的索引，3(手套)目前不顯示
 export default class UiInv extends UiFrame
 {
     static instance = null;
+    static need = ['doll', 'gold', 'bag'];
+
     constructor(scene)
     {
-        let config =
-        {
-            x : GM.w,
-            y : 0,
-            width : 100,
-            height : 100,
-            orientation : 'y',
-            space:UI.SPACE.FRAME,
-        }
-
-        super(scene, config, UI.TAG.INV);
+        super(scene, {ui:'inv'}, UI.TAG.INV);
         UiInv.instance = this;
 
-        // layout
-        this.addBg(scene)
-            .addTop(scene,'bag')
-            .addEquips(scene)
-            .addGold(scene)
-            .addBag(scene)
-            .setOrigin(1,0)
-            .layout()
-            .hide()
-    }
-
-    // i 是 owner.equips 的索引，3(手套)目前不顯示
-    addEquips(scene)
-    {
-        const S = GM.SLOT_SIZE, sp = 5;
-        const slots = [];
-        const equip = (p, i, cat)=>
-        {
-            const slot = new EquipSlot(scene, S, S, i, {cat:cat});
-            p.add(slot);
-            slots.push(slot);
-        }
-
-        // 靠左才會跟背包格子同欄(背包右邊多了捲軸)
-        const p = ui.uPanel.call(this, scene, {orientation:'y', bg:UI.BG.BORDER, space:{...UI.SPACE.LRTB_5, item:sp}, ext:{align:'left'}});
-        const top = ui.uPanel.call(p, scene, {orientation:'x', space:{item:sp}});
-        const left = ui.uPanel.call(top, scene, {orientation:'y', space:{item:sp}});
-        equip(left, 1, GM.CAT.HELMET);
-        equip(left, 2, GM.CAT.CHESTPLATE);
-        equip(left, 4, GM.CAT.BOOTS);
-        const mid = ui.uPanel.call(top, scene, {orientation:'y', space:{item:sp}});
-        this._doll = new Doll(scene, S*3+sp*2, S*2+sp);
-        mid.add(this._doll);
-        const bottom = ui.uPanel.call(mid, scene, {orientation:'x', space:{item:sp}});
-        equip(bottom, 0, GM.CAT.WEAPON);
-        ui.uRect.call(bottom, scene, {width:S, height:S});
-        equip(bottom, 8, GM.CAT.EQUIP|GM.CAT.BAG);
-        const right = ui.uPanel.call(top, scene, {orientation:'y', space:{item:sp}});
-        equip(right, 5, GM.CAT.NECKLACE);
-        equip(right, 6, GM.CAT.RING);
-        equip(right, 7, GM.CAT.RING);
-
-        this._equips = {loop:(cb)=>{slots.forEach(cb);}};
-        return this;
-    }
-
-    addBag(scene)
-    {
-        this._bag = ui.uStorage.call(this, scene, {column:5, row:4});
-        return this;
-    }
-
-    addGold(scene)
-    {
-        const p = ui.uPanel.call(this, scene, {
-            bg: UI.BG.BORDER,
-            space: 5,
-            ext: {expand:true}  
-        });
-        const images = {gold:{key:'buffs',frame:210,width:GM.FONT_SIZE,height:GM.FONT_SIZE,tintFill:true }};
-        const text = `[color=yellow][img=gold][/color] ${0}`
-        this._gold = ui.uBbc.call(p, scene, {text:text,images:images});
-        return this;
+        this._doll = this.$('doll');
+        this._gold = this.$('gold');
+        this._bag = this.$('bag');
+        this._equips = {loop:(cb)=>{this.$type('equip').forEach(cb);}};
+        this.layout().hide();
     }
 
     init(owner)

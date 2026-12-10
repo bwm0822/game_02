@@ -1,4 +1,63 @@
 {
-  "panels": {},
+  "panels": {
+    "inv": {
+      "anchor": "right-top",
+      "width": 100,
+      "height": 100,
+      "orientation": "y",
+      "space": "FRAME",
+      "bg": true,
+      "children": [
+        {"type": "top", "lab": "bag"},
+        {
+          "type": "panel", "id": "equips", "orientation": "y", "bg": "BORDER", "space": "LRTBI_5", "align": "left",
+          "children": [
+            {
+              "type": "panel", "orientation": "x", "space": {"item": 5},
+              "children": [
+                {
+                  "type": "panel", "orientation": "y", "space": {"item": 5},
+                  "children": [
+                    {"type": "equip", "slot": 1, "cat": "HELMET"},
+                    {"type": "equip", "slot": 2, "cat": "CHESTPLATE"},
+                    {"type": "equip", "slot": 4, "cat": "BOOTS"}
+                  ]
+                },
+                {
+                  "type": "panel", "orientation": "y", "space": {"item": 5},
+                  "children": [
+                    {"type": "doll", "id": "doll", "width": 250, "height": 165},
+                    {
+                      "type": "panel", "orientation": "x", "space": {"item": 5},
+                      "children": [
+                        {"type": "equip", "slot": 0, "cat": "WEAPON"},
+                        {"type": "rect", "width": 80, "height": 80},
+                        {"type": "equip", "slot": 8, "cat": "EQUIP|BAG"}
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "type": "panel", "orientation": "y", "space": {"item": 5},
+                  "children": [
+                    {"type": "equip", "slot": 5, "cat": "NECKLACE"},
+                    {"type": "equip", "slot": 6, "cat": "RING"},
+                    {"type": "equip", "slot": 7, "cat": "RING"}
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "type": "panel", "bg": "BORDER", "space": 5, "expand": true,
+          "children": [
+            {"type": "text", "id": "gold", "images": {"gold": {"key": "buffs", "frame": 210, "tintFill": true}}}
+          ]
+        },
+        {"type": "storage", "id": "bag", "column": 5, "row": 4}
+      ]
+    }
+  },
   "templates": {}
 }

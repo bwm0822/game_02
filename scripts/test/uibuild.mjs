@@ -20,8 +20,8 @@ run('uibuild', async t => {
             const out = [[f.constructor.name, ...r(f)]];
             for (const o of f.getAllChildren()) {out.push([o.constructor.name, ...r(o)]);}
             f.close();
-            return out;
-        }, tag);
+            return {out, missing: f._uiMissing ?? []};
+        }, tag).then(r => {t.eq(`${tag}：need 的 id 都在 ui.json`, r.missing.join(), ''); return r.out;});
         const file = `${SNAP}/ui-${tag}.json`;
         if (record)
         {
