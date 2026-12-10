@@ -22,6 +22,12 @@
         "prefab": "mushtree",
         "x": 624,
         "y": 96
+      },
+      {
+        "key": "f3",
+        "prefab": "grapetree",
+        "x": 560,
+        "y": 128
       }
     ]
   }

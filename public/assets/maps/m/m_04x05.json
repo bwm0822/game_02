@@ -490,18 +490,6 @@
                  "y":1664
                 }, 
                 {
-                 "id":173,
-                 "template":"..\/..\/templates\/roles\/rogue-1.tj",
-                 "x":1216,
-                 "y":2368
-                }, 
-                {
-                 "id":175,
-                 "template":"..\/..\/templates\/roles\/rogue-2.tj",
-                 "x":1088,
-                 "y":2464
-                }, 
-                {
                  "id":182,
                  "name":"jobs-p1",
                  "template":"..\/..\/templates\/point.tj",
@@ -593,6 +581,42 @@
                  "template":"..\/..\/templates\/prefabs\/sign-01.tj",
                  "x":1664,
                  "y":2144
+                }, 
+                {
+                 "id":200,
+                 "template":"..\/..\/templates\/roles\/bandit-1.tj",
+                 "x":1312,
+                 "y":2336
+                }, 
+                {
+                 "id":202,
+                 "template":"..\/..\/templates\/roles\/bandit-4.tj",
+                 "x":1344,
+                 "y":2432
+                }, 
+                {
+                 "id":203,
+                 "template":"..\/..\/templates\/roles\/bandit-3.tj",
+                 "x":1184,
+                 "y":2432
+                }, 
+                {
+                 "id":204,
+                 "template":"..\/..\/templates\/roles\/bandit-2.tj",
+                 "x":1216,
+                 "y":2528
+                }, 
+                {
+                 "id":205,
+                 "template":"..\/..\/templates\/roles\/bandit-5.tj",
+                 "x":1088,
+                 "y":2560
+                }, 
+                {
+                 "id":212,
+                 "template":"..\/..\/templates\/roles\/dummy.tj",
+                 "x":1408,
+                 "y":1536
                 }],
          "opacity":1,
          "type":"objectgroup",
@@ -601,7 +625,7 @@
          "y":0
         }],
  "nextlayerid":6,
- "nextobjectid":200,
+ "nextobjectid":213,
  "orientation":"orthogonal",
  "renderorder":"right-down",
  "tiledversion":"1.11.0",

@@ -1844,6 +1844,47 @@
       "h": 59
     }
   },
+  "horse-1": {
+    "kind": "player",
+    "lab": "馬",
+    "icon": "animals:82",
+    "meat": "raw_meat",
+    "style": "skittish",
+    "animal": true,
+    "faceR": false,
+    "grid": {
+      "x": -16,
+      "y": -16,
+      "w": 64,
+      "h": 32
+    },
+    "zone": {
+      "x": -16,
+      "y": -16,
+      "w": 64,
+      "h": 32
+    },
+    "body": "animals-82",
+    "fall": 180,
+    "attrs": {
+      "atk": 5,
+      "def": 0
+    },
+    "states": {
+      "life": {
+        "cur": 50,
+        "max": 50
+      },
+      "hunger": {
+        "cur": 0,
+        "max": 100
+      },
+      "thirst": {
+        "cur": 0,
+        "max": 100
+      }
+    }
+  },
   "dummy": {
     "lab": "木樁",
     "des": "練習攻擊用",

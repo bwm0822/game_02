@@ -967,7 +967,7 @@
     "sprite": "shoes-outfit-trump",
     "scale": 0.25,
     "x": 1.25,
-    "y": 1,
+    "y": 0.75,
     "name": "川普鞋"
   },
   "shoes-outfit-xi": {
@@ -991,7 +991,7 @@
     "sprite": "shoes-outfit-melania",
     "scale": 0.25,
     "x": 1.5,
-    "y": 1,
+    "y": 0.75,
     "name": "梅蘭妮鞋",
     "sex": "f"
   },
