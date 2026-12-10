@@ -545,10 +545,10 @@ run('ability', async t => {
 
     t.eq('特效框照播放順序列階段', r.fxRows.join(), '施法,飛行,命中');
     t.eq('icon 三選一：cast 不顯示、travel 自訂', r.fxIcon.join(), 'none,own');
-    t.eq('用技能的＝拿掉 img', r.castDef, '{"particle":"fire-charge"}');
+    t.eq('用技能的＝拿掉 img', r.castDef, '{"particle":"fire-burst"}');
     t.eq('清空所有欄位 cast 留 {}', r.castEmpty, '{}');
     t.eq('自訂＝先帶技能 icon、出選圖器', r.castOwn.join(), '🔥,true');
-    t.eq('cast undo', r.castUndo, '{"img":"","particle":"fire-charge"}');
+    t.eq('cast undo', r.castUndo, '{"particle":"fire-burst","img":""}');
     t.check('particle 存在有 ↗', r.ptGo);
     t.eq('particle 不存在標紅、沒 ↗', r.ptBad.join(), 'true,false');
     t.eq('粒子清單最上面（無）＝拿掉 particle', JSON.stringify(r.ptNone), JSON.stringify(['（無）', '{"img":""}']));

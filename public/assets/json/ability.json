@@ -220,10 +220,6 @@
         "src": "int"
       }
     ],
-    "cast": {
-      "img": "",
-      "particle": "fire-charge"
-    },
     "travel": {
       "type": "spell",
       "img": "🔥",
@@ -249,7 +245,10 @@
       }
     ],
     "lab": "火球術",
-    "des": "投擲火球，造成 {#fmt} 點{#elm}爆炸傷害。{#formula}"
+    "des": "投擲火球，造成 {#fmt} 點{#elm}爆炸傷害。{#formula}",
+    "cast": {
+      "img": ""
+    }
   },
   "firewall": {
     "icon": "🧱",
