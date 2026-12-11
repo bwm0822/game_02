@@ -26,7 +26,15 @@
     #tree .item.drop-into { outline: 1px dashed #ffd633; outline-offset: -1px; }
     .warn { color: #f88; }
     .wmark { color: #fc8; }
-    #issues { overflow: auto; padding-top: 2px; font-size: 12px; }
+    #ibar { flex: none; position: relative; display: flex; gap: 4px; align-items: center; }
+    #btnIssues { padding: 0 6px; background: #c9a227; color: #1d1f22; border-color: #c9a227; font-weight: bold; }
+    #issueCount { font-size: 13px; display: flex; gap: 6px; }
+    #issueCount .err { color: #f66; }
+    #issueCount .wrn { color: #fa4; }
+    #issueCount .ok { color: #6c6; }
+    #issues { position: absolute; left: 0; right: 0; bottom: calc(100% + 4px); height: 200px; box-sizing: border-box; z-index: 10; overflow: auto; padding: 4px; font-size: 12px;
+              background: #25272b; border: 1px solid #555; box-shadow: 0 -4px 12px rgba(0,0,0,.5); }
+    #issues[hidden] { display: none; }
     #issues div { cursor: pointer; padding: 1px 2px; }
     #issues div:hover { background: #33363c; }
     #issues .error { color: #f88; }
@@ -63,8 +71,10 @@
         <div id="lpanels" class="docs"></div>
         <div id="ltpls" class="docs"></div>
         <div id="ltree"><div class="sec" id="treeTitle">元件</div><div id="tree"></div></div>
-        <div id="issues"></div>
-        <div style="display: flex; gap: 4px; align-items: center"><span class="grow"></span><button id="btnUndo" title="復原（Ctrl+Z，直接寫回 ui.json）">↶</button><button id="btnRedo" title="重做（Ctrl+Y）">↷</button></div>
+        <div id="ibar">
+            <button id="btnIssues" title="檢查清單（開關）">▴ 檢查</button><span id="issueCount"></span><span class="grow"></span><button id="btnUndo" title="復原（Ctrl+Z，直接寫回 ui.json）">↶</button><button id="btnRedo" title="重做（Ctrl+Y）">↷</button>
+            <div id="issues" hidden></div>
+        </div>
         <span id="status" class="dim"></span>
     </aside>
     <section id="view">

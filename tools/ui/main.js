@@ -719,10 +719,13 @@ function renderForm()
 // ---------- 檢查 ----------
 function renderIssues()
 {
-    const box = $('issues');
-    const err = S.issues.filter(x => x.level === 'error').length;
-    put(box,
-        h('div', {class: 'dim', style: 'cursor: default'}, S.issues.length ? `檢查：${err} 個錯誤、${S.issues.length - err} 個警告` : '檢查：沒有問題'),
+    const err = S.issues.filter(x => x.level === 'error').length, wrn = S.issues.length - err;
+    put($('issueCount'),
+        err > 0 && h('span', {class: 'err', title: `${err} 個錯誤`}, `❌${err}`),
+        wrn > 0 && h('span', {class: 'wrn', title: `${wrn} 個警告`}, `⚠${wrn}`),
+        !S.issues.length && h('span', {class: 'ok', title: '沒有問題'}, '✔'));
+    put($('issues'),
+        !S.issues.length && h('div', {class: 'dim', style: 'cursor: default'}, '沒有問題'),
         S.issues.map(x => h('div', {class: x.level, onclick: () => {
             const [k, id] = x.where.split('.');
             if (k === 'panels' || k === 'templates') select({kind: k === 'panels' ? 'panel' : 'template', id}, x.path);
@@ -797,9 +800,16 @@ addEventListener('keydown', (e) => {
 addEventListener('focus', reload);
 SH.onSaved((f) => {if (f === 'local.json') reload();});
 SH.onProject((dir) => {S.root = dir; reload();});
-const refitPanes = [resizeHeight($('lpanels'), 'panels', 200, $('ltree')), resizeHeight($('ltpls'), 'templates', 120, $('ltree')),
-                    resizeHeight($('issues'), 'issues', 100, $('ltree'), 40, 80, true)];
+const refitPanes = [resizeHeight($('lpanels'), 'panels', 200, $('ltree')), resizeHeight($('ltpls'), 'templates', 120, $('ltree'))];
 addEventListener('resize', () => refitPanes.forEach(f => f()));
+// 檢查清單：只靠按鈕開關（浮在元件樹上、不佔位置），開關記 tools.ui.issues
+const showIssues = (on) => {
+    $('issues').hidden = !on;
+    $('btnIssues').textContent = `${on ? '▾' : '▴'} 檢查`;
+    try {on ? localStorage.setItem('tools.ui.issues', '1') : localStorage.removeItem('tools.ui.issues');}
+    catch {}
+};
+$('btnIssues').onclick = () => showIssues($('issues').hidden);showIssues((() => {try {return !!localStorage.getItem('tools.ui.issues');} catch {return false;}})());
 reloadGame();
 
 window.__ui = {S, edit, select, clickDoc, closeDoc, selectNode, moveNode, undoRedo, nodeAt, docOf, reload};

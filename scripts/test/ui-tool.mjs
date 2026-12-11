@@ -418,8 +418,9 @@ run('ui-tool', async t => {
     t.eq('沒 focus 時點一下就打開', await t.page.evaluate(() => window.__tools.S.frames.ui.contentWindow.__ui.S.open.map(o => o.id).join()), 'inv');
 
     // 左欄窗格：面板／樣板固定高度、下緣把手上下拖、記 localStorage、雙擊回預設、元件樹至少留 80
-    const pane = await t.page.evaluate(() => {
-        const w = window.__tools.S.frames.ui.contentWindow, doc = w.document;
+    const pane = await t.page.evaluate(async () => {
+        const w = window.__tools.S.frames.ui.contentWindow, doc = w.document, U = w.__ui;
+        const until = async (f) => {for (let i = 0; i < 100; i++) {if (f()) return true; await new Promise(r => setTimeout(r, 50));} return false;};
         const P = doc.getElementById('lpanels'), T = doc.getElementById('ltpls'), tree = doc.getElementById('ltree'), I = doc.getElementById('issues');
         const grips = [...doc.querySelectorAll('.pane-grip')];
         const hgt = (e) => Math.round(e.getBoundingClientRect().height);
@@ -430,34 +431,52 @@ run('ui-tool', async t => {
             g.dispatchEvent(new PointerEvent('pointermove', {clientY: y + dy, bubbles: true}));
             g.dispatchEvent(new PointerEvent('pointerup', {clientY: y + dy, bubbles: true}));
         };
-        const out = {def: [P.style.height, T.style.height, I.style.height]};
-        out.order = [...doc.getElementById('left').children].map(e => e.id || e.className).slice(0, 7).join();
+        const out = {def: [P.style.height, T.style.height]};
+        out.order = [...doc.getElementById('left').children].map(e => e.id || e.className).join();
         const title = doc.getElementById('treeTitle');
         out.title = [title.textContent, getComputedStyle(title).backgroundColor, getComputedStyle(P.querySelector('.sec')).backgroundColor];
         const t0 = hgt(T), b0 = bottom(tree);
         drag(grips[0], 50);
         out.drag = [P.style.height, hgt(T) === t0, bottom(tree) === b0, w.localStorage.getItem('tools.pane.ui.panels')];
-        // 檢查清單內容變多：元件樹下緣不動
-        I.append(...Array.from({length: 30}, (_, i) => Object.assign(doc.createElement('div'), {textContent: `x${i}`})));
-        out.issuesGrow = [bottom(tree) === b0, I.style.height];
-        [...I.children].slice(-30).forEach(e => e.remove());
-        drag(grips[2], -50);
-        out.issuesDrag = [I.style.height, bottom(tree) === b0 - 50, w.localStorage.getItem('tools.pane.ui.issues')];
         drag(grips[1], 10000);
         out.max = hgt(tree) >= 79;
         drag(grips[1], -10000);
         out.min = T.style.height;
         grips.forEach(g => g.dispatchEvent(new MouseEvent('dblclick', {bubbles: true})));
-        out.reset = [P.style.height, T.style.height, I.style.height, ['panels', 'templates', 'issues'].map(k => w.localStorage.getItem(`tools.pane.ui.${k}`))];
+        out.reset = [P.style.height, T.style.height, ['panels', 'templates'].map(k => w.localStorage.getItem(`tools.pane.ui.${k}`))];
+
+        // 檢查清單：預設收起、按鈕開關（浮在元件樹上、不改它高度、記住）、數量變色、點一筆跳過去還開著
+        const btn = doc.getElementById('btnIssues'), cnt = doc.getElementById('issueCount'), bar = doc.getElementById('ibar');
+        out.iStart = [I.hidden, btn.textContent];
+        const th = hgt(tree), tb = bottom(tree);
+        btn.click();
+        out.iOpen = [I.hidden, btn.textContent, hgt(I), hgt(tree) === th && bottom(tree) === tb, Math.round(I.getBoundingClientRect().bottom) <= Math.round(bar.getBoundingClientRect().top),
+                     w.localStorage.getItem('tools.ui.issues')];
+        await U.edit(ui => {ui.panels.p3 = {children: [{type: 'list', id: 'l'}]};});
+        await until(() => cnt.querySelector('.err'));
+        const err = cnt.querySelector('.err'), wrn = cnt.querySelector('.wrn');
+        out.iCount = [err.textContent.startsWith('❌'), getComputedStyle(err).color, wrn?.textContent.startsWith('⚠'), getComputedStyle(wrn).color, !!cnt.querySelector('.ok')];
+        [...I.children].find(e => e.textContent.startsWith('panels.p3 0'))?.click();
+        await until(() => U.S.sel?.id === 'p3');
+        out.iJump = [U.S.sel?.id, U.S.path?.join('.'), I.hidden];
+        await U.edit(ui => {delete ui.panels.p3; delete ui.templates.row9; delete ui.templates.row2;});
+        await until(() => !cnt.querySelector('.err'));
+        out.iOk = [cnt.textContent, getComputedStyle(cnt.querySelector('.ok') ?? cnt).color, I.textContent];
+        btn.click();
+        out.iClose = [I.hidden, btn.textContent, w.localStorage.getItem('tools.ui.issues')];
         return out;
     });
-    t.eq('左欄順序：面板｜把手｜樣板｜把手｜元件｜把手｜檢查', pane.order, 'lpanels,pane-grip,ltpls,pane-grip,ltree,pane-grip,issues');
-    t.eq('預設高度 200／120／檢查 100', JSON.stringify(pane.def), '["200px","120px","100px"]');
+    t.eq('左欄順序：面板｜把手｜樣板｜把手｜元件｜檢查列', pane.order, 'lpanels,pane-grip,ltpls,pane-grip,ltree,ibar,status');
+    t.eq('預設高度 200／120', JSON.stringify(pane.def), '["200px","120px"]');
     t.eq('標題黃底、元件標題帶目前 id', JSON.stringify(pane.title), '["元件inv","rgb(201, 162, 39)","rgb(201, 162, 39)"]');
     t.eq('拖面板把手：面板變高、樣板不變、元件下緣不動、記住', JSON.stringify(pane.drag), '["250px",true,true,"250"]');
-    t.eq('檢查清單變長：元件下緣不動', JSON.stringify(pane.issuesGrow), '[true,"100px"]');
-    t.eq('拖檢查清單上緣：變高、元件下緣上移、記住', JSON.stringify(pane.issuesDrag), '["150px",true,"150"]');
     t.check('拖太下面：元件樹至少留 80', pane.max);
     t.eq('拖太上面：最少 40', pane.min, '40px');
-    t.eq('雙擊回預設、清掉記住的', JSON.stringify(pane.reset), '["200px","120px","100px",[null,null,null]]');
+    t.eq('雙擊回預設、清掉記住的', JSON.stringify(pane.reset), '["200px","120px",[null,null]]');
+    t.eq('檢查清單預設收起', JSON.stringify(pane.iStart), '[true,"▴ 檢查"]');
+    t.eq('按鈕展開：200 高、浮在元件樹上不改它、在按鈕列上面、記住', JSON.stringify(pane.iOpen), '[false,"▾ 檢查",200,true,true,"1"]');
+    t.eq('數量：錯誤紅、警告橘', JSON.stringify(pane.iCount), '[true,"rgb(255, 102, 102)",true,"rgb(255, 170, 68)",false]');
+    t.eq('點一筆跳過去、清單還開著', JSON.stringify(pane.iJump), '["p3","0",false]');
+    t.eq('沒問題：綠色 ✔、清單寫沒有問題', JSON.stringify(pane.iOk), '["✔","rgb(102, 204, 102)","沒有問題"]');
+    t.eq('按鈕收起、清掉記住的', JSON.stringify(pane.iClose), '[true,"▴ 檢查",null]');
 });
