@@ -20,6 +20,7 @@ export const SCHEMA =
     button:  {params:{...TEXT, icon:{type:'str'}, click:{type:'str'}}},
     spacer:  {params:{}, ext:{proportion:1, minWidth:0, minHeight:0}},
     slider:  {params:{width:{type:'num', def:100}}, ext:{expand:true}},
+    tabs:    {params:{tabs:{type:'json'}, click:{type:'str'}, width:{type:'num', def:50}, height:{type:'num', def:100}, bg:{type:'bg'}}, ext:{expand:true, key:'tags'}},
 };
 
 // 節點上加進父 Sizer 用的欄位（padding 同 space 寫法）

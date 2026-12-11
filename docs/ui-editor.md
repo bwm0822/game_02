@@ -50,6 +50,7 @@ UI 面板的**版面**寫在 `public/assets/json/ui.json`（手寫來源檔，�
 | `button` | `uButton`；`click`＝按下時呼叫面板的哪個方法（如 `close`、`confirm`，沒有那個方法 dlog 警告）；符號鈕寫 `icon`（不進翻譯） | lab／text／icon／click |
 | `spacer` | rexUI `addSpace()` 的彈性空白，預設 `proportion:1` | — |
 | `slider` | `uSlider`（數值滑桿，程式 `setRange()`／`value`），預設 `expand` | width |
+| `tabs` | `uTabs`＋捲動頁 `uScroll`（`getElement('panel')`）；`tabs`＝上排按鈕 `[{text, name}]`（原樣給 `uLabel`，不進翻譯）、`click`＝按分頁呼叫面板方法（帶 btn）、width／height／bg＝頁面 | tabs／click／width／height／bg |
 
 加新型別：`uischema.js` 加規格、`uitypes.js` 的 `MAKE` 加一個建法。帶行為的元件（`Slot` 之類）整個當一種葉子，不拆。
 
@@ -116,7 +117,7 @@ export default class UiInv extends UiFrame
 2. 寫 ui.json、面板 class 改成 `{ui:'<id>'}`＋`static need`＋`$()`。
 3. `node scripts/test/uibuild.mjs`：物件數量、類別、位置大小差 >1px 都 ✘；一致後刪快照（之後測試只查 need 的 id 都在）。
 
-已搬（版面跟舊程式完全一致）：背包 `UiInv`、倉庫 `UiStorage`、偷竊 `UiSteal`、交易 `UiTrade`（2026-12-11，加了 `pic`）、確認 `UiConfirm`、數量 `UiCount`（同日，加了 `button`／`spacer`／`slider`，`cancle()` 改名 `cancel()`）、提示框 `UiPopup`（固定 `text#msg` 換字）、訊息 `UiMessage`（`list#lines`＋樣板 `msgLine`、`addRow()`；多一層 list，文字位置一樣）。`uibuild.mjs` 的 `PANELS` 用 `ARGS` 給 show 參數、`PUSH` 給 push 訊息，其他用 `Object.create(玩家)` 當 owner（`stopSteal`／`stopTrade`／`close` 是空函式）。**明文不搬**：`UiCursor`、`UiDragged`、`UiDebuger`、`UiMark`（不是版面型 UI）。畫布型面板（技能樹、小地圖）用 `custom` 佔位格只把外框資料化。
+已搬（版面跟舊程式完全一致）：背包 `UiInv`、倉庫 `UiStorage`、偷竊 `UiSteal`、交易 `UiTrade`（2026-12-11，加了 `pic`）、確認 `UiConfirm`、數量 `UiCount`（同日，加了 `button`／`spacer`／`slider`，`cancle()` 改名 `cancel()`）、提示框 `UiPopup`（固定 `text#msg` 換字）、訊息 `UiMessage`（`list#lines`＋樣板 `msgLine`、`addRow()`；多一層 list，文字位置一樣）、角色資訊 `UiProfile`（加了 `tabs`、`UI.BG.PRIMARY`；屬性列由程式填進 `stats`）、觀察 `UiObserve`（只資料化外框＋`content`，內容照物件種類由 `update()` 建）。`uibuild.mjs` 的 `PANELS` 用 `ARGS` 給 show 參數、`PUSH` 給 push 訊息，其他用 `Object.create(玩家)` 當 owner（`stopSteal`／`stopTrade`／`close` 是空函式）。**明文不搬**：`UiCursor`、`UiDragged`、`UiDebuger`、`UiMark`（不是版面型 UI）。畫布型面板（技能樹、小地圖）用 `custom` 佔位格只把外框資料化。
 
 ## 8. 沒做的（定案時排除）
 

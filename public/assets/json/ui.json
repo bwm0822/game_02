@@ -128,7 +128,13 @@
           "bg": "BORDER",
           "space": 5,
           "expand": true,
-          "children": [{"type": "text", "id": "gold", "images": {"gold": {"key": "buffs", "frame": 210, "tintFill": true}}}]
+          "children": [
+            {
+              "type": "text",
+              "id": "gold",
+              "images": {"gold": {"key": "buffs", "frame": 210, "tintFill": true}}
+            }
+          ]
         },
         {"type": "storage", "id": "bag", "column": 4, "row": 5}
       ]
@@ -167,6 +173,50 @@
       "orientation": "y",
       "children": [{"type": "list", "id": "lines", "item": "msgLine", "orientation": "y", "align": "left"}]
     },
+    "profile": {
+      "anchor": "left-top",
+      "height": 0,
+      "orientation": "y",
+      "space": "FRAME",
+      "bg": true,
+      "children": [
+        {"type": "top", "lab": "profile"},
+        {
+          "type": "panel",
+          "bg": "BORDER",
+          "height": 100,
+          "expand": true,
+          "children": [
+            {
+              "type": "panel",
+              "bg": "BORDER",
+              "space": "LRTBI_5",
+              "expand": true,
+              "proportion": 1,
+              "children": [{"type": "pic", "id": "pic", "bg": "SLOT", "align": "top"}, {"type": "text", "id": "des", "align": "top"}]
+            },
+            {"type": "panel", "id": "stats", "orientation": "y", "bg": "BORDER", "space": "LRTBI_5", "expand": true, "proportion": 1}
+          ]
+        },
+        {
+          "type": "tabs",
+          "id": "tabs",
+          "tabs": [{"text": "🎴", "name": "stats"}, {"text": "❤️", "name": "states"}],
+          "click": "onTab",
+          "width": 400,
+          "height": 300,
+          "bg": "PRIMARY"
+        }
+      ]
+    },
+    "observe": {
+      "width": 300,
+      "orientation": "y",
+      "space": "FRAME",
+      "bg": true,
+      "cover": {"alpha": 0.5},
+      "children": [{"type": "panel", "id": "content", "orientation": "y", "bg": "BORDER", "height": 100, "space": 10, "expand": true}]
+    },
     "count": {
       "width": 300,
       "height": 100,
@@ -188,7 +238,5 @@
       ]
     }
   },
-  "templates": {
-    "msgLine": {"type": "text", "id": "text", "wrapWidth": 300, "align": "left"}
-  }
+  "templates": {"msgLine": {"type": "text", "id": "text", "wrapWidth": 300, "align": "left"}}
 }

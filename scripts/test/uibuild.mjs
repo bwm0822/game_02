@@ -4,7 +4,7 @@ import {run} from './harness.mjs'
 import fs from 'fs'
 
 const SNAP = './scripts/test/snap';
-const PANELS = ['inv', 'storage', 'steal', 'trade', 'confirm', 'count', 'popup', 'message'];
+const PANELS = ['inv', 'storage', 'steal', 'trade', 'confirm', 'count', 'popup', 'message', 'profile', 'observe'];
 const ARGS = {confirm: ['確定要這樣做嗎？'], count: [1, 8]};
 const PUSH = {popup: '測試提示訊息', message: '第一行訊息'};
 const record = process.argv.includes('--record');
@@ -58,6 +58,17 @@ run('uibuild', async t => {
     });
     t.eq('button 的 click 呼叫面板方法（confirm／cancel／count）', JSON.stringify(btn.slice(0, 6)), '[true,false,3,false,false,1]');
     t.eq('點遮罩關掉＝回取消值（false／0）', JSON.stringify(btn.slice(6)), '[false,0]');
+
+    const tab = await t.eval(async d => {
+        const p = d.Ui.get('profile');
+        p.show(d.GM.player);
+        const a = [p._tab, p._page.getChildren().length];
+        p._tabs.emitButtonClick('top', 1);
+        const b = [p._tab, p._page.getChildren().length, p.$('stats').getChildren().length];
+        p.close();
+        return [...a, ...b];
+    });
+    t.check('profile：tabs 的 click 呼叫 onTab 換頁（stats → states）', tab[0] === 'stats' && tab[2] === 'states' && tab[1] > tab[3] && tab[3] > 0 && tab[4] > 0, JSON.stringify(tab));
 
     const msg = await t.eval(async d => {
         const m = d.Ui.get('message');

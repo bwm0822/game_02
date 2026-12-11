@@ -1,103 +1,39 @@
 import UiFrame from './uiframe.js'
 import * as ui from './uicomponents.js'
 import {GM, UI} from '../core/setting.js'
-import {dlog} from '../core/debug.js'
 
+// 版面在 ui.json 的 panels.profile；分頁按鈕的 click 呼叫 onTab(btn)，btn.name＝stats／states
 export default class UiProfile extends UiFrame
 {
     static instance = null;
+    static need = ['pic', 'des', 'stats', 'tabs'];
+
     constructor(scene)
     {
-        let config =
-        {
-            x : 0,
-            y : 0,
-            // width : 400,
-            height : 0,
-            orientation : 'y',
-            space:UI.SPACE.FRAME,
-        }
-
-        super(scene, config, UI.TAG.PROFILE);
+        super(scene, {ui:'profile'}, UI.TAG.PROFILE);
         UiProfile.instance=this;
 
-        // layout
-        this.addBg(scene)
-            .addTop(scene, UI.TAG.PROFILE)
-            .addInfo(scene)
-            .addTabs(scene)
-            .setOrigin(0)
-            .layout()
-            .hide()
+        this._tabs = this.$('tabs');
+        this._page = this._tabs.getElement('panel');
+        this.layout().hide();
     }
 
-    addInfo(scene)
+    onTab(btn)
     {
-        const space = UI.SPACE.LRTBI_5;
-        const p = ui.uPanel.call(this, scene, {bg:UI.BG.BORDER, height:100, 
-                                                ext:{expand:true}} )
-
-        // 左半部 (人像、說明)
-        const pL = ui.uPanel.call(p, scene, {bg:UI.BG.BORDER, space:space, 
-                                                ext:{expand:true,proportion:1}} );
-        const pic = ui.uPic.call(pL,scene,{w:GM.PORTRAITS.W,h:GM.PORTRAITS.H,
-                                            bg:UI.BG.SLOT,ext:{align:'top'}});
-        const bbc = ui.uBbc.call(pL, scene, {text:'阿凡達\n精靈', 
-                                                ext:{align:'top'}} )
-        
-        // 右半部 (基礎屬性)
-        const pR = ui.uPanel.call(p, scene, {bg:{...UI.BG.BORDER}, orientation:'y', space:space, 
-                                                ext:{expand:true, proportion:1}} )
-
-        // 操作介面
-        p.setIcon = (owner)=>{pic.setIcon(owner.icon);}
-        p.setDes = (owner)=>{bbc.setText(`${owner.label}\n${owner.job?.lab()}`);}
-        p.clear = ()=>{pR.removeAll(true);}
-        p.addItem = (key,val)=>{ui.uStat.call(pR,scene,key,val);}
-        
-        this._info=p;
-        return this;
-    }
-
-    addTabs(scene)
-    {
-        this._tabs = ui.uTabs.call(this, scene, {
-                    top: [{text:'🎴',name:'stats'},{text:'❤️',name:'states'}],
-                    onclick:(btn)=>{this._tab=btn.name;this.updatePage()},
-                    createpanel:()=>{return this.createPage(scene)},
-                })
-
-        this._page =  this._tabs.getElement('panel');        
-        return this;
-    }
-
-    createPage(scene)
-    {
-        const config=
-        {
-            bg:{color:GM.COLOR.PRIMARY},
-            width:400,
-            height:300,
-            // ext:{expand:true,proportion:1}
-        }
-        return ui.uScroll(scene,config);
+        this._tab = btn.name;
+        this.updatePage();
     }
 
     updateInfo()
     {
-        const scene = this.scene;
+        const owner = this.owner, stats = this.$('stats');
+        this.$('pic').setIcon(owner.icon);
+        this.$('des').setText(`${owner.label}\n${owner.job?.lab()}`);
 
-        // Icon
-        this._info.setIcon(this.owner);
-
-        // 姓名 / 種族
-        this._info.setDes(this.owner)
-
-        // 基礎屬性
-        this._info.clear();
+        stats.removeAll(true);
         for(const key of GM.BASE)
         {
-            this._info.addItem(key.lab(),this.total[key])
+            ui.uStat.call(stats, this.scene, key.lab(), this.total[key]);
         }
 
         return this;

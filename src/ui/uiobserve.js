@@ -6,77 +6,18 @@ import {Effect} from './uiclass.js'
 import Utility from '../core/utility.js'
 import {DEBUG} from '../core/debug.js'
 
+// 版面在 ui.json 的 panels.observe；content 裡面照物件種類（可閱讀／物件／角色）由 update() 建
 export default class UiObserve extends UiFrame
 {
     static instance = null;
+    static need = ['content'];
+
     constructor(scene)
     {
-        let config =
-        {
-            x : GM.w/2,
-            y : GM.h/2,
-            width : 300,
-            // height : 300,
-            orientation : 'y',
-            space:UI.SPACE.FRAME,
-            cover: {alpha:0.5},
-        }
-
-        super(scene, config, UI.TAG.OBSERVE);
+        super(scene, {ui:'observe'}, UI.TAG.OBSERVE);
         UiObserve.instance = this;
-
-        this.addBg(scene)
-            // .addTop(scene)
-            .addContent(scene)
-            .layout()
-            .hide()
-
-        // this.unit_test();
-
-    }
-
-    unit_test()
-    {
-        const content=this._content;
-        const scene=this.scene;
-
-        content.removeAll(true)
-        ui.uBbc.call(content,scene,{text:'karen'})
-        ui.uDiv.call(content,scene,{expand:true})
-        ui.uStat.call(content,scene,'life',100,{interactive:false})
-
-        ui.uDiv.call(content,scene)
-        const p=ui.uPanel.call(content,scene,{ext:{expand:true}})
-        ui.uBbc.call(p,scene,{text:'效果'})
-
-        const fix = ui.uFix.call(content,scene,{space:UI.SPACE.TBIL.p5,ext:{expand:true}})
-        fix.add(ui.uRect(scene,{width:50,height:50,color:GM.COLOR.GRAY}))
-            .add(ui.uRect(scene,{width:50,height:50,color:GM.COLOR.GRAY}))
-            .add(ui.uRect(scene,{width:50,height:50,color:GM.COLOR.GRAY}))
-            .add(ui.uRect(scene,{width:50,height:50,color:GM.COLOR.GRAY}))
-            .add(ui.uRect(scene,{width:50,height:50,color:GM.COLOR.GRAY}))
-
-
-        ui.uDiv.call(content,scene)
-        ui.uDes.call(content,scene,'每天從村外的田地或森林帶回最新鮮的農作物，推著小車叫賣，聲音又甜又響亮～');
-
-        this.layout();
-        return;
-    }
-
-    addContent(scene)
-    {
-        const config=
-        {
-            bg:UI.BG.BORDER,
-            orientation:'y',
-            height:100,
-            space:10,
-            ext:{expand:true}
-        }
-        this._content=ui.uPanel.call(this,scene,config)
-
-        return this;
+        this._content = this.$('content');
+        this.layout().hide();
     }
 
     findEff(parent, id)

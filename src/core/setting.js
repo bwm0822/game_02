@@ -462,6 +462,7 @@ export const UI =
         BORDER_DARK:{strokeColor:GM.COLOR.DARK,strokeWidth:2},
         SLOT:{color:GM.COLOR.SLOT,strokeColor:GM.COLOR.WHITE,strokeWidth:2},
         SLOT_NB:{color:GM.COLOR.SLOT},
+        PRIMARY:{color:GM.COLOR.PRIMARY},
     },
     BTN:{
         DEF:'def',ITEM:'itm',OPTION:'option',

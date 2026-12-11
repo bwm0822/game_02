@@ -55,7 +55,7 @@ function ctxOf(frame, domain)
         space: resolveSpace,
         bg: resolveBg,
         images: resolveImages,
-        click: name => typeof frame[name] === 'function' ? frame[name]() : dlog(T.WARN)(`ui.json：${frame.constructor.name} 沒有 ${name}()`),
+        click: (name, ...a) => typeof frame[name] === 'function' ? frame[name](...a) :dlog(T.WARN)(`ui.json：${frame.constructor.name} 沒有 ${name}()`),
         text: n => n.lab ? n.lab.lab() : n.text != null ? tr(domain, n.text) : undefined,
     };
 }

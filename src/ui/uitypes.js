@@ -25,6 +25,11 @@ const MAKE =
     button: (s, n, R) => ui.uButton(s, clean({text:R.text(n), icon:n.icon, onclick:n.click ? () => R.click(n.click) : undefined})),
     spacer: (s) => new Space(s),
     slider: (s, n) => ui.uSlider(s, clean({width:n.width})),
+    tabs: (s, n, R) => ui.uTabs(s, {
+        top: n.tabs ?? [],
+        onclick: n.click ? (btn) => R.click(n.click, btn) : undefined,
+        createpanel: () => ui.uScroll(s, clean({width:n.width, height:n.height, bg:R.bg(n.bg)})),
+    }),
 };
 
 for(const [t, spec] of Object.entries(SCHEMA)) {TYPES[t] = {...spec, make:MAKE[t]};}
