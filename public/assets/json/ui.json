@@ -217,6 +217,70 @@
       "cover": {"alpha": 0.5},
       "children": [{"type": "panel", "id": "content", "orientation": "y", "bg": "BORDER", "height": 100, "space": 10, "expand": true}]
     },
+    "main": {
+      "anchor": "center-bottom",
+      "width": 400,
+      "height": 60,
+      "space": "LRTBI.p5",
+      "bg": true,
+      "children": [
+        {"type": "button", "icon": "🎒", "click": "_inv", "align": "bottom"},
+        {"type": "button", "icon": "👤", "click": "_profile", "align": "bottom"},
+        {"type": "button", "icon": "📖", "click": "_misc", "align": "bottom"},
+        {"type": "button", "icon": "🧠", "click": "_ability", "align": "bottom"},
+        {
+          "type": "panel",
+          "orientation": "y",
+          "space": {"item": 5},
+          "width": 200,
+          "height": 60,
+          "children": [
+            {"type": "panel", "expand": true, "children": [{"type": "progress", "id": "hp", "width": 200, "color": "RED"}]},
+            {
+              "type": "panel",
+              "space": {"item": 5},
+              "expand": true,
+              "children": [
+                {"type": "abslot", "slot": 0},
+                {"type": "abslot", "slot": 1},
+                {"type": "abslot", "slot": 2},
+                {"type": "abslot", "slot": 3},
+                {"type": "abslot", "slot": 4},
+                {"type": "abslot", "slot": 5},
+                {"type": "abslot", "slot": 6},
+                {"type": "abslot", "slot": 7},
+                {"type": "abslot", "slot": 8},
+                {"type": "abslot", "slot": 9}
+              ]
+            }
+          ]
+        },
+        {"type": "button", "icon": "⏳", "click": "_next", "align": "bottom"},
+        {"type": "button", "icon": "⚙️", "click": "_option", "align": "bottom"},
+        {"type": "button", "icon": "🐛", "click": "_debug", "align": "bottom"}
+      ]
+    },
+    "setting": {
+      "width": 500,
+      "orientation": "y",
+      "space": "FRAME",
+      "bg": true,
+      "children": [
+        {"type": "top", "lab": "setting"},
+        {
+          "type": "tabs",
+          "id": "tabs",
+          "tabs": [{"lab": "main", "name": "main"}, {"lab": "other", "name": "other"}],
+          "side": "left",
+          "click": "onTab",
+          "width": 500,
+          "height": 300,
+          "bg": "PRIMARY",
+          "space": {"left": 10, "right": 10, "top": 30, "bottom": 0, "item": 30},
+          "slider": "auto"
+        }
+      ]
+    },
     "count": {
       "width": 300,
       "height": 100,

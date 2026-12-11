@@ -4,9 +4,10 @@ import {run} from './harness.mjs'
 import fs from 'fs'
 
 const SNAP = './scripts/test/snap';
-const PANELS = ['inv', 'storage', 'steal', 'trade', 'confirm', 'count', 'popup', 'message', 'profile', 'observe'];
+const PANELS = ['inv', 'storage', 'steal', 'trade', 'confirm', 'count', 'popup', 'message', 'profile', 'observe', 'main', 'setting'];
 const ARGS = {confirm: ['確定要這樣做嗎？'], count: [1, 8]};
 const PUSH = {popup: '測試提示訊息', message: '第一行訊息'};
+const FRESH = {setting: '/src/ui/uisetting.js'};    // 主選單建的面板：開新局後已銷毀，在 UI 場景現建一個
 const record = process.argv.includes('--record');
 
 run('uibuild', async t => {
@@ -14,8 +15,8 @@ run('uibuild', async t => {
 
     for (const tag of PANELS)
     {
-        const cur = await t.eval(async (d, tag, args, push) => {
-            const f = d.Ui.get(tag);
+        const cur = await t.eval(async (d, tag, args, push, fresh) => {
+            const f = fresh ? new (await import(fresh)).default(d.game.scene.getScene('UI')) : d.Ui.get(tag);
             const owner = Object.create(d.GM.player);
             owner.stopSteal = owner.stopTrade = owner.close = () => {};
             if (push) {f.push(push);}
@@ -26,7 +27,7 @@ run('uibuild', async t => {
             for (const o of f.getAllChildren()) {out.push([o.constructor.name, ...r(o)]);}
             f.close();
             return {out, missing: f._uiMissing ?? []};
-        }, tag, ARGS[tag], PUSH[tag]).then(r => {t.eq(`${tag}：need 的 id 都在 ui.json`, r.missing.join(), ''); return r.out;});
+        }, tag, ARGS[tag], PUSH[tag], FRESH[tag]).then(r => {t.eq(`${tag}：need 的 id 都在 ui.json`, r.missing.join(), ''); return r.out;});
         const file = `${SNAP}/ui-${tag}.json`;
         if (record)
         {
@@ -69,6 +70,27 @@ run('uibuild', async t => {
         return [...a, ...b];
     });
     t.check('profile：tabs 的 click 呼叫 onTab 換頁（stats → states）', tab[0] === 'stats' && tab[2] === 'states' && tab[1] > tab[3] && tab[3] > 0 && tab[4] > 0, JSON.stringify(tab));
+
+    const mainSet = await t.eval(async d => {
+        const m = d.Ui.get('main'), out = {};
+        out.slots = m.$type('abslot').length;
+        const inv = d.Ui.get('inv');
+        if (inv.isOpen) {inv.close();}
+        const was = inv.isOpen;
+        m.$type('button')[0].emit('pointerup');
+        out.inv = [was, inv.isOpen];
+        inv.close();
+        const {default: C} = await import('/src/ui/uisetting.js');
+        const s = new C(d.game.scene.getScene('UI'));
+        s.show();
+        out.tab1 = s._tab;
+        s._tabs.emitButtonClick('left', 1);
+        out.tab2 = [s._tab, s._page.getChildren().length];
+        s.hide(); s.destroy();
+        return out;
+    });
+    t.eq('main：10 個技能格、🎒 按鈕 click 開背包', JSON.stringify([mainSet.slots, mainSet.inv]), '[10,[false,true]]');
+    t.eq('setting：預設 main 分頁、點 other 換頁（2 個勾選）', JSON.stringify([mainSet.tab1, mainSet.tab2]), '["main",["other",2]]');
 
     const msg = await t.eval(async d => {
         const m = d.Ui.get('message');

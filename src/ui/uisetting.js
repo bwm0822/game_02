@@ -1,70 +1,29 @@
 import UiFrame from './uiframe.js'
 import * as ui from './uicomponents.js'
-import {GM,UI} from '../core/setting.js'
-import {T,dlog} from '../core/debug.js'
+import {UI} from '../core/setting.js'
 import Record from '../infra/record.js'
 
-const E={CHK:'check',DD:'dropdown'};
 const item_width=350;
 
+// 版面在 ui.json 的 panels.setting；分頁按鈕的 click 呼叫 onTab(btn)，btn.name＝main／other
 export default class UiSetting extends UiFrame
 {
     static instance = null;
+    static need = ['tabs'];
+
     constructor(scene)
     {
-        const config =
-        {
-            x : GM.w/2,
-            y : GM.h/2,
-            width: 500,
-            // height: 500,
-            orientation : 'y',
-            space:UI.SPACE.FRAME,
-        }
-
-        super(scene, config , UI.TAG.SETTING)
+        super(scene, {ui:'setting'}, UI.TAG.SETTING)
         UiSetting.instance=this;
-        this.addBg(scene)
-            .addTop(scene,UI.TAG.SETTING)
-            .addTabs(scene)
-            // .addPage(scene)
-            .layout()
-            .hide()
-            // .unit_test()
+        this._tabs = this.$('tabs');
+        this._page = this._tabs.getElement('panel');
+        this.layout().hide();
     }
 
-    unit_test()
+    onTab(btn)
     {
-        dlog(T.UI)('---------------------------unit_test')
-        this.show()
-    }
-
-    addTabs(scene)
-    {
-        this._tabs = ui.uTabs.call(this, scene, {
-                    left:[{text:'main'.lab(),name:'main'},{text:'other'.lab(),name:'other'}],
-                    onclick:(btn)=>{this._tab=btn.name;this.updatePage();},
-                    createpanel:()=>{return this.createPage(scene)},
-                })
-
-        this._page =  this._tabs.getElement('panel');
-        
-        return this;
-    }
-
-    createPage(scene)
-    {
-        const config=
-        {
-            bg:{color:GM.COLOR.PRIMARY},
-            width: 500,
-            height: 300,
-            space:{left:10,right:10,top:30,bottom:0,item:30},
-            // ext:{expand:true},
-            hideUnscrollableSlider:true,
-            disableUnscrollableDrag:true,
-        }
-        return ui.uScroll(scene,config)
+        this._tab = btn.name;
+        this.updatePage();
     }
 
     updatePage()
@@ -152,7 +111,7 @@ export default class UiSetting extends UiFrame
     show()
     {
         super.show();
-        !this._tab&&this._tabs.init('left');
+        !this._tab&&this._tabs.init();
     }
 
     static show() {this.instance?.show();}

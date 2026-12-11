@@ -1,7 +1,7 @@
 import {Space} from 'phaser3-rex-plugins/templates/ui/ui-components.js'
 import {GM} from '../core/setting.js'
 import * as ui from './uicomponents.js'
-import {EquipSlot, Doll} from './uiclass.js'
+import {EquipSlot, Doll, AbilitySlot} from './uiclass.js'
 import {TYPES} from './uibuild.js'
 import {SCHEMA} from '../data/uischema.js'
 
@@ -22,14 +22,23 @@ const MAKE =
     equip: (s, n) => {const S = n.size ?? GM.SLOT_SIZE; return new EquipSlot(s, S, S, n.slot, {cat:cat(n.cat)});},
     doll: (s, n) => new Doll(s, n.width ?? GM.SLOT_SIZE, n.height ?? GM.SLOT_SIZE),
     pic: (s, n, R) => new ui.Pic(s, n.width ?? GM.PORTRAITS_W, n.height ?? GM.PORTRAITS_H, clean({bg:R.bg(n.bg)})),
-    button: (s, n, R) => ui.uButton(s, clean({text:R.text(n), icon:n.icon, onclick:n.click ? () => R.click(n.click) : undefined})),
+    button: (s, n, R) => ui.uButton(s, clean({text:R.text(n), icon:n.icon, onclick:n.click ? (btn) => R.click(n.click, btn) : undefined})),
     spacer: (s) => new Space(s),
     slider: (s, n) => ui.uSlider(s, clean({width:n.width})),
-    tabs: (s, n, R) => ui.uTabs(s, {
-        top: n.tabs ?? [],
-        onclick: n.click ? (btn) => R.click(n.click, btn) : undefined,
-        createpanel: () => ui.uScroll(s, clean({width:n.width, height:n.height, bg:R.bg(n.bg)})),
-    }),
+    tabs: (s, n, R) => {
+        const side = n.side ?? 'top';
+        const tabs = ui.uTabs(s, {
+            [side]: (n.tabs ?? []).map(({lab, ...b}) => lab ? {...b, text:lab.lab()} : b),
+            onclick: n.click ? (btn) => R.click(n.click, btn) : undefined,
+            createpanel: () => ui.uScroll(s, clean({width:n.width, height:n.height, bg:R.bg(n.bg), space:R.space(n.space),
+                                                    hideUnscrollableSlider:n.slider === 'auto' || undefined})),
+        });
+        const init = tabs.init;
+        tabs.init = (group = side) => init(group);
+        return tabs;
+    },
+    progress: (s, n) => ui.uProgress(s, clean({width:n.width, height:n.height, barColor:GM.COLOR[n.color]})),
+    abslot: (s, n) => {const S = n.size ?? 50; return new AbilitySlot(s, S, S, n.slot);},
 };
 
 for(const [t, spec] of Object.entries(SCHEMA)) {TYPES[t] = {...spec, make:MAKE[t]};}
