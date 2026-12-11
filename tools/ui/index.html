@@ -22,6 +22,11 @@
     #tree .item .id { color: #9cf; }
     #tree .item .lab { font-size: 12px; }
     #tree .item.tpl:not(.sel) { background: rgba(156, 110, 210, .18); }
+    #tree .item .farrow { flex: none; width: 12px; text-align: center; color: #aaa; cursor: pointer; user-select: none; }
+    #tree .item .farrow.none { cursor: default; }
+    #tree .item .farrow:not(.none):hover { color: #ffd633; }
+    #tree .item .fcount { color: #888; font-size: 12px; }
+    #treeTitle .foldbtns { margin-left: auto; display: flex; gap: 2px; }
     .tplmark { color: #c9a0ff; font-size: 12px; margin-right: 4px; }
     .docs .item .goto, .docs .item .save, .docs .item .cancel { padding: 0 4px; font-size: 11px; }
     .docs .item .dirty { color: #fc8; }

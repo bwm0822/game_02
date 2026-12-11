@@ -439,6 +439,36 @@ run('ui-tool', async t => {
         out.tOwn = [!!U.DOCS.get('templates.trow') && U.isDirty(U.DOCS.get('templates.trow')), !!U.DOCS.get('panels.tp') && U.isDirty(U.DOCS.get('panels.tp'))];
         win.dispatchEvent(new KeyboardEvent('keydown', {key: 'z', ctrlKey: true}));
         out.tUndo = U.S.ui.templates.trow.children.find(c => c.type === 'text').id;
+        // 元件樹摺疊：根沒箭頭、list 有、葉子空的
+        U.selectNode([0]);
+        const arrow = (p) => trow(p)?.querySelector('.farrow');
+        out.fArrow = [!!trow('').querySelector('.farrow'), arrow('1').textContent, arrow('0').textContent, arrow('1.t').textContent];
+        arrow('1').click();
+        out.fFold = [!!trow('1.t'), trow('1').querySelector('.fcount')?.textContent, U.FOLD.has('panels.tp:1'), U.S.path.join('.'), JSON.parse(win.localStorage.getItem('tools.ui.fold')).includes('panels.tp:1')];
+        // 藏起來的問題冒到摺起來那列
+        U.S.issues.push({where: 'templates.trow', path: [0], level: 'error', msg: 'x'});
+        U.selectNode([0]);
+        const fm = trow('1').querySelector('.mark');
+        out.fIssue = [fm?.classList.contains('warn'), fm?.title];
+        U.S.issues.pop();
+        // 選到藏住的節點＝祖先展開
+        U.selectNode([1, 't', 1]);
+        out.fReveal = [U.FOLD.has('panels.tp:1'), !!trow('1.t.1'), trow('1.t.1')?.classList.contains('sel')];
+        // 摺祖先：選取不會又把它打開
+        arrow('1').click();
+        out.fStay = [U.FOLD.has('panels.tp:1'), !!trow('1.t')];
+        // 搬移：key 跟著節點走
+        await U.moveNode([1], [0], 'before');
+        out.fMove = [U.FOLD.has('panels.tp:0'), U.FOLD.has('panels.tp:1'), trow('0').querySelector('.farrow').textContent];
+        U.undoRedo(true, 'panels.tp');
+        // 全展開／全摺疊（只動目前面板）
+        U.FOLD.add('panels.other:3');
+        U.foldAll(false);
+        out.fAll = [[...U.FOLD].filter(k => k.startsWith('panels.tp:')).length, U.FOLD.has('panels.other:3')];
+        U.foldAll(true);
+        out.fAll.push([...U.FOLD].filter(k => k.startsWith('panels.tp:')).join());
+        U.foldAll(false);
+        U.FOLD.delete('panels.other:3');
         // 樣板改名：用它的面板有草稿＝擋
         await U.edit(ui => {ui.panels.tp.children[0].text = '改';});
         await U.renameDoc('template', 'trow');
@@ -548,6 +578,13 @@ run('ui-tool', async t => {
     t.eq('樣板：↗ 打開用它的面板、選中樣板根', JSON.stringify(r.tGoto), '["panel","tp","1.t","tp"]');
     t.eq('樣板：面板裡改樣板＝樣板自己的草稿', JSON.stringify(r.tOwn), '[true,false]');
     t.eq('樣板：Ctrl+Z 在樣板子樹＝退樣板', r.tUndo, 'nm2');
+    t.eq('摺疊：根沒箭頭、list ▾、葉子空', JSON.stringify(r.fArrow), '[false,"▾","",""]');
+    t.eq('摺疊：點箭頭＝摺起來、(n)、不選取、記 localStorage', JSON.stringify(r.fFold), '[false,"(3)",true,"0",true]');
+    t.eq('摺疊：藏起來的錯誤冒上來', JSON.stringify(r.fIssue), '[true,"裡面有 1 個問題"]');
+    t.eq('摺疊：選到藏住的＝祖先展開', JSON.stringify(r.fReveal), '[false,true,true]');
+    t.eq('摺疊：摺選取的祖先不會被打開', JSON.stringify(r.fStay), '[true,false]');
+    t.eq('摺疊：搬移 key 跟著走', JSON.stringify(r.fMove), '[true,false,"▸"]');
+    t.eq('摺疊：全展開／全摺疊只動目前面板', JSON.stringify(r.fAll), '[0,true,"panels.tp:1"]');
     t.check('樣板改名：用它的面板有草稿＝擋', r.tRename.includes('tp 有沒存的修改'), r.tRename);
     t.eq('沒有警告', JSON.stringify(r.warns), '[]');
 
@@ -582,7 +619,7 @@ run('ui-tool', async t => {
         const out = {def: [P.style.height, T.style.height]};
         out.order = [...doc.getElementById('left').children].map(e => e.id || e.className).join();
         const title = doc.getElementById('treeTitle');
-        out.title = [title.textContent, getComputedStyle(title).backgroundColor, getComputedStyle(P.querySelector('.sec')).backgroundColor];
+        out.title = [title.firstChild.textContent, getComputedStyle(title).backgroundColor, getComputedStyle(P.querySelector('.sec')).backgroundColor];
         const t0 = hgt(T), h0 = hgt(tree), b0 = bottom(tree);
         drag(grips[0], 50);
         out.drag = [P.style.height, hgt(T) === t0 - 50, hgt(tree) === h0 && bottom(tree) === b0, ['panels', 'templates'].map(k => w.localStorage.getItem(`tools.pane.ui.${k}`))];

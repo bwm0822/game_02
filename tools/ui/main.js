@@ -134,7 +134,7 @@ function edit(fn, msg, merge = null)
 {
     try
     {
-        const ui = structuredClone(S.ui);
+        const ui = structuredClone(S.ui), refs = foldRefs(ui);
         if (fn(ui) === false) {status('沒有修改'); return false;}
         let n = 0;
         for (const k of ['panels', 'templates']) for (const [id, d] of Object.entries(ui[k]))
@@ -148,6 +148,7 @@ function edit(fn, msg, merge = null)
             pushStep(st, before, merge);
         }
         if (!n) {status('沒有修改'); return false;}
+        remapFold(ui, refs);
         if (msg) status(msg);
         refresh();
         return true;
@@ -538,6 +539,7 @@ async function renameDoc(kind, id)
     }
     catch (e) {showWarn(e.message); return;}
     ws.forEach(x => DOCS.delete(x));
+    renameFold(w, whereOf(kind, to));
     S.open = S.open.map(o => sameDoc(o, {kind, id}) ? {kind, id: to} : o);
     if (sameDoc(S.sel, {kind, id})) S.sel = {kind, id: to};
     status(`已改名 ${id} → ${to}`);
@@ -575,11 +577,122 @@ async function dropDoc(kind, id)
     try {await ST.edit(ui => {if (!(id in ui[k])) return false; delete ui[k][id];});}
     catch (e) {showWarn(e.message); return;}
     DOCS.delete(w);
+    renameFold(w, null);
     status(`已刪除 ${id}`);
     await reload(true);
 }
 
 // ---------- 左欄：節點樹 ----------
+// 摺起來的節點：`<目前面板的 where>:<完整路徑>`（同一份樣板就地看／單獨開各記各的）；預設全展開
+const KEY_FOLD = 'tools.ui.fold';
+const FOLD = new Set((() => {try {return JSON.parse(localStorage.getItem(KEY_FOLD)) ?? [];} catch {return [];}})());
+const saveFold = () => localStorage.setItem(KEY_FOLD, JSON.stringify([...FOLD]));
+const foldKey = (path, sel = S.sel) => `${whereOf(sel.kind, sel.id)}:${path.join('.')}`;
+const parseFold = (k) => {const i = k.indexOf(':'); return [k.slice(0, i), k.slice(i + 1).split('.').map(s => s === TPL ? s : +s)];};
+
+// 每個摺疊 key 的每一段（照 TPL 切）對到 ui 裡的節點物件；edit 改完照物件找新路徑
+function foldRefs(ui)
+{
+    const out = new Map();
+    for (const k of FOLD)
+    {
+        const [w, path] = parseFold(k), [kk, id] = splitW(w);
+        let doc = ui[kk]?.[id], seg = [];
+        const nodes = [];
+        for (const s of [...path, TPL])
+        {
+            if (s !== TPL) {seg.push(s); continue;}
+            const n = nodeAt(doc, seg);
+            if (!n) break;
+            nodes.push(n);
+            doc = ui.templates[n.item];
+            seg = [];
+        }
+        out.set(k, nodes.length === path.filter(s => s === TPL).length + 1 ? {w, kk, id, nodes} : null);
+    }
+    return out;
+}
+function remapFold(ui, refs)
+{
+    if (!refs.size) return;
+    FOLD.clear();
+    for (const r of refs.values())
+    {
+        if (!r) continue;
+        let doc = ui[r.kk]?.[r.id];
+        const path = [];
+        for (const n of r.nodes)
+        {
+            const p = doc && pathOf(doc, n);
+            if (!p) {doc = null; break;}
+            if (path.length) path.push(TPL);
+            path.push(...p);
+            doc = ui.templates[n.item];
+        }
+        if (doc !== null && path.length) FOLD.add(`${r.w}:${path.join('.')}`);
+    }
+    saveFold();
+}
+// 面板／樣板改名、刪除：key 前綴跟著換／丟掉
+function renameFold(from, to)
+{
+    for (const k of [...FOLD])
+    {
+        if (!k.startsWith(from + ':')) continue;
+        FOLD.delete(k);
+        if (to) FOLD.add(to + k.slice(from.length));
+    }
+    saveFold();
+}
+
+// 新選到的節點：祖先全部展開（寫進記憶）＋捲到看得見
+let revealed = null;
+function reveal()
+{
+    const key = S.sel && S.path ? foldKey(S.path) : null;
+    if (key === revealed) return false;
+    revealed = key;
+    if (!key) return false;
+    let n = 0;
+    for (let i = 1; i < S.path.length; i++) if (S.path[i - 1] !== TPL && FOLD.delete(foldKey(S.path.slice(0, i)))) n++;
+    if (n) saveFold();
+    return true;
+}
+
+// 這列底下有沒有東西會長出來（面板根／樣板根不算，不能摺）
+const kidsOf = (n, path, seen) => isDocRoot(path) ? false : !!n.children?.length || (n.type === 'list' && !!S.ui.templates[n.item] && !seen.has(n.item));
+
+// n（含）底下每個能摺的列
+function eachFoldable(n, path, seen, fn)
+{
+    if (kidsOf(n, path, seen)) fn(path);
+    (n.children ?? []).forEach((c, i) => eachFoldable(c, [...path, i], seen, fn));
+    const t = n.type === 'list' && S.ui.templates[n.item];
+    if (t && !seen.has(n.item)) eachFoldable(t, [...path, TPL], new Set([...seen, n.item]), fn);
+}
+const rootSeen = () => new Set(S.sel?.kind === 'template' ? [S.sel.id] : []);
+
+// all（Alt）＝底下每個能摺的列都跟著這列
+function toggleFold(n, path, seen, all)
+{
+    const fold = !FOLD.has(foldKey(path));
+    const set = (p) => fold ? FOLD.add(foldKey(p)) : FOLD.delete(foldKey(p));
+    if (all) eachFoldable(n, path, seen, set);
+    else set(path);
+    saveFold();
+    renderTree();
+}
+// 全展開／全摺疊（目前面板）
+function foldAll(fold)
+{
+    const doc = docOf(S.ui);
+    if (!doc) return;
+    renameFold(foldKey([]).slice(0, -1), null);
+    if (fold) eachFoldable(doc, [], rootSeen(), (p) => FOLD.add(foldKey(p)));
+    saveFold();
+    renderTree();
+}
+
 const nodeLabel = (n) => n.lab ? `「${S.local[n.lab]?.lab ?? n.lab}」` : n.text ? `「${n.text}」` : n.type === 'list' ? `→ ${n.item ?? '?'}` : n.type === 'equip' ? `${n.cat ?? ''} #${n.slot ?? ''}` : '';
 
 function renderTree()
@@ -587,36 +700,69 @@ function renderTree()
     const box = $('tree');
     const doc = docOf(S.ui);
     $('docName').textContent = S.sel ? `${S.sel.kind === 'panel' ? '面板' : '樣板'} ${S.sel.id}` : '';
-    $('treeTitle').replaceChildren(h('span', null, '元件', S.sel && h('span', {class: 'cur'}, S.sel.id)));
+    $('treeTitle').replaceChildren(h('span', null, '元件', S.sel && h('span', {class: 'cur'}, S.sel.id)),
+        doc && h('span', {class: 'foldbtns'},
+            h('button', {title: '全部展開', onclick: () => foldAll(false)}, '⊞'),
+            h('button', {title: '全部摺疊', onclick: () => foldAll(true)}, '⊟')));
     if (!doc) {box.replaceChildren(h('div', {class: 'dim'}, S.sel ? '不見了' : '選一個面板或樣板')); return;}
+    const scroll = reveal();
     const rows = [];
-    // list 底下長出它的樣板（淡紫底）；seen 擋樣板裡的 list 又用到自己
-    const walk = (n, path, where, local, seen, ind) => {
+    // list 底下長出它的樣板（淡紫底）；seen 擋樣板裡的 list 又用到自己；hidden＝在摺起來的列底下（只算數量／問題，不出列）
+    // 回傳這列（含）底下的 {n 列數, err, warn}
+    const walk = (n, path, where, local, seen, ind, hidden) => {
         const warn = S.issues.find(x => x.where === where && samePath(x.path, local));
-        const tplRoot = isDocRoot(path) && path.length > 0;
-        const row = h('div', {
-            class: `item${samePath(path, S.path) ? ' sel' : ''}${path.includes(TPL) ? ' tpl' : ''}`,
-            style: `padding-left: ${4 + ind * 14}px`,
-            dataset: {path: path.join('.')},
-            draggable: isDocRoot(path) ? undefined : 'true',
-            onclick: () => selectNode(path),
-            oncontextmenu: (e) => {e.preventDefault(); selectNode(path); nodeMenu(e, path);},
-        },
-            tplRoot && h('span', {class: 'tplmark'}, `⧉ 樣板 ${where.slice('templates.'.length)}`),
-            h('span', {class: 't'}, isRoot(path) ? '面板' : n.type),
-            n.id && h('span', {class: 'id'}, `#${n.id}`),
-            h('span', {class: 'lab'}, nodeLabel(n)),
-            warn && h('span', {class: `mark ${warn.level === 'error' ? 'warn' : 'wmark'}`, title: warn.msg}, '⚠'));
-        if (isDocRoot(path)) dropRow(row, path);
-        else dragRow(row, path);
-        rows.push(row);
-        (n.children ?? []).forEach((c, i) => walk(c, [...path, i], where, [...local, i], seen, ind + 1));
+        const sum = {n: 1, err: 0, warn: 0};
+        if (warn) sum[warn.level === 'error' ? 'err' : 'warn']++;
+        const kids = kidsOf(n, path, seen), folded = kids && FOLD.has(foldKey(path));
+        const sub = {n: 0, err: 0, warn: 0};
+        const add = (s) => {for (const k in sub) sub[k] += s[k];};
+        let row = null;
+        if (!hidden)
+        {
+            const tplRoot = isDocRoot(path) && path.length > 0;
+            row = h('div', {
+                class: `item${samePath(path, S.path) ? ' sel' : ''}${path.includes(TPL) ? ' tpl' : ''}`,
+                style: `padding-left: ${4 + ind * 14}px`,
+                dataset: {path: path.join('.')},
+                draggable: isDocRoot(path) ? undefined : 'true',
+                onclick: () => selectNode(path),
+                oncontextmenu: (e) => {e.preventDefault(); selectNode(path); nodeMenu(e, path);},
+            },
+                !path.length ? null : h('span', {
+                    class: `farrow${kids ? '' : ' none'}`,
+                    title: kids ? '點一下展開／摺疊，Alt＋點連底下一起' : undefined,
+                    onclick: kids ? (e) => {e.stopPropagation(); toggleFold(n, path, seen, e.altKey);} : undefined,
+                }, kids ? (folded ? '▸' : '▾') : ''),
+                tplRoot && h('span', {class: 'tplmark'}, `⧉ 樣板 ${where.slice('templates.'.length)}`),
+                h('span', {class: 't'}, isRoot(path) ? '面板' : n.type),
+                n.id && h('span', {class: 'id'}, `#${n.id}`),
+                h('span', {class: 'lab'}, nodeLabel(n)));
+            if (isDocRoot(path)) dropRow(row, path);
+            else dragRow(row, path);
+            rows.push(row);
+        }
+        (n.children ?? []).forEach((c, i) => add(walk(c, [...path, i], where, [...local, i], seen, ind + 1, hidden || folded)));
         const t = n.type === 'list' && S.ui.templates[n.item];
-        if (t && !seen.has(n.item)) walk(t, [...path, TPL], `templates.${n.item}`, [], new Set([...seen, n.item]), ind + 1);
+        if (t && !seen.has(n.item)) add(walk(t, [...path, TPL], `templates.${n.item}`, [], new Set([...seen, n.item]), ind + 1, hidden || folded));
+        if (row)
+        {
+            // 摺起來：(n)＋裡面的問題冒上來（顏色取最嚴重的）
+            const bad = folded ? sub.err + sub.warn : 0;
+            if (folded) row.append(h('span', {class: 'fcount'}, `(${sub.n})`));
+            if (warn || bad)
+            {
+                const err = warn?.level === 'error' || (folded && sub.err > 0);
+                const tip = [warn?.msg, bad && `裡面有 ${bad} 個問題`].filter(Boolean).join('\n');
+                row.append(h('span', {class: `mark ${err ? 'warn' : 'wmark'}`, title: tip}, '⚠'));
+            }
+        }
+        for (const k in sum) sum[k] += sub[k];
+        return sum;
     };
     const where = `${S.sel.kind === 'panel' ? 'panels' : 'templates'}.${S.sel.id}`;
-    walk(doc, [], where, [], new Set(S.sel.kind === 'template' ? [S.sel.id] : []), 0);
+    walk(doc, [], where, [], rootSeen(), 0, false);
     box.replaceChildren(...rows);
+    if (scroll) box.querySelector('.item.sel')?.scrollIntoView({block: 'nearest'});
 }
 
 // 拖曳排順序：上 1/4＝插前面、下 1/4＝插後面、中間＝放進去（容器）或插後面
@@ -1056,4 +1202,4 @@ const showIssues = (on) => {
 $('btnIssues').onclick = () => showIssues($('issues').hidden);showIssues((() => {try {return !!localStorage.getItem('tools.ui.issues');} catch {return false;}})());
 reloadGame();
 
-window.__ui = {S, DOCS, edit, editLocal, save, saveAll, cancelDoc, dropDoc, renameDoc, isDirty, undoOf: (w = curWhere()) => DOCS.get(w)?.undo ?? [], select, clickDoc, closeDoc, selectNode, moveNode, moveTo, undoRedo, nodeAt, nodeIn, docOf, reload, TPL};
+window.__ui = {S, DOCS, edit, editLocal, save, saveAll, cancelDoc, dropDoc, renameDoc, isDirty, undoOf: (w = curWhere()) => DOCS.get(w)?.undo ?? [], select, clickDoc, closeDoc, selectNode, moveNode, moveTo, undoRedo, nodeAt, nodeIn, docOf, reload, TPL, FOLD, foldAll};
