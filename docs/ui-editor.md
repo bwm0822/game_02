@@ -47,7 +47,7 @@ UI 面板的**版面**寫在 `public/assets/json/ui.json`（手寫來源檔，�
 | `equip` | `EquipSlot` | slot（owner.equips 索引）／cat（`GM.CAT` 名字用 `|` 連；表單是下拉勾選：只列單一 bit 的名字（不列 ALL／ARMOR）、照宣告順序接、清單外的名字保留標 ⚠、全不勾＝刪欄位＋檢查警告「放不進任何東西」、同一次打開連續勾＝一步 undo）／size |
 | `doll` | `Doll` 紙娃娃 | width／height |
 | `pic` | `Pic` 圖框（頭像，程式 `setIcon()`），沒寫寬高＝`GM.PORTRAITS_W/H` | width／height／bg |
-| `button` | `uButton`；`click`＝按下時呼叫面板的哪個方法（帶 btn，如 `close`、`confirm`、`_option`，沒有那個方法 dlog 警告）；符號鈕寫 `icon`（不進翻譯）；`style`＝`UI.BTN` 的值（`itm`＝清單項目）；沒 icon 也沒字＝空字（樣板用，程式 `setText()`） ｜`bg`＝`UI.BG` 名字（hover 回復成它的顏色／alpha） | lab／text／icon／click／style／bg |
+| `button` | `uButton`；`click`＝按下時呼叫面板的哪個方法（帶 btn，如 `close`、`confirm`、`_option`，沒有那個方法 dlog 警告）；符號鈕寫 `icon`（不進翻譯）；`style`＝`UI.BTN` 的值（`itm`＝清單項目）；沒 icon 也沒字＝空字（樣板用，程式 `setText()`）；`bg`＝`UI.BG` 名字（hover 回復成它的顏色／alpha） | lab／text／icon／click／style／bg |
 | `spacer` | rexUI `addSpace()` 的彈性空白，預設 `proportion:1` | — |
 | `slider` | `uSlider`（數值滑桿，程式 `setRange()`／`value`），預設 `expand` | width |
 | `tabs` | `uTabs`＋捲動頁 `uScroll`（`getElement('panel')`；`page:"sizer"`＝改成空的直排 Sizer、程式自己放頁面，`fill:"yes"`＝頁面跟著 tabs 撐開，tabs 自己要寫 `proportion`）；`tabs`＝分頁按鈕 `[{text|lab, name}]`（`text` 原樣、不進翻譯，`lab`＝local.json key）、`side`＝按鈕在哪邊、`click`＝按分頁呼叫面板方法（帶 btn）、width／height／bg／space＝頁面、`slider:"auto"`＝不能捲時藏捲軸；`tabs.init()` 預設點 `side` 那排第一個 | tabs／side／click／width／height／bg／space／slider |
