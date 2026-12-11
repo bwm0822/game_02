@@ -1,25 +1,14 @@
 ﻿import UiFrame from './uiframe.js'
-import {GM,UI} from '../core/setting.js'
+import {UI} from '../core/setting.js'
 
+// 版面在 ui.json 的 panels.cover；show／close 計次，最後一個 close 才藏
 export default class UiCover extends UiFrame
 {
     constructor(scene)
     {
-        const config=
-        {
-            width: GM.w,
-            height : GM.h,
-        }
-        super(scene, config, UI.TAG.COVER);
+        super(scene, {ui:'cover'}, UI.TAG.COVER);
         UiCover.instance = this;
-
-        this.addBg(scene,{color:GM.COLOR.DARK,alpha:0.5})
-            .setOrigin(0)
-            .layout()
-            .hide()
-
-        // this.setInteractive()
-        //     .on('pointerdown',()=>{UiDragged.drop();})
+        this.layout().hide();
         this.setInteractive();
         this._cnt=0;
     }

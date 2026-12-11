@@ -464,6 +464,8 @@ export const UI =
         SLOT_NB:{color:GM.COLOR.SLOT},
         PRIMARY:{color:GM.COLOR.PRIMARY},
         CLEAR:{alpha:0},
+        BLACK:{color:GM.COLOR.BLACK},
+        DARK_DIM:{color:GM.COLOR.DARK,alpha:0.5},
         DARK_BORDER:{color:GM.COLOR.DARK,strokeColor:GM.COLOR.GRAY,strokeWidth:2},
         DIM:{color:GM.COLOR.BLACK,alpha:0.5},
         DIM_L:{color:GM.COLOR.BLACK,alpha:0.5,radius:{tl:10,bl:10}},

@@ -4,7 +4,7 @@ import {run} from './harness.mjs'
 import fs from 'fs'
 
 const SNAP = './scripts/test/snap';
-const PANELS = ['inv', 'storage', 'steal', 'trade', 'confirm', 'count', 'popup', 'message', 'profile', 'observe', 'main', 'setting', 'select', 'time', 'misc', 'maplegend', 'effect', 'buttons'];
+const PANELS = ['inv', 'storage', 'steal', 'trade', 'confirm', 'count', 'popup', 'message', 'profile', 'observe', 'main', 'setting', 'select', 'time', 'misc', 'maplegend', 'effect', 'buttons', 'gameover', 'changescene', 'cover'];
 const ARGS = {confirm: ['確定要這樣做嗎？'], count: [1, 8]};
 const PUSH = {popup: '測試提示訊息', message: '第一行訊息'};
 const FRESH = {setting: '/src/ui/uisetting.js', select: '/src/ui/uiselect.js'};    // 主選單建的面板：開新局後已銷毀，在 UI 場景現建一個
@@ -116,6 +116,20 @@ run('uibuild', async t => {
         return [...out, hit.join(), B.isOpen];
     });
     t.eq('buttons：選項照順序、跳在按鈕上方、點了呼叫 onclick 並關掉', JSON.stringify(opt), '["甲/乙/丙",true,"乙",false]');
+
+    const full = await t.eval(async d => {
+        const C = d.GM.COLOR, bg = tag => {const r = d.Ui.get(tag).getElement('bg'); return [r.fillColor, r.fillAlpha];};
+        const out = {gameover: bg('gameover'), changescene: bg('changescene'), cover: bg('cover'), want: [[C.BLACK, 0.5], [C.BLACK, 1], [C.DARK, 0.5]]};
+        const G = d.Ui.get('gameover'), sent = [];
+        G.send = (e) => sent.push(e);
+        G.show();
+        G.getElement('bg').emit('pointerdown');
+        delete G.send;
+        out.click = [sent.join(), G.isOpen];
+        return out;
+    });
+    t.eq('全螢幕底的顏色／透明度（gameover／changescene／cover）', JSON.stringify([full.gameover, full.changescene, full.cover]), JSON.stringify(full.want));
+    t.eq('gameover：點底送 restart 並關掉', JSON.stringify(full.click), '["restart",false]');
 
     const msg = await t.eval(async d => {
         const m = d.Ui.get('message');

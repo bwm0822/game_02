@@ -372,6 +372,18 @@
       "cover": true,
       "children": [{"type": "list", "id": "opts", "item": "optBtn", "orientation": "y", "expand": true}]
     },
+    "gameover": {
+      "width": 1024,
+      "height": 768,
+      "bg": "DIM",
+      "children": [
+        {"type": "spacer"},
+        {"type": "text", "text": "GameOver", "fontSize": 64, "align": "bottom", "padding": {"bottom": 192}},
+        {"type": "spacer"}
+      ]
+    },
+    "changescene": {"anchor": "left-top", "width": 1024, "height": 768, "bg": "BLACK"},
+    "cover": {"anchor": "left-top", "width": 1024, "height": 768, "bg": "DARK_DIM"},
     "count": {
       "width": 300,
       "height": 100,

@@ -3451,5 +3451,11 @@
       "t": "Mithril Boots",
       "r": "mt"
     }
+  },
+  "uipanel.gameover": {
+    "GameOver": {
+      "t": "Game Over",
+      "r": "mt"
+    }
   }
 }
