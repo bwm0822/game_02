@@ -1,86 +1,26 @@
 import UiFrame from './uiframe.js'
 import * as ui from './uicomponents.js'
 import {GM,UI} from '../core/setting.js'
-import {MatSlot,OutputSlot} from './uiclass.js'
 import DB from '../data/db.js';
 import UiInv from './uiinv.js'
 import UiInfo from './uiinfo.js'
 
+// 版面在 ui.json 的 panels.manufacture：menu＝配方清單、mats＝材料格、output＝成品格（格子變了 change 呼叫 check）、make 鈕
 export default class UiManufacture extends UiFrame
 {
     static instance = null;
+    static need = ['menu', 'mats', 'output', 'make'];
+
     constructor(scene)
     {
-         let config =
-        {
-            x : 0,
-            y : 0,
-            width: 500,
-            height : 500,
-            orientation : 'y',
-            space:UI.SPACE.FRAME,
-        }
-        super(scene, config, UI.TAG.MANUFACTURE);
+        super(scene, {ui:'manufacture'}, UI.TAG.MANUFACTURE);
         UiManufacture.instance = this;
 
-        this.addBg(scene)
-            .addTop(scene, UI.TAG.MANUFACTURE)
-            .addMain(scene)
-            .setOrigin(0)
-            .layout()
-            .hide()
-    }
-
-    addMain(scene)
-    {
-        const cfg_row=
-        {
-            orientation:'x',
-            // bg:{color:GM.COLOR.RED},
-            ext:{expand:true,proportion:1},
-            space:{item:10},
-        }
-        let row = ui.uPanel.call(this,scene,cfg_row);
-
-        // 1. menu
-        const cfg_menu=
-        {
-            width:100,
-        }
-        this._menu = ui.uScroll.call(row,scene,cfg_menu);
-
-        // 2. main
-        const cfg_main=
-        {
-            orientation:'y',
-            ext:{expand:true,proportion:1},
-            // bg:{color:GM.COLOR.BLACK},
-            space:{left:0,bottom:10,top:0,right:0,item:50},
-        }
-        const main = ui.uPanel.call(row,scene,cfg_main);
-
-        // 3. material
-        const addItem=(i)=>{return new MatSlot(scene,80,80,i,
-                                                {onset:this.check.bind(this)});}
-        const cfg_mat=
-        {
-            addItem:addItem,
-            test:true,
-        }
-        this._mats = ui.uGrid.call(main,scene,cfg_mat);
-
-        // 4. output
-        this._output = new OutputSlot(scene,80,80,
-                                        {onset:this.check.bind(this)});
-        main.add(this._output)
-
-        // 5. make
-        this._make = ui.uButton.call(main, scene, 
-                                        {text:'manufacture'.lab(),
-                                        onclick:this.make.bind(this)})
-                            .setEnable(false);
-
-        return this;
+        this._menu = this.$('menu');
+        this._mats = this.$('mats');
+        this._output = this.$('output');
+        this._make = this.$('make').setEnable(false);
+        this.layout().hide();
     }
 
     check()

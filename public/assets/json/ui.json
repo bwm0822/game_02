@@ -433,6 +433,78 @@
         {"type": "button", "id": "place", "lab": "place", "style": "option", "on": "down", "click": "place", "expand": true}
       ]
     },
+    "dialog": {
+      "anchor": "center-bottom",
+      "width": 650,
+      "height": 300,
+      "orientation": "y",
+      "space": "FRAME",
+      "bg": true,
+      "cover": {"alpha": 0.5, "touchClose": false},
+      "children": [
+        {
+          "type": "panel",
+          "id": "spkA",
+          "bg": "LIGHT",
+          "space": "LRTBI_10",
+          "expand": true,
+          "proportion": 1,
+          "children": [
+            {"type": "pic", "id": "picA", "bg": "SLOT"},
+            {
+              "type": "panel",
+              "orientation": "y",
+              "bg": "BORDER",
+              "space": "LRTB_5",
+              "expand": true,
+              "proportion": 1,
+              "children": [{"type": "text", "id": "name", "align": "left"}, {"type": "text", "id": "text", "wrapWidth": 500, "align": "left"}]
+            }
+          ]
+        },
+        {
+          "type": "panel",
+          "id": "spkB",
+          "bg": "DARK",
+          "space": "LRTBI_10",
+          "expand": true,
+          "proportion": 1,
+          "children": [{"type": "pic", "id": "picB", "bg": "SLOT"}, {"type": "scroll", "id": "opts", "proportion": 1}]
+        }
+      ]
+    },
+    "manufacture": {
+      "anchor": "left-top",
+      "width": 500,
+      "height": 500,
+      "orientation": "y",
+      "space": "FRAME",
+      "bg": true,
+      "children": [
+        {"type": "top", "lab": "manufacture"},
+        {
+          "type": "panel",
+          "space": {"item": 10},
+          "expand": true,
+          "proportion": 1,
+          "children": [
+            {"type": "scroll", "id": "menu", "width": 100},
+            {
+              "type": "panel",
+              "orientation": "y",
+              "space": {"left": 0, "bottom": 10, "top": 0, "right": 0, "item": 50},
+              "expand": true,
+              "proportion": 1,
+              "children": [
+                {"type": "matgrid", "id": "mats", "change": "check"},
+                {"type": "output", "id": "output", "change": "check"},
+                {"type": "button", "id": "make", "lab": "manufacture", "click": "make"}
+              ]
+            }
+          ]
+        }
+      ]
+    },
     "count": {
       "width": 300,
       "height": 100,

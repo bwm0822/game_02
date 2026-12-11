@@ -4,7 +4,7 @@ import {run} from './harness.mjs'
 import fs from 'fs'
 
 const SNAP = './scripts/test/snap';
-const PANELS = ['inv', 'storage', 'steal', 'trade', 'confirm', 'count', 'popup', 'message', 'profile', 'observe', 'main', 'setting', 'select', 'time', 'misc', 'maplegend', 'effect', 'buttons', 'gameover', 'changescene', 'cover', 'info', 'option'];
+const PANELS = ['inv', 'storage', 'steal', 'trade', 'confirm', 'count', 'popup', 'message', 'profile', 'observe', 'main', 'setting', 'select', 'time', 'misc', 'maplegend', 'effect', 'buttons', 'gameover', 'changescene', 'cover', 'info', 'option', 'dialog', 'manufacture'];
 const ARGS = {confirm: ['確定要這樣做嗎？'], count: [1, 8]};
 const PUSH = {popup: '測試提示訊息', message: '第一行訊息'};
 const FRESH = {setting: '/src/ui/uisetting.js', select: '/src/ui/uiselect.js'};    // 主選單建的面板：開新局後已銷毀，在 UI 場景現建一個
@@ -22,6 +22,11 @@ run('uibuild', async t => {
             if (push) {f.push(push);}
             else if (tag === 'buttons') {f.show(d.Ui.get('main').$type('button')[5], [{text: '切換模式', onclick() {}}, {text: '存檔', onclick() {}}]);}
             else if (tag === 'info') {const b = d.Ui.get('main').$type('button')[5]; b.key = 'save'; f.show(d.UI.INFO.BTN, b);}
+            else if (tag === 'dialog') {f.show(d.GM.player.scene.roles.find(r => r.getDialog && r !== d.GM.player));}
+            else if (tag === 'manufacture') {
+                const st = {capacity: 9, items: []};
+                f.show({menu: ['torch', 'bread'], sel: 'torch', cat: d.GM.CAT.ITEM, storage: st, output: null, check: () => false, make() {}});
+            }
             else if (tag === 'option') {const {EN, DIS, HIDE} = d.GM; f.show(200, 200, {talk: EN, trade: DIS, observe: EN, attack: HIDE, sell: EN, split: DIS}, null);}
             else {f.show(...(args ?? [owner]));}
             f.layout();
@@ -149,6 +154,20 @@ run('uibuild', async t => {
         return [...out, cmds.join(), O.isOpen];
     });
     t.eq('option：照 options 顯示、新指令照樣板 optItem 接在最後、按下＝act（talk／ring_bell）', JSON.stringify(op), '["talk,attack,ring_bell","[color=red]ring_bell[/color]",true,"talk,ring_bell",false]');
+
+    const mf = await t.eval(async d => {
+        const M = d.Ui.get('manufacture');
+        let ok = false, made = 0;
+        M.show({menu: ['torch'], sel: 'torch', cat: d.GM.CAT.ITEM, storage: {capacity: 9, items: []}, output: null, check: () => ok, make() {made++;}});
+        const a = M._make.isInteractive?.() ?? !!M._make.input?.enabled;
+        ok = true;
+        M.$('mats').getElement('items')[0].onset();
+        const b = !!M._make.input?.enabled;
+        M.$('make').emit('pointerup');
+        M.close();
+        return [M.$('mats').getElement('items').length, a, b, made];
+    });
+    t.eq('manufacture：9 格材料、格子 change 呼叫 check、可做時按鈕亮、按了 make', JSON.stringify(mf), '[9,false,true,1]');
 
     const msg = await t.eval(async d => {
         const m = d.Ui.get('message');

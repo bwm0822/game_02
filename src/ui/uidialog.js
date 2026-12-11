@@ -2,69 +2,29 @@ import UiFrame from "./uiframe"
 import * as ui from './uicomponents.js'
 import {GM,UI} from '../core/setting.js'
 
+// 版面在 ui.json 的 panels.dialog：spkA＝對方（頭像 picA、name、text 分頁顯示），spkB＝玩家（頭像 picB、選項捲動框 opts）
 export default class UiDialog extends UiFrame
 {
     static instance = null;
+    static need = ['spkA', 'picA', 'name', 'text', 'spkB', 'picB', 'opts'];
+
     constructor(scene)
     {
-        const config =
-        {
-            x : GM.w/2,
-            y : GM.h,
-            width : 650,
-            height : 300,
-            orientation : 'y',
-            // space: 10,
-            space:UI.SPACE.FRAME,
-            cover: {touchClose:false,alpha:0.5},
-        }
-
-        super(scene, config, UI.TAG.DIALOG)
+        super(scene, {ui:'dialog'}, UI.TAG.DIALOG)
         UiDialog.instance = this;
 
-        this.addBg(scene)
-            // .addTop(scene, 'unit test')
-            .addSpeakerA(scene)
+        this.addSpeakerA(scene)
             .addSpeakerB(scene)
-            .setOrigin(0.5,1)
             .layout()
             .hide()
-
-        // this.unit_test()
-
-    }
-
-    unit_test()
-    {
-        this._spkA.setName('Karen')
-                    .setText('Test')
-                    .next()
-
-        this._spkB.setText(['交談','交易','離開'])
-
-        this.layout()
     }
 
     addSpeakerA(scene)
     {
-        const p = ui.uPanel.call(this,scene,
-                                    {bg:{color:GM.COLOR.LIGHT},
-                                    space:UI.SPACE.LRTBI_10,
-                                    ext:{expand:true,proportion:1}})
-
-        const uIcon = ui.uPic.call(p,scene,{w:GM.PORTRAITS.W,h:GM.PORTRAITS.H,
-                                        bg:UI.BG.SLOT,
-                                        // ext:{align:'top'}
-                                    });
-
-        const pR= ui.uPanel.call(p,scene,{bg:UI.BG.BORDER,
-                                            orientation:'y',
-                                            space:UI.SPACE.LRTB_5,
-                                            ext:{expand:true,proportion:1}});
-        const uName = ui.uBbc.call(pR,scene,{text:`[color=yellow]阿凡達[/color]`,
-                                                ext:{align:'left'}})
-        const uText = ui.uBbc.call(pR,scene,{text:'內容',wrapWidth:500,
-                                                ext:{align:'left'}})
+        const p = this.$('spkA');
+        const uIcon = this.$('picA');
+        const uName = this.$('name');
+        const uText = this.$('text');
 
         // page
         const lineCnt=3;
@@ -86,18 +46,9 @@ export default class UiDialog extends UiFrame
 
     addSpeakerB(scene)
     {
-        const p = ui.uPanel.call(this,scene,
-                                    {bg:{color:GM.COLOR.DARK},
-                                    space:UI.SPACE.LRTBI_10,
-                                    ext:{expand:true,proportion:1}});
-
-        const pic = ui.uPic.call(p,scene,{w:GM.PORTRAITS.W,h:GM.PORTRAITS.H,
-                                        bg:UI.BG.SLOT,
-                                        // ext:{align:'top'} 
-                                    });
-
-        const scroll = ui.uScroll.call(p,scene,{
-                        ext:{expand:true,proportion:1}});
+        const p = this.$('spkB');
+        const pic = this.$('picB');
+        const scroll = this.$('opts');
 
         p.setIcon = (icon)=>{pic.setIcon(icon); return p;}
         p.setDialog = (options)=>{

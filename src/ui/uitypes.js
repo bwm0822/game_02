@@ -1,7 +1,7 @@
 import {Space} from 'phaser3-rex-plugins/templates/ui/ui-components.js'
 import {GM} from '../core/setting.js'
 import * as ui from './uicomponents.js'
-import {EquipSlot, Doll, AbilitySlot} from './uiclass.js'
+import {EquipSlot, Doll, AbilitySlot, MatSlot, OutputSlot} from './uiclass.js'
 import {TYPES} from './uibuild.js'
 import {SCHEMA} from '../data/uischema.js'
 
@@ -48,6 +48,14 @@ const MAKE =
         return tabs;
     },
     progress: (s, n) => ui.uProgress(s, clean({width:n.width, height:n.height, barColor:GM.COLOR[n.color]})),
+    scroll: (s, n, R) => ui.uScroll(s, clean({width:n.width, height:n.height, bg:R.bg(n.bg), space:R.space(n.space),
+                                              hideUnscrollableSlider:n.slider === 'auto' || undefined})),
+    matgrid: (s, n, R) => {
+        const S = n.size ?? 80, onset = n.change ? (...a) => R.click(n.change, ...a) : undefined;
+        return ui.uGrid(s, clean({column:n.column, row:n.row, bg:R.bg(n.bg), space:R.space(n.space),
+                                  addItem:(i) => new MatSlot(s, S, S, i, {onset})}));
+    },
+    output: (s, n, R) => {const S = n.size ?? 80; return new OutputSlot(s, S, S, {onset:n.change ? (...a) => R.click(n.change, ...a) : undefined});},
     fix: (s, n, R) => ui.uFix(s, clean({width:n.width, align:n.lineAlign, space:R.space(n.space), bg:R.bg(n.bg)})),
     abslot: (s, n) => {const S = n.size ?? 50; return new AbilitySlot(s, S, S, n.slot);},
 };

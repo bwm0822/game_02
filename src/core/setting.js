@@ -465,6 +465,8 @@ export const UI =
         PRIMARY:{color:GM.COLOR.PRIMARY},
         CLEAR:{alpha:0},
         BLACK:{color:GM.COLOR.BLACK},
+        DARK:{color:GM.COLOR.DARK},
+        LIGHT:{color:GM.COLOR.LIGHT},
         DARK_DIM:{color:GM.COLOR.DARK,alpha:0.5},
         DARK_BORDER:{color:GM.COLOR.DARK,strokeColor:GM.COLOR.GRAY,strokeWidth:2},
         DARK_BORDER3:{color:GM.COLOR.DARK,strokeColor:GM.COLOR.GRAY,strokeWidth:3},
