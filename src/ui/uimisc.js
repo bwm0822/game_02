@@ -1,63 +1,38 @@
 import UiFrame from './uiframe.js'
-import * as ui from './uicomponents.js'
 import {GM,UI} from '../core/setting.js'
 import {PQuest} from './pquest.js'
 import {PMap} from './pmap.js'
 
+// 版面在 ui.json 的 panels.misc；分頁 click 呼叫 onTab(btn)，頁面（page:"sizer"）裡放任務／地圖兩頁
 export default class UiMisc extends UiFrame
 {
     static instance = null;
+    static need = ['tabs'];
+
     constructor(scene)
     {
-        let config =
-        {
-            x : GM.w/2,
-            y : GM.h/2,
-            width : GM.w,
-            height : GM.h,
-            orientation : 'y',
-            space:UI.SPACE.FRAME,
-        }
-
-        super(scene, config, UI.TAG.MISC);
+        super(scene, {ui:'misc'}, UI.TAG.MISC);
         UiMisc.instance = this;
 
-        // layout
-        this.addBg(scene)
-            .addTop(scene,'misc')
-            .addTabs(scene)
-            .layout()
-            .hide()
+        this._tabs = this.$('tabs');
+        this._quest = new PQuest(scene, this.toMap.bind(this));
+        this._map = new PMap(scene);
+        this._tabs.getElement('panel')
+            .add(this._quest,{expand:true,proportion:1})
+            .add(this._map,{expand:true,proportion:1});
+        this.layout().hide();
     }
 
-    addTabs(scene)
+    onTab(btn)
     {
-        this._tabs = ui.uTabs.call(this, scene, {
-            top: [{text:'quest'.lab(),name:'quest'},{text:'map'.lab(),name:'map'}],
-            onclick:(btn)=>{this._pageName=btn.name;this.updatePage();},
-            createpanel:()=>this.createPages(scene),
-            fill:true,
-        })
-        return this;
+        this._pageName = btn.name;
+        this.updatePage();
     }
 
     toMap(pos, questId)
     {
         this._tabs.emitButtonClick('top', 1);
         this._page.focusOn(pos, questId);
-    }
-
-    createPages(scene)
-    {
-        const config=
-        {
-            orientation : 'y',
-        }
-        const p=scene.rexUI.add.sizer(config);
-        this._quest = new PQuest(scene, this.toMap.bind(this));
-        this._map = new PMap(scene)
-        p.add(this._quest,{expand:true,proportion:1}).add(this._map,{expand:true,proportion:1})
-        return p;
     }
 
     updatePage()

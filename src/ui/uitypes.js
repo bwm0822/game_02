@@ -23,8 +23,12 @@ const MAKE =
     doll: (s, n) => new Doll(s, n.width ?? GM.SLOT_SIZE, n.height ?? GM.SLOT_SIZE),
     pic: (s, n, R) => new ui.Pic(s, n.width ?? GM.PORTRAITS_W, n.height ?? GM.PORTRAITS_H, clean({bg:R.bg(n.bg)})),
     // 沒 icon 也沒字＝空字（程式之後 setText 才有東西可換）
-    button: (s, n, R) => ui.uButton(s, clean({text:R.text(n) ?? (n.icon ? undefined : ''), icon:n.icon, style:n.style,
-                                              onclick:n.click ? (btn) => R.click(n.click, btn) : undefined})),
+    button: (s, n, R) => {
+        const bg = R.bg(n.bg);
+        return ui.uButton(s, clean({text:R.text(n) ?? (n.icon ? undefined : ''), icon:n.icon, style:n.style,
+                                    bg, cBG:bg?.color, aBG:bg?.alpha,
+                                    onclick:n.click ? (btn) => R.click(n.click, btn) : undefined}));
+    },
     spacer: (s) => new Space(s),
     slider: (s, n) => ui.uSlider(s, clean({width:n.width})),
     tabs: (s, n, R) => {
@@ -32,8 +36,11 @@ const MAKE =
         const tabs = ui.uTabs(s, {
             [side]: (n.tabs ?? []).map(({lab, ...b}) => lab ? {...b, text:lab.lab()} : b),
             onclick: n.click ? (btn) => R.click(n.click, btn) : undefined,
-            createpanel: () => ui.uScroll(s, clean({width:n.width, height:n.height, bg:R.bg(n.bg), space:R.space(n.space),
-                                                    hideUnscrollableSlider:n.slider === 'auto' || undefined})),
+            createpanel: () => n.page === 'sizer'
+                ? ui.uPanel(s, clean({orientation:'y', width:n.width, height:n.height, bg:R.bg(n.bg), space:R.space(n.space)}))
+                : ui.uScroll(s, clean({width:n.width, height:n.height, bg:R.bg(n.bg), space:R.space(n.space),
+                                       hideUnscrollableSlider:n.slider === 'auto' || undefined})),
+            fill: n.fill === 'yes',
         });
         const init = tabs.init;
         tabs.init = (group = side) => init(group);

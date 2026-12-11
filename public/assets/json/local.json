@@ -262,6 +262,10 @@
     "lab": "地圖",
     "grp": "general"
   },
+  "misc": {
+    "lab": "日誌",
+    "grp": "general"
+  },
   "effect": {
     "lab": "效果",
     "grp": "general"

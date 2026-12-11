@@ -47,10 +47,10 @@ UI 面板的**版面**寫在 `public/assets/json/ui.json`（手寫來源檔，�
 | `equip` | `EquipSlot` | slot（owner.equips 索引）／cat（`GM.CAT` 名字用 `|` 連；表單是下拉勾選：只列單一 bit 的名字（不列 ALL／ARMOR）、照宣告順序接、清單外的名字保留標 ⚠、全不勾＝刪欄位＋檢查警告「放不進任何東西」、同一次打開連續勾＝一步 undo）／size |
 | `doll` | `Doll` 紙娃娃 | width／height |
 | `pic` | `Pic` 圖框（頭像，程式 `setIcon()`），沒寫寬高＝`GM.PORTRAITS_W/H` | width／height／bg |
-| `button` | `uButton`；`click`＝按下時呼叫面板的哪個方法（帶 btn，如 `close`、`confirm`、`_option`，沒有那個方法 dlog 警告）；符號鈕寫 `icon`（不進翻譯）；`style`＝`UI.BTN` 的值（`itm`＝清單項目）；沒 icon 也沒字＝空字（樣板用，程式 `setText()`） | lab／text／icon／click／style |
+| `button` | `uButton`；`click`＝按下時呼叫面板的哪個方法（帶 btn，如 `close`、`confirm`、`_option`，沒有那個方法 dlog 警告）；符號鈕寫 `icon`（不進翻譯）；`style`＝`UI.BTN` 的值（`itm`＝清單項目）；沒 icon 也沒字＝空字（樣板用，程式 `setText()`） ｜`bg`＝`UI.BG` 名字（hover 回復成它的顏色／alpha） | lab／text／icon／click／style／bg |
 | `spacer` | rexUI `addSpace()` 的彈性空白，預設 `proportion:1` | — |
 | `slider` | `uSlider`（數值滑桿，程式 `setRange()`／`value`），預設 `expand` | width |
-| `tabs` | `uTabs`＋捲動頁 `uScroll`（`getElement('panel')`）；`tabs`＝分頁按鈕 `[{text|lab, name}]`（`text` 原樣、不進翻譯，`lab`＝local.json key）、`side`＝按鈕在哪邊、`click`＝按分頁呼叫面板方法（帶 btn）、width／height／bg／space＝頁面、`slider:"auto"`＝不能捲時藏捲軸；`tabs.init()` 預設點 `side` 那排第一個 | tabs／side／click／width／height／bg／space／slider |
+| `tabs` | `uTabs`＋捲動頁 `uScroll`（`getElement('panel')`；`page:"sizer"`＝改成空的直排 Sizer、程式自己放頁面，`fill:"yes"`＝頁面跟著 tabs 撐開，tabs 自己要寫 `proportion`）；`tabs`＝分頁按鈕 `[{text|lab, name}]`（`text` 原樣、不進翻譯，`lab`＝local.json key）、`side`＝按鈕在哪邊、`click`＝按分頁呼叫面板方法（帶 btn）、width／height／bg／space＝頁面、`slider:"auto"`＝不能捲時藏捲軸；`tabs.init()` 預設點 `side` 那排第一個 | tabs／side／click／width／height／bg／space／slider |
 | `progress` | `uProgress` 進度條（`setValue(cur, max)`）；`color`＝`GM.COLOR` 名字 | width／height／color |
 | `abslot` | `AbilitySlot` 技能快捷格 | slot（技能欄索引）／size（預設 50） |
 
@@ -119,7 +119,7 @@ export default class UiInv extends UiFrame
 2. 寫 ui.json、面板 class 改成 `{ui:'<id>'}`＋`static need`＋`$()`。
 3. `node scripts/test/uibuild.mjs`：物件數量、類別、位置大小差 >1px 都 ✘；一致後刪快照（之後測試只查 need 的 id 都在）。
 
-已搬（版面跟舊程式完全一致）：背包 `UiInv`、倉庫 `UiStorage`、偷竊 `UiSteal`、交易 `UiTrade`（2026-12-11，加了 `pic`）、確認 `UiConfirm`、數量 `UiCount`（同日，加了 `button`／`spacer`／`slider`，`cancle()` 改名 `cancel()`）、提示框 `UiPopup`（固定 `text#msg` 換字）、訊息 `UiMessage`（`list#lines`＋樣板 `msgLine`、`addRow()`；多一層 list，文字位置一樣）、角色資訊 `UiProfile`（加了 `tabs`、`UI.BG.PRIMARY`；屬性列由程式填進 `stats`）、觀察 `UiObserve`（只資料化外框＋`content`，內容照物件種類由 `update()` 建）、快捷列 `UiMain`（加了 `progress`／`abslot`；擋點擊的透明底 `_enCtrl` 留在 JS）、設定 `UiSetting`（tabs 加 `side`／`space`／`slider`／`lab`；設定項目照舊由程式建）。`UiSetting` 是主選單場景建的，`uibuild.mjs` 用 `FRESH` 在 UI 場景現建一個再量、選角 `UiSelect`（同上 FRESH；角色按鈕＝`list#roles`＋樣板 `roleBtn`，click `onRole(btn)`、`btn.roleId`）、時間 `UiTime`（底框寬度照 JS 先放的 `D1 00:00` 量，`updateTime` 不重排）。`uibuild.mjs` 的 `PANELS` 用 `ARGS` 給 show 參數、`PUSH` 給 push 訊息，其他用 `Object.create(玩家)` 當 owner（`stopSteal`／`stopTrade`／`close` 是空函式）。**明文不搬**：`UiCursor`、`UiDragged`、`UiDebuger`、`UiMark`（不是版面型 UI）。畫布型面板（技能樹、小地圖）用 `custom` 佔位格只把外框資料化。
+已搬（版面跟舊程式完全一致）：背包 `UiInv`、倉庫 `UiStorage`、偷竊 `UiSteal`、交易 `UiTrade`（2026-12-11，加了 `pic`）、確認 `UiConfirm`、數量 `UiCount`（同日，加了 `button`／`spacer`／`slider`，`cancle()` 改名 `cancel()`）、提示框 `UiPopup`（固定 `text#msg` 換字）、訊息 `UiMessage`（`list#lines`＋樣板 `msgLine`、`addRow()`；多一層 list，文字位置一樣）、角色資訊 `UiProfile`（加了 `tabs`、`UI.BG.PRIMARY`；屬性列由程式填進 `stats`）、觀察 `UiObserve`（只資料化外框＋`content`，內容照物件種類由 `update()` 建）、快捷列 `UiMain`（加了 `progress`／`abslot`；擋點擊的透明底 `_enCtrl` 留在 JS）、設定 `UiSetting`（tabs 加 `side`／`space`／`slider`／`lab`；設定項目照舊由程式建）。`UiSetting` 是主選單場景建的，`uibuild.mjs` 用 `FRESH` 在 UI 場景現建一個再量、選角 `UiSelect`（同上 FRESH；角色按鈕＝`list#roles`＋樣板 `roleBtn`，click `onRole(btn)`、`btn.roleId`）、時間 `UiTime`（底框寬度照 JS 先放的 `D1 00:00` 量，`updateTime` 不重排）、日誌 `UiMisc`（tabs `page:"sizer"`＋`fill`，任務／地圖頁 `PQuest`／`PMap` 由程式放進去；寬高寫死 1024×768＝`GM.w/h`；標題 `misc` 原本 local.json 沒有、一直顯示紅字，補成「日誌」）、地圖圖例 `UiMapLegend`（`UI.BG` 加 `CLEAR`／`DIM`／`DIM_L`；收合鈕原本寫 `tcon`、`uLabel` 不認，一直沒箭頭，改成 `icon` 修好；勾選鈕前面的 🏷️／📜 由 JS 加在 lab 前）。`uibuild.mjs` 的 `PANELS` 用 `ARGS` 給 show 參數、`PUSH` 給 push 訊息，其他用 `Object.create(玩家)` 當 owner（`stopSteal`／`stopTrade`／`close` 是空函式）。**明文不搬**：`UiCursor`、`UiDragged`、`UiDebuger`、`UiMark`（不是版面型 UI）。畫布型面板（技能樹、小地圖）用 `custom` 佔位格只把外框資料化。
 
 ## 8. 沒做的（定案時排除）
 

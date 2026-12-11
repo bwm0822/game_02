@@ -4,7 +4,7 @@ import {run} from './harness.mjs'
 import fs from 'fs'
 
 const SNAP = './scripts/test/snap';
-const PANELS = ['inv', 'storage', 'steal', 'trade', 'confirm', 'count', 'popup', 'message', 'profile', 'observe', 'main', 'setting', 'select', 'time'];
+const PANELS = ['inv', 'storage', 'steal', 'trade', 'confirm', 'count', 'popup', 'message', 'profile', 'observe', 'main', 'setting', 'select', 'time', 'misc', 'maplegend'];
 const ARGS = {confirm: ['確定要這樣做嗎？'], count: [1, 8]};
 const PUSH = {popup: '測試提示訊息', message: '第一行訊息'};
 const FRESH = {setting: '/src/ui/uisetting.js', select: '/src/ui/uiselect.js'};    // 主選單建的面板：開新局後已銷毀，在 UI 場景現建一個
@@ -91,6 +91,19 @@ run('uibuild', async t => {
     });
     t.eq('main：10 個技能格、🎒 按鈕 click 開背包', JSON.stringify([mainSet.slots, mainSet.inv]), '[10,[false,true]]');
     t.eq('setting：預設 main 分頁、點 other 換頁（2 個勾選）', JSON.stringify([mainSet.tab1, mainSet.tab2]), '["main",["other",2]]');
+
+    const leg = await t.eval(async d => {
+        const L = d.Ui.get('maplegend');
+        L.show(); L.layout();
+        const x0 = L.x, w = L.$('menu').width;
+        L.$('shift').emit('pointerup');
+        const a = [Math.round(L.x - x0) === Math.round(w), L.$('shift')._icon.text];
+        L.$('shift').emit('pointerup');
+        const b = [L.x === x0, L.$('shift')._icon.text, L.$('names')._text.text.startsWith('🏷️'), L.$('names').value];
+        L.close();
+        return [...a, ...b];
+    });
+    t.eq('maplegend：收合鈕有箭頭、推出去／拉回來、勾選預設勾', JSON.stringify(leg), '[true,"◀",true,"▶",true,true]');
 
     const msg = await t.eval(async d => {
         const m = d.Ui.get('message');

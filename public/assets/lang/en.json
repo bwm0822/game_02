@@ -404,6 +404,12 @@
       "r": "mt"
     }
   },
+  "ui.misc": {
+    "日誌": {
+      "t": "Journal",
+      "r": "mt"
+    }
+  },
   "ui.effect": {
     "效果": {
       "t": "Effects",

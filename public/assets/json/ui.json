@@ -320,6 +320,47 @@
       "bg": true,
       "children": [{"type": "text", "id": "time"}]
     },
+    "misc": {
+      "width": 1024,
+      "height": 768,
+      "orientation": "y",
+      "space": "FRAME",
+      "bg": true,
+      "children": [
+        {"type": "top", "lab": "misc"},
+        {
+          "type": "tabs",
+          "id": "tabs",
+          "tabs": [{"lab": "quest", "name": "quest"}, {"lab": "map", "name": "map"}],
+          "click": "onTab",
+          "page": "sizer",
+          "fill": "yes",
+          "proportion": 1
+        }
+      ]
+    },
+    "maplegend": {
+      "anchor": "right-top",
+      "width": 100,
+      "height": 100,
+      "space": {"left": 20, "bottom": 20},
+      "bg": "CLEAR",
+      "children": [
+        {"type": "button", "id": "shift", "icon": "▶", "bg": "DIM_L", "click": "shift", "expand": true},
+        {
+          "type": "panel",
+          "orientation": "y",
+          "bg": "DIM",
+          "space": {"top": 10, "bottom": 10, "right": 10},
+          "id": "menu",
+          "children": [
+            {"type": "button", "style": "option", "lab": "player", "click": "focusPlayer", "expand": true},
+            {"type": "button", "id": "names", "style": "check", "lab": "map_show_names", "click": "onNames", "expand": true},
+            {"type": "button", "id": "quests", "style": "check", "lab": "map_show_quests", "click": "onQuests", "expand": true}
+          ]
+        }
+      ]
+    },
     "count": {
       "width": 300,
       "height": 100,
