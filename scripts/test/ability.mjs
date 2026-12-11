@@ -232,14 +232,16 @@ run('ability', async t => {
         out.fxRows = [...document.querySelectorAll('#pv .fxbox .fields > .k:not(.unset)')].map(e => e.textContent);
         out.fxIcon = [q('fx.cast.img')?.value, q('fx.travel.img')?.value];
         // icon 三選一：用技能的＝拿掉 img；清空所有欄位 cast 留 {}（跳技能 icon），不會整個不見
+        const cast0 = JSON.stringify(A().fireball.cast);
+        fire(q('fx.cast.particle'), 'fire-burst');
         fire(q('fx.cast.img'), 'def');
         out.castDef = JSON.stringify(A().fireball.cast);
         fire(q('fx.cast.particle'), '');
         out.castEmpty = JSON.stringify(A().fireball.cast);
         fire(q('fx.cast.img'), 'own');
         out.castOwn = [A().fireball.cast.img, !!q('fx.cast.img.own')];
-        ab.undo(); ab.undo(); ab.undo();
-        out.castUndo = JSON.stringify(A().fireball.cast);
+        ab.undo(); ab.undo(); ab.undo(); ab.undo();
+        out.castUndo = JSON.stringify(A().fireball.cast) === cast0;
         // particle 不存在標紅、沒有 ↗；存在的有 ↗
         out.ptGo = !!q('fx.fx.particle')?.parentElement.querySelector('a.go');
         fire(q('fx.fx.particle'), 'nope-p');
@@ -548,7 +550,7 @@ run('ability', async t => {
     t.eq('用技能的＝拿掉 img', r.castDef, '{"particle":"fire-burst"}');
     t.eq('清空所有欄位 cast 留 {}', r.castEmpty, '{}');
     t.eq('自訂＝先帶技能 icon、出選圖器', r.castOwn.join(), '🔥,true');
-    t.eq('cast undo', r.castUndo, '{"particle":"fire-burst","img":""}');
+    t.check('cast undo 回原樣', r.castUndo);
     t.check('particle 存在有 ↗', r.ptGo);
     t.eq('particle 不存在標紅、沒 ↗', r.ptBad.join(), 'true,false');
     t.eq('粒子清單最上面（無）＝拿掉 particle', JSON.stringify(r.ptNone), JSON.stringify(['（無）', '{"img":""}']));
