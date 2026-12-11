@@ -4,8 +4,9 @@
 const tool = location.pathname.split('/').filter(s => s && !s.endsWith('.html')).at(-1);
 
 // clamp(w)：夾範圍；apply(w)：w 是 0 時恢復預設；rev：把手在欄位左邊、往左拉變寬；inside：把手放進欄位裡、貼著左邊（欄位會整個被搬來搬去時用）
+// v：改高度（把手在下面、上下拖）
 // 回傳照記住的值重套（視窗縮放用）
-function splitter(panel, key, cls, clamp, apply, rev = false, inside = false)
+function splitter(panel, key, cls, clamp, apply, rev = false, inside = false, v = false)
 {
     const set = (w) => apply(w ? clamp(w) : 0);
     const store = (w) => {
@@ -19,23 +20,28 @@ function splitter(panel, key, cls, clamp, apply, rev = false, inside = false)
 
     const grip = document.createElement('div');
     grip.className = cls;
-    grip.title = '拖拉改寬度，雙擊恢復預設';
-    Object.assign(grip.style, {flex: 'none', width: '6px', margin: '0 -3px', position: 'relative', zIndex: 5, cursor: 'col-resize', touchAction: 'none'});
+    grip.title = v ? '拖拉改高度，雙擊恢復預設' : '拖拉改寬度，雙擊恢復預設';
+    Object.assign(grip.style, v ? {flex: 'none', height: '6px', margin: '-3px 0', position: 'relative', zIndex: 5, cursor: 'row-resize', touchAction: 'none'}
+                                : {flex: 'none', width: '6px', margin: '0 -3px', position: 'relative', zIndex: 5, cursor: 'col-resize', touchAction: 'none'});
     if (inside) {Object.assign(grip.style, {position: 'absolute', left: '-11px', top: 0, bottom: 0, margin: 0}); panel.prepend(grip);}
     else if (rev) panel.before(grip); else panel.after(grip);
 
     grip.addEventListener('pointerdown', (e) => {
         if (e.button !== 0) return;
         e.preventDefault();
-        const [x0, w0] = [e.clientX, panel.getBoundingClientRect().width];
+        const r = panel.getBoundingClientRect();
+        const [x0, w0] = v ? [e.clientY, r.height] : [e.clientX, r.width];
         if (e.isTrusted) grip.setPointerCapture(e.pointerId);
         document.body.style.userSelect = 'none';
-        const move = (ev) => set(w0 + (rev ? x0 - ev.clientX : ev.clientX - x0));
+        const move = (ev) => {
+            const x = v ? ev.clientY : ev.clientX;
+            set(w0 + (rev ? x0 - x : x - x0));
+        };
         const up = () => {
             grip.removeEventListener('pointermove', move);
             grip.removeEventListener('pointerup', up);
             document.body.style.userSelect = '';
-            saved = parseFloat(panel.style.width) || 0;
+            saved = parseFloat(v ? panel.style.height : panel.style.width) || 0;
             store(saved);
         };
         grip.addEventListener('pointermove', move);
@@ -57,6 +63,19 @@ export function resizeRight(panel, defW, onWidth)
     const refit = splitter(panel, `tools.right.${tool}`, 'right-grip', (w) => Math.round(Math.min(innerWidth * 0.6, Math.max(200, w))), apply, true, true);
     addEventListener('resize', refit);
     return refit;
+}
+
+// 直向窗格：pane 固定高度、下緣把手上下拖，rest（吃剩下高度的 flex:1 窗格）至少留 restMin；高度記 tools.pane.<工具>.<name>，雙擊＝defH
+export function resizeHeight(pane, name, defH, rest, min = 40, restMin = 80)
+{
+    pane.style.flex = 'none';
+    const clamp = (h) => {
+        if (!pane.getClientRects().length) return Math.round(Math.max(min, h));
+        const max =pane.getBoundingClientRect().height + rest.getBoundingClientRect().height - restMin;
+        return Math.round(Math.max(min, Math.min(Math.max(min, max), h)));
+    };
+    const apply = (h) => {pane.style.height = `${h || defH}px`;};
+    return splitter(pane, `tools.pane.${tool}.${name}`, 'pane-grip', clamp, apply, false, false, true);
 }
 
 const left = document.getElementById('left');

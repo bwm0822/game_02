@@ -1,7 +1,7 @@
 // 介面分頁：編 public/assets/json/ui.json（docs/ui-editor.md）；左＝面板／樣板清單＋節點樹＋檢查、中＝iframe 跑遊戲 /?uilab=1、右＝選中節點的表單
 import {$, h, status, showWarn, ask} from '../common/dom.js';
 import * as SH from '../common/shell.js';
-import '../common/splitter.js';
+import {resizeHeight} from '../common/splitter.js';
 import * as ST from './store.js';
 import {SCHEMA, EXT_KEYS, ROOT, ANCHORS, ALIGNS, COVER_DEF} from '/src/data/uischema.js';
 import {checkUi, scanUiSrc} from '/src/data/uicheck.js';
@@ -214,11 +214,15 @@ function select(sel, path = sel ? [] : null)
     refresh();
 }
 
-// 關掉；關的是目前面板＝沒人接手（節點樹／表單清空）
+// 關掉；關的是目前面板＝剩下最後打開的接手（都沒了＝節點樹／表單清空）
 function closeDoc(sel)
 {
     S.open = S.open.filter(o => !sameDoc(o, sel));
-    if (sameDoc(S.sel, sel)) {S.sel = null; S.path = null;}
+    if (sameDoc(S.sel, sel))
+    {
+        S.sel = S.open.at(-1) ?? null;
+        S.path = S.sel ? [] : null;
+    }
     refresh();
 }
 
@@ -244,11 +248,12 @@ function adoptCur(id)
     renderList();
 }
 
-function clickDoc(sel)
+// 點＝開關（開＝設為目前）；Ctrl＋點＝讓它變成目前（關著的打開、目前的不動）
+function clickDoc(sel, ctrl = false)
 {
     if (!isOpen(sel)) select(sel);
-    else if (sameDoc(S.sel, sel)) closeDoc(sel);
-    else switchTo(sel);
+    else if (!ctrl) closeDoc(sel);
+    else if (!sameDoc(S.sel, sel)) switchTo(sel);
 }
 
 // ---------- 選取 ----------
@@ -264,24 +269,23 @@ function selectNode(path)
 // ---------- 左欄：清單 ----------
 function renderList()
 {
-    const box = $('list');
     const bad = (kind, id) => S.issues.some(x => x.where === `${kind === 'panel' ? 'panels' : 'templates'}.${id}`);
     const rows = (kind, obj) => Object.keys(obj).map(id => {
         const cur = sameDoc(S.sel, {kind, id}), open = isOpen({kind, id});
         return h('div', {
             class: `item${cur ? ' sel' : open ? ' open' : ''}`,
             dataset: {kind, id},
-            title: cur ? '點一下＝關掉' : open ? '點一下＝切成目前' : kind === 'template' ? '點一下＝打開（樣板獨佔：其他都會關掉）' : '點一下＝打開',
-            onclick: () => clickDoc({kind, id}),
+            title: cur ? '點一下＝關掉（最後打開的接手）' : open ? '點一下＝關掉；Ctrl＋點＝切成目前' : kind === 'template' ? '點一下＝打開（樣板獨佔：其他都會關掉）' : '點一下＝打開',
+            onclick: (e) => clickDoc({kind, id}, e.ctrlKey),
             oncontextmenu: (e) => {e.preventDefault(); docMenu(e, kind, id);},
         }, h('span', {class: 'id'}, id), bad(kind, id) && h('span', {class: 'mark wmark'}, '⚠'));
     });
-    put(box,
+    put($('lpanels'),
         h('div', {class: 'sec'}, '面板', h('span', {class: 'grow'}), h('button', {title: '新增面板', onclick: () => newDoc('panel')}, '＋')),
-        rows('panel', S.ui.panels),
+        rows('panel', S.ui.panels));
+    put($('ltpls'),
         h('div', {class: 'sec'}, '樣板', h('span', {class: 'grow'}), h('button', {title: '新增樣板（list 的項目）', onclick: () => newDoc('template')}, '＋')),
-        rows('template', S.ui.templates),
-    );
+        rows('template', S.ui.templates));
 }
 
 async function askId(title, def = '')
@@ -728,7 +732,7 @@ function refresh()
 {
     S.issues = checkUi(S.ui, {src: S.src, local: S.local});
     if (S.loaded) S.open = S.open.filter(o => docOf(S.ui, o));
-    if (S.loaded && S.sel && !docOf(S.ui)) {S.sel = null; S.path = null;}
+    if (S.loaded && S.sel && !docOf(S.ui)) {S.sel = S.open.at(-1) ?? null; S.path = S.sel ? [] : null;}
     if (S.sel && !nodeAt(docOf(S.ui), S.path)) S.path = [];
     renderList();
     renderTree();
@@ -792,6 +796,8 @@ addEventListener('keydown', (e) => {
 addEventListener('focus', reload);
 SH.onSaved((f) => {if (f === 'local.json') reload();});
 SH.onProject((dir) => {S.root = dir; reload();});
+const refitPanes = [resizeHeight($('lpanels'), 'panels', 200, $('tree')), resizeHeight($('ltpls'), 'templates', 120, $('tree'))];
+addEventListener('resize', () => refitPanes.forEach(f => f()));
 reloadGame();
 
 window.__ui = {S, edit, select, clickDoc, closeDoc, selectNode, moveNode, undoRedo, nodeAt, docOf, reload};

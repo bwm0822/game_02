@@ -9,9 +9,11 @@
     #left { width: 260px; font-size: 14px; }
     #left .sec { display: flex; align-items: center; gap: 4px; color: #aaa; font-weight: bold; margin-top: 4px; }
     #left .sec button { padding: 0 6px; font-size: 12px; font-weight: normal; }
-    #list { flex: none; max-height: 35%; overflow: auto; }
-    #tree { flex: 1; overflow: auto; border-top: 1px solid #333; padding-top: 6px; }
-    #list .item.open { background: rgba(47, 109, 181, .35); }
+    #left .docs { overflow: auto; border-top: 1px solid #333; }
+    #left .docs:first-child { border-top: 0; }
+    #left .docs .sec { position: sticky; top: 0; z-index: 1; margin-top: 0; padding: 2px 0; background: #25272b; }
+    #tree { flex: 1; min-height: 0; overflow: auto; border-top: 1px solid #333; padding-top: 6px; }
+    .docs .item.open { background: rgba(47, 109, 181, .35); }
     #right .cover { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
     #tree .item { gap: 4px; }
     #tree .item .t { color: #ddd; }
@@ -56,7 +58,8 @@
 <body>
 <main>
     <aside id="left">
-        <div id="list"></div>
+        <div id="lpanels" class="docs"></div>
+        <div id="ltpls" class="docs"></div>
         <div id="tree"></div>
         <div id="issues"></div>
         <div style="display: flex; gap: 4px; align-items: center"><span class="grow"></span><button id="btnUndo" title="復原（Ctrl+Z，直接寫回 ui.json）">↶</button><button id="btnRedo" title="重做（Ctrl+Y）">↷</button></div>

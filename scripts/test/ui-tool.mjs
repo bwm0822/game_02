@@ -37,14 +37,14 @@ run('ui-tool', async t => {
 
         localStorage.removeItem('tools.ui.sel');
         await T.setProject(proj);
-        if (!await until(() => doc.querySelector('#list .item[data-id="inv"]'))) throw new Error(`清單沒有 inv：${doc.getElementById('list').textContent}｜${doc.getElementById('status').textContent}｜${JSON.stringify(win.__warns ?? [])}`);
+        if (!await until(() => doc.querySelector('.docs .item[data-id="inv"]'))) throw new Error(`清單沒有 inv：${doc.getElementById('lpanels').textContent}｜${doc.getElementById('status').textContent}｜${JSON.stringify(win.__warns ?? [])}`);
         const lab = () => doc.getElementById('game').contentWindow.__ul;
         await until(() => U.S.ready && lab(), 600);
-        out.list = [...doc.querySelectorAll('#list .item')].map(e => e.dataset.id).join();
+        out.list = [...doc.querySelectorAll('.docs .item')].map(e => e.dataset.id).join();
         out.noIssue = U.S.issues.length;
-        out.start = [U.S.open.length, lab()._P.length, doc.getElementById('tree').textContent, doc.querySelectorAll('#list .item.sel, #list .item.open').length];
+        out.start = [U.S.open.length, lab()._P.length, doc.getElementById('tree').textContent, doc.querySelectorAll('.docs .item.sel, .docs .item.open').length];
 
-        doc.querySelector('#list .item[data-id="inv"]').click();
+        doc.querySelector('.docs .item[data-id="inv"]').click();
         await until(() => lab()._frame && lab()._id === 'inv');
         out.tree = doc.querySelectorAll('#tree .item').length;
         out.built = [lab()._frame.constructor.name, lab()._objs.size, lab()._frame.$type('equip').length];
@@ -258,19 +258,20 @@ run('ui-tool', async t => {
         await set('on', false, undefined);
         out.coverGone = 'cover' in (await disk()).panels.inv;
 
-        // 多開：p2（左上、空殼、一大塊蓋住 inv）；點關著的列＝開＋目前、點開著的＝切成目前（拉到最上面）、點目前＝關（沒人接手）
+        // 多開：p2（左上、空殼、一大塊蓋住 inv）；點關著的列＝開＋目前、Ctrl＋點開著的＝切成目前（拉到最上面）、點開著的＝關（最後打開的接手）
         await until(() => lab()._frame?.constructor.name === 'UiInv' && !lab()._frame._con);
         const invPt = center('3');
-        const row = (id) => doc.querySelector(`#list .item[data-id="${id}"]`);
+        const row = (id) => doc.querySelector(`.docs .item[data-id="${id}"]`);
+        const ctrlClick = (id) => row(id).dispatchEvent(new MouseEvent('click', {bubbles: true, ctrlKey: true}));
         const cls = (id) => row(id).classList.contains('sel') ? 'sel' : row(id).classList.contains('open') ? 'open' : '';
         await U.edit(ui => {ui.panels.p2 = {anchor: 'left-top', children: [{type: 'rect', id: 'big', width: 2000, height: 2000}]};});
         await until(() => row('p2'));
         row('p2').click();
         await until(() => lab()._P.length === 2 && lab()._id === 'p2');
         out.multi = [lab()._P.map(e => e.id).join(), U.S.sel.id, cls('inv'), cls('p2'), doc.querySelector('#tree .item .t').textContent, lab()._hitAny(...invPt)?.e.id];
-        row('inv').click();
+        ctrlClick('inv');
         await until(() => lab()._id === 'inv');
-        out.sw = [U.S.sel.id, cls('inv'), cls('p2'), lab()._hitAny(...invPt)?.e.id, lab()._P.length, lab()._P.find(e => e.id === 'inv').frame.constructor.name];
+        out.sw =[U.S.sel.id, cls('inv'), cls('p2'), lab()._hitAny(...invPt)?.e.id, lab()._P.length, lab()._P.find(e => e.id === 'inv').frame.constructor.name];
         // 預覽上點到 p2（inv 外面）＝切成 p2、選中那個節點
         const ib = lab()._bounds('');
         const px = ib.x > 40 ? 20 : ib.right + 20, py = 20;
@@ -278,21 +279,32 @@ run('ui-tool', async t => {
         L._down(ptr(px, py, {t: performance.now() + 30000})); L._up(ptr(px, py));
         await until(() => U.S.sel?.id === 'p2');
         out.pickOther = [U.S.sel.id, U.S.path.join('.'), cls('p2'), cls('inv')];
-        // 改 p2 → 兩個都保持開著；關掉目前（p2）＝沒人接手；undo＝p2 自動打開並設為目前
+        // Ctrl＋點目前的＝不動
+        ctrlClick('p2');
+        await new Promise(res => setTimeout(res, 100));
+        out.ctrlCur = [U.S.open.map(o => o.id).join(), U.S.sel?.id, cls('p2')];
+        // 改 p2 → 兩個都保持開著；關掉目前（p2）＝最後打開的（inv）接手；undo＝p2 自動打開並設為目前
         await U.edit(ui => {ui.panels.p2.children[0].width = 1999;});
         await until(() => lab()._P.length === 2 && lab()._id === 'p2');
         out.keep = [lab()._P.map(e => e.id).join(), lab()._id];
         row('p2').click();
-        await until(() => lab()._P.length === 1 && !U.S.sel);
-        out.closeCur = [U.S.open.map(o => o.id).join(), U.S.sel, lab()._id, doc.getElementById('tree').textContent, cls('inv')];
+        await until(() => lab()._P.length === 1 && lab()._id === 'inv');
+        out.closeCur = [U.S.open.map(o => o.id).join(), U.S.sel?.id, U.S.path?.join('.'), lab()._id, cls('inv'), cls('p2')];
         await U.undoRedo(true);
         await until(() => lab()._id === 'p2');
         out.undoOpen = [U.S.open.map(o => o.id).join(), U.S.sel?.id, (await disk()).panels.p2.children[0].width];
-        await U.edit(ui => {delete ui.panels.p2;});
-        await until(() => lab()._P.length === 1);
-        out.delOpen = [U.S.open.map(o => o.id).join(), U.S.sel];
+        // 點開著、不是目前的＝關掉，目前的不變
         row('inv').click();
-        await until(() => lab()._id === 'inv');
+        await until(() => lab()._P.length === 1);
+        out.closeOther = [U.S.open.map(o => o.id).join(), U.S.sel?.id, lab()._id, cls('inv')];
+        row('inv').click();
+        await until(() => lab()._P.length === 2 && lab()._id === 'inv');
+        // 開著 p2、inv（inv 最後打開）：切到 p2 再刪掉＝inv 接手
+        ctrlClick('p2');
+        await until(() => lab()._id === 'p2');
+        await U.edit(ui => {delete ui.panels.p2;});
+        await until(() => lab()._P.length === 1 && lab()._id === 'inv');
+        out.delOpen = [U.S.open.map(o => o.id).join(), U.S.sel?.id];
         chk.checked = false; chk.dispatchEvent(new Event('change'));
         await until(() => lab()._frame?.constructor.name === 'LabFrame');
         out.back = lab()._frame?.constructor.name;
@@ -375,12 +387,14 @@ run('ui-tool', async t => {
     t.eq('預覽畫遮罩、點不到', JSON.stringify(r.coverLab), '[0.5,false]');
     t.eq('全回預設＝true、取消勾＝刪欄位', r.coverGone, false);
     t.eq('點關著的列＝打開＋目前、在最上面', JSON.stringify(r.multi), '["inv,p2","p2","open","sel","面板","p2"]');
-    t.eq('點開著的列＝切成目前、拉到最上面、不重建', JSON.stringify(r.sw), '["inv","sel","open","inv",2,"UiInv"]');
+    t.eq('Ctrl＋點開著的列＝切成目前、拉到最上面、不重建', JSON.stringify(r.sw), '["inv","sel","open","inv",2,"UiInv"]');
     t.eq('預覽點到別的面板＝切過去並選中', JSON.stringify(r.pickOther), '["p2","0","sel","open"]');
+    t.eq('Ctrl＋點目前的列＝不動', JSON.stringify(r.ctrlCur), '["inv,p2","p2","sel"]');
     t.eq('改檔：開著的保持開著', JSON.stringify(r.keep), '["inv,p2","p2"]');
-    t.eq('點目前的列＝關掉、沒人接手', JSON.stringify(r.closeCur), '["inv",null,null,"選一個面板或樣板","open"]');
+    t.eq('點目前的列＝關掉、最後打開的接手', JSON.stringify(r.closeCur), '["inv","inv","","inv","sel",""]');
     t.eq('undo：那個面板自動打開並設為目前', JSON.stringify(r.undoOpen), '["inv,p2","p2",2000]');
-    t.eq('刪除＝從開著的拿掉', JSON.stringify(r.delOpen), '["inv",null]');
+    t.eq('點開著不是目前的列＝關掉、目前不變', JSON.stringify(r.closeOther), '["p2","p2","p2",""]');
+    t.eq('刪除目前的＝從開著的拿掉、最後打開的接手', JSON.stringify(r.delOpen), '["inv","inv"]');
     t.eq('取消勾選回空殼', r.back, 'LabFrame');
     t.eq('翻譯分頁 ↗ 跳過來選到', r.goto, 'template.row9');
     t.eq('樣板獨佔：其他都關', JSON.stringify(r.tplOnly), '["row9",1]');
@@ -393,7 +407,7 @@ run('ui-tool', async t => {
         const f = window.__tools.S.frames.ui, w = f.contentWindow, U = w.__ui;
         for (const o of [...U.S.open]) U.closeDoc(o);
         w.blur(); window.focus();
-        const a = f.getBoundingClientRect(), b = w.document.querySelector('#list .item[data-id="inv"]').getBoundingClientRect();
+        const a = f.getBoundingClientRect(), b = w.document.querySelector('.docs .item[data-id="inv"]').getBoundingClientRect();
         return {x: a.left + b.left + b.width / 2, y: a.top + b.top + b.height / 2};
     });
     await t.page.mouse.move(pos.x, pos.y);
@@ -402,4 +416,38 @@ run('ui-tool', async t => {
     await t.page.mouse.up();
     await new Promise(res => setTimeout(res, 300));
     t.eq('沒 focus 時點一下就打開', await t.page.evaluate(() => window.__tools.S.frames.ui.contentWindow.__ui.S.open.map(o => o.id).join()), 'inv');
+
+    // 左欄窗格：面板／樣板固定高度、下緣把手上下拖、記 localStorage、雙擊回預設、元件樹至少留 80
+    const pane = await t.page.evaluate(() => {
+        const w = window.__tools.S.frames.ui.contentWindow, doc = w.document;
+        const P = doc.getElementById('lpanels'), T = doc.getElementById('ltpls'), tree = doc.getElementById('tree');
+        const grips = [...doc.querySelectorAll('.pane-grip')];
+        const hgt = (e) => Math.round(e.getBoundingClientRect().height);
+        const drag = (g, dy) => {
+            const y = g.getBoundingClientRect().top;
+            g.dispatchEvent(new PointerEvent('pointerdown', {button: 0, clientY: y, bubbles: true}));
+            g.dispatchEvent(new PointerEvent('pointermove', {clientY: y + dy, bubbles: true}));
+            g.dispatchEvent(new PointerEvent('pointerup', {clientY: y + dy, bubbles: true}));
+        };
+        const out = {grips: grips.map(g => g.previousElementSibling.id).join(), def: [P.style.height, T.style.height]};
+        out.order = [...doc.getElementById('left').children].map(e => e.id || e.className).slice(0, 5).join();
+        const t0 = hgt(T);
+        drag(grips[0], 50);
+        out.drag = [P.style.height, hgt(T) === t0, w.localStorage.getItem('tools.pane.ui.panels')];
+        drag(grips[1], 10000);
+        out.max = hgt(tree) >= 79;
+        drag(grips[1], -10000);
+        out.min = T.style.height;
+        grips[0].dispatchEvent(new MouseEvent('dblclick', {bubbles: true}));
+        grips[1].dispatchEvent(new MouseEvent('dblclick', {bubbles: true}));
+        out.reset = [P.style.height, T.style.height, w.localStorage.getItem('tools.pane.ui.panels'), w.localStorage.getItem('tools.pane.ui.templates')];
+        return out;
+    });
+    t.eq('面板、樣板下緣各一個把手', pane.grips, 'lpanels,ltpls');
+    t.eq('左欄順序：面板｜把手｜樣板｜把手｜元件樹', pane.order, 'lpanels,pane-grip,ltpls,pane-grip,tree');
+    t.eq('預設高度 200／120', JSON.stringify(pane.def), '["200px","120px"]');
+    t.eq('拖把手：面板變高、樣板不變、記住', JSON.stringify(pane.drag), '["250px",true,"250"]');
+    t.check('拖太下面：元件樹至少留 80', pane.max);
+    t.eq('拖太上面：最少 40', pane.min, '40px');
+    t.eq('雙擊回預設、清掉記住的', JSON.stringify(pane.reset), '["200px","120px",null,null]');
 });
