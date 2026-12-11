@@ -20,6 +20,7 @@ const MAKE =
     storage: (s, n) => ui.uStorage(s, clean({column:n.column, row:n.row, slotSize:n.slotSize})),
     equip: (s, n) => {const S = n.size ?? GM.SLOT_SIZE; return new EquipSlot(s, S, S, n.slot, {cat:cat(n.cat)});},
     doll: (s, n) => new Doll(s, n.width ?? GM.SLOT_SIZE, n.height ?? GM.SLOT_SIZE),
+    pic: (s, n, R) => new ui.Pic(s, n.width ?? GM.PORTRAITS_W, n.height ?? GM.PORTRAITS_H, clean({bg:R.bg(n.bg)})),
 };
 
 for(const [t, spec] of Object.entries(SCHEMA)) {TYPES[t] = {...spec, make:MAKE[t]};}

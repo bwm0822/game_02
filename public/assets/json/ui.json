@@ -10,13 +10,22 @@
       "children": [
         {"type": "top", "lab": "bag"},
         {
-          "type": "panel", "id": "equips", "orientation": "y", "bg": "BORDER", "space": "LRTBI_5", "align": "left",
+          "type": "panel",
+          "id": "equips",
+          "orientation": "y",
+          "bg": "BORDER",
+          "space": "LRTBI_5",
+          "align": "left",
           "children": [
             {
-              "type": "panel", "orientation": "x", "space": {"item": 5},
+              "type": "panel",
+              "orientation": "x",
+              "space": {"item": 5},
               "children": [
                 {
-                  "type": "panel", "orientation": "y", "space": {"item": 5},
+                  "type": "panel",
+                  "orientation": "y",
+                  "space": {"item": 5},
                   "children": [
                     {"type": "equip", "slot": 1, "cat": "HELMET"},
                     {"type": "equip", "slot": 2, "cat": "CHESTPLATE"},
@@ -24,21 +33,27 @@
                   ]
                 },
                 {
-                  "type": "panel", "orientation": "y", "space": {"item": 5},
+                  "type": "panel",
+                  "orientation": "y",
+                  "space": {"item": 5},
                   "children": [
                     {"type": "doll", "id": "doll", "width": 250, "height": 165},
                     {
-                      "type": "panel", "orientation": "x", "space": {"item": 5},
+                      "type": "panel",
+                      "orientation": "x",
+                      "space": {"item": 5},
                       "children": [
+                        {"type": "equip", "slot": 3, "cat": "GLOVES"},
                         {"type": "equip", "slot": 0, "cat": "WEAPON"},
-                        {"type": "rect", "width": 80, "height": 80},
                         {"type": "equip", "slot": 8, "cat": "EQUIP|BAG"}
                       ]
                     }
                   ]
                 },
                 {
-                  "type": "panel", "orientation": "y", "space": {"item": 5},
+                  "type": "panel",
+                  "orientation": "y",
+                  "space": {"item": 5},
                   "children": [
                     {"type": "equip", "slot": 5, "cat": "NECKLACE"},
                     {"type": "equip", "slot": 6, "cat": "RING"},
@@ -50,12 +65,72 @@
           ]
         },
         {
-          "type": "panel", "bg": "BORDER", "space": 5, "expand": true,
+          "type": "panel",
+          "bg": "BORDER",
+          "space": 5,
+          "expand": true,
           "children": [
-            {"type": "text", "id": "gold", "images": {"gold": {"key": "buffs", "frame": 210, "tintFill": true}}}
+            {
+              "type": "text",
+              "id": "gold",
+              "images": {"gold": {"key": "buffs", "frame": 210, "tintFill": true}}
+            }
           ]
         },
         {"type": "storage", "id": "bag", "column": 5, "row": 4}
+      ]
+    },
+    "storage": {
+      "anchor": "left-bottom",
+      "y": -150,
+      "orientation": "y",
+      "space": 10,
+      "bg": true,
+      "cover": {"alpha": 0.5, "touchClose": false},
+      "children": [{"type": "top", "lab": "storage"}, {"type": "storage", "id": "bag", "column": 4, "row": 3}]
+    },
+    "steal": {
+      "orientation": "y",
+      "space": "FRAME",
+      "bg": true,
+      "cover": {"alpha": 0.5, "touchClose": false},
+      "children": [
+        {"type": "top", "lab": "steal"},
+        {
+          "type": "panel",
+          "bg": "BORDER",
+          "height": 50,
+          "space": "LRTBI_10",
+          "expand": true,
+          "children": [{"type": "pic", "id": "pic", "bg": "SLOT"}, {"type": "text", "id": "des", "align": "top"}]
+        },
+        {"type": "storage", "id": "bag", "row": 3}
+      ]
+    },
+    "trade": {
+      "anchor": "left-top",
+      "orientation": "y",
+      "space": "FRAME",
+      "bg": true,
+      "cover": {"alpha": 0.5, "touchClose": false},
+      "children": [
+        {"type": "top", "lab": "trade"},
+        {
+          "type": "panel",
+          "bg": "BORDER",
+          "height": 50,
+          "space": "LRTBI_10",
+          "expand": true,
+          "children": [{"type": "pic", "id": "pic", "bg": "SLOT"}, {"type": "text", "id": "des", "align": "top"}]
+        },
+        {
+          "type": "panel",
+          "bg": "BORDER",
+          "space": 5,
+          "expand": true,
+          "children": [{"type": "text", "id": "gold", "images": {"gold": {"key": "buffs", "frame": 210, "tintFill": true}}}]
+        },
+        {"type": "storage", "id": "bag", "column": 4, "row": 5}
       ]
     }
   },

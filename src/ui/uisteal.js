@@ -1,62 +1,26 @@
- import UiFrame from "./uiframe.js"
-import * as ui from './uicomponents.js'
+import UiFrame from "./uiframe.js"
 import {GM, UI} from '../core/setting.js'
 import {Slot} from './uiclass.js'
 
-
+// 版面在 ui.json 的 panels.steal
 export default class UiSteal extends UiFrame
 {
     static instance = null;
+    static need = ['pic', 'des', 'bag'];
 
     constructor(scene)
     {
-        const config = {
-            x: GM.w/2,
-            y: GM.h/2,
-            orientation: 'y',
-            space: UI.SPACE.FRAME,
-            cover: {touchClose:false,alpha:0.5},
-        }
-        super(scene, config, UI.TAG.STEAL);
+        super(scene, {ui:'steal'}, UI.TAG.STEAL);
         UiSteal.instance = this;
-
-        this.addBg(scene)
-            .addTop(scene, GM.STEAL)
-            .addInfo(scene)
-            .addBag(scene)
-            .setOrigin(0.5)
-            .layout()
-            .hide()
-    }
-
-    addInfo(scene)
-    {
-        const p = ui.uPanel.call(this, scene, {
-            bg: UI.BG.BORDER,
-            height: 50,
-            space: UI.SPACE.LRTBI_10,
-            ext: {expand: true}
-        })
-        const pic = ui.uPic.call(p, scene, {w: GM.PORTRAITS_W, h: GM.PORTRAITS_H, bg: UI.BG.SLOT})
-        const bbc = ui.uBbc.call(p, scene, {text: '', ext: {align: 'top'}})
-
-        p.setIcon = (owner) => {pic.setIcon(owner.icon);}
-        p.setDes = (owner) => {bbc.setText(`${owner.label}\n${owner.job?.lab()}`);}
-        this._info = p;
-
-        return this;
-    }
-
-    addBag(scene)
-    {
-        this._bag = ui.uStorage.call(this, scene, {row:3});
-        return this;
+        this._bag = this.$('bag');
+        this.layout().hide();
     }
 
     updateInfo()
     {
-        this._info.setIcon(this.owner);
-        this._info.setDes(this.owner);
+        const owner = this.owner;
+        this.$('pic').setIcon(owner.icon);
+        this.$('des').setText(`${owner.label}\n${owner.job?.lab()}`);
     }
 
     refresh()

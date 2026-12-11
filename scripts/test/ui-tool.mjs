@@ -4,14 +4,15 @@ import fs from 'fs'
 
 const UI_JSON = fs.readFileSync(process.env.UI_JSON ?? './public/assets/json/ui.json', 'utf8');
 const LOCAL = fs.readFileSync('./public/assets/json/local.json', 'utf8');
-const INV_JS = fs.readFileSync('./src/ui/uiinv.js', 'utf8');
+const UI_SRC = Object.fromEntries(fs.readdirSync('./src/ui').filter(f => /\{ui:'/.test(fs.readFileSync(`./src/ui/${f}`, 'utf8'))).map(f => [f, fs.readFileSync(`./src/ui/${f}`, 'utf8')]));
+const PANEL_IDS = Object.keys(JSON.parse(UI_JSON).panels).join();
 const ROLE = fs.readFileSync('./public/assets/json/role.json', 'utf8');
 
 run('ui-tool', async t => {
     await t.page.goto(new URL('tools/#ui', t.page.url()).href);
     await t.page.waitForFunction(() => window.__tools && document.querySelector('iframe')?.contentWindow.__ui);
 
-    const r = await t.page.evaluate(async (UI_JSON, LOCAL, INV_JS, ROLE) => {
+    const r = await t.page.evaluate(async (UI_JSON, LOCAL, UI_SRC, ROLE) => {
         const T = window.__tools, out = {};
         const sleep = (ms) => new Promise(res => setTimeout(res, ms));
         const until = async (f, n = 400) => {for (let i = 0; i < n && !await f(); i++) await sleep(25); return f();};
@@ -29,7 +30,7 @@ run('ui-tool', async t => {
         await write(json, 'role.json', ROLE);
         await write(await dir(proj, 'public', 'assets', 'lang'), 'en.json', '{}');
         localStorage.removeItem('tools.ui.view');
-        await write(await dir(proj, 'src', 'ui'), 'uiinv.js', INV_JS);
+        for (const [f, s] of Object.entries(UI_SRC)) await write(await dir(proj, 'src', 'ui'), f, s);
         // 工具正在寫的時候讀會 NotReadableError，重試
         const diskText = async (f = 'ui.json') => {for (let i = 0; ; i++) {try {return await (await (await json.getFileHandle(f)).getFile()).text();} catch (e) {if (i > 20) throw e; await sleep(25);}}};
         const disk = async () => JSON.parse(await diskText());
@@ -314,9 +315,9 @@ run('ui-tool', async t => {
         out.tpl = [lab()._objs.get('0').width, lab()._objs.get('0').height];
         out.warns = window.__warns ?? win.__warns ?? [];
         return out;
-    }, UI_JSON, LOCAL, INV_JS, ROLE);
+    }, UI_JSON, LOCAL, UI_SRC, ROLE);
 
-    t.eq('清單有 inv', r.list, 'inv');
+    t.eq('清單照 ui.json 的面板', r.list, PANEL_IDS);
     t.eq('ui.json 沒有問題', r.noIssue, 0);
     t.eq('一進來全部關著', JSON.stringify(r.start), '[0,0,"選一個面板或樣板",0]');
     t.check('節點樹列出所有節點', r.tree > 20, `${r.tree} 列`);

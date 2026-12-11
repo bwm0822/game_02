@@ -1,39 +1,19 @@
 import UiFrame from './uiframe.js'
-import * as ui from './uicomponents.js'
 import {GM,UI} from '../core/setting.js'
 import {Slot} from './uiclass.js'
-import UiInv from '../ui/uiinv.js'
 
+// 版面在 ui.json 的 panels.storage
 export default class UiStorage extends UiFrame
 {
     static instance = null;
+    static need = ['bag'];
+
     constructor(scene)
     {
-        const config =
-        {
-            x:0,
-            y:GM.h-150,
-            orientation : 'y',
-            space:10,//UI.SPACE.FRAME,
-            cover: {touchClose:false,alpha:0.5},
-        }
-
-        super(scene, config, UI.TAG.STORAGE);
+        super(scene, {ui:'storage'}, UI.TAG.STORAGE);
         UiStorage.instance = this;
-
-        // layout
-        this.addBg(scene)
-            .addTop(scene,'storage')
-            .addStorage(scene)
-            .setOrigin(0,1)
-            .layout()
-            .hide()
-    }
-
-    addStorage(scene)
-    {
-        this._storage = ui.uStorage.call(this, scene, {column:4,row:3});
-        return this;
+        this._storage = this.$('bag');
+        this.layout().hide();
     }
 
     refresh()
@@ -73,4 +53,3 @@ export default class UiStorage extends UiFrame
 
     static show(owner,cat) {this.instance?.show(owner,cat);}
 }
-

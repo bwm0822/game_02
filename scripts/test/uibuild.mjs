@@ -4,7 +4,7 @@ import {run} from './harness.mjs'
 import fs from 'fs'
 
 const SNAP = './scripts/test/snap';
-const PANELS = ['inv'];
+const PANELS = ['inv', 'storage', 'steal', 'trade'];
 const record = process.argv.includes('--record');
 
 run('uibuild', async t => {
@@ -14,7 +14,9 @@ run('uibuild', async t => {
     {
         const cur = await t.eval(async (d, tag) => {
             const f = d.Ui.get(tag);
-            f.show(d.GM.player);
+            const owner = Object.create(d.GM.player);
+            owner.stopSteal = owner.stopTrade = owner.close = () => {};
+            f.show(owner);
             f.layout();
             const r = o => {const b = o.getBounds?.() ?? {x: o.x, y: o.y, width: o.width ?? 0, height: o.height ?? 0}; return [b.x, b.y, b.width, b.height].map(Math.round);};
             const out = [[f.constructor.name, ...r(f)]];

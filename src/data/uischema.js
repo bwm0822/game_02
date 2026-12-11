@@ -16,6 +16,7 @@ export const SCHEMA =
     storage: {params:{column:{type:'num', def:4}, row:{type:'num', def:4}, slotSize:{type:'num'}}},
     equip:   {params:{slot:{type:'num'}, cat:{type:'cat'}, size:{type:'num'}}},
     doll:    {params:SIZE},
+    pic:     {params:{...SIZE, bg:{type:'bg'}}},
 };
 
 // 節點上加進父 Sizer 用的欄位（padding 同 space 寫法）
