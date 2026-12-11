@@ -89,6 +89,29 @@ run('ui-tool', async t => {
         await until(async () => !(await disk()).panels.inv.children.some(c => c.id === 'hello'));
         out.deleted = !(await disk()).panels.inv.children.some(c => c.id === 'hello');
 
+        // cat 下拉勾選：勾 RING、取消 HELMET（一次打開＝一步 undo）；全不勾＝刪欄位＋警告
+        const catAt = async () => (await disk()).panels.inv.children[1].children[0].children[0].children[0].cat;
+        U.selectNode([1, 0, 0, 0]);
+        const catBtn = () => doc.querySelector('#right .catbtn');
+        await until(() => catBtn());
+        out.catBtn = catBtn().textContent;
+        const tick = async (k, on) => {const b = doc.querySelector(`.catpop input[data-cat="${k}"]`); b.checked = on; b.dispatchEvent(new Event('change')); await doc.querySelector('.catpop').done;};
+        catBtn().click();
+        out.catRows = [...doc.querySelectorAll('.catpop label')].map(l => l.textContent).join('|');
+        const undoN = U.S.undo.length;
+        await tick('RING', true);
+        await tick('BOOTS', true);
+        await tick('HELMET', false);
+        out.catSet = await catAt();
+        out.catSteps = U.S.undo.length - undoN;
+        await U.undoRedo(true);
+        out.catUndo = await catAt();
+        catBtn().click();
+        await tick('HELMET', false);
+        out.catNone = [await catAt(), catBtn().textContent, U.S.issues.some(x => x.msg.startsWith('equip 沒寫 cat'))];
+        await U.undoRedo(true);
+        out.catBack = await catAt();
+
         // ---------- 畫面上（UiLab）----------
         const L = lab();
         const ptr = (x, y, o = {}) => ({worldX: x, worldY: y, x: o.sx ?? x, y: o.sy ?? y, downTime: o.t ?? performance.now(), rightButtonDown: () => !!o.right, middleButtonDown: () => !!o.mid, event: {altKey: !!o.alt, shiftKey: !!o.shift, clientX: x, clientY: y}});
@@ -244,6 +267,13 @@ run('ui-tool', async t => {
     t.eq('undo 兩次：搬移退回（hello 回最後）', r.undo2, 4);
     t.eq('redo：搬移回來', r.redo, 'hello');
     t.check('Del 刪除節點', r.deleted);
+    t.eq('cat 按鈕顯示存檔值', r.catBtn, 'HELMET ▾');
+    t.check('cat 清單：只有單一類別、中文在前', r.catRows.startsWith('武器 WEAPON|頭盔 HELMET') && !r.catRows.includes('ARMOR') && !r.catRows.includes('ALL'), r.catRows);
+    t.eq('勾選照 GM.CAT 順序用 | 接', r.catSet, 'BOOTS|RING');
+    t.eq('同一次打開＝一步 undo', r.catSteps, 1);
+    t.eq('undo 一次回原值', r.catUndo, 'HELMET');
+    t.eq('全不勾＝刪欄位、按鈕 ⚠、檢查警告', JSON.stringify(r.catNone), '[null,"（未設定） ⚠ ▾",true]');
+    t.eq('undo 回來', r.catBack, 'HELMET');
     t.eq('畫面點選最深的節點', r.pick, '1.0.0.1');
     t.eq('Alt＋點選上一層', r.alt, '1.0.0');
     t.eq('hover 畫藍框＋標籤', JSON.stringify(r.hover), '["3",true,"storage #bag"]');

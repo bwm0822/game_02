@@ -71,6 +71,7 @@ export function checkUi(ui, {src = {uses:{}, need:{}}, local = {}} = {})
             if(n.type === 'list' && !n.item) {add('error', 'list 沒寫 item（樣板）');}
             if(n.type === 'list' && n.item) {usedTpl.add(n.item);}
             if(n.type === 'custom' && (n.width === undefined || n.height === undefined)) {add('warn', 'custom 沒寫 width／height');}
+            if(n.type === 'equip' && !n.cat) {add('warn', 'equip 沒寫 cat：這格放不進任何東西');}
         }
         if(n.id !== undefined)
         {

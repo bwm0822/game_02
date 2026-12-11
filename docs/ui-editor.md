@@ -43,7 +43,7 @@ UI 面板的**版面**寫在 `public/assets/json/ui.json`（手寫來源檔，�
 | `rect` | `uRect`（空白、色塊） | width／height／bg |
 | `top` | `uTop` 標題列＋關閉鈕（`frame.close()`），預設 `expand`、`key:'top'` | lab／text |
 | `storage` | `uStorage` 捲動格子（格子由程式 `init()` 填） | column／row／slotSize |
-| `equip` | `EquipSlot` | slot（owner.equips 索引）／cat（`GM.CAT` 名字用 `|` 連）／size |
+| `equip` | `EquipSlot` | slot（owner.equips 索引）／cat（`GM.CAT` 名字用 `|` 連；表單是下拉勾選：只列單一 bit 的名字（不列 ALL／ARMOR）、照宣告順序接、清單外的名字保留標 ⚠、全不勾＝刪欄位＋檢查警告「放不進任何東西」、同一次打開連續勾＝一步 undo）／size |
 | `doll` | `Doll` 紙娃娃 | width／height |
 
 加新型別：`uischema.js` 加規格、`uitypes.js` 的 `MAKE` 加一個建法。帶行為的元件（`Slot` 之類）整個當一種葉子，不拆。

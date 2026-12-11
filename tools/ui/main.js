@@ -5,7 +5,7 @@ import '../common/splitter.js';
 import * as ST from './store.js';
 import {SCHEMA, EXT_KEYS, ROOT, ANCHORS, ALIGNS} from '/src/data/uischema.js';
 import {checkUi, scanUiSrc} from '/src/data/uicheck.js';
-import {UI} from '/src/core/setting.js';
+import {UI, GM} from '/src/core/setting.js';
 
 const KEY_SEL = 'tools.ui.sel';
 const KEY_VIEW = 'tools.ui.view';       // {lang, owner, on}：預覽的語言、帶入哪個角色
@@ -47,14 +47,17 @@ const setData = (file, data) => {
     S.ui.panels ??= {}; S.ui.templates ??= {};
 };
 
-async function edit(fn, msg, file = ST.FILE)
+// merge：同一個物件連續改併成一步 undo（保留第一步的 before）
+async function edit(fn, msg, file = ST.FILE, merge = null)
 {
     try
     {
         const r = await ST.edit(fn, file);
         if (!r) {status('沒有修改'); return false;}
         setData(file, r.data);
-        S.undo.push({file, before: r.before, after: r.after, sel: S.sel, path: S.path});
+        const last = S.undo.at(-1);
+        if (merge && last?.merge === merge && last.file === file && !S.redo.length) last.after = r.after;
+        else S.undo.push({file, before: r.before, after: r.after, sel: S.sel, path: S.path, merge});
         S.redo = [];
         if (msg) status(msg);
         refresh();
@@ -65,6 +68,7 @@ async function edit(fn, msg, file = ST.FILE)
 
 async function undoRedo(back)
 {
+    closeCat();
     const from = back ? S.undo : S.redo, to = back ? S.redo : S.undo;
     const step = from.at(-1);
     if (!step) {status(back ? '沒有可以退的' : '沒有可以重做的'); return;}
@@ -513,6 +517,49 @@ async function setField(key, value)
     });
 }
 
+// cat：GM.CAT 單一 bit 的名字勾選、照宣告順序用 | 接；清單外的名字保留（⚠）、全不勾＝刪欄位；同一次打開連續勾＝一步 undo
+const CAT_NAMES = Object.keys(GM.CAT).filter(k => {const b = GM.CAT[k]; return b && !(b & (b - 1));});
+const catSplit = (v) => String(v ?? '').split('|').map(s => s.trim()).filter(Boolean);
+const catJoin = (names) => {
+    const known = CAT_NAMES.filter(k => names.includes(k));
+    return [...known, ...names.filter(k => !CAT_NAMES.includes(k))].join('|') || undefined;
+};
+const catLab = (k) => S.local[k.toLowerCase()]?.lab;
+let catPop = null;
+const closeCat = () => {catPop?.remove(); catPop = null;};
+addEventListener('pointerdown', (e) => {if (catPop && !(e.target instanceof Node && (catPop.contains(e.target) || e.target.closest?.('.catbtn')))) closeCat();});
+
+function catField(key, v)
+{
+    const names = catSplit(v), bad = names.filter(k => !CAT_NAMES.includes(k));
+    const btn = h('button', {type: 'button', class: 'catbtn', dataset: {key},
+        title: !v ? '這格放不進任何東西' : bad.length ? `GM.CAT 沒有 ${bad.join('、')}` : ''},
+        `${v ? v : '（未設定）'}${!v || bad.length ? ' ⚠' : ''} ▾`);
+    btn.onclick = () => {
+        if (catPop) return closeCat();
+        const path = S.path, merge = {};
+        let queue = Promise.resolve();
+        const toggle = () => {
+            const nv = catJoin([...catPop.querySelectorAll('input:checked')].map(x => x.dataset.cat));
+            queue = queue.then(() => edit(ui => {
+                const n = nodeAt(docOf(ui), path);
+                if (!n) return false;
+                if (nv === undefined) delete n[key]; else n[key] = nv;
+            }, null, ST.FILE, merge));
+            catPop.done = queue;
+        };
+        const row = (k, warn) => h('label', {class: warn ? 'wmark' : ''},
+            h('input', {type: 'checkbox', checked: names.includes(k), dataset: {cat: k}, onchange: toggle}),
+            warn ? `⚠ ${k}` : catLab(k) ? `${catLab(k)} ${k}` : k);
+        catPop = h('div', {class: 'showpop catpop'}, CAT_NAMES.map(k => row(k)), bad.length ? h('hr') : null, bad.map(k => row(k, true)));
+        document.body.append(catPop);
+        const rc = btn.getBoundingClientRect(), ph = catPop.offsetHeight;
+        catPop.style.left = `${Math.min(rc.left, innerWidth - catPop.offsetWidth - 4)}px`;
+        catPop.style.top = `${rc.bottom + 2 + ph <= innerHeight ? rc.bottom + 2 : Math.max(0, rc.top - ph - 2)}px`;
+    };
+    return btn;
+}
+
 const showSpace = (v) => v === undefined ? '' : typeof v === 'object' ? JSON.stringify(v) : String(v);
 function parseSpace(s)
 {
@@ -532,7 +579,7 @@ function field(key, spec, n)
         case 'num': return h('input', {type: 'number', value: v ?? '', placeholder: spec.def ?? '', onchange: (e) => set(e.target.value === '' ? undefined : Number(e.target.value))});
         case 'str': case 'text': return h('input', {type: 'text', value: v ?? '', onchange: (e) => set(e.target.value === '' ? undefined : e.target.value)});
         case 'lab': return h('input', {type: 'text', value: v ?? '', list: 'dlLocal', title: v ? S.local[v]?.lab ?? '（local.json 沒有）' : '', onchange: (e) => set(e.target.value.trim() || undefined)});
-        case 'cat': return h('input', {type: 'text', value: v ?? '', placeholder: 'HELMET|RING', onchange: (e) => set(e.target.value.trim() || undefined)});
+        case 'cat': return catField(key, v);
         case 'enum': case 'anchor': {
             const vals = spec.type === 'anchor' ? ANCHORS : spec.values;
             return h('select', {onchange: (e) => set(e.target.value || undefined)}, h('option', {value: ''}, spec.def ? `（${spec.def}）` : '（未設定）'), vals.map(x => h('option', {value: x, selected: x === v}, x)));
