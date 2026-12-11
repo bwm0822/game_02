@@ -1,6 +1,5 @@
 import UiFrame from './uiframe.js'
 import * as ui from './uicomponents.js'
-import {Doll} from './uiclass.js'
 import UiConfirm from './uiconfirm.js'
 import {GM,UI} from '../core/setting.js'
 import DB from '../data/db.js'
@@ -9,55 +8,30 @@ import Record from '../infra/record.js'
 //--------------------------------------------------
 // 新遊戲的選角面板（主選單用）：可選角色是 role.json 裡 kind:'player' 的角色
 //--------------------------------------------------
+// 版面在 ui.json 的 panels.select；角色按鈕照樣板 roleBtn 填進 roles（click 呼叫 onRole(btn)）
 export default class UiSelect extends UiFrame
 {
     static instance = null;
+    static need = ['roles', 'doll', 'des', 'stats'];
+
     constructor(scene)
     {
-        const config =
-        {
-            x : GM.w/2,
-            y : GM.h/2,
-            orientation : 'y',
-            space:UI.SPACE.FRAME,
-            cover:{alpha:0.5},
-        }
-
-        super(scene, config, UI.TAG.SELECT);
+        super(scene, {ui:'select'}, UI.TAG.SELECT);
         UiSelect.instance = this;
         this._ids = DB.playerIds();
-        this.addBg(scene)
-            .addTop(scene, 'select_role')
-            .addMain(scene)
-            .addStart(scene)
-            .layout()
-            .hide()
+        this._doll = this.$('doll');
+        this._des = this.$('des');
+        this._stats = this.$('stats');
+        this._btns = [];
+        this.fill('roles', this._ids, (btn, id) => {
+            btn.roleId = id;
+            btn.setText(DB.role(id).lab);
+            this._btns.push(btn);
+        });
+        this.layout().hide();
     }
 
-    addMain(scene)
-    {
-        const space = UI.SPACE.LRTBI_5;
-        const p = ui.uPanel.call(this, scene, {space:{item:10}, ext:{expand:true}});
-
-        const pL = ui.uPanel.call(p, scene, {bg:UI.BG.BORDER, orientation:'y', space, width:120,
-                                                ext:{expand:true}});
-        this._btns = this._ids.map(id=>ui.uButton.call(pL, scene, {text:DB.role(id).lab, style:UI.BTN.ITEM,
-                                                onclick:()=>this.select(id), ext:{expand:true}}));
-
-        const pR = ui.uPanel.call(p, scene, {bg:UI.BG.BORDER, orientation:'y', space,
-                                                ext:{expand:true, proportion:1}});
-        this._doll = new Doll(scene, 160, 200);
-        pR.add(this._doll);
-        this._des = ui.uDes.call(pR, scene, {text:'', wrapWidth:240});
-        this._stats = ui.uPanel.call(pR, scene, {orientation:'y', width:240, ext:{expand:true}});
-        return this;
-    }
-
-    addStart(scene)
-    {
-        ui.uButton.call(this, scene, {text:'start'.lab(), onclick:()=>this.start(), ext:{align:'right'}});
-        return this;
-    }
+    onRole(btn) {this.select(btn.roleId);}
 
     select(id)
     {

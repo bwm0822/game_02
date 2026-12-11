@@ -4,10 +4,10 @@ import {run} from './harness.mjs'
 import fs from 'fs'
 
 const SNAP = './scripts/test/snap';
-const PANELS = ['inv', 'storage', 'steal', 'trade', 'confirm', 'count', 'popup', 'message', 'profile', 'observe', 'main', 'setting'];
+const PANELS = ['inv', 'storage', 'steal', 'trade', 'confirm', 'count', 'popup', 'message', 'profile', 'observe', 'main', 'setting', 'select', 'time'];
 const ARGS = {confirm: ['確定要這樣做嗎？'], count: [1, 8]};
 const PUSH = {popup: '測試提示訊息', message: '第一行訊息'};
-const FRESH = {setting: '/src/ui/uisetting.js'};    // 主選單建的面板：開新局後已銷毀，在 UI 場景現建一個
+const FRESH = {setting: '/src/ui/uisetting.js', select: '/src/ui/uiselect.js'};    // 主選單建的面板：開新局後已銷毀，在 UI 場景現建一個
 const record = process.argv.includes('--record');
 
 run('uibuild', async t => {

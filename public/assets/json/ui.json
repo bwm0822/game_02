@@ -281,6 +281,45 @@
         }
       ]
     },
+    "select": {
+      "orientation": "y",
+      "space": "FRAME",
+      "bg": true,
+      "cover": {"alpha": 0.5},
+      "children": [
+        {"type": "top", "lab": "select_role"},
+        {
+          "type": "panel",
+          "space": {"item": 10},
+          "expand": true,
+          "children": [
+            {"type": "list", "id": "roles", "item": "roleBtn", "orientation": "y", "bg": "BORDER", "space": "LRTBI_5", "width": 120, "expand": true},
+            {
+              "type": "panel",
+              "orientation": "y",
+              "bg": "BORDER",
+              "space": "LRTBI_5",
+              "expand": true,
+              "proportion": 1,
+              "children": [
+                {"type": "doll", "id": "doll", "width": 160, "height": 200},
+                {"type": "text", "id": "des", "wrapWidth": 240, "align": "left"},
+                {"type": "panel", "id": "stats", "orientation": "y", "width": 240, "expand": true}
+              ]
+            }
+          ]
+        },
+        {"type": "button", "lab": "start", "click": "start", "align": "right"}
+      ]
+    },
+    "time": {
+      "anchor": "right-bottom",
+      "x": -60,
+      "y": -70,
+      "orientation": "y",
+      "bg": true,
+      "children": [{"type": "text", "id": "time"}]
+    },
     "count": {
       "width": 300,
       "height": 100,
@@ -302,5 +341,8 @@
       ]
     }
   },
-  "templates": {"msgLine": {"type": "text", "id": "text", "wrapWidth": 300, "align": "left"}}
+  "templates": {
+    "msgLine": {"type": "text", "id": "text", "wrapWidth": 300, "align": "left"},
+    "roleBtn": {"type": "button", "style": "itm", "click": "onRole", "expand": true}
+  }
 }

@@ -17,7 +17,7 @@ export const SCHEMA =
     equip:   {params:{slot:{type:'num'}, cat:{type:'cat'}, size:{type:'num'}}},
     doll:    {params:SIZE},
     pic:     {params:{...SIZE, bg:{type:'bg'}}},
-    button:  {params:{...TEXT, icon:{type:'str'}, click:{type:'str'}}},
+    button:  {params:{...TEXT, icon:{type:'str'}, click:{type:'str'}, style:{type:'enum', values:['def', 'itm', 'option', 'check', 'fold', 'drop'], def:'def'}}},
     spacer:  {params:{}, ext:{proportion:1, minWidth:0, minHeight:0}},
     slider:  {params:{width:{type:'num', def:100}}, ext:{expand:true}},
     tabs:    {params:{

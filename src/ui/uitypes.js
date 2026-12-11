@@ -22,7 +22,9 @@ const MAKE =
     equip: (s, n) => {const S = n.size ?? GM.SLOT_SIZE; return new EquipSlot(s, S, S, n.slot, {cat:cat(n.cat)});},
     doll: (s, n) => new Doll(s, n.width ?? GM.SLOT_SIZE, n.height ?? GM.SLOT_SIZE),
     pic: (s, n, R) => new ui.Pic(s, n.width ?? GM.PORTRAITS_W, n.height ?? GM.PORTRAITS_H, clean({bg:R.bg(n.bg)})),
-    button: (s, n, R) => ui.uButton(s, clean({text:R.text(n), icon:n.icon, onclick:n.click ? (btn) => R.click(n.click, btn) : undefined})),
+    // 沒 icon 也沒字＝空字（程式之後 setText 才有東西可換）
+    button: (s, n, R) => ui.uButton(s, clean({text:R.text(n) ?? (n.icon ? undefined : ''), icon:n.icon, style:n.style,
+                                              onclick:n.click ? (btn) => R.click(n.click, btn) : undefined})),
     spacer: (s) => new Space(s),
     slider: (s, n) => ui.uSlider(s, clean({width:n.width})),
     tabs: (s, n, R) => {
