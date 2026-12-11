@@ -1,4 +1,4 @@
-// public/assets/json/ui.json：每次改都現讀硬碟 → 改 → 寫回，回傳前後全文給 undo（同場景分頁的 store.js）
+// public/assets/json/ui.json：存檔時現讀硬碟 → 改 → 寫回（草稿／undo 在 main.js，按儲存才呼叫）
 import * as FS from '../common/fs.js';
 import * as SH from '../common/shell.js';
 
@@ -73,16 +73,6 @@ export async function edit(fn, file = FILE)
     if (after === before) return null;
     await write(after, file);
     return {file, before, after, data};
-}
-
-// undo／redo：back＝true 回到 before；硬碟現在要等於另一邊（不然是別處改過，不蓋）
-export async function restore(step, back)
-{
-    const file = step.file ?? FILE;
-    if (await readText(file) !== (back ? step.after : step.before)) throw new Error(`${file} 之後在別處改過了，不能復原這一步`);
-    const text = back ? step.before : step.after;
-    await write(text, file);
-    return JSON.parse(text);
 }
 
 // 讀 src/ui/*.js 的文字（檢查 static need／{ui:'id'} 用）

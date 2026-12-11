@@ -23,7 +23,9 @@
     #tree .item .lab { font-size: 12px; }
     #tree .item.tpl:not(.sel) { background: rgba(156, 110, 210, .18); }
     .tplmark { color: #c9a0ff; font-size: 12px; margin-right: 4px; }
-    .docs .item .goto { margin-left: auto; padding: 0 4px; font-size: 11px; }
+    .docs .item .goto, .docs .item .save, .docs .item .cancel { padding: 0 4px; font-size: 11px; }
+    .docs .item .dirty { color: #fc8; }
+    .docs .item .save { background: #2f6db5; border-color: #2f6db5; color: #fff; }
     #tree .item.drop-before { box-shadow: inset 0 2px 0 #ffd633; }
     #tree .item.drop-after { box-shadow: inset 0 -2px 0 #ffd633; }
     #tree .item.drop-into { outline: 1px dashed #ffd633; outline-offset: -1px; }
@@ -75,7 +77,7 @@
         <div id="ltpls" class="docs"></div>
         <div id="ltree"><div class="sec" id="treeTitle">元件</div><div id="tree"></div></div>
         <div id="ibar">
-            <button id="btnIssues" title="檢查清單（開關）">▴ 檢查</button><span id="issueCount"></span><span class="grow"></span><button id="btnUndo" title="復原（Ctrl+Z，直接寫回 ui.json）">↶</button><button id="btnRedo" title="重做（Ctrl+Y）">↷</button>
+            <button id="btnIssues" title="檢查清單（開關）">▴ 檢查</button><span id="issueCount"></span><span class="grow"></span><button id="btnUndo" title="復原（Ctrl+Z，目前的面板／樣板；按儲存才寫檔）">↶</button><button id="btnRedo" title="重做（Ctrl+Y）">↷</button>
             <div id="issues" hidden></div>
         </div>
         <span id="status" class="dim"></span>
@@ -97,7 +99,7 @@
             <button id="btnZoom1" title="倍率 100%（以畫面中心）">1:1</button>
             <button id="btnFit" title="遊戲螢幕 1024×768 剛好塞滿">符合</button>
             <span class="grow"></span>
-            <span class="dim">畫面：滾輪縮放、中鍵平移、點選（Alt＝上一層）、拖曳排位置、拉白色把手改大小（Shift 吸 5）、右鍵選單、雙擊改文字；改了立刻寫 ui.json</span>
+            <span class="dim">畫面：滾輪縮放、中鍵平移、點選（Alt＝上一層）、拖曳排位置、拉白色把手改大小（Shift 吸 5）、右鍵選單、雙擊改文字；改了是草稿，左欄「儲存」或 Ctrl+S 才寫檔</span>
         </div>
         <div id="gamebox"><iframe id="game"></iframe></div>
     </section>

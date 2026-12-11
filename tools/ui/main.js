@@ -20,7 +20,7 @@ const S = {
     open: [],           // 預覽裡開著的 [{kind, id}]，照開啟順序；樣板獨佔（開著時只有它一個）；只在記憶體，一進來全關
     sel: null,          // 目前面板 {kind:'panel'|'template', id}（節點樹／表單在編的），一定在 open 裡
     path: null,         // 選中的節點：子節點索引陣列，[]＝根
-    undo: [], redo: [],
+    disk: {ui: {panels: {}, templates: {}}, local: {}},    // 硬碟上的；S.ui／S.local＝硬碟＋所有草稿（compose）
     ready: false,
     drag: null,
 };
@@ -62,24 +62,92 @@ const spaceNames = () => {
     return out;
 };
 
-const setData = (file, data) => {
-    if (file === ST.LOCAL) {S.local = data; return;}
-    S.ui = data;
-    S.ui.panels ??= {}; S.ui.templates ??= {};
-};
+// ---------- 草稿：每個面板／樣板自己一份，按儲存才寫檔 ----------
+// st＝{where, data, base（開始改時硬碟那筆＝存檔時的衝突檢查）, saved（上次存的＝判斷未存）,
+//      locals:{key:{from, to}}（掛在這份底下的 local.json lab，只留跟硬碟不同的）, undo, redo, savedAt}
+const DOCS = new Map();
+const str = (v) => v === undefined ? null : JSON.stringify(v);
+const whereOf = (kind, id) => `${kind === 'panel' ? 'panels' : 'templates'}.${id}`;
+const splitW = (w) => {const i = w.indexOf('.'); return [w.slice(0, i), w.slice(i + 1)];};
+const diskDoc = (w) => {const [k, id] = splitW(w); return S.disk.ui[k]?.[id];};
+const diskLab = (key) => S.disk.local[key]?.lab;
+const isDirty = (st) => str(st.data) !== st.saved || Object.keys(st.locals).length > 0;
+const isStale = (st) => isDirty(st) && ((str(st.data) !== st.saved && str(diskDoc(st.where)) !== st.base) || Object.entries(st.locals).some(([k, e]) => diskLab(k) !== e.from));
+const dirtyDocs = () => [...DOCS.values()].filter(isDirty);
+const curWhere = () => S.sel ? loc(S.ui, S.path ?? []).where : null;
+const stepsOf = (st) => st.savedAt < 0 ? st.undo.length : Math.abs(st.undo.length - st.savedAt);
+const newSt = (w, d, base) => ({where: w, data: d, base, saved: base, locals: {}, undo: [], redo: [], savedAt: 0});
+function stOf(w)
+{
+    if (!DOCS.has(w)) DOCS.set(w, newSt(w, structuredClone(diskDoc(w)), str(diskDoc(w))));
+    return DOCS.get(w);
+}
+const pruneLocals = (st) => {for (const [k, e] of Object.entries(st.locals)) if (e.to === diskLab(k)) delete st.locals[k];};
+const snap = (st) => ({doc: str(st.data), locals: structuredClone(st.locals)});
+function pushStep(st, before, merge)
+{
+    const last = st.undo.at(-1);
+    if (merge && last?.merge === merge && !st.redo.length) last.after = snap(st);
+    else
+    {
+        if (st.undo.length < st.savedAt) st.savedAt = -1;
+        st.undo.push({before, after: snap(st), sel: S.sel, path: S.path, merge});
+    }
+    st.redo = [];
+}
 
-// merge：同一個物件連續改併成一步 undo（保留第一步的 before）
-async function edit(fn, msg, file = ST.FILE, merge = null)
+// S.ui／S.local＝硬碟的照原本順序換成草稿、新的接在後面；local.json 疊上所有草稿改的 lab
+function compose()
+{
+    const ui = {panels: {}, templates: {}};
+    for (const k of ['panels', 'templates'])
+    {
+        for (const [id, d] of Object.entries(S.disk.ui[k])) ui[k][id] = DOCS.get(`${k}.${id}`)?.data ?? d;
+        for (const st of DOCS.values())
+        {
+            const [kk, id] = splitW(st.where);
+            if (kk === k && !(id in ui[k]) && st.data !== undefined) ui[k][id] = st.data;
+        }
+    }
+    const local = structuredClone(S.disk.local);
+    for (const st of DOCS.values()) for (const [k, e] of Object.entries(st.locals)) local[k] = {...local[k], lab: e.to};
+    S.ui = ui;
+    S.local = local;
+}
+
+// 硬碟換了：沒改過的那份跟著硬碟（undo 清掉），改過的留著（硬碟那筆變了＝⚠）
+function applyDisk(ui, local)
+{
+    S.disk = {ui, local};
+    for (const [w, st] of [...DOCS])
+    {
+        pruneLocals(st);
+        const ds = str(diskDoc(w));
+        if (str(st.data) !== st.saved || ds === st.saved) continue;
+        if (ds === null) {if (!Object.keys(st.locals).length) DOCS.delete(w); continue;}
+        Object.assign(st, newSt(w, JSON.parse(ds), ds), {locals: st.locals});
+    }
+}
+
+// fn(ui) 改一份 S.ui 的副本，有變的那幾份各自進自己的草稿＋undo；merge：同一個東西連續改併成一步
+function edit(fn, msg, merge = null)
 {
     try
     {
-        const r = await ST.edit(fn, file);
-        if (!r) {status('沒有修改'); return false;}
-        setData(file, r.data);
-        const last = S.undo.at(-1);
-        if (merge && last?.merge === merge && last.file === file && !S.redo.length) last.after = r.after;
-        else S.undo.push({file, before: r.before, after: r.after, sel: S.sel, path: S.path, merge});
-        S.redo = [];
+        const ui = structuredClone(S.ui);
+        if (fn(ui) === false) {status('沒有修改'); return false;}
+        let n = 0;
+        for (const k of ['panels', 'templates']) for (const [id, d] of Object.entries(ui[k]))
+        {
+            if (str(d) === str(S.ui[k][id])) continue;
+            const w = `${k}.${id}`;
+            n++;
+            if (!(id in S.ui[k])) {DOCS.set(w, newSt(w, d, null)); continue;}
+            const st = stOf(w), before = snap(st);
+            st.data = d;
+            pushStep(st, before, merge);
+        }
+        if (!n) {status('沒有修改'); return false;}
         if (msg) status(msg);
         refresh();
         return true;
@@ -87,21 +155,90 @@ async function edit(fn, msg, file = ST.FILE, merge = null)
     catch (e) {showWarn(e.message); return false;}
 }
 
-async function undoRedo(back)
+// local.json 的 lab 掛在 w 這份草稿底下；同一個 key 已經掛在別份＝擋
+const ownerOf = (key, st) => [...DOCS.values()].find(o => o !== st && key in o.locals);
+function editLocal(w, key, v, msg)
+{
+    const st = stOf(w), other = ownerOf(key, st);
+    if (other) {showWarn(`local.json 的 ${key} 在 ${splitW(other.where)[1]} 的草稿裡改過了，先儲存或取消它`); return false;}
+    // before 明寫這個 key 原本的字：存檔後硬碟變了，undo 才退得回去
+    const before = snap(st);
+    before.locals[key] ??= {from: diskLab(key), to: diskLab(key)};
+    if (v === diskLab(key)) delete st.locals[key];
+    else st.locals[key] = {from: st.locals[key]?.from ?? diskLab(key), to: v};
+    if (st.locals[key]?.to === before.locals[key].to) {status('沒有修改'); return false;}
+    pushStep(st, before, null);
+    status(msg);
+    refresh();
+    return true;
+}
+
+// 作用在 w（預設＝目前的：選中的節點在樣板子樹＝那個樣板）
+function undoRedo(back, w = curWhere())
 {
     closeCat();
-    const from = back ? S.undo : S.redo, to = back ? S.redo : S.undo;
+    const st = w && DOCS.get(w);
+    const from = st ? (back ? st.undo : st.redo) : [];
     const step = from.at(-1);
     if (!step) {status(back ? '沒有可以退的' : '沒有可以重做的'); return;}
+    const s = back ? step.before : step.after;
+    const taken = Object.keys(s.locals).find(k => ownerOf(k, st));
+    if (taken) {showWarn(`local.json 的 ${taken} 在 ${splitW(ownerOf(taken, st).where)[1]} 的草稿裡改過了，先儲存或取消它`); return;}
+    st.data = JSON.parse(s.doc);
+    st.locals = Object.fromEntries(Object.entries(s.locals).map(([k, e]) => [k, {...e, from: diskLab(k)}]));
+    pruneLocals(st);
+    (back ? st.redo : st.undo).push(from.pop());
+    status(back ? '已復原' : '已重做');
+    if (step.sel && docOf(S.ui, step.sel)) select(step.sel, step.path);
+    else refresh();
+}
+
+// 存一份：硬碟現讀，只換這一筆（其他照硬碟）；硬碟那筆在別處改過＝問覆蓋；local.json 只寫這份改的 key
+async function saveDoc(st)
+{
+    if (!isDirty(st)) return true;
+    const [k, id] = splitW(st.where);
     try
     {
-        setData(step.file, await ST.restore(step, back));
-        to.push(from.pop());
-        status(back ? '已復原' : '已重做');
-        if (step.sel && docOf(S.ui, step.sel)) select(step.sel, step.path);
-        else refresh();
+        const ui = await ST.read(), ds = str(ui[k][id]), cur = str(st.data);
+        if (cur !== st.saved && ds !== st.base && ds !== cur
+            && await ask('儲存', `${id} 在硬碟上已經在別處改過了`, [['ok', '覆蓋'], ['', '取消']]) !== 'ok') return false;
+        const local = await ST.readJson(ST.LOCAL);
+        const clash = Object.entries(st.locals).filter(([key, e]) => local[key]?.lab !== e.from && local[key]?.lab !== e.to).map(([key]) => key);
+        let mine = true;
+        if (clash.length)
+        {
+            const r = await ask('儲存', `local.json 的 ${clash.join('、')} 在別處也改過了`, [['mine', '用我的'], ['disk', '用硬碟的'], ['', '取消']]);
+            if (!r) return false;
+            mine = r === 'mine';
+        }
+        if (ds !== cur) await ST.edit(u => {u[k][id] = st.data;});
+        const keys = Object.entries(st.locals).filter(([key]) => mine || !clash.includes(key));
+        if (keys.length) await ST.edit(l => {for (const [key, e] of keys) l[key] = {...l[key], lab: e.to};}, ST.LOCAL);
+        if (!mine) for (const key of clash) delete st.locals[key];
+        st.base = st.saved = cur;
+        st.savedAt = st.undo.length;
+        status(`已儲存 ${id}`);
+        return true;
     }
-    catch (e) {showWarn(e.message);}
+    catch (e) {showWarn(`存 ${id} 失敗：${e.message}`); return false;}
+}
+
+async function save(sts)
+{
+    for (const st of sts) if (!await saveDoc(st)) break;
+    await reload(true);
+}
+const saveAll = () => save(dirtyDocs());
+
+async function cancelDoc(st)
+{
+    const id = splitW(st.where)[1], n = stepsOf(st);
+    const what = st.saved === null ? '（新的，還沒存過）' : n ? `（${n} 步）` : '';
+    if (await ask('取消', `放棄 ${id} 的修改？${what}`, [['ok', '放棄'], ['', '保留']]) !== 'ok') return;
+    DOCS.delete(st.where);
+    status(`已放棄 ${id} 的修改`);
+    await reload(true);
 }
 
 // ---------- 預覽（UiLab） ----------
@@ -208,8 +345,7 @@ async function editText(path)
         if (how === 'local')
         {
             if (!S.local[n.lab]) {showWarn(`local.json 沒有 ${n.lab}`); return;}
-            await edit(local => {local[n.lab].lab = v;}, `已改 local.json 的 ${n.lab}`, ST.LOCAL);
-            syncGame();
+            editLocal(loc(S.ui, path).where, n.lab, v, `已改 local.json 的 ${n.lab}（未存）`);
         }
         else await edit(ui => {const x = nodeIn(ui, path); delete x.lab; x.text = v;}, '已改成這裡自己的文字');
         return;
@@ -291,20 +427,30 @@ function selectNode(path)
 
 // ---------- 左欄：清單 ----------
 function renderList()
-{
-    const bad = (kind, id) => S.issues.some(x => x.where === `${kind === 'panel' ? 'panels' : 'templates'}.${id}`);
+{    const bad = (kind, id) => S.issues.some(x => x.where === `${kind === 'panel' ? 'panels' : 'templates'}.${id}`);
     const rows = (kind, obj) => Object.keys(obj).map(id => {
         const cur = sameDoc(S.sel, {kind, id}), open = isOpen({kind, id});
+        const st = DOCS.get(whereOf(kind, id)), dirty = !!st && isDirty(st);
+        const files = dirty && [str(st.data) !== st.saved && 'ui.json', Object.keys(st.locals).length && `local.json（${Object.keys(st.locals).join('、')}）`].filter(Boolean).join('、');
+        const btn = (cls, text, fn) => h('button', {class: cls, onclick: (e) => {e.stopPropagation(); fn();}}, text);
         return h('div', {
             class: `item${cur ? ' sel' : open ? ' open' : ''}`,
             dataset: {kind, id},
             title: cur ? '點一下＝關掉（最後打開的接手）' : open ? '點一下＝關掉；Ctrl＋點＝切成目前' : kind === 'template' ? '點一下＝打開（樣板獨佔：其他都會關掉）' : '點一下＝打開',
             onclick: (e) => clickDoc({kind, id}, e.ctrlKey),
             oncontextmenu: (e) => {e.preventDefault(); docMenu(e, kind, id);},
-        }, h('span', {class: 'id'}, id), bad(kind, id) && h('span', {class: 'mark wmark'}, '⚠'), kind === 'template' && gotoBtn(id));
+        }, h('span', {class: 'id'}, id), bad(kind, id) && h('span', {class: 'mark wmark'}, '⚠'),
+            dirty && h('span', {class: 'dirty', title: `未存：${files}`}, '●'),
+            dirty && isStale(st) && h('span', {class: 'mark stale', title: '硬碟上已在別處改過，儲存時會問'}, '⚠'),
+            h('span', {class: 'grow'}),
+            kind === 'template' && gotoBtn(id),
+            dirty && btn('save', '儲存', () => save([st])),
+            dirty && btn('cancel', '取消', () => cancelDoc(st)));
     });
     put($('lpanels'),
-        h('div', {class: 'sec'}, '面板', h('span', {class: 'grow'}), h('button', {title: '新增面板', onclick: () => newDoc('panel')}, '＋')),
+        h('div', {class: 'sec'}, '面板', h('span', {class: 'grow'}),
+            dirtyDocs().length >= 2 && h('button', {id: 'btnSaveAll', title: '儲存所有沒存的面板／樣板', onclick: saveAll}, '全部儲存'),
+            h('button', {title: '新增面板', onclick: () => newDoc('panel')}, '＋')),
         rows('panel', S.ui.panels));
     put($('ltpls'),
         h('div', {class: 'sec'}, '樣板', h('span', {class: 'grow'}), h('button', {title: '新增樣板（list 的項目）', onclick: () => newDoc('template')}, '＋')),
@@ -367,19 +513,35 @@ function docMenu(e, kind, id)
 const renameIn = (obj, from, to) => {const e = Object.entries(obj); for (const k of Object.keys(obj)) delete obj[k]; for (const [k, v] of e) obj[k === from ? to : k] = v;};
 const eachNode = (ui, fn) => {const walk = (n) => {if (!n) return; fn(n); (n.children ?? []).forEach(walk);}; Object.values(ui.panels).forEach(walk); Object.values(ui.templates).forEach(walk);};
 
+// 改名／刪除直接寫檔（不進草稿、不能 undo）；牽涉到的有沒存的修改就擋
+function blocked(ws)
+{
+    const b = ws.map(w => DOCS.get(w)).filter(st => st && isDirty(st)).map(st => splitW(st.where)[1]);
+    if (b.length) showWarn(`${[...new Set(b)].join('、')} 有沒存的修改，先儲存或取消`);
+    return b.length > 0;
+}
+
 async function renameDoc(kind, id)
 {
+    const key = kind === 'panel' ? 'panels' : 'templates', w = whereOf(kind, id);
+    const ws = [w, ...(kind === 'template' ? tplUses(id).map(u => whereOf('panel', u.panel)) : [])];
+    if (blocked(ws)) return;
     const to = await askId(`${id} 改名`, id);
     if (!to || to === id) return;
-    const key = kind === 'panel' ? 'panels' : 'templates';
     if (S.ui[key][to]) {showWarn(`已經有 ${to}`); return;}
-    const ok = await edit(ui => {
-        renameIn(ui[key], id, to);
-        if (kind === 'template') eachNode(ui, n => {if (n.type === 'list' && n.item === id) n.item = to;});
-        S.open = S.open.map(o => sameDoc(o, {kind, id}) ? {kind, id: to} : o);
-        if (sameDoc(S.sel, {kind, id})) S.sel = {kind, id: to};
-    }, `已改名 ${id} → ${to}`);
-    if (!ok) return;
+    try
+    {
+        await ST.edit(ui => {
+            renameIn(ui[key], id, to);
+            if (kind === 'template') eachNode(ui, n => {if (n.type === 'list' && n.item === id) n.item = to;});
+        });
+    }
+    catch (e) {showWarn(e.message); return;}
+    ws.forEach(x => DOCS.delete(x));
+    S.open = S.open.map(o => sameDoc(o, {kind, id}) ? {kind, id: to} : o);
+    if (sameDoc(S.sel, {kind, id})) S.sel = {kind, id: to};
+    status(`已改名 ${id} → ${to}`);
+    await reload(true);
     if (kind === 'panel' && S.src.uses[id]) showWarn(`程式用到面板 ${id}，要手動改：\n${S.src.uses[id].join('\n')}`);
 }
 
@@ -401,9 +563,20 @@ async function deleteDoc(kind, id)
         eachNode(S.ui, n => {if (n.type === 'list' && n.item === id) used++;});
         if (used) {showWarn(`有 ${used} 個 list 用樣板 ${id}，不能刪`); return;}
     }
-    if (await ask('刪除', `確定刪除${kind === 'panel' ? '面板' : '樣板'} ${id}？`, [['ok', '刪除'], ['', '取消']]) !== 'ok') return;
-    const key = kind === 'panel' ? 'panels' : 'templates';
-    await edit(ui => {delete ui[key][id];}, `已刪除 ${id}`);
+    if (blocked([whereOf(kind, id)])) return;
+    if (await ask('刪除', `確定刪除${kind === 'panel' ? '面板' : '樣板'} ${id}？（直接寫檔，不能復原）`, [['ok', '刪除'], ['', '取消']]) !== 'ok') return;
+    await dropDoc(kind, id);
+}
+
+// 直接從 ui.json 拿掉（連草稿一起丟）
+async function dropDoc(kind, id)
+{
+    const w = whereOf(kind, id), [k] = splitW(w);
+    try {await ST.edit(ui => {if (!(id in ui[k])) return false; delete ui[k][id];});}
+    catch (e) {showWarn(e.message); return;}
+    DOCS.delete(w);
+    status(`已刪除 ${id}`);
+    await reload(true);
 }
 
 // ---------- 左欄：節點樹 ----------
@@ -623,7 +796,7 @@ async function setField(key, value, merge = null)
         const n = nodeIn(ui, path);
         if (!n) return false;
         if (value === undefined) delete n[key]; else n[key] = value;
-    }, null, ST.FILE, merge);
+    }, null, merge);
 }
 
 // cover：沒勾＝刪欄位；勾了只寫跟 COVER_DEF 不同的，全預設＝true；alpha 連續改併一步 undo
@@ -674,7 +847,7 @@ function catField(key, v)
                 const n = nodeIn(ui, path);
                 if (!n) return false;
                 if (nv === undefined) delete n[key]; else n[key] = nv;
-            }, null, ST.FILE, merge));
+            }, null, merge));
             catPop.done = queue;
         };
         const row = (k, warn) => h('label', {class: warn ? 'wmark' : ''},
@@ -790,6 +963,8 @@ function renderIssues()
 
 function refresh()
 {
+    compose();
+    SH.setDirty(dirtyDocs().length > 0);
     S.issues = checkUi(S.ui, {src: S.src, local: S.local});
     if (S.loaded) S.open = S.open.filter(o => docOf(S.ui, o));
     if (S.loaded && S.sel && !docOf(S.ui)) {S.sel = S.open.at(-1) ?? null; S.path = S.sel ? [] : null;}
@@ -816,18 +991,20 @@ async function loadView(roles)
     $('selOwner').disabled = !VIEW.on;
 }
 
-async function reload()
+// 重讀硬碟：沒改過的跟著硬碟、草稿留著（force＝檔案沒變也重畫，存檔／取消後用）
+async function reload(force = false)
 {
     if (!S.root) return;
     try
     {
-        const ui = await ST.load(S.root), local = await ST.readJson('local.json');
+        const ui = await ST.load(S.root), local = await ST.readJson(ST.LOCAL);
         const src = scanUiSrc(await ST.srcFiles()), roles = await ST.readJson('role.json');
         ui.panels ??= {}; ui.templates ??= {};
         // 都沒變就不重畫：focus 觸發的重畫會在按下／放開之間換掉左欄，吃掉那一下 click
         const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
-        if (S.loaded && same(ui, S.ui) && same(local, S.local) && same(src, S.src) && same(roles, S.roles)) return;
-        S.ui = ui; S.local = local; S.src = src; S.roles = roles;
+        if (!force && S.loaded && same(ui, S.disk.ui) && same(local, S.disk.local) && same(src, S.src) && same(roles, S.roles)) return;
+        applyDisk(ui, local);
+        S.src = src; S.roles = roles;
         await loadView(roles);
         S.loaded = true;
         if (S.sel && S.path === null) S.path = [];
@@ -848,12 +1025,22 @@ $('chkOwner').onchange = (e) => {VIEW.on = e.target.checked; $('selOwner').disab
 $('selOwner').onchange = (e) => {VIEW.owner = e.target.value; saveView(); syncGame();};
 SH.onGoto((path) => {const [kind, id] = path ?? []; if ((kind === 'panel' || kind === 'template') && id) select({kind, id});});
 addEventListener('keydown', (e) => {
+    // Ctrl+S：存目前的（輸入框裡也行：先失焦套用打到一半的）
+    if (e.ctrlKey && e.key.toLowerCase() === 's')
+    {
+        e.preventDefault();
+        if (e.target.closest?.('input, textarea, select')) e.target.blur();
+        const st = DOCS.get(curWhere());
+        if (st && isDirty(st)) save([st]);
+        else status('目前的沒有要存的');
+        return;
+    }
     if (e.target.closest?.('input, textarea, select')) return;
     if (e.ctrlKey && e.key === 'z') {e.preventDefault(); undoRedo(true);}
     else if (e.ctrlKey && (e.key === 'y' || (e.shiftKey && e.key === 'Z'))) {e.preventDefault(); undoRedo(false);}
     else if (e.key === 'Delete' && S.path && !isDocRoot(S.path)) deleteNode(S.path);
 });
-addEventListener('focus', reload);
+addEventListener('focus', () => reload());
 SH.onSaved((f) => {if (f === 'local.json') reload();});
 SH.onProject((dir) => {S.root = dir; reload();});
 // 面板｜樣板的把手只換這兩格（元件不動）、樣板｜元件的把手只換樣板跟元件；視窗縮放＝元件吸收
@@ -869,4 +1056,4 @@ const showIssues = (on) => {
 $('btnIssues').onclick = () => showIssues($('issues').hidden);showIssues((() => {try {return !!localStorage.getItem('tools.ui.issues');} catch {return false;}})());
 reloadGame();
 
-window.__ui = {S, edit, select, clickDoc, closeDoc, selectNode, moveNode, moveTo, undoRedo, nodeAt, nodeIn, docOf, reload, TPL};
+window.__ui = {S, DOCS, edit, editLocal, save, saveAll, cancelDoc, dropDoc, renameDoc, isDirty, undoOf: (w = curWhere()) => DOCS.get(w)?.undo ?? [], select, clickDoc, closeDoc, selectNode, moveNode, moveTo, undoRedo, nodeAt, nodeIn, docOf, reload, TPL};

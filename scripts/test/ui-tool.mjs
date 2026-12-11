@@ -33,7 +33,11 @@ run('ui-tool', async t => {
         for (const [f, s] of Object.entries(UI_SRC)) await write(await dir(proj, 'src', 'ui'), f, s);
         // 工具正在寫的時候讀會 NotReadableError，重試
         const diskText = async (f = 'ui.json') => {for (let i = 0; ; i++) {try {return await (await (await json.getFileHandle(f)).getFile()).text();} catch (e) {if (i > 20) throw e; await sleep(25);}}};
-        const disk = async () => JSON.parse(await diskText());
+        const rawDisk = async () => JSON.parse(await diskText());
+        // 按儲存才寫檔：舊的斷言都是「改完看硬碟」，先把所有草稿存掉再讀
+        const disk = async () => {await U.saveAll(); return rawDisk();};
+        const docRow = (id) => doc.querySelector(`.docs .item[data-id="${id}"]`);
+        const askBtn = async (v) => {const d = doc.getElementById('dlgAsk'); await until(() => d.open); const msg = d.querySelector('.body').textContent; d.querySelector(`.buttons button[value="${v}"]`).click(); return msg;};
 
         localStorage.removeItem('tools.ui.sel');
         await T.setProject(proj);
@@ -55,13 +59,48 @@ run('ui-tool', async t => {
         out.selBox = lab()._g.commandBuffer.length > 0;
         out.form = doc.querySelector('#right .sec').textContent.startsWith('panel');
 
-        // 表單改 id → 立刻寫檔、短節點一行
+        // 表單改 id → 草稿（不寫檔、左欄 ● 儲存 取消）→ Ctrl+S 存目前的、短節點一行
         const idInp = doc.querySelector('#right input[placeholder^="程式用"]');
         idInp.value = 'eqbox';
         idInp.dispatchEvent(new Event('change'));
-        await until(async () => (await disk()).panels.inv.children[1].id === 'eqbox');
-        out.idSaved = (await disk()).panels.inv.children[1].id;
+        await sleep(100);
+        const marks = (id) => ['.dirty', '.save', '.cancel', '.stale'].map(s => !!docRow(id)?.querySelector(s));
+        out.draft = [(await rawDisk()).panels.inv.children[1].id === 'eqbox', ...marks('inv'), U.S.ui.panels.inv.children[1].id];
+        win.dispatchEvent(new KeyboardEvent('keydown', {key: 's', ctrlKey: true}));
+        await until(async () => (await rawDisk()).panels.inv.children[1].id === 'eqbox');
+        await until(() => !docRow('inv').querySelector('.dirty'));
+        out.idSaved = (await rawDisk()).panels.inv.children[1].id;
+        out.savedMarks = marks('inv');
         out.compact = (await diskText()).includes('{"type": "equip", "slot": 1, "cat": "HELMET"}');
+        // 存完 undo 還在：退一步＝又變未存、redo＝回到存的樣子
+        U.undoRedo(true);
+        out.undoAfterSave = [U.S.ui.panels.inv.children[1].id !== 'eqbox', marks('inv')[0]];
+        U.undoRedo(false);
+        out.redoClean = marks('inv')[0];
+        // 取消：問 → 放棄＝回硬碟、清掉 undo
+        await U.edit(ui => {ui.panels.inv.children[1].id = 'zzz';});
+        const cancelMsg = (docRow('inv').querySelector('.cancel').click(), await askBtn('ok'));
+        await until(() => !docRow('inv').querySelector('.dirty'));
+        out.cancel = [cancelMsg.includes('放棄 inv 的修改'), U.S.ui.panels.inv.children[1].id, U.undoOf('panels.inv').length];
+        // 新增面板＝草稿，取消＝不見
+        await U.edit(ui => {ui.panels.pz = {children: []};});
+        out.newDraft = [marks('pz')[0], 'pz' in (await rawDisk()).panels];
+        docRow('pz').querySelector('.cancel').click();
+        out.newCancel = (await askBtn('ok')).includes('還沒存過');
+        await until(() => !docRow('pz'));
+        // 硬碟那筆在別處改過：左欄 ⚠、儲存問覆蓋
+        await U.edit(ui => {ui.panels.inv.children[1].id = 'mine';});
+        const ext = await rawDisk();
+        ext.panels.inv.children[1].id = 'theirs';
+        await write(json, 'ui.json', JSON.stringify(ext, null, 2));
+        await U.reload();
+        out.stale = [marks('inv')[3], U.S.ui.panels.inv.children[1].id];
+        docRow('inv').querySelector('.save').click();
+        out.overwrite = (await askBtn('ok')).includes('別處改過');
+        await until(async () => (await rawDisk()).panels.inv.children[1].id === 'mine');
+        await until(() => !docRow('inv').querySelector('.dirty'));
+        await U.edit(ui => {ui.panels.inv.children[1].id = 'eqbox';});
+        await disk();
 
         // 新增節點（直接改資料走 edit）→ 搬到最前面 → 刪除
         await U.edit(ui => {ui.panels.inv.children.push({type: 'text', id: 'hello', text: '嗨'});});
@@ -77,13 +116,14 @@ run('ui-tool', async t => {
         out.listRows = lab()._frame.$('ls').getElement('items').length;
         out.issues1 = U.S.issues.map(x => x.msg).join('|');
 
-        // undo 兩次回到加 list 之前、redo 一次
+        // undo 各自一疊：目前是 inv → 退掉 list（樣板 row 是自己的，不跟著退）、再退搬移、redo 一次
         await U.undoRedo(true);
-        out.undo1 = !!(await disk()).templates.row;
+        out.undo1 = [(await disk()).panels.inv.children.some(c => c.id === 'ls'), !!(await disk()).templates.row];
         await U.undoRedo(true);
         out.undo2 = (await disk()).panels.inv.children.findIndex(c => c.id === 'hello');
         await U.undoRedo(false);
         out.redo = (await disk()).panels.inv.children[0].id;
+        await U.dropDoc('template', 'row');
 
         // 刪除節點（Del）
         U.selectNode([0]);
@@ -100,12 +140,12 @@ run('ui-tool', async t => {
         const tick = async (k, on) => {const b = doc.querySelector(`.catpop input[data-cat="${k}"]`); b.checked = on; b.dispatchEvent(new Event('change')); await doc.querySelector('.catpop').done;};
         catBtn().click();
         out.catRows = [...doc.querySelectorAll('.catpop label')].map(l => l.textContent).join('|');
-        const undoN = U.S.undo.length;
+        const undoN = U.undoOf().length;
         await tick('RING', true);
         await tick('BOOTS', true);
         await tick('HELMET', false);
         out.catSet = await catAt();
-        out.catSteps = U.S.undo.length - undoN;
+        out.catSteps = U.undoOf().length - undoN;
         await U.undoRedo(true);
         out.catUndo = await catAt();
         catBtn().click();
@@ -207,11 +247,15 @@ run('ui-tool', async t => {
         out.dblMsg = dlg.querySelector('.body').textContent.includes('lab＝bag');
         dlg.querySelector('.body input').value = '包包';
         dlg.querySelector('.buttons button[value="local"]').click();
-        const localText = () => diskText('local.json');
-        await until(async () => JSON.parse(await localText()).bag.lab === '包包');
-        out.localSaved = JSON.parse(await localText()).bag.lab;
+        // 掛在 inv 的草稿：還沒寫 local.json、預覽先變；別的面板再改同一個 key＝擋
         await until(() => lab()._frame?.getElement('top')?.getElement('label')?.text === '包包');
         out.preview = lab()._frame?.getElement('top')?.getElement('label')?.text;
+        out.localDraft = [JSON.parse(await diskText('local.json')).bag.lab, Object.keys(U.DOCS.get('panels.inv').locals).join()];
+        const other = Object.keys(U.S.ui.panels).find(id => id !== 'inv');
+        out.localBlock = [U.editLocal(`panels.${other}`, 'bag', 'X'), (win.__warns ?? []).splice(0).join().includes('inv 的草稿')];
+        const localText = async () => {await U.saveAll(); return diskText('local.json');};
+        await until(async () => JSON.parse(await localText()).bag.lab === '包包');
+        out.localSaved = JSON.parse(await localText()).bag.lab;
         await U.undoRedo(true);
         out.localUndo = JSON.parse(await localText()).bag.lab;
 
@@ -244,12 +288,12 @@ run('ui-tool', async t => {
         await until(() => cv('on'));
         out.coverOff = [cv('on').checked, cv('alpha').disabled];
         await set('on', true, true);
-        const undoC = U.S.undo.length;
+        const undoC = U.undoOf().length;
         await set('alpha', 0.3, {alpha: 0.3});
         await set('alpha', 0.5, {alpha: 0.5});
         await set('touchClose', false, {alpha: 0.5, touchClose: false});
         out.coverSet = await coverOf();
-        out.coverSteps = U.S.undo.length - undoC;
+        out.coverSteps = U.undoOf().length - undoC;
         await until(() => lab()._frame?._con && lab()._frame.constructor.name === 'UiInv');
         const rect = lab()._frame._con.list[0];
         out.coverLab = [rect.fillAlpha, !!rect.input?.enabled];
@@ -290,7 +334,7 @@ run('ui-tool', async t => {
         row('p2').click();
         await until(() => lab()._P.length === 1 && lab()._id === 'inv');
         out.closeCur = [U.S.open.map(o => o.id).join(), U.S.sel?.id, U.S.path?.join('.'), lab()._id, cls('inv'), cls('p2')];
-        await U.undoRedo(true);
+        await U.undoRedo(true, 'panels.p2');
         await until(() => lab()._id === 'p2');
         out.undoOpen = [U.S.open.map(o => o.id).join(), U.S.sel?.id, (await disk()).panels.p2.children[0].width];
         // 點開著、不是目前的＝關掉，目前的不變
@@ -302,7 +346,7 @@ run('ui-tool', async t => {
         // 開著 p2、inv（inv 最後打開）：切到 p2 再刪掉＝inv 接手
         ctrlClick('p2');
         await until(() => lab()._id === 'p2');
-        await U.edit(ui => {delete ui.panels.p2;});
+        await U.dropDoc('panel', 'p2');
         await until(() => lab()._P.length === 1 && lab()._id === 'inv');
         out.delOpen = [U.S.open.map(o => o.id).join(), U.S.sel?.id];
         chk.checked = false; chk.dispatchEvent(new Event('change'));
@@ -361,10 +405,10 @@ run('ui-tool', async t => {
         await until(async () => (await disk()).templates.trow.children[0].id === 'nm2');
         out.tField = [(await disk()).templates.trow.children[0].id, U.S.path.join('.')];
         // 跨界不能搬；樣板裡面可以搬
-        const before = await diskText();
+        const before = JSON.stringify(await disk());
         await U.moveNode([1, 't', 0], [0], 'before');
         await U.moveTo([0], [1, 't'], 0);
-        out.tCross = (await diskText()) === before;
+        out.tCross = JSON.stringify(await disk()) === before;
         await U.moveNode([1, 't', 1], [1, 't', 0], 'before');
         await until(async () => (await disk()).templates.trow.children[0].type === 'rect');
         out.tMove = [(await disk()).templates.trow.children.map(c => c.type).join(), U.S.path.join('.')];
@@ -389,7 +433,18 @@ run('ui-tool', async t => {
         go.click();
         await until(() => lab()._id === 'tp');
         out.tGoto = [U.S.sel.kind, U.S.sel.id, U.S.path.join('.'), U.S.open.map(o => o.id).join()];
-        await U.edit(ui => {delete ui.panels.tp; delete ui.templates.trow;});
+        // 樣板改的算樣板自己的：tp 沒有草稿、trow 有；Ctrl+Z 在樣板子樹＝退樣板
+        U.selectNode([1, 't', 0]);
+        await U.edit(ui => {ui.templates.trow.children.find(c => c.type === 'text').id = 'nm3';});
+        out.tOwn = [!!U.DOCS.get('templates.trow') && U.isDirty(U.DOCS.get('templates.trow')), !!U.DOCS.get('panels.tp') && U.isDirty(U.DOCS.get('panels.tp'))];
+        win.dispatchEvent(new KeyboardEvent('keydown', {key: 'z', ctrlKey: true}));
+        out.tUndo = U.S.ui.templates.trow.children.find(c => c.type === 'text').id;
+        // 樣板改名：用它的面板有草稿＝擋
+        await U.edit(ui => {ui.panels.tp.children[0].text = '改';});
+        await U.renameDoc('template', 'trow');
+        out.tRename = (win.__warns ?? []).splice(0).join();
+        await U.dropDoc('panel', 'tp');
+        await U.dropDoc('template', 'trow');
         } catch (e) {return {ERR: e.stack};}
         out.warns = window.__warns ?? win.__warns ?? [];
         return out;
@@ -404,14 +459,23 @@ run('ui-tool', async t => {
     t.eq('預覽照 ui.json 建出背包空殼', JSON.stringify(r.built.slice(0, 1).concat(r.built[2])), `["LabFrame",${EQUIPS}]`);
     t.check('節點都對到物件', r.built[1] === r.tree, `物件 ${r.built[1]}，節點 ${r.tree}`);
     t.check('點節點 → 預覽畫選取框、右欄表單', r.selBox && r.form);
-    t.eq('表單改 id 立刻寫檔', r.idSaved, 'eqbox');
+    t.eq('改了＝草稿：不寫檔、左欄 ● 儲存 取消、預覽用草稿', JSON.stringify(r.draft), '[false,true,true,true,false,"eqbox"]');
+    t.eq('Ctrl+S 存目前的', r.idSaved, 'eqbox');
+    t.eq('存完：● 儲存 取消 都收起來', JSON.stringify(r.savedMarks), '[false,false,false,false]');
     t.check('短節點排成一行', r.compact);
+    t.eq('存完 undo 還在：退一步＝又未存', JSON.stringify(r.undoAfterSave), '[true,true]');
+    t.eq('redo 回到存的樣子＝不算未存', r.redoClean, false);
+    t.eq('取消：問、放棄＝回硬碟、undo 清掉', JSON.stringify(r.cancel), '[true,"eqbox",0]');
+    t.eq('新增面板＝草稿、還沒寫檔', JSON.stringify(r.newDraft), '[true,false]');
+    t.check('取消新的面板＝問（還沒存過）、不見', r.newCancel);
+    t.eq('硬碟那筆在別處改過：⚠、草稿留著', JSON.stringify(r.stale), '[true,"mine"]');
+    t.check('儲存時問覆蓋', r.overwrite);
     t.eq('新增節點預覽跟著建', r.added, '嗨');
     t.eq('搬到最前面', r.moved, 'hello');
     t.eq('搬完選到新位置', r.movedSel, '0');
     t.eq('list 照樣板填 3 列空殼', r.listRows, 3);
     t.eq('樣板有人用就沒警告', r.issues1.includes('沒有 list 用'), false);
-    t.eq('undo：樣板拿掉', r.undo1, false);
+    t.eq('undo 各自一疊：退 inv 的 list，樣板留著', JSON.stringify(r.undo1), '[false,true]');
     t.eq('undo 兩次：搬移退回（hello 回最後）', r.undo2, 4);
     t.eq('redo：搬移回來', r.redo, 'hello');
     t.check('Del 刪除節點', r.deleted);
@@ -438,7 +502,9 @@ run('ui-tool', async t => {
     t.eq('符合：塞滿、置中', JSON.stringify(r.fit1), '[true,true,512,384]');
     t.check('畫面右鍵開分頁的選單', r.menu[0] === '3' && r.menu[1]);
     t.check('雙擊 lab 文字：問改 local.json', r.dblMsg);
-    t.eq('改 local.json', r.localSaved, '包包');
+    t.eq('改字掛在 inv 的草稿、還沒寫 local.json', JSON.stringify(r.localDraft), '["背包","bag"]');
+    t.eq('別的面板改同一個 key＝擋', JSON.stringify(r.localBlock), '[false,true]');
+    t.eq('存 inv 連 local.json 一起寫', r.localSaved, '包包');
     t.eq('預覽跟著變', r.preview, '包包');
     t.eq('undo 也退 local.json', r.localUndo, '背包');
     t.eq('語言清單：原文、qps、lang/*.json', r.langs, 'zh-TW,qps,en');
@@ -480,13 +546,15 @@ run('ui-tool', async t => {
     t.check('樣板：沒有列＝狀態列提示', r.tNoRows.includes('沒有列'), r.tNoRows);
     t.eq('樣板：左欄 ↗', r.tGotoBtn, '↗');
     t.eq('樣板：↗ 打開用它的面板、選中樣板根', JSON.stringify(r.tGoto), '["panel","tp","1.t","tp"]');
+    t.eq('樣板：面板裡改樣板＝樣板自己的草稿', JSON.stringify(r.tOwn), '[true,false]');
+    t.eq('樣板：Ctrl+Z 在樣板子樹＝退樣板', r.tUndo, 'nm2');
+    t.check('樣板改名：用它的面板有草稿＝擋', r.tRename.includes('tp 有沒存的修改'), r.tRename);
     t.eq('沒有警告', JSON.stringify(r.warns), '[]');
 
     // 剛切進分頁（iframe 沒 focus）：按下觸發 focus 重讀，檔案沒變就不能重畫左欄，否則按下／放開之間列被換掉、click 不見
     const pos = await t.page.evaluate(() => {
         const f = window.__tools.S.frames.ui, w = f.contentWindow, U = w.__ui;
-        for (const o of [...U.S.open]) U.closeDoc(o);
-        w.blur(); window.focus();
+        for (const o of [...U.S.open]) U.closeDoc(o);        w.blur(); window.focus();
         const a = f.getBoundingClientRect(), b = w.document.querySelector('.docs .item[data-id="inv"]').getBoundingClientRect();
         return {x: a.left + b.left + b.width / 2, y: a.top + b.top + b.height / 2};
     });
@@ -545,7 +613,7 @@ run('ui-tool', async t => {
         [...I.children].find(e => e.textContent.startsWith('panels.p3 0'))?.click();
         await until(() => U.S.sel?.id === 'p3');
         out.iJump = [U.S.sel?.id, U.S.path?.join('.'), I.hidden];
-        await U.edit(ui => {delete ui.panels.p3; delete ui.templates.row9; delete ui.templates.row2;});
+        for (const [k, id] of [['panel', 'p3'], ['template', 'row9'], ['template', 'row2']]) await U.dropDoc(k, id);
         await until(() => !cnt.querySelector('.err'));
         out.iOk = [cnt.textContent, getComputedStyle(cnt.querySelector('.ok') ?? cnt).color, I.textContent];
         btn.click();
