@@ -4,7 +4,7 @@ import {run} from './harness.mjs'
 import fs from 'fs'
 
 const SNAP = './scripts/test/snap';
-const PANELS = ['inv', 'storage', 'steal', 'trade', 'confirm', 'count', 'popup', 'message', 'profile', 'observe', 'main', 'setting', 'select', 'time', 'misc', 'maplegend', 'effect', 'buttons', 'gameover', 'changescene', 'cover', 'info', 'option', 'dialog', 'manufacture'];
+const PANELS = ['inv', 'storage', 'steal', 'trade', 'confirm', 'count', 'popup', 'message', 'profile', 'observe', 'main', 'setting', 'select', 'time', 'misc', 'maplegend', 'effect', 'buttons', 'gameover', 'changescene', 'cover', 'info', 'option', 'dialog', 'manufacture', 'ability'];
 const ARGS = {confirm: ['確定要這樣做嗎？'], count: [1, 8]};
 const PUSH = {popup: '測試提示訊息', message: '第一行訊息'};
 const FRESH = {setting: '/src/ui/uisetting.js', select: '/src/ui/uiselect.js'};    // 主選單建的面板：開新局後已銷毀，在 UI 場景現建一個
@@ -168,6 +168,17 @@ run('uibuild', async t => {
         return [M.$('mats').getElement('items').length, a, b, made];
     });
     t.eq('manufacture：9 格材料、格子 change 呼叫 check、可做時按鈕亮、按了 make', JSON.stringify(mf), '[9,false,true,1]');
+
+    const ab = await t.eval(async d => {
+        const A = d.Ui.get('ability'), trees = Object.keys(d.GM.player.abTree);
+        A.show();
+        const items = A._menu.getChildren(), cnt = () => A._panel.getChildren().filter(o => o.constructor.name === 'AbilityItem').length;
+        const out = [items.length === trees.length, A._itemSel?.id === trees[0], cnt() === d.GM.player.abTree[trees[0]].length];
+        if (items[1]) {items[1].emit('pointerup'); out.push(A._itemSel?.id === trees[1] && cnt() === d.GM.player.abTree[trees[1]].length);}
+        A.close();
+        return out;
+    });
+    t.check('ability：清單列出所有樹、預設畫第一棵、點別棵換畫', ab.every(Boolean), JSON.stringify(ab));
 
     const msg = await t.eval(async d => {
         const m = d.Ui.get('message');

@@ -505,6 +505,35 @@
         }
       ]
     },
+    "ability": {
+      "width": 250,
+      "orientation": "y",
+      "space": "FRAME",
+      "bg": true,
+      "cover": {"touchClose": false},
+      "children": [
+        {"type": "top", "lab": "ability"},
+        {
+          "type": "panel",
+          "bg": "BORDER",
+          "height": 300,
+          "expand": true,
+          "children": [
+            {"type": "scroll", "id": "menu", "width": 100},
+            {
+              "type": "scroll",
+              "id": "tree",
+              "width": 300,
+              "bg": "DARK",
+              "slider": "auto",
+              "scrollMode": "both",
+              "content": "container",
+              "padding": 10
+            }
+          ]
+        }
+      ]
+    },
     "count": {
       "width": 300,
       "height": 100,

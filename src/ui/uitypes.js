@@ -1,5 +1,5 @@
 import {Space} from 'phaser3-rex-plugins/templates/ui/ui-components.js'
-import {GM} from '../core/setting.js'
+import {GM, UI} from '../core/setting.js'
 import * as ui from './uicomponents.js'
 import {EquipSlot, Doll, AbilitySlot, MatSlot, OutputSlot} from './uiclass.js'
 import {TYPES} from './uibuild.js'
@@ -49,7 +49,9 @@ const MAKE =
     },
     progress: (s, n) => ui.uProgress(s, clean({width:n.width, height:n.height, barColor:GM.COLOR[n.color]})),
     scroll: (s, n, R) => ui.uScroll(s, clean({width:n.width, height:n.height, bg:R.bg(n.bg), space:R.space(n.space),
-                                              hideUnscrollableSlider:n.slider === 'auto' || undefined})),
+                                              hideUnscrollableSlider:n.slider === 'auto' || undefined,
+                                              scrollMode:{x:1, both:2}[n.scrollMode],
+                                              style:n.content === 'container' ? UI.SCROLL.CON : undefined})),
     matgrid: (s, n, R) => {
         const S = n.size ?? 80, onset = n.change ? (...a) => R.click(n.change, ...a) : undefined;
         return ui.uGrid(s, clean({column:n.column, row:n.row, bg:R.bg(n.bg), space:R.space(n.space),

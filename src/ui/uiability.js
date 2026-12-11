@@ -5,68 +5,19 @@ import {AbilityItem} from './uiclass.js'
 import {T,dlog} from '../core/debug.js'
 
 
+// 版面在 ui.json 的 panels.ability：menu＝技能樹清單、tree＝畫技能格跟連線的畫布（container 捲動框）
 export default class UiAbility extends UiFrame
 {
     static instance = null;
+    static need = ['menu', 'tree'];
+
     constructor(scene)
     {
-        const config=
-        {
-            x : GM.w/2,
-            y : GM.h/2,
-            width: 250,
-            orientation : 'y',
-            // space:{left:10,right:10,bottom:10,item:0},
-            space:UI.SPACE.FRAME,
-            cover: {touchClose:false},
-        }
-        super(scene, config, UI.TAG.ABILITY);
+        super(scene, {ui:'ability'}, UI.TAG.ABILITY);
         UiAbility.instance = this;
-        this.addBg(scene)
-            .addTop(scene, UI.TAG.ABILITY)
-            .addMain(scene)
-            .layout()
-            .hide()
-
-        // this.unit_test(scene)
-
-    }
-
-    unit_test(scene)
-    {
-        const itm = ui.uButton(scene,{text:'test',style:UI.BTN.ITEM})
-        this._menu.addItem(itm);
-
-        this._panel.addItem(ui.uRect(scene,{x:25,y:25,width:50,height:50,color:GM.COLOR.GRAY}))
-
-        this.layout()
-
-        
-        // this.drawTree(this.player.abTree[item.id])
-    }
-
-    addMain(scene)
-    {
-        const config=
-        {
-            bg:UI.BG.BORDER,
-            height:300,
-            orientation:'x',
-            ext:{expand:true}
-        }
-        const p = ui.uPanel.call(this, scene, config);
-
-        this._menu = ui.uScroll.call(p, scene, {width:100,
-                                                hideUnscrollableSlider:false});
-
-        this._panel = ui.uScroll.call(p, scene, {width:300,
-                                                scrollMode:2,
-                                                hideUnscrollableSlider:true,
-                                                ext:{expand:true,padding:10},
-                                                bg:{color:GM.COLOR.DARK,},
-                                                style:UI.SCROLL.CON});
-
-        return this;
+        this._menu = this.$('menu');
+        this._panel = this.$('tree');
+        this.layout().hide();
     }
 
 

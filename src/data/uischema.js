@@ -28,7 +28,11 @@ export const SCHEMA =
              }, ext:{expand:true, key:'tags'}},
     progress:{params:{...SIZE, color:{type:'str'}}},
     abslot:  {params:{slot:{type:'num'}, size:{type:'num', def:50}}},
-    scroll:  {params:{width:{type:'num', def:50}, height:{type:'num', def:100}, bg:{type:'bg'}, space:{type:'space'}, slider:{type:'enum', values:['show', 'auto'], def:'show'}}, ext:{expand:true}},
+    scroll:  {params:{
+                width:{type:'num', def:50}, height:{type:'num', def:100}, bg:{type:'bg'}, space:{type:'space'},
+                slider:{type:'enum', values:['show', 'auto'], def:'show'},
+                scrollMode:{type:'enum', values:['y', 'x', 'both'], def:'y'}, content:{type:'enum', values:['sizer', 'container'], def:'sizer'},
+             }, ext:{expand:true}},
     matgrid: {params:{column:{type:'num', def:3}, row:{type:'num', def:3}, size:{type:'num', def:80}, bg:{type:'bg'}, space:{type:'space'}, change:{type:'str'}}, ext:{key:'grid'}},
     output:  {params:{size:{type:'num', def:80}, change:{type:'str'}}},
     fix:     {params:{width:{type:'num'}, lineAlign:{type:'enum', values:['left', 'center', 'right', 'justify'], def:'left'}, space:{type:'space'}, bg:{type:'bg'}}},
