@@ -737,14 +737,13 @@ function refresh()
     syncGame();
 }
 
-async function loadView()
+async function loadView(roles)
 {
     const langs = await ST.langs();
     put($('selLang'), h('option', {value: 'zh-TW'}, '原文'), h('option', {value: 'qps'}, 'qps（偽語系）'),
         langs.filter(c => c !== 'zh-TW' && c !== 'qps').map(c => h('option', {value: c}, c)));
     $('selLang').value = VIEW.lang;
     if ($('selLang').value !== VIEW.lang) {VIEW.lang = 'zh-TW'; $('selLang').value = 'zh-TW';}
-    const roles = await ST.readJson('role.json');
     const ids = Object.keys(roles);
     put($('selOwner'), ids.map(id => h('option', {value: id}, `${id}${roles[id].lab ? ` ${roles[id].lab}` : ''}`)));
     if (!roles[VIEW.owner]) VIEW.owner = ids.find(id => roles[id].kind === 'player') ?? ids[0] ?? '';
@@ -758,10 +757,14 @@ async function reload()
     if (!S.root) return;
     try
     {
-        S.ui = await ST.load(S.root);
-        S.local = await ST.readJson('local.json');
-        S.src = scanUiSrc(await ST.srcFiles());
-        await loadView();
+        const ui = await ST.load(S.root), local = await ST.readJson('local.json');
+        const src = scanUiSrc(await ST.srcFiles()), roles = await ST.readJson('role.json');
+        ui.panels ??= {}; ui.templates ??= {};
+        // 都沒變就不重畫：focus 觸發的重畫會在按下／放開之間換掉左欄，吃掉那一下 click
+        const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+        if (S.loaded && same(ui, S.ui) && same(local, S.local) && same(src, S.src) && same(roles, S.roles)) return;
+        S.ui = ui; S.local = local; S.src = src; S.roles = roles;
+        await loadView(roles);
         S.loaded = true;
         if (S.sel && S.path === null) S.path = [];
         refresh();

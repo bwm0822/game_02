@@ -386,4 +386,19 @@ run('ui-tool', async t => {
     t.eq('開面板＝樣板關掉', r.tplGone, 'inv');
     t.eq('預覽樣板', JSON.stringify(r.tpl), '[40,30]');
     t.eq('沒有警告', JSON.stringify(r.warns), '[]');
+
+    // 剛切進分頁（iframe 沒 focus）：按下觸發 focus 重讀，檔案沒變就不能重畫左欄，否則按下／放開之間列被換掉、click 不見
+    const pos = await t.page.evaluate(() => {
+        const f = window.__tools.S.frames.ui, w = f.contentWindow, U = w.__ui;
+        for (const o of [...U.S.open]) U.closeDoc(o);
+        w.blur(); window.focus();
+        const a = f.getBoundingClientRect(), b = w.document.querySelector('#list .item[data-id="inv"]').getBoundingClientRect();
+        return {x: a.left + b.left + b.width / 2, y: a.top + b.top + b.height / 2};
+    });
+    await t.page.mouse.move(pos.x, pos.y);
+    await t.page.mouse.down();
+    await new Promise(res => setTimeout(res, 300));
+    await t.page.mouse.up();
+    await new Promise(res => setTimeout(res, 300));
+    t.eq('沒 focus 時點一下就打開', await t.page.evaluate(() => window.__tools.S.frames.ui.contentWindow.__ui.S.open.map(o => o.id).join()), 'inv');
 });
