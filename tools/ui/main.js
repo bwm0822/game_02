@@ -7,7 +7,6 @@ import {SCHEMA, EXT_KEYS, ROOT, ANCHORS, ALIGNS, COVER_DEF} from '/src/data/uisc
 import {checkUi, scanUiSrc} from '/src/data/uicheck.js';
 import {UI, GM} from '/src/core/setting.js';
 
-const KEY_SEL = 'tools.ui.sel';
 const KEY_VIEW = 'tools.ui.view';       // {lang, owner, on}：預覽的語言、帶入哪個角色
 const VIEW = {lang: 'zh-TW', owner: '', on: false, ...JSON.parse(localStorage.getItem(KEY_VIEW) ?? '{}')};
 const saveView = () => localStorage.setItem(KEY_VIEW, JSON.stringify(VIEW));
@@ -18,12 +17,12 @@ const S = {
     local: {},
     src: {uses: {}, need: {}},
     issues: [],
-    sel: JSON.parse(localStorage.getItem(KEY_SEL) ?? 'null'),   // {kind:'panel'|'template', id}
+    open: [],           // 預覽裡開著的 [{kind, id}]，照開啟順序；樣板獨佔（開著時只有它一個）；只在記憶體，一進來全關
+    sel: null,          // 目前面板 {kind:'panel'|'template', id}（節點樹／表單在編的），一定在 open 裡
     path: null,         // 選中的節點：子節點索引陣列，[]＝根
     undo: [], redo: [],
     ready: false,
     drag: null,
-    closed: false,      // 預覽裡選中的面板被左欄關掉了
 };
 const frame = $('game');
 const put = (box, ...kids) => box.replaceChildren(...kids.flat(Infinity).filter(c => c !== null && c !== undefined && c !== false && c !== 0));
@@ -77,24 +76,27 @@ async function undoRedo(back)
     {
         setData(step.file, await ST.restore(step, back));
         to.push(from.pop());
-        if (step.sel) {S.sel = step.sel; S.path = step.path;}
         status(back ? '已復原' : '已重做');
-        refresh();
+        if (step.sel && docOf(S.ui, step.sel)) select(step.sel, step.path);
+        else refresh();
     }
     catch (e) {showWarn(e.message);}
 }
 
 // ---------- 預覽（UiLab） ----------
 // 帶入角色要有面板 class（src/ui 裡寫 {ui:'<id>'} 的檔），樣板沒有
-const clsOf = () => S.sel?.kind === 'panel' ? S.src.uses[S.sel.id]?.[0] ?? null : null;
+const clsOf = (o) => o?.kind === 'panel' ? S.src.uses[o.id]?.[0] ?? null : null;
 function syncGame()
 {
     if (!S.ready) return;
-    const real = VIEW.on && VIEW.owner && clsOf();
-    frame.contentWindow.postMessage({ul: 'load', ui: S.ui, local: S.local, kind: S.sel?.kind, id: S.sel?.id, sel: S.path,
-                                     owner: real ? VIEW.owner : null, cls: real ? clsOf() : null}, '*');
+    const real = VIEW.on && VIEW.owner;
+    frame.contentWindow.postMessage({ul: 'load', ui: S.ui, local: S.local, sel: S.path, cur: S.sel?.id ?? null,
+                                     open: S.open.map(o => ({...o, cls: real ? clsOf(o) : null})),
+                                     owner: real ? VIEW.owner : null}, '*');
 }
 const syncSel = () => S.ready && frame.contentWindow.postMessage({ul: 'select', path: S.path}, '*');
+const sameDoc = (a, b) => !!a && !!b && a.kind === b.kind && a.id === b.id;
+const isOpen = (sel) => S.open.some(o => sameDoc(o, sel));
 
 addEventListener('message', (e) => {
     if (e.source !== frame.contentWindow || !e.data?.ul) return;
@@ -114,23 +116,23 @@ addEventListener('message', (e) => {
         $('zoomPct').textContent = `${Math.round(m.zoom * 100)}%`;
     }
     else if (m.ul === 'error') showWarn(m.msg);
-    else if (m.ul === 'open') {S.closed = !m.on; renderList(); status(m.on ? '' : `已關閉 ${S.sel?.id}（再點一下左欄那列打開）`);}
     else if (m.ul === 'built')
     {
-        S.real = !!m.real;
-        if (S.closed) {S.closed = false; renderList();}
-        if (VIEW.on && S.sel && !m.real) status(S.sel.kind === 'template' ? '樣板只能看空殼' : clsOf() ? '' : `沒有面板 class 用 ${S.sel.id}，只能看空殼`);
+        if (!VIEW.on || !S.open.length) return;
+        const shell = S.open.filter(o => !m.real.includes(o.id));
+        if (shell.length) status(shell[0].kind === 'template' ? '樣板只能看空殼' : `沒有面板 class 用 ${shell.map(o => o.id).join('、')}，只能看空殼`);
     }
-    else if (m.ul === 'pick') selectNode(m.path);
+    else if (m.ul === 'pick') {adoptCur(m.id); selectNode(m.path);}
     else if (m.ul === 'menu')
     {
+        adoptCur(m.id);
         selectNode(m.path);
         const r = frame.getBoundingClientRect();
         nodeMenu({clientX: r.left + m.x, clientY: r.top + m.y}, m.path);
     }
     else if (m.ul === 'move') moveTo(m.from, m.to, m.index);
     else if (m.ul === 'size') setSize(m.path, m.size);
-    else if (m.ul === 'dbl') editText(m.path);
+    else if (m.ul === 'dbl') {adoptCur(m.id); editText(m.path);}
 });
 
 // 畫面上拖曳：from 搬進 to（容器）的第 index 個前面（index 是搬之前的索引；超過＝最後）
@@ -202,17 +204,54 @@ function reloadGame()
     frame.src = `/?uilab=1&t=${Date.now()}`;
 }
 
-// 預覽裡開／關選中的面板（只在記憶體；重建回到開，UiLab 回 {ul:'open'}）
-const toggleOpen = () => S.ready && frame.contentWindow.postMessage({ul: 'open', on: !!S.closed}, '*');
-
-// ---------- 選取 ----------
+// ---------- 開著的面板／目前面板 ----------
+// 打開（沒開的話）並設為目前；樣板獨佔：開樣板＝其他全關、開面板＝樣板關掉
 function select(sel, path = sel ? [] : null)
 {
+    if (sel && !isOpen(sel)) S.open = sel.kind === 'template' ? [sel] : [...S.open.filter(o => o.kind === 'panel'), sel];
     S.sel = sel;
     S.path = path;
-    localStorage.setItem(KEY_SEL, JSON.stringify(sel));
     refresh();
 }
+
+// 關掉；關的是目前面板＝沒人接手（節點樹／表單清空）
+function closeDoc(sel)
+{
+    S.open = S.open.filter(o => !sameDoc(o, sel));
+    if (sameDoc(S.sel, sel)) {S.sel = null; S.path = null;}
+    refresh();
+}
+
+// 開著的切成目前（不重建預覽）
+function switchTo(sel, path = [])
+{
+    S.sel = S.open.find(o => sameDoc(o, sel));
+    S.path = path;
+    renderList();
+    renderTree();
+    renderForm();
+    if (S.ready) frame.contentWindow.postMessage({ul: 'cur', id: S.sel.id, path}, '*');
+}
+
+// 預覽上點到別的面板：UiLab 已經切了，這裡跟上
+function adoptCur(id)
+{
+    if (!id || S.sel?.id === id) return;
+    const o = S.open.find(x => x.id === id);
+    if (!o) return;
+    S.sel = o;
+    S.path = [];
+    renderList();
+}
+
+function clickDoc(sel)
+{
+    if (!isOpen(sel)) select(sel);
+    else if (sameDoc(S.sel, sel)) closeDoc(sel);
+    else switchTo(sel);
+}
+
+// ---------- 選取 ----------
 
 function selectNode(path)
 {
@@ -227,14 +266,16 @@ function renderList()
 {
     const box = $('list');
     const bad = (kind, id) => S.issues.some(x => x.where === `${kind === 'panel' ? 'panels' : 'templates'}.${id}`);
-    const isSel = (kind, id) => S.sel?.kind === kind && S.sel.id === id;
-    const rows = (kind, obj) => Object.keys(obj).map(id => h('div', {
-        class: `item${isSel(kind, id) ? ' sel' : ''}`,
-        dataset: {kind, id},
-        title: kind === 'panel' && isSel(kind, id) ? '再點一下＝預覽裡開／關這個面板' : '',
-        onclick: () => kind === 'panel' && isSel(kind, id) ? toggleOpen() : select({kind, id}),
-        oncontextmenu: (e) => {e.preventDefault(); docMenu(e, kind, id);},
-    }, h('span', {class: 'id'}, id), kind === 'panel' && isSel(kind, id) && S.closed && h('span', {class: 'dim closed'}, '關'), bad(kind, id) && h('span', {class: 'mark wmark'}, '⚠')));
+    const rows = (kind, obj) => Object.keys(obj).map(id => {
+        const cur = sameDoc(S.sel, {kind, id}), open = isOpen({kind, id});
+        return h('div', {
+            class: `item${cur ? ' sel' : open ? ' open' : ''}`,
+            dataset: {kind, id},
+            title: cur ? '點一下＝關掉' : open ? '點一下＝切成目前' : kind === 'template' ? '點一下＝打開（樣板獨佔：其他都會關掉）' : '點一下＝打開',
+            onclick: () => clickDoc({kind, id}),
+            oncontextmenu: (e) => {e.preventDefault(); docMenu(e, kind, id);},
+        }, h('span', {class: 'id'}, id), bad(kind, id) && h('span', {class: 'mark wmark'}, '⚠'));
+    });
     put(box,
         h('div', {class: 'sec'}, '面板', h('span', {class: 'grow'}), h('button', {title: '新增面板', onclick: () => newDoc('panel')}, '＋')),
         rows('panel', S.ui.panels),
@@ -286,9 +327,10 @@ async function renameDoc(kind, id)
     const ok = await edit(ui => {
         renameIn(ui[key], id, to);
         if (kind === 'template') eachNode(ui, n => {if (n.type === 'list' && n.item === id) n.item = to;});
+        S.open = S.open.map(o => sameDoc(o, {kind, id}) ? {kind, id: to} : o);
+        if (sameDoc(S.sel, {kind, id})) S.sel = {kind, id: to};
     }, `已改名 ${id} → ${to}`);
     if (!ok) return;
-    if (S.sel?.kind === kind && S.sel.id === id) select({kind, id: to}, S.path);
     if (kind === 'panel' && S.src.uses[id]) showWarn(`程式用到面板 ${id}，要手動改：\n${S.src.uses[id].join('\n')}`);
 }
 
@@ -312,7 +354,7 @@ async function deleteDoc(kind, id)
     }
     if (await ask('刪除', `確定刪除${kind === 'panel' ? '面板' : '樣板'} ${id}？`, [['ok', '刪除'], ['', '取消']]) !== 'ok') return;
     const key = kind === 'panel' ? 'panels' : 'templates';
-    if (await edit(ui => {delete ui[key][id];}, `已刪除 ${id}`) && S.sel?.kind === kind && S.sel.id === id) select(null);
+    await edit(ui => {delete ui[key][id];}, `已刪除 ${id}`);
 }
 
 // ---------- 左欄：節點樹 ----------
@@ -685,6 +727,7 @@ function renderIssues()
 function refresh()
 {
     S.issues = checkUi(S.ui, {src: S.src, local: S.local});
+    if (S.loaded) S.open = S.open.filter(o => docOf(S.ui, o));
     if (S.loaded && S.sel && !docOf(S.ui)) {S.sel = null; S.path = null;}
     if (S.sel && !nodeAt(docOf(S.ui), S.path)) S.path = [];
     renderList();
@@ -748,4 +791,4 @@ SH.onSaved((f) => {if (f === 'local.json') reload();});
 SH.onProject((dir) => {S.root = dir; reload();});
 reloadGame();
 
-window.__ui = {S, edit, select, selectNode, moveNode, undoRedo, nodeAt, docOf, reload};
+window.__ui = {S, edit, select, clickDoc, closeDoc, selectNode, moveNode, undoRedo, nodeAt, docOf, reload};

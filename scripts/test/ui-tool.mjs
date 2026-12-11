@@ -41,6 +41,7 @@ run('ui-tool', async t => {
         await until(() => U.S.ready && lab(), 600);
         out.list = [...doc.querySelectorAll('#list .item')].map(e => e.dataset.id).join();
         out.noIssue = U.S.issues.length;
+        out.start = [U.S.open.length, lab()._P.length, doc.getElementById('tree').textContent, doc.querySelectorAll('#list .item.sel, #list .item.open').length];
 
         doc.querySelector('#list .item[data-id="inv"]').click();
         await until(() => lab()._frame && lab()._id === 'inv');
@@ -131,7 +132,7 @@ run('ui-tool', async t => {
 
         // hover 畫藍框＋標籤
         L._move(ptr(...center('3')));
-        out.hover = [L._hover, L._tag.visible, L._tag.text];
+        out.hover = [L._hover?.path, L._tag.visible, L._tag.text];
 
         // 拖曳：頭盔拖到靴子下面＝左欄最後
         L._last = null;
@@ -256,22 +257,41 @@ run('ui-tool', async t => {
         await set('on', false, undefined);
         out.coverGone = 'cover' in (await disk()).panels.inv;
 
-        // 左欄再點選中的 inv＝預覽裡開／關（真的 UiInv.close()，碰到沒建的 cursor 不炸）
+        // 多開：p2（左上、空殼、一大塊蓋住 inv）；點關著的列＝開＋目前、點開著的＝切成目前（拉到最上面）、點目前＝關（沒人接手）
         await until(() => lab()._frame?.constructor.name === 'UiInv' && !lab()._frame._con);
-        const invRow = () => doc.querySelector('#list .item[data-id="inv"]');
-        invRow().click();
-        await until(() => !lab()._frame.isOpen && invRow().querySelector('.closed'));
-        out.closed = [lab()._frame.isOpen, !!invRow().querySelector('.closed'), lab()._hit(...center('3')), U.S.sel.id];
-        invRow().click();
-        await until(() => lab()._frame.isOpen && !invRow().querySelector('.closed'));
-        out.reopened = [lab()._frame.isOpen, lab()._frame.owner === lab()._owner];
-        invRow().click();
-        await until(() => !lab()._frame.isOpen);
-        selLang.value = 'qps'; selLang.dispatchEvent(new Event('change'));
-        await until(() => lab()._frame?.isOpen && !invRow().querySelector('.closed'));
-        out.rebuildOpen = lab()._frame.isOpen;
-        selLang.value = 'zh-TW'; selLang.dispatchEvent(new Event('change'));
-        await until(() => label() === '背包');
+        const invPt = center('3');
+        const row = (id) => doc.querySelector(`#list .item[data-id="${id}"]`);
+        const cls = (id) => row(id).classList.contains('sel') ? 'sel' : row(id).classList.contains('open') ? 'open' : '';
+        await U.edit(ui => {ui.panels.p2 = {anchor: 'left-top', children: [{type: 'rect', id: 'big', width: 2000, height: 2000}]};});
+        await until(() => row('p2'));
+        row('p2').click();
+        await until(() => lab()._P.length === 2 && lab()._id === 'p2');
+        out.multi = [lab()._P.map(e => e.id).join(), U.S.sel.id, cls('inv'), cls('p2'), doc.querySelector('#tree .item .t').textContent, lab()._hitAny(...invPt)?.e.id];
+        row('inv').click();
+        await until(() => lab()._id === 'inv');
+        out.sw = [U.S.sel.id, cls('inv'), cls('p2'), lab()._hitAny(...invPt)?.e.id, lab()._P.length, lab()._P.find(e => e.id === 'inv').frame.constructor.name];
+        // 預覽上點到 p2（inv 外面）＝切成 p2、選中那個節點
+        const ib = lab()._bounds('');
+        const px = ib.x > 40 ? 20 : ib.right + 20, py = 20;
+        L._last = null;
+        L._down(ptr(px, py, {t: performance.now() + 30000})); L._up(ptr(px, py));
+        await until(() => U.S.sel?.id === 'p2');
+        out.pickOther = [U.S.sel.id, U.S.path.join('.'), cls('p2'), cls('inv')];
+        // 改 p2 → 兩個都保持開著；關掉目前（p2）＝沒人接手；undo＝p2 自動打開並設為目前
+        await U.edit(ui => {ui.panels.p2.children[0].width = 1999;});
+        await until(() => lab()._P.length === 2 && lab()._id === 'p2');
+        out.keep = [lab()._P.map(e => e.id).join(), lab()._id];
+        row('p2').click();
+        await until(() => lab()._P.length === 1 && !U.S.sel);
+        out.closeCur = [U.S.open.map(o => o.id).join(), U.S.sel, lab()._id, doc.getElementById('tree').textContent, cls('inv')];
+        await U.undoRedo(true);
+        await until(() => lab()._id === 'p2');
+        out.undoOpen = [U.S.open.map(o => o.id).join(), U.S.sel?.id, (await disk()).panels.p2.children[0].width];
+        await U.edit(ui => {delete ui.panels.p2;});
+        await until(() => lab()._P.length === 1);
+        out.delOpen = [U.S.open.map(o => o.id).join(), U.S.sel];
+        row('inv').click();
+        await until(() => lab()._id === 'inv');
         chk.checked = false; chk.dispatchEvent(new Event('change'));
         await until(() => lab()._frame?.constructor.name === 'LabFrame');
         out.back = lab()._frame?.constructor.name;
@@ -281,7 +301,11 @@ run('ui-tool', async t => {
         win.postMessage({type: 'goto', path: ['template', 'row9']}, '*');
         await until(() => U.S.sel?.id === 'row9');
         out.goto = U.S.sel && `${U.S.sel.kind}.${U.S.sel.id}`;
+        await until(() => lab()._id === 'row9');
+        out.tplOnly = [U.S.open.map(o => o.id).join(), lab()._P.length];
         U.select({kind: 'panel', id: 'inv'});
+        await until(() => lab()._id === 'inv');
+        out.tplGone = U.S.open.map(o => o.id).join();
 
         // 選樣板 → 預覽建樣板
         await U.edit(ui => {ui.templates.row2 = {type: 'panel', children: [{type: 'rect', id: 'box', width: 40, height: 30}]};});
@@ -294,6 +318,7 @@ run('ui-tool', async t => {
 
     t.eq('清單有 inv', r.list, 'inv');
     t.eq('ui.json 沒有問題', r.noIssue, 0);
+    t.eq('一進來全部關著', JSON.stringify(r.start), '[0,0,"選一個面板或樣板",0]');
     t.check('節點樹列出所有節點', r.tree > 20, `${r.tree} 列`);
     const EQUIPS = (UI_JSON.match(/"type":\s*"equip"/g) ?? []).length;
     t.eq('預覽照 ui.json 建出背包空殼', JSON.stringify(r.built.slice(0, 1).concat(r.built[2])), `["LabFrame",${EQUIPS}]`);
@@ -348,11 +373,17 @@ run('ui-tool', async t => {
     t.eq('alpha 連改併一步 undo', r.coverSteps, 2);
     t.eq('預覽畫遮罩、點不到', JSON.stringify(r.coverLab), '[0.5,false]');
     t.eq('全回預設＝true、取消勾＝刪欄位', r.coverGone, false);
-    t.eq('左欄再點＝關（標「關」、點不到、選取不變）', JSON.stringify(r.closed), '[false,true,null,"inv"]');
-    t.eq('再點＝開（show(owner)）', JSON.stringify(r.reopened), '[true,true]');
-    t.eq('重建回到開', r.rebuildOpen, true);
+    t.eq('點關著的列＝打開＋目前、在最上面', JSON.stringify(r.multi), '["inv,p2","p2","open","sel","面板","p2"]');
+    t.eq('點開著的列＝切成目前、拉到最上面、不重建', JSON.stringify(r.sw), '["inv","sel","open","inv",2,"UiInv"]');
+    t.eq('預覽點到別的面板＝切過去並選中', JSON.stringify(r.pickOther), '["p2","0","sel","open"]');
+    t.eq('改檔：開著的保持開著', JSON.stringify(r.keep), '["inv,p2","p2"]');
+    t.eq('點目前的列＝關掉、沒人接手', JSON.stringify(r.closeCur), '["inv",null,null,"選一個面板或樣板","open"]');
+    t.eq('undo：那個面板自動打開並設為目前', JSON.stringify(r.undoOpen), '["inv,p2","p2",2000]');
+    t.eq('刪除＝從開著的拿掉', JSON.stringify(r.delOpen), '["inv",null]');
     t.eq('取消勾選回空殼', r.back, 'LabFrame');
     t.eq('翻譯分頁 ↗ 跳過來選到', r.goto, 'template.row9');
+    t.eq('樣板獨佔：其他都關', JSON.stringify(r.tplOnly), '["row9",1]');
+    t.eq('開面板＝樣板關掉', r.tplGone, 'inv');
     t.eq('預覽樣板', JSON.stringify(r.tpl), '[40,30]');
     t.eq('沒有警告', JSON.stringify(r.warns), '[]');
 });
