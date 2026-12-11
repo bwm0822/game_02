@@ -145,19 +145,22 @@ run('ui-tool', async t => {
         out.dragged = (await disk()).panels.inv.children[1].children[0].children[0].children.map(c => c.cat).join();
         out.dragSel = U.S.path.join('.');
 
-        // 把手：rect（80×80）右下角拉 +20／+10
-        await until(() => lab()._objs.get('1.0.1.1.1'));
+        // 把手：測試自己加的 rect（80×80，根節點最後）右下角拉 +20／+10
+        await U.edit(ui => {ui.panels.inv.children.push({type: 'rect', id: 'rz', width: 80, height: 80});});
+        const RZ = String((await disk()).panels.inv.children.length - 1);
+        const rzNode = async () => (await disk()).panels.inv.children[Number(RZ)];
+        await until(() => lab()._objs.get(RZ));
         L._last = null;
-        click('1.0.1.1.1');
-        await until(() => L._sel === '1.0.1.1.1');
-        const rb = L._objs.get('1.0.1.1.1').getBounds();
+        click(RZ);
+        await until(() => L._sel === RZ);
+        const rb = L._objs.get(RZ).getBounds();
         L._last = null;
         L._down(ptr(rb.right, rb.bottom, {t: performance.now() + 9000}));
         out.resizing = L._rs?.edge;
         L._move(ptr(rb.right + 20, rb.bottom + 10));
         L._up(ptr(rb.right + 20, rb.bottom + 10));
-        await until(async () => (await disk()).panels.inv.children[1].children[0].children[1].children[1].children[1].width === 100);
-        const rn = (await disk()).panels.inv.children[1].children[0].children[1].children[1].children[1];
+        await until(async () => (await rzNode()).width === 100);
+        const rn = await rzNode();
         out.resized = [rn.width, rn.height];
 
         // 鏡頭：預設符合、1:1、滾輪以游標為中心、中鍵平移、把手命中照螢幕 px、符合
@@ -175,9 +178,9 @@ run('ui-tool', async t => {
         L._down(ptr(0, 0, {mid: true, sx: 200, sy: 200}));
         L._move(ptr(0, 0, {sx: 230, sy: 170}));
         L._up(ptr(0, 0));
-        out.pan = [Math.round((c0[0] - V.cx) * 3), Math.round((c0[1] - V.cy) * 3), L._pan, U.S.path.join('.')];
-        L._sel = '1.0.1.1.1';
-        const hb = L._objs.get('1.0.1.1.1').getBounds();
+        out.pan = [Math.round((c0[0] - V.cx) * 3), Math.round((c0[1] - V.cy) * 3), L._pan, U.S.path.join('.') === RZ];
+        L._sel = RZ;
+        const hb = L._objs.get(RZ).getBounds();
         out.handle = [L._handle(hb.right + 5 / 3, hb.bottom), L._handle(hb.right + 7 / 3, hb.bottom)];
         doc.getElementById('btnFit').click();
         await until(() => V.fit);
@@ -253,7 +256,8 @@ run('ui-tool', async t => {
     t.eq('清單有 inv', r.list, 'inv');
     t.eq('ui.json 沒有問題', r.noIssue, 0);
     t.check('節點樹列出所有節點', r.tree > 20, `${r.tree} 列`);
-    t.eq('預覽照 ui.json 建出背包空殼', JSON.stringify(r.built.slice(0, 1).concat(r.built[2])), '["LabFrame",8]');
+    const EQUIPS = (UI_JSON.match(/"type":\s*"equip"/g) ?? []).length;
+    t.eq('預覽照 ui.json 建出背包空殼', JSON.stringify(r.built.slice(0, 1).concat(r.built[2])), `["LabFrame",${EQUIPS}]`);
     t.check('節點都對到物件', r.built[1] === r.tree, `物件 ${r.built[1]}，節點 ${r.tree}`);
     t.check('點節點 → 預覽畫選取框、右欄表單', r.selBox && r.form);
     t.eq('表單改 id 立刻寫檔', r.idSaved, 'eqbox');
@@ -285,7 +289,7 @@ run('ui-tool', async t => {
     t.eq('預設符合＋倍率顯示', JSON.stringify(r.fit0), '[true,true,true]');
     t.eq('1:1 以畫面中心', JSON.stringify(r.z1), '[1,false,512,384,"100%"]');
     t.eq('滾輪縮放：游標下的點不動', JSON.stringify(r.wheel), '[3,true]');
-    t.eq('中鍵平移、不改選取', JSON.stringify(r.pan), '[30,-30,null,"1.0.1.1.1"]');
+    t.eq('中鍵平移、不改選取', JSON.stringify(r.pan), '[30,-30,null,true]');
     t.eq('把手命中照螢幕 px（×3 時 6px 內）', JSON.stringify(r.handle), '["rb",null]');
     t.eq('符合：塞滿、置中', JSON.stringify(r.fit1), '[true,true,512,384]');
     t.check('畫面右鍵開分頁的選單', r.menu[0] === '3' && r.menu[1]);
