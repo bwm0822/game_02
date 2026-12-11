@@ -420,34 +420,44 @@ run('ui-tool', async t => {
     // 左欄窗格：面板／樣板固定高度、下緣把手上下拖、記 localStorage、雙擊回預設、元件樹至少留 80
     const pane = await t.page.evaluate(() => {
         const w = window.__tools.S.frames.ui.contentWindow, doc = w.document;
-        const P = doc.getElementById('lpanels'), T = doc.getElementById('ltpls'), tree = doc.getElementById('tree');
+        const P = doc.getElementById('lpanels'), T = doc.getElementById('ltpls'), tree = doc.getElementById('ltree'), I = doc.getElementById('issues');
         const grips = [...doc.querySelectorAll('.pane-grip')];
         const hgt = (e) => Math.round(e.getBoundingClientRect().height);
+        const bottom = (e) => Math.round(e.getBoundingClientRect().bottom);
         const drag = (g, dy) => {
             const y = g.getBoundingClientRect().top;
             g.dispatchEvent(new PointerEvent('pointerdown', {button: 0, clientY: y, bubbles: true}));
             g.dispatchEvent(new PointerEvent('pointermove', {clientY: y + dy, bubbles: true}));
             g.dispatchEvent(new PointerEvent('pointerup', {clientY: y + dy, bubbles: true}));
         };
-        const out = {grips: grips.map(g => g.previousElementSibling.id).join(), def: [P.style.height, T.style.height]};
-        out.order = [...doc.getElementById('left').children].map(e => e.id || e.className).slice(0, 5).join();
-        const t0 = hgt(T);
+        const out = {def: [P.style.height, T.style.height, I.style.height]};
+        out.order = [...doc.getElementById('left').children].map(e => e.id || e.className).slice(0, 7).join();
+        const title = doc.getElementById('treeTitle');
+        out.title = [title.textContent, getComputedStyle(title).backgroundColor, getComputedStyle(P.querySelector('.sec')).backgroundColor];
+        const t0 = hgt(T), b0 = bottom(tree);
         drag(grips[0], 50);
-        out.drag = [P.style.height, hgt(T) === t0, w.localStorage.getItem('tools.pane.ui.panels')];
+        out.drag = [P.style.height, hgt(T) === t0, bottom(tree) === b0, w.localStorage.getItem('tools.pane.ui.panels')];
+        // 檢查清單內容變多：元件樹下緣不動
+        I.append(...Array.from({length: 30}, (_, i) => Object.assign(doc.createElement('div'), {textContent: `x${i}`})));
+        out.issuesGrow = [bottom(tree) === b0, I.style.height];
+        [...I.children].slice(-30).forEach(e => e.remove());
+        drag(grips[2], -50);
+        out.issuesDrag = [I.style.height, bottom(tree) === b0 - 50, w.localStorage.getItem('tools.pane.ui.issues')];
         drag(grips[1], 10000);
         out.max = hgt(tree) >= 79;
         drag(grips[1], -10000);
         out.min = T.style.height;
-        grips[0].dispatchEvent(new MouseEvent('dblclick', {bubbles: true}));
-        grips[1].dispatchEvent(new MouseEvent('dblclick', {bubbles: true}));
-        out.reset = [P.style.height, T.style.height, w.localStorage.getItem('tools.pane.ui.panels'), w.localStorage.getItem('tools.pane.ui.templates')];
+        grips.forEach(g => g.dispatchEvent(new MouseEvent('dblclick', {bubbles: true})));
+        out.reset = [P.style.height, T.style.height, I.style.height, ['panels', 'templates', 'issues'].map(k => w.localStorage.getItem(`tools.pane.ui.${k}`))];
         return out;
     });
-    t.eq('面板、樣板下緣各一個把手', pane.grips, 'lpanels,ltpls');
-    t.eq('左欄順序：面板｜把手｜樣板｜把手｜元件樹', pane.order, 'lpanels,pane-grip,ltpls,pane-grip,tree');
-    t.eq('預設高度 200／120', JSON.stringify(pane.def), '["200px","120px"]');
-    t.eq('拖把手：面板變高、樣板不變、記住', JSON.stringify(pane.drag), '["250px",true,"250"]');
+    t.eq('左欄順序：面板｜把手｜樣板｜把手｜元件｜把手｜檢查', pane.order, 'lpanels,pane-grip,ltpls,pane-grip,ltree,pane-grip,issues');
+    t.eq('預設高度 200／120／檢查 100', JSON.stringify(pane.def), '["200px","120px","100px"]');
+    t.eq('標題黃底、元件標題帶目前 id', JSON.stringify(pane.title), '["元件inv","rgb(201, 162, 39)","rgb(201, 162, 39)"]');
+    t.eq('拖面板把手：面板變高、樣板不變、元件下緣不動、記住', JSON.stringify(pane.drag), '["250px",true,true,"250"]');
+    t.eq('檢查清單變長：元件下緣不動', JSON.stringify(pane.issuesGrow), '[true,"100px"]');
+    t.eq('拖檢查清單上緣：變高、元件下緣上移、記住', JSON.stringify(pane.issuesDrag), '["150px",true,"150"]');
     t.check('拖太下面：元件樹至少留 80', pane.max);
     t.eq('拖太上面：最少 40', pane.min, '40px');
-    t.eq('雙擊回預設、清掉記住的', JSON.stringify(pane.reset), '["200px","120px",null,null]');
+    t.eq('雙擊回預設、清掉記住的', JSON.stringify(pane.reset), '["200px","120px","100px",[null,null,null]]');
 });

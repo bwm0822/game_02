@@ -369,6 +369,7 @@ function renderTree()
     const box = $('tree');
     const doc = docOf(S.ui);
     $('docName').textContent = S.sel ? `${S.sel.kind === 'panel' ? '面板' : '樣板'} ${S.sel.id}` : '';
+    $('treeTitle').replaceChildren(h('span', null, '元件', S.sel && h('span', {class: 'cur'}, S.sel.id)));
     if (!doc) {box.replaceChildren(h('div', {class: 'dim'}, S.sel ? '不見了' : '選一個面板或樣板')); return;}
     const where = `${S.sel.kind === 'panel' ? 'panels' : 'templates'}.${S.sel.id}`;
     const rows = [];
@@ -796,7 +797,8 @@ addEventListener('keydown', (e) => {
 addEventListener('focus', reload);
 SH.onSaved((f) => {if (f === 'local.json') reload();});
 SH.onProject((dir) => {S.root = dir; reload();});
-const refitPanes = [resizeHeight($('lpanels'), 'panels', 200, $('tree')), resizeHeight($('ltpls'), 'templates', 120, $('tree'))];
+const refitPanes = [resizeHeight($('lpanels'), 'panels', 200, $('ltree')), resizeHeight($('ltpls'), 'templates', 120, $('ltree')),
+                    resizeHeight($('issues'), 'issues', 100, $('ltree'), 40, 80, true)];
 addEventListener('resize', () => refitPanes.forEach(f => f()));
 reloadGame();
 

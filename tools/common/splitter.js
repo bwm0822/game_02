@@ -65,8 +65,9 @@ export function resizeRight(panel, defW, onWidth)
     return refit;
 }
 
-// 直向窗格：pane 固定高度、下緣把手上下拖，rest（吃剩下高度的 flex:1 窗格）至少留 restMin；高度記 tools.pane.<工具>.<name>，雙擊＝defH
-export function resizeHeight(pane, name, defH, rest, min = 40, restMin = 80)
+// 直向窗格：pane 固定高度、下緣把手上下拖（rev＝把手在上緣、往上拉變高），rest（吃剩下高度的 flex:1 窗格）至少留 restMin；
+// 高度記 tools.pane.<工具>.<name>，雙擊＝defH
+export function resizeHeight(pane, name, defH, rest, min = 40, restMin = 80, rev = false)
 {
     pane.style.flex = 'none';
     const clamp = (h) => {
@@ -75,7 +76,7 @@ export function resizeHeight(pane, name, defH, rest, min = 40, restMin = 80)
         return Math.round(Math.max(min, Math.min(Math.max(min, max), h)));
     };
     const apply = (h) => {pane.style.height = `${h || defH}px`;};
-    return splitter(pane, `tools.pane.${tool}.${name}`, 'pane-grip', clamp, apply, false, false, true);
+    return splitter(pane, `tools.pane.${tool}.${name}`, 'pane-grip', clamp, apply, rev, false, true);
 }
 
 const left = document.getElementById('left');

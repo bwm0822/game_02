@@ -7,12 +7,14 @@
 <link rel="stylesheet" href="../common/style.css">
 <style>
     #left { width: 260px; font-size: 14px; }
-    #left .sec { display: flex; align-items: center; gap: 4px; color: #aaa; font-weight: bold; margin-top: 4px; }
-    #left .sec button { padding: 0 6px; font-size: 12px; font-weight: normal; }
-    #left .docs { overflow: auto; border-top: 1px solid #333; }
-    #left .docs:first-child { border-top: 0; }
-    #left .docs .sec { position: sticky; top: 0; z-index: 1; margin-top: 0; padding: 2px 0; background: #25272b; }
-    #tree { flex: 1; min-height: 0; overflow: auto; border-top: 1px solid #333; padding-top: 6px; }
+    #left .sec { display: flex; align-items: center; gap: 4px; padding: 2px 6px; background: #c9a227; color: #1d1f22; font-weight: bold; }
+    #left .sec button { padding: 0 6px; font-size: 12px; font-weight: bold; background: #1d1f22; color: #c9a227; border-color: #1d1f22; }
+    #left .sec .cur { font-weight: normal; margin-left: 6px; }
+    #left .docs { overflow: auto; }
+    #left .docs .sec { position: sticky; top: 0; z-index: 1; }
+    #ltree { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+    #ltree .sec { flex: none; }
+    #tree { flex: 1; min-height: 0; overflow: auto; padding-top: 4px; }
     .docs .item.open { background: rgba(47, 109, 181, .35); }
     #right .cover { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
     #tree .item { gap: 4px; }
@@ -24,7 +26,7 @@
     #tree .item.drop-into { outline: 1px dashed #ffd633; outline-offset: -1px; }
     .warn { color: #f88; }
     .wmark { color: #fc8; }
-    #issues { flex: none; max-height: 22%; overflow: auto; border-top: 1px solid #333; padding-top: 4px; font-size: 12px; }
+    #issues { overflow: auto; padding-top: 2px; font-size: 12px; }
     #issues div { cursor: pointer; padding: 1px 2px; }
     #issues div:hover { background: #33363c; }
     #issues .error { color: #f88; }
@@ -60,7 +62,7 @@
     <aside id="left">
         <div id="lpanels" class="docs"></div>
         <div id="ltpls" class="docs"></div>
-        <div id="tree"></div>
+        <div id="ltree"><div class="sec" id="treeTitle">元件</div><div id="tree"></div></div>
         <div id="issues"></div>
         <div style="display: flex; gap: 4px; align-items: center"><span class="grow"></span><button id="btnUndo" title="復原（Ctrl+Z，直接寫回 ui.json）">↶</button><button id="btnRedo" title="重做（Ctrl+Y）">↷</button></div>
         <span id="status" class="dim"></span>
