@@ -53,7 +53,7 @@ export default class UiInv extends UiFrame
 
     toggle(owner)
     {
-        if(this.visible) {this.close();}
+        if(this.isOpen) {this.close();}
         else {this.show(owner);}
     }
 
@@ -72,7 +72,7 @@ export default class UiInv extends UiFrame
 
     show(owner,conds=[])
     {
-        if(this.visible) {return;}
+        if(this.isOpen) {return;}
         super.show();
         this.owner=owner;
         this.init(owner);

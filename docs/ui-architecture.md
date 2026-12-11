@@ -22,7 +22,7 @@
 
 所有具體面板都 `extends UiFrame`（繼承 rexUI 的 `Sizer`）。
 
-- **建構期** `constructor(scene, config, tag)`：`config.cover` 若給值，會另外包一層全螢幕遮罩 container（可設定點擊遮罩即關閉 `touchClose`）；沒有 `cover` 則面板直接加進該 tag 對應的 layer。自動呼叫 `Ui.addToList(this)`。`config.ui:'<id>'`＝版面照 `ui.json` 的 `panels.<id>` 建（見 1.4）。
+- **建構期** `constructor(scene, config, tag)`：`config.cover` 若給值，會另外包一層全螢幕遮罩 container（可設定點擊遮罩即關閉 `touchClose`）；沒有 `cover` 則面板直接加進該 tag 對應的 layer。自動呼叫 `Ui.addToList(this)`。`config.ui:'<id>'`＝版面照 `ui.json` 的 `panels.<id>` 建（見 1.4），這時遮罩改看 ui.json 根節點的 `cover`、`config.cover` 忽略；有遮罩時判斷開沒開用 `isOpen`（`visible` 一直是 true）。
 - **生命週期**：`show()`/`hide()` 開關可見性；`close()` 預設是 `this.hide()`，各面板通常會 override 並額外呼叫 `unregister()`。
 - **輔助方法**：
   - `addBg(scene,config)`：加入背景矩形，滑鼠移入時 `send('clearpath')`
@@ -121,7 +121,7 @@ export default class UiInv extends UiFrame {
 
 ## 4. 新增 UI 面板的標準作法
 
-> **優先用 ui.json**：介面分頁新增面板＋擺版面，class 寫 `super(scene, {ui:'<id>', cover?}, UI.TAG.X)`＋`static need`＋`this.$()`，取代下面第 3～4 點的 `addXxx()` 鏈（見 [ui-editor.md](ui-editor.md) §3）。其他步驟（TAG、show／close／register、createUI、入口）照舊。
+> **優先用 ui.json**：介面分頁新增面板＋擺版面，class 寫 `super(scene, {ui:'<id>'}, UI.TAG.X)`（遮罩寫在 ui.json 根節點的 `cover`）＋`static need`＋`this.$()`，取代下面第 3～4 點的 `addXxx()` 鏈（見 [ui-editor.md](ui-editor.md) §3）。其他步驟（TAG、show／close／register、createUI、入口）照舊。
 
 以假設的「成就面板 `UiAchieve`」為例（舊的全程式寫法）：
 

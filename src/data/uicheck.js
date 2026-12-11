@@ -1,15 +1,15 @@
 import {GM, UI} from '../core/setting.js'
-import {SCHEMA, EXT_KEYS, ROOT, ANCHORS, ALIGNS} from './uischema.js'
+import {SCHEMA, EXT_KEYS, ROOT, ANCHORS, ALIGNS, COVER_DEF} from './uischema.js'
 
 // ui.json 檢查（node scripts/ui.js、介面分頁共用）：回傳 [{level:'error'|'warn', where:'panels.<id>'|'templates.<id>', path:[子節點索引…], msg}]
 // src＝scanUiSrc() 的結果（面板 class 用到哪些 ui id、need 哪些 id），local＝local.json
 
 const path = (obj, s) => String(s).split('.').reduce((o, k) => o?.[k], obj);
 
-// 掃 src/ui/*.js 的文字：{ui:'<id>'} 跟 static need = [...]（一個檔一個面板 class）
+// 掃 src/ui/*.js 的文字：{ui:'<id>'} 跟 static need = [...]（一個檔一個面板 class）；cover＝用了 ui 還在 JS 寫 cover 的檔（會被忽略）
 export function scanUiSrc(files)
 {
-    const uses = {}, need = {};
+    const uses = {}, need = {}, cover = {};
     for(const [file, raw] of Object.entries(files))
     {
         const text = raw.replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/.*$/gm, '');
@@ -20,9 +20,10 @@ export function scanUiSrc(files)
         {
             (uses[id] ??= []).push(file);
             if(list.length) {need[id] = [...new Set([...(need[id] ?? []), ...list])];}
+            if(/\bcover\s*:/.test(text)) {(cover[id] ??= []).push(file);}
         }
     }
-    return {uses, need};
+    return {uses, need, cover};
 }
 
 function spaceIssue(v)
@@ -31,6 +32,17 @@ function spaceIssue(v)
     if(typeof v === 'string') {return path(UI.SPACE, v) ? null : `UI.SPACE 沒有 ${v}`;}
     if(typeof v !== 'object' || Array.isArray(v)) {return `間距要是數字、UI.SPACE 名字或物件`;}
     if(v.$ !== undefined) {return spaceIssue(String(v.$));}
+    return null;
+}
+
+function coverIssue(v)
+{
+    if(v === true) {return null;}
+    if(!v || typeof v !== 'object' || Array.isArray(v)) {return '要是 true 或物件';}
+    const bad = Object.keys(v).filter(k => !(k in COVER_DEF));
+    if(bad.length) {return `不認識的欄位 ${bad.join('、')}`;}
+    if(v.alpha !== undefined && !(typeof v.alpha === 'number' && v.alpha >= 0 && v.alpha <= 1)) {return 'alpha 要是 0～1';}
+    if(v.touchClose !== undefined && typeof v.touchClose !== 'boolean') {return 'touchClose 要是 true／false';}
     return null;
 }
 
@@ -46,6 +58,7 @@ function paramIssue(spec, v, templates)
         case 'rootbg': return v === true || typeof v === 'object' || UI.BG[v] ? null : `UI.BG 沒有 ${v}`;
         case 'anchor': return ANCHORS.includes(v) ? null : `anchor 只能是 ${ANCHORS.join('／')}`;
         case 'template': return templates[v] ? null : `樣板 ${v} 不存在`;
+        case 'cover': return coverIssue(v);
         case 'cat': {const bad = String(v).split('|').map(s => s.trim()).filter(s => GM.CAT[s] === undefined); return bad.length ? `GM.CAT 沒有 ${bad.join('、')}` : null;}
         default: return null;
     }
@@ -90,6 +103,7 @@ export function checkUi(ui, {src = {uses:{}, need:{}}, local = {}} = {})
                 continue;
             }
             const spec = params[k];
+            if(!spec && k === 'cover') {add('error', 'cover 只能寫在面板根節點'); continue;}
             if(!spec) {add('warn', `不認識的欄位 ${k}`); continue;}
             const x = paramIssue(spec, v, templates);
             if(x) {add('error', `${k}：${x}`);}
@@ -104,6 +118,7 @@ export function checkUi(ui, {src = {uses:{}, need:{}}, local = {}} = {})
         const miss = (src.need[id] ?? []).filter(k => !ids.has(k));
         if(miss.length) {out.push({level:'error', where:`panels.${id}`, path:[], msg:`程式需要的 id 不見了：${miss.join('、')}`});}
         if(!src.uses[id]) {out.push({level:'warn', where:`panels.${id}`, path:[], msg:'沒有面板 class 用它（{ui:\'' + id + '\'}）'});}
+        if(src.cover?.[id]) {out.push({level:'warn', where:`panels.${id}`, path:[], msg:`程式還寫了 cover（會被忽略，改寫在 ui.json）：${src.cover[id].join('、')}`});}
     }
     for(const [id, n] of Object.entries(templates))
     {

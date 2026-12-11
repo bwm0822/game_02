@@ -5,7 +5,7 @@ import {GM} from '../core/setting.js'
 import UiCursor from './uicursor.js'
 import UiMark from './uimark.js'
 import {T, dlog} from '../core/debug.js'
-import {rootCfg, buildUi, buildTemplate} from './uibuild.js'
+import {rootCfg, rootCover, buildUi, buildTemplate} from './uibuild.js'
 
 //--------------------------------------------------
 // 類別 : UI 視窗框架
@@ -13,7 +13,7 @@ import {rootCfg, buildUi, buildTemplate} from './uibuild.js'
 //  所有 UI 視窗都繼承此框架
 //  參數 : 
 //  config = {
-//      cover: true,
+//      cover: true,  // 有 ui 時忽略，改看 ui.json 根節點的 cover
 //      ui: 'inv',   // ui.json 的面板 id：根節點參數當 Sizer config，children 建進來（this.$(id) 查）
 //  }
 //  static need = ['gold',...]：ui.json 一定要有的 id（缺了 dlog、scripts/ui.js 檢查）
@@ -24,8 +24,9 @@ export default class UiFrame extends Sizer
 
     constructor(scene, config, tag)
     {
-        const {cover,ui:uiId,...cfg}=config;
+        const {cover:jsCover,ui:uiId,...cfg}=config;
         super(scene, uiId ? {...rootCfg(uiId), ...cfg} : cfg);
+        const cover = uiId ? rootCover(uiId) : jsCover;
 
         this._tag=tag;
         Ui.addToList(this);

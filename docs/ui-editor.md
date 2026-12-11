@@ -25,7 +25,8 @@ UI 面板的**版面**寫在 `public/assets/json/ui.json`（手寫來源檔，�
 ```
 
 - **排版模型＝rexUI Sizer 巢狀樹**（不是絕對座標）：容器 `panel` 有 `orientation`（x／y）、`space`、`bg`、`width`／`height`（最小尺寸）；每個節點可寫「在父層裡怎麼排」的 `align`／`expand`／`proportion`／`padding`／`offsetX`／`offsetY`（`EXT_KEYS`）。
-- **面板根節點**（`panels.<id>`）沒有 `type`：`anchor`＝`<left|center|right>-<top|center|bottom>` 貼畫面邊（同時當 origin），`x`／`y` 再偏移；`bg:true`＝`UiFrame.addBg()` 的面板預設底（可互動、滑過 `clearpath`），也可寫 `UI.BG` 名字。`cover`／`register`／`setCamera` 這些行為留在程式。
+- **面板根節點**（`panels.<id>`）沒有 `type`：`anchor`＝`<left|center|right>-<top|center|bottom>` 貼畫面邊（同時當 origin），`x`／`y` 再偏移；`bg:true`＝`UiFrame.addBg()` 的面板預設底（可互動、滑過 `clearpath`），也可寫 `UI.BG` 名字。`register`／`setCamera` 這些行為留在程式。
+- **遮罩 `cover`**（只能寫在面板根節點，2026-12-11 從 JS 搬過來）：沒寫＝沒遮罩；`true`＝全預設；物件 `{alpha?, touchClose?}` 只寫跟預設（`COVER_DEF`＝`{alpha:0, touchClose:true}`）不同的。`UiFrame.genCon()` 照它包一層全螢幕 rect（`touchClose`＝點遮罩呼叫 `close()`）。面板用了 `{ui:'<id>'}` 就**只看 ui.json**，JS 傳的 `cover` 忽略（檢查會警告）；沒用 ui.json 的舊面板照舊在 JS 寫。有遮罩的面板 `visible` 一直是 true（藏的是 `_con`），開沒開要看 `isOpen`。關面板只有兩條路：`top` 的 ✕、`cover.touchClose`（單獨的關閉鈕等搬 confirm／count 時做通用 `button`）。
 - **樣式寫名字**：`space`／`padding` 可以是數字、`UI.SPACE` 的名字（可帶 `.`，如 `LRTBI.p5`）或物件（`{"$": "LRTB_5", "item": 5}`＝拿名字當底再蓋）；`bg` 是 `UI.BG` 的名字。常數還在 `setting.js`，全部面板搬完才把表搬成資料（`styles`，資料只寫名字所以 ui.json 不用改）。
 - **文字**：`lab`＝local.json 的 key（共用的字，如「背包」），`text`＝原文（情境 `uipanel.<面板>`／`uitpl.<樣板>`，[i18n-architecture.md](i18n-architecture.md)）。兩個只寫一個。
 - **id** 只在同一個面板（或樣板）裡唯一，ASCII。
@@ -73,8 +74,8 @@ export default class UiInv extends UiFrame
 
 `src/data/uicheck.js`（純函式，`setting.js` 也要能在 node 載入：別在它最上層 import Phaser 的東西）：`scanUiSrc(files)` 掃 `src/ui/*.js` 的文字（去掉註解）找 `{ui:'<id>'}` 跟 `static need = [...]`（一個檔一個面板 class），`checkUi(ui, {src, local})` 回傳 `[{level, where:'panels.<id>'|'templates.<id>'|檔名, path:[子節點索引…], msg}]`。
 
-- 錯誤：不認識的 type、不能有 children 的有 children、id 重複、參數型別／enum／anchor／align 不對、`UI.SPACE`／`UI.BG`／`GM.CAT` 沒有那個名字、list 沒寫 item 或樣板不存在、`need` 的 id 不見、程式用了 ui.json 沒有的面板
-- 警告：`lab` 不在 local.json、`lab`＋`text` 都寫、custom 沒寫寬高、不認識的欄位、沒有 class 用的面板、沒有 list 用的樣板
+- 錯誤：不認識的 type、不能有 children 的有 children、id 重複、參數型別／enum／anchor／align 不對、`UI.SPACE`／`UI.BG`／`GM.CAT` 沒有那個名字、list 沒寫 item 或樣板不存在、`need` 的 id 不見、程式用了 ui.json 沒有的面板、`cover` 不是 true／物件、有不認識的 key、alpha 不在 0～1、寫在非根節點或樣板
+- 警告：`lab` 不在 local.json、`lab`＋`text` 都寫、custom 沒寫寬高、不認識的欄位、沒有 class 用的面板、沒有 list 用的樣板、面板 class 用了 `{ui}` 還在 JS 寫 `cover:`（`scanUiSrc` 的 `cover`）
 
 `node scripts/ui.js` 印出來（有錯 exit 1，run_all 自動跑），介面分頁即時標 ⚠＋左下檢查清單。
 
@@ -82,9 +83,9 @@ export default class UiInv extends UiFrame
 
 殼的「介面」分頁（排在場景後面），三欄：
 
-- **左欄**：面板／樣板清單（＋新增、右鍵改名／複製／刪除；樣板改名連帶改 `list.item`、有 list 用擋刪除；程式用到的面板擋刪除、改名提醒手動改程式）、節點樹（點選、右鍵 新增…／上移／下移／包一層 panel／拆掉這層（子節點留下）／複製（id 拿掉）／刪除、Del、拖曳：上 1/4 插前面、下 1/4 插後面、中間放進容器）、檢查清單（點了跳過去）、↶↷。
+- **左欄**：面板／樣板清單（＋新增、右鍵改名／複製／刪除；**再點一下選中的面板＝預覽裡開／關它**（關著時那列標灰色「關」，只在記憶體，換面板／重建（改 ui.json、切語言、帶入角色）一律回到開）；樣板改名連帶改 `list.item`、有 list 用擋刪除；程式用到的面板擋刪除、改名提醒手動改程式）、節點樹（點選、右鍵 新增…／上移／下移／包一層 panel／拆掉這層（子節點留下）／複製（id 拿掉）／刪除、Del、拖曳：上 1/4 插前面、下 1/4 插後面、中間放進容器）、檢查清單（點了跳過去）、↶↷。
 - **中欄**：iframe 跑遊戲 `/?uilab=1`（`src/scenes/UiLab.js`，見下）；工具列 底色／語言／☐ 帶入角色＋角色／重開／倍率（%）／`1:1`／`符合`。
-- **右欄**：選中節點的表單，照 `SCHEMA` 的 params（根節點用 `ROOT`）＋「在父層裡怎麼排」（`EXT_KEYS`，沒設顯示型別預設值）；`space` 欄打數字、名字（自動完成）或 JSON；`lab` 欄自動完成 local.json。
+- **右欄**：選中節點的表單，照 `SCHEMA` 的 params（根節點用 `ROOT`）＋「在父層裡怎麼排」（`EXT_KEYS`，沒設顯示型別預設值）；`space` 欄打數字、名字（自動完成）或 JSON；`lab` 欄自動完成 local.json；根節點的 `cover`＝☐ 遮罩＋alpha（0～1）＋☑ 點外面關閉（沒勾＝刪欄位、全預設寫 `true`、否則只寫不同的，alpha 連改併一步 undo）。
 - **存檔**：每個動作立刻寫 ui.json（現讀 → 改 → 寫，`tools/ui/store.js`）＋全文 undo（硬碟跟記錄的不一樣＝別處改過，不蓋）；格式＝沒有 children、一行放得下（110 字）的節點排一行，其他 2 格縮排。雙擊改 local.json 也進同一疊 undo（照文字工具的格式：2 格縮排、結尾換行照原本）。視窗 focus 時重讀。
 - 記住：選的面板 `tools.ui.sel`、預覽設定 `tools.ui.view`（`{lang, owner, on}`）。
 - 收 `onGoto([kind, id])`（翻譯分頁 ↗）。
@@ -95,12 +96,13 @@ export default class UiInv extends UiFrame
 
 - **鏡頭**（2026-12-11）：遊戲螢幕畫成一個框（框內＝選的底色、框外固定深色 `C.OUT`＋灰框線）；預設＝符合（框剛好塞滿畫布），滾輪以游標為中心 ×1.2、中鍵拖曳平移（倍率 0.1～20、不設邊界），`1:1`＝以畫面中心回 100%、`符合`＝回預設；不記 view（換面板倍率／位置不動，重新整理才回符合；「重開」照原本的鏡頭還原）；改大小（拖右欄、視窗）時還沒動過鏡頭＝重新符合，動過＝畫面中心那一點不動。疊層（選取框、hover 標籤、把手、插入線）不跟著縮放：線寬／大小／把手命中／拖曳門檻都除以 zoom，Shift 吸 5 還是 ui.json 單位。狀態 `_view={zoom, cx, cy, fit}`（cx/cy＝畫面中心的世界座標）。文字放大會糊（Phaser 文字照 1 倍點陣化），先接受。
 
-- **空殼**（預設）：`LabFrame`（`close()` 不做事）照 ui.json 建，不呼叫 `show()`、沒有 owner，list 用樣板填 3 列；樣板單獨建在畫面中央。
-- **帶入角色**：分頁送 `owner`（role id）＋`cls`（`scanUiSrc` 找到的面板 class 檔）→ `import('/src/ui/xxx.js')`、`Ui.reset()`、`new Cls(scene)`、`show(木偶)`。木偶＝`Puppet.init_runtime({id})`，放畫面外、`scene.map` 是什麼都不做的 Proxy 替身、`_data.map=''`。樣板／沒有 class 的面板只能看空殼（狀態列提示）。
+- 只看不玩：面板、子孫跟 `cover` 的 rect（在 `_con` 裡）都 `disableInteractive()`（`_mute()`，開回來重跑一次）＝遮罩照 alpha 畫出來但點不到、不會 `touchClose`，點空白照舊是選取。
+- **空殼**（預設）：`LabFrame` 照 ui.json 建，不呼叫 `show()`、沒有 owner，list 用樣板填 3 列；樣板單獨建在畫面中央。
+- **帶入角色**：分頁送 `owner`（role id）＋`cls`（`scanUiSrc` 找到的面板 class 檔）→ `import('/src/ui/xxx.js')`、`Ui.reset()`、`Ui._list` 換成替身表（`Ui.get()` 查不到的 tag 回什麼都不做的 Proxy `STUB`，面板 show／close 碰到 cursor 之類沒建的 UI 不會炸，只在 lab）、`new Cls(scene)`、`show(木偶)`。木偶＝`Puppet.init_runtime({id})`，放畫面外、`scene.map` 是什麼都不做的 Proxy 替身、`_data.map=''`。樣板／沒有 class 的面板只能看空殼（狀態列提示）。
 - 建完把所有物件 `disableInteractive()`（Slot 的 hover 會叫遊戲 UI），重建時連 layer 一起清。
 - **語言**：`{ul:'lang', code}` 只改記憶體的 `Record.setting.lang`＋`Lang.load()`（原文／qps 不讀檔，其他 fetch `assets/lang/<code>.json`），重建。
 - **畫面上編輯**：hover 藍框＋`type #id` 標籤；點選最深的節點（同深度取後面），Alt＝選中的上一層；拖超過 5px＝搬移（指著的最深節點往上找容器、照容器方向用子節點中心算插第幾個前面，橘框＋插入線，不能拖進自己裡面）；選中有寬高參數的節點（panel／list／custom／rect／doll／面板根）畫三個白把手（右、下、右下），拉＝寫 `width`／`height`（Shift 吸 5）；右鍵＝分頁的節點選單；雙擊有 `lab`／`text` 參數的節點＝改文字（`text` 直接改；`lab` 問「改 local.json（ui.json 裡共用 n 處一起變）／改成這裡自己的 text」）。
-- 訊息（都帶 `ul`）：分頁 → `load {ui, local, kind, id, sel, owner?, cls?}`、`select {path}`、`bg {color}`、`lang {code}`、`zoom {z}`、`fit`、`view {zoom, cx, cy, fit}`（重開後還原）；UiLab → `ready`、`view {zoom, cx, cy, fit}`、`built {real}`、`error {msg}`、`pick {path}`、`menu {path, x, y}`、`move {from, to, index}`（index＝搬之前的索引）、`size {path, size}`、`dbl {path}`。節點路徑在訊息裡是索引陣列，UiLab 內部用 `'0.2.1'` 字串（根＝`''`）。
+- 訊息（都帶 `ul`）：分頁 → `load {ui, local, kind, id, sel, owner?, cls?}`、`select {path}`、`bg {color}`、`lang {code}`、`zoom {z}`、`fit`、`view {zoom, cx, cy, fit}`（重開後還原）、`open {on}`（開／關：帶入角色跑真的 `show(owner)`／`close()`、空殼 `show()`／`hide()`，關著時點選／hover／選取框都沒有）；UiLab → `ready`、`view {zoom, cx, cy, fit}`、`built {real}`、`open {on}`、`error {msg}`、`pick {path}`、`menu {path, x, y}`、`move {from, to, index}`（index＝搬之前的索引）、`size {path, size}`、`dbl {path}`。節點路徑在訊息裡是索引陣列，UiLab 內部用 `'0.2.1'` 字串（根＝`''`）。
 
 ## 7. 搬面板的流程
 
@@ -118,4 +120,4 @@ export default class UiInv extends UiFrame
 
 - `node scripts/test/uibuild.mjs`：遊戲裡建面板（need 的 id、`$()`、text、top、rect、custom、anchor、list fill、缺 id），`--record` 錄快照
 - `node scripts/test/uicheck.mjs`（純 node）：`scanUiSrc`、每種檢查、翻譯抽取 `uiTexts`
-- `node scripts/test/ui-tool.mjs`：介面分頁（OPFS 假專案）清單／樹／預覽對節點、表單寫檔、新增／搬移／刪除、undo（含 local.json）、畫面點選／Alt／hover／拖曳／把手／鏡頭（符合／1:1／滾輪／中鍵／把手命中）／右鍵／雙擊、語言（`UI_JSON=<路徑>` 可換測試用的 ui.json）、帶入角色、↗ goto
+- `node scripts/test/ui-tool.mjs`：介面分頁（OPFS 假專案）清單／樹／預覽對節點、表單寫檔、新增／搬移／刪除、undo（含 local.json）、畫面點選／Alt／hover／拖曳／把手／鏡頭（符合／1:1／滾輪／中鍵／把手命中）／右鍵／雙擊、語言（`UI_JSON=<路徑>` 可換測試用的 ui.json）、帶入角色、遮罩表單、左欄開／關、↗ goto

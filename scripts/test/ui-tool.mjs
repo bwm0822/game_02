@@ -233,6 +233,45 @@ run('ui-tool', async t => {
         let slots = 0; lab()._frame?.$('bag').loop(() => slots++);
         out.slots = slots;
         out.realIdx = lab()._objs.size;
+
+        // 遮罩表單：勾＝true、改 alpha／點外面關閉＝只寫不同的、alpha 連改一步 undo；預覽畫出來但點不到
+        U.selectNode([]);
+        const cv = (k) => doc.querySelector(`#right input[data-cover="${k}"]`);
+        const coverOf = async () => (await disk()).panels.inv.cover;
+        const set = async (k, v, want) => {const e = cv(k); if (e.type === 'checkbox') e.checked = v; else e.value = v; e.dispatchEvent(new Event('change')); await until(async () => JSON.stringify(await coverOf()) === JSON.stringify(want));};
+        await until(() => cv('on'));
+        out.coverOff = [cv('on').checked, cv('alpha').disabled];
+        await set('on', true, true);
+        const undoC = U.S.undo.length;
+        await set('alpha', 0.3, {alpha: 0.3});
+        await set('alpha', 0.5, {alpha: 0.5});
+        await set('touchClose', false, {alpha: 0.5, touchClose: false});
+        out.coverSet = await coverOf();
+        out.coverSteps = U.S.undo.length - undoC;
+        await until(() => lab()._frame?._con && lab()._frame.constructor.name === 'UiInv');
+        const rect = lab()._frame._con.list[0];
+        out.coverLab = [rect.fillAlpha, !!rect.input?.enabled];
+        await set('alpha', 0, {touchClose: false});
+        await set('touchClose', true, true);
+        await set('on', false, undefined);
+        out.coverGone = 'cover' in (await disk()).panels.inv;
+
+        // 左欄再點選中的 inv＝預覽裡開／關（真的 UiInv.close()，碰到沒建的 cursor 不炸）
+        await until(() => lab()._frame?.constructor.name === 'UiInv' && !lab()._frame._con);
+        const invRow = () => doc.querySelector('#list .item[data-id="inv"]');
+        invRow().click();
+        await until(() => !lab()._frame.isOpen && invRow().querySelector('.closed'));
+        out.closed = [lab()._frame.isOpen, !!invRow().querySelector('.closed'), lab()._hit(...center('3')), U.S.sel.id];
+        invRow().click();
+        await until(() => lab()._frame.isOpen && !invRow().querySelector('.closed'));
+        out.reopened = [lab()._frame.isOpen, lab()._frame.owner === lab()._owner];
+        invRow().click();
+        await until(() => !lab()._frame.isOpen);
+        selLang.value = 'qps'; selLang.dispatchEvent(new Event('change'));
+        await until(() => lab()._frame?.isOpen && !invRow().querySelector('.closed'));
+        out.rebuildOpen = lab()._frame.isOpen;
+        selLang.value = 'zh-TW'; selLang.dispatchEvent(new Event('change'));
+        await until(() => label() === '背包');
         chk.checked = false; chk.dispatchEvent(new Event('change'));
         await until(() => lab()._frame?.constructor.name === 'LabFrame');
         out.back = lab()._frame?.constructor.name;
@@ -304,6 +343,14 @@ run('ui-tool', async t => {
     t.eq('帶入角色：真的 UiInv、owner 是木偶', JSON.stringify(r.real), '["UiInv","wick",true]');
     t.eq('show() 建了背包格子', r.slots, 20);
     t.check('真的面板也對到節點', r.realIdx > 20, `${r.realIdx}`);
+    t.eq('遮罩沒寫：沒勾、alpha 反灰', JSON.stringify(r.coverOff), '[false,true]');
+    t.eq('遮罩只寫跟預設不同的', JSON.stringify(r.coverSet), '{"alpha":0.5,"touchClose":false}');
+    t.eq('alpha 連改併一步 undo', r.coverSteps, 2);
+    t.eq('預覽畫遮罩、點不到', JSON.stringify(r.coverLab), '[0.5,false]');
+    t.eq('全回預設＝true、取消勾＝刪欄位', r.coverGone, false);
+    t.eq('左欄再點＝關（標「關」、點不到、選取不變）', JSON.stringify(r.closed), '[false,true,null,"inv"]');
+    t.eq('再點＝開（show(owner)）', JSON.stringify(r.reopened), '[true,true]');
+    t.eq('重建回到開', r.rebuildOpen, true);
     t.eq('取消勾選回空殼', r.back, 'LabFrame');
     t.eq('翻譯分頁 ↗ 跳過來選到', r.goto, 'template.row9');
     t.eq('預覽樣板', JSON.stringify(r.tpl), '[40,30]');

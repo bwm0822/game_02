@@ -23,7 +23,9 @@ export const EXT_KEYS = ['align', 'expand', 'proportion', 'padding', 'offsetX', 
 
 export const ALIGNS = ['center', 'left', 'right', 'top', 'bottom', 'left-top', 'left-center', 'left-bottom', 'center-top', 'center-bottom', 'right-top', 'right-center', 'right-bottom'];
 
-// 面板根節點的欄位
-export const ROOT = {anchor:{type:'anchor'}, x:{type:'num'}, y:{type:'num'}, ...PANEL, bg:{type:'rootbg'}};
+// 面板根節點的欄位；cover＝遮罩（true＝全預設、物件只寫跟 COVER_DEF 不同的）
+export const ROOT = {anchor:{type:'anchor'}, x:{type:'num'}, y:{type:'num'}, ...PANEL, bg:{type:'rootbg'}, cover:{type:'cover'}};
+
+export const COVER_DEF = {alpha:0, touchClose:true};
 
 export const ANCHORS = ['left', 'center', 'right'].flatMap(h => ['top', 'center', 'bottom'].map(v => `${h}-${v}`));

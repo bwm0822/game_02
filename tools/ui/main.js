@@ -3,7 +3,7 @@ import {$, h, status, showWarn, ask} from '../common/dom.js';
 import * as SH from '../common/shell.js';
 import '../common/splitter.js';
 import * as ST from './store.js';
-import {SCHEMA, EXT_KEYS, ROOT, ANCHORS, ALIGNS} from '/src/data/uischema.js';
+import {SCHEMA, EXT_KEYS, ROOT, ANCHORS, ALIGNS, COVER_DEF} from '/src/data/uischema.js';
 import {checkUi, scanUiSrc} from '/src/data/uicheck.js';
 import {UI, GM} from '/src/core/setting.js';
 
@@ -23,6 +23,7 @@ const S = {
     undo: [], redo: [],
     ready: false,
     drag: null,
+    closed: false,      // 預覽裡選中的面板被左欄關掉了
 };
 const frame = $('game');
 const put = (box, ...kids) => box.replaceChildren(...kids.flat(Infinity).filter(c => c !== null && c !== undefined && c !== false && c !== 0));
@@ -113,9 +114,11 @@ addEventListener('message', (e) => {
         $('zoomPct').textContent = `${Math.round(m.zoom * 100)}%`;
     }
     else if (m.ul === 'error') showWarn(m.msg);
+    else if (m.ul === 'open') {S.closed = !m.on; renderList(); status(m.on ? '' : `已關閉 ${S.sel?.id}（再點一下左欄那列打開）`);}
     else if (m.ul === 'built')
     {
         S.real = !!m.real;
+        if (S.closed) {S.closed = false; renderList();}
         if (VIEW.on && S.sel && !m.real) status(S.sel.kind === 'template' ? '樣板只能看空殼' : clsOf() ? '' : `沒有面板 class 用 ${S.sel.id}，只能看空殼`);
     }
     else if (m.ul === 'pick') selectNode(m.path);
@@ -199,6 +202,9 @@ function reloadGame()
     frame.src = `/?uilab=1&t=${Date.now()}`;
 }
 
+// 預覽裡開／關選中的面板（只在記憶體；重建回到開，UiLab 回 {ul:'open'}）
+const toggleOpen = () => S.ready && frame.contentWindow.postMessage({ul: 'open', on: !!S.closed}, '*');
+
 // ---------- 選取 ----------
 function select(sel, path = sel ? [] : null)
 {
@@ -221,12 +227,14 @@ function renderList()
 {
     const box = $('list');
     const bad = (kind, id) => S.issues.some(x => x.where === `${kind === 'panel' ? 'panels' : 'templates'}.${id}`);
+    const isSel = (kind, id) => S.sel?.kind === kind && S.sel.id === id;
     const rows = (kind, obj) => Object.keys(obj).map(id => h('div', {
-        class: `item${S.sel?.kind === kind && S.sel.id === id ? ' sel' : ''}`,
+        class: `item${isSel(kind, id) ? ' sel' : ''}`,
         dataset: {kind, id},
-        onclick: () => select({kind, id}),
+        title: kind === 'panel' && isSel(kind, id) ? '再點一下＝預覽裡開／關這個面板' : '',
+        onclick: () => kind === 'panel' && isSel(kind, id) ? toggleOpen() : select({kind, id}),
         oncontextmenu: (e) => {e.preventDefault(); docMenu(e, kind, id);},
-    }, h('span', {class: 'id'}, id), bad(kind, id) && h('span', {class: 'mark wmark'}, '⚠')));
+    }, h('span', {class: 'id'}, id), kind === 'panel' && isSel(kind, id) && S.closed && h('span', {class: 'dim closed'}, '關'), bad(kind, id) && h('span', {class: 'mark wmark'}, '⚠')));
     put(box,
         h('div', {class: 'sec'}, '面板', h('span', {class: 'grow'}), h('button', {title: '新增面板', onclick: () => newDoc('panel')}, '＋')),
         rows('panel', S.ui.panels),
@@ -507,14 +515,34 @@ function menu(e, items)
 addEventListener('pointerdown', (e) => {if (openMenu && !(e.target instanceof Node && openMenu.contains(e.target))) {openMenu.remove(); openMenu = null;}});
 
 // ---------- 右欄：表單 ----------
-async function setField(key, value)
+async function setField(key, value, merge = null)
 {
     const path = S.path;
     await edit(ui => {
         const n = nodeAt(docOf(ui), path);
         if (!n) return false;
         if (value === undefined) delete n[key]; else n[key] = value;
-    });
+    }, null, ST.FILE, merge);
+}
+
+// cover：沒勾＝刪欄位；勾了只寫跟 COVER_DEF 不同的，全預設＝true；alpha 連續改併一步 undo
+function coverField(key, v)
+{
+    const on = v !== undefined;
+    const c = {...COVER_DEF, ...(v && typeof v === 'object' ? v : {})};
+    const write = (patch, merge = null) => {
+        const nc = {...c, ...patch};
+        const diff = Object.fromEntries(Object.entries(nc).filter(([k, x]) => x !== COVER_DEF[k]));
+        setField(key, Object.keys(diff).length ? diff : true, merge);
+    };
+    return h('div', {class: 'cover'},
+        h('label', null, h('input', {type: 'checkbox', checked: on, dataset: {cover: 'on'}, onchange: (e) => setField(key, e.target.checked ? true : undefined)}), '遮罩'),
+        h('label', {title: '遮罩的不透明度，0＝看不見'}, ' alpha ', h('input', {type: 'number', min: 0, max: 1, step: 0.1, value: c.alpha, disabled: !on, dataset: {cover: 'alpha'}, style: 'width: 60px', onchange: (e) => {
+            const a = Number(e.target.value);
+            if (e.target.value === '' || !(a >= 0 && a <= 1)) {showWarn('alpha 要是 0～1'); e.target.value = c.alpha; return;}
+            write({alpha: a}, `cover.alpha:${S.sel.id}`);
+        }})),
+        h('label', null, h('input', {type: 'checkbox', checked: c.touchClose, disabled: !on, dataset: {cover: 'touchClose'}, onchange: (e) => write({touchClose: e.target.checked})}), '點外面關閉'));
 }
 
 // cat：GM.CAT 單一 bit 的名字勾選、照宣告順序用 | 接；清單外的名字保留（⚠）、全不勾＝刪欄位；同一次打開連續勾＝一步 undo
@@ -580,6 +608,7 @@ function field(key, spec, n)
         case 'str': case 'text': return h('input', {type: 'text', value: v ?? '', onchange: (e) => set(e.target.value === '' ? undefined : e.target.value)});
         case 'lab': return h('input', {type: 'text', value: v ?? '', list: 'dlLocal', title: v ? S.local[v]?.lab ?? '（local.json 沒有）' : '', onchange: (e) => set(e.target.value.trim() || undefined)});
         case 'cat': return catField(key, v);
+        case 'cover': return coverField(key, v);
         case 'enum': case 'anchor': {
             const vals = spec.type === 'anchor' ? ANCHORS : spec.values;
             return h('select', {onchange: (e) => set(e.target.value || undefined)}, h('option', {value: ''}, spec.def ? `（${spec.def}）` : '（未設定）'), vals.map(x => h('option', {value: x, selected: x === v}, x)));

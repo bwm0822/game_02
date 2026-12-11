@@ -14,7 +14,22 @@ const src = scanUiSrc({
     'src/ui/a.js': `// {ui:'nope'} 註解不算\nclass A { static need = ['gold', 'bag']; constructor(s){super(s, {ui:'a'});} }`,
     'src/ui/b.js': `super(s, {ui: "ghost"})`,
 });
-eq('掃 src：ui id 跟 need', src, {uses:{a:['src/ui/a.js'], ghost:['src/ui/b.js']}, need:{a:['gold', 'bag']}});
+eq('掃 src：ui id 跟 need', src, {uses:{a:['src/ui/a.js'], ghost:['src/ui/b.js']}, need:{a:['gold', 'bag']}, cover:{}});
+
+const src2 = scanUiSrc({'src/ui/c.js': `super(s, {ui:'c', cover:{alpha:0.5}})`, 'src/ui/d.js': `// cover: true\nsuper(s, {ui:'d'})`});
+const cov = checkUi({panels: {
+    c: {cover: {alpha: 0.5, touchClose: false}, children: [{type: 'panel', cover: true}]},
+    d: {cover: true},
+    e: {cover: {alpha: 2, color: 1}},
+    f: {cover: 'dim'},
+}, templates: {}}, {src: {...src2, uses: {...src2.uses, e: ['x'], f: ['x']}}});
+eq('cover 檢查', cov.map(x => `${x.where}${x.path.length ? ' ' + x.path.join('.') : ''} ${x.msg}`), [
+    'panels.c 0 cover 只能寫在面板根節點',
+    'panels.c 程式還寫了 cover（會被忽略，改寫在 ui.json）：src/ui/c.js',
+    'panels.e cover：不認識的欄位 color',
+    'panels.f cover：要是 true 或物件',
+]);
+eq('alpha 超出範圍', checkUi({panels: {g: {cover: {alpha: 2}}}, templates: {}}, {src: {uses: {g: ['x']}, need: {}}}).map(x => x.msg), ['cover：alpha 要是 0～1']);
 
 const ui = {
     panels: {

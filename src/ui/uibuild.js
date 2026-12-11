@@ -93,6 +93,8 @@ export function rootCfg(id)
     return cfg;
 }
 
+export const rootCover = (id) => DB.ui(id)?.cover;
+
 // 照 panels.<id> 的 children 建進 frame；回傳 {ids, types}
 export function buildUi(frame, scene, id)
 {

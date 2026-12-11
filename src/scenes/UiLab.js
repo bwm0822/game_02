@@ -17,6 +17,7 @@ import {SCHEMA} from '../data/uischema.js'
 //   分頁 → {ul:'load', ui, local, kind:'panel'|'template', id, sel, owner?, cls?}、{ul:'select', path}、{ul:'bg', color}、{ul:'lang', code}
 //          owner＝role.json id＋cls＝面板 class 的檔（src/ui/xxx.js）：帶入角色＝new 真的面板 class、用木偶當 owner 跑 show(owner)
 //          （木偶在畫面外、scene.map 是什麼都不做的替身；只看不玩，元件互動照樣關掉）
+//          {ul:'open', on}：面板開／關（左欄點選中的面板），回 {ul:'open', on}；重建一律是開的；ui.json 的 cover 畫出來但點不到
 //   這裡 → {ul:'ready'}、{ul:'built'}、{ul:'error', msg}、
 //          {ul:'pick', path}（點選；Alt＝選中的上一層）、{ul:'menu', path, x, y}（右鍵，iframe 裡的 client 座標）、
 //          {ul:'move', from, to, index}（拖到容器 to 的第 index 個前面）、{ul:'size', path, size:{width?,height?}}（拉把手）、{ul:'dbl', path}（雙擊）
@@ -24,10 +25,11 @@ import {SCHEMA} from '../data/uischema.js'
 //   預設＝符合（框塞滿畫布，還沒動過鏡頭時改大小會重新符合）；分頁 → {ul:'zoom', z}（以畫面中心）、{ul:'fit'}、{ul:'view', ...}（重開後還原），
 //   這裡 → {ul:'view', zoom, cx, cy, fit}（cx/cy＝畫面中心的世界座標）
 //   疊層（選取框、把手、標籤、插入線）不跟著縮放：線寬／大小／命中距離都除以 zoom
-class LabFrame extends UiFrame
-{
-    close() {return this;}
-}
+class LabFrame extends UiFrame {}
+
+// 帶入角色時面板的 show／close 會碰別的全域 UI（cursor…），預覽裡沒建：Ui.get() 查不到的回這個什麼都不做的替身
+const STUB = new Proxy(function(){}, {get:(t, k) => k === 'then' || typeof k === 'symbol' ? undefined : STUB, apply:() => STUB});
+const stubList = () => new Proxy({}, {get:(t, k) => k in t ? t[k] : typeof k === 'symbol' ? undefined : STUB});
 
 const LIST_ROWS = 3;
 const C = {SEL:0xffd633, HOVER:0x4fc3f7, DROP:0xff9f43, HANDLE:6, DRAG:5, DBL:350, OUT:'#141518', EDGE:0x666666};
@@ -90,6 +92,7 @@ export class UiLab extends Scene
             case 'lang': this._lang(m.code); break;
             case 'zoom': this._zoomAt(m.z, this.scale.width/2, this.scale.height/2); break;
             case 'fit': this._fit(); break;
+            case 'open': this._open(m.on); break;
             case 'view': if(m.fit) {this._fit();} else {Object.assign(this._view, {zoom:m.zoom, cx:m.cx, cy:m.cy, fit:false}); this._applyView();} break;
         }
     }
@@ -197,6 +200,7 @@ export class UiLab extends Scene
                 const owner = this._ownerOf(this._ownerId);
                 if(!owner) {throw new Error(`role.json 沒有 ${this._ownerId}`);}
                 Ui.reset();
+                Ui._list = stubList();
                 f = root = new Cls(this);
                 f.show(owner);
             }
@@ -207,7 +211,7 @@ export class UiLab extends Scene
             }
             f.layout();
             this._frame = f;
-            for(const o of [f, ...f.getAllChildren()]) {o.disableInteractive?.();}
+            this._mute(f);
             this._index(def, root);
             this._send({ul:'built', real:!(f instanceof LabFrame)});
         }
@@ -217,6 +221,25 @@ export class UiLab extends Scene
             this._send({ul:'error', msg:`建不出來：${e.message}`});
         }
         this._draw();
+    }
+
+    // 只看不玩：面板跟遮罩（cover 的 rect 在 _con 裡）都點不到
+    _mute(f) {for(const o of [f, ...f.getAllChildren(), ...(f._con?.list ?? [])]) {o.disableInteractive?.();}}
+
+    // 左欄點選中的面板＝開／關：帶入角色跑真的 show(owner)／close()，空殼 show()／hide()
+    _open(on)
+    {
+        const f = this._frame;
+        if(!f || this._kind === 'template') {return;}
+        try
+        {
+            if(on) {f.show(f instanceof LabFrame ? undefined : this._owner); f.layout(); this._mute(f);}
+            else {f.close();}
+        }
+        catch(e) {this._send({ul:'error', msg:`${on ? 'show' : 'close'} 失敗：${e.message}`});}
+        this._hover = null;
+        this._draw();
+        this._send({ul:'open', on:f.isOpen});
     }
 
     // list 填的樣板列不算（它們的 _uiNode 是樣板的節點）
@@ -247,6 +270,7 @@ export class UiLab extends Scene
     _hit(x, y, skip = null)
     {
         let best = null;
+        if(this._frame && !this._frame.isOpen) {return best;}
         for(const [p, o] of this._objs)
         {
             if(skip !== null && inside(p, skip)) {continue;}
@@ -411,6 +435,7 @@ export class UiLab extends Scene
         const g = this._g, k = 1 / this._view.zoom;
         g.clear();
         this._tag.setVisible(false).setScale(k);
+        if(this._frame && !this._frame.isOpen) {return;}
         const rect = (b, color, w = 2) => g.lineStyle(w*k, color, 1).strokeRect(b.x - k, b.y - k, b.width + 2*k, b.height + 2*k);
         const tag = (p, b, color) => {
             this._tag.setText(this._label(p)).setBackgroundColor(`#${color.toString(16).padStart(6, '0')}`);

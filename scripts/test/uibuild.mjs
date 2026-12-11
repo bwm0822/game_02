@@ -80,8 +80,27 @@ run('uibuild', async t => {
         f.destroy();
         delete d.DB._uiDB.panels.__t;
         delete d.DB._uiDB.templates.__row;
+
+        // cover 只看 ui.json：JS 傳的忽略
+        d.DB._uiDB.panels.__c = {cover: {alpha: 0.5, touchClose: false}, children: []};
+        d.DB._uiDB.panels.__n = {children: []};
+        const mk = (id, tag) => new UiFrame(scene, {ui: id, cover: {alpha: 0.9}}, tag);
+        const c = mk('__c', '__c').show(), rect = c._con?.list[0];
+        rect?.emit('pointerdown');
+        out.cover = [!!c._con, rect?.fillAlpha, c.isOpen];
+        const n = mk('__n', '__n');
+        out.noCover = !!n._con;
+        d.DB._uiDB.panels.__d = {cover: true, children: []};
+        const t2 = mk('__d', '__d').show();
+        t2._con.list[0].emit('pointerdown');
+        out.touch = [t2._con.list[0].fillAlpha, t2.isOpen];
+        for (const x of [c, n, t2]) {x._con?.destroy(); x.destroy();}
+        delete d.DB._uiDB.panels.__c; delete d.DB._uiDB.panels.__n; delete d.DB._uiDB.panels.__d;
         return out;
     });
+    t.eq('cover 照 ui.json（alpha 0.5、點外面不關），JS 的忽略', JSON.stringify(r.cover), '[true,0.5,true]');
+    t.eq('ui.json 沒 cover＝沒遮罩（JS 寫了也不算）', r.noCover, false);
+    t.eq('cover:true＝透明、點外面關', JSON.stringify(r.touch), '[0,false]');
     t.eq('id 都查得到', JSON.stringify(r.ids), '[true,true,true,true,true]');
     t.eq('text 原文', r.txt, '你好');
     t.eq('top 是標題列', r.top, 'OverlapSizer');
