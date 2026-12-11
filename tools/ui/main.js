@@ -800,7 +800,8 @@ addEventListener('keydown', (e) => {
 addEventListener('focus', reload);
 SH.onSaved((f) => {if (f === 'local.json') reload();});
 SH.onProject((dir) => {S.root = dir; reload();});
-const refitPanes = [resizeHeight($('lpanels'), 'panels', 200, $('ltree')), resizeHeight($('ltpls'), 'templates', 120, $('ltree'))];
+// 面板｜樣板的把手只換這兩格（元件不動）、樣板｜元件的把手只換樣板跟元件；視窗縮放＝元件吸收
+const refitPanes = [resizeHeight($('ltpls'), 'templates', 120, $('ltree')), resizeHeight($('lpanels'), 'panels', 200, $('ltpls'), {swap: 'templates'})];
 addEventListener('resize', () => refitPanes.forEach(f => f()));
 // 檢查清單：只靠按鈕開關（浮在元件樹上、不佔位置），開關記 tools.ui.issues
 const showIssues = (on) => {

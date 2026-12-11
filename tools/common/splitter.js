@@ -5,17 +5,20 @@ const tool = location.pathname.split('/').filter(s => s && !s.endsWith('.html'))
 
 // clamp(w)：夾範圍；apply(w)：w 是 0 時恢復預設；rev：把手在欄位左邊、往左拉變寬；inside：把手放進欄位裡、貼著左邊（欄位會整個被搬來搬去時用）
 // v：改高度（把手在下面、上下拖）
-// 回傳照記住的值重套（視窗縮放用）
+// apply(w, by)：by＝'drag'／'reset'（把手拖／雙擊），初始跟重套沒有
+// 回傳照記住的值重套（視窗縮放用，現讀 localStorage：別的把手可能改過）
 function splitter(panel, key, cls, clamp, apply, rev = false, inside = false, v = false)
 {
-    const set = (w) => apply(w ? clamp(w) : 0);
+    const set = (w, by) => apply(w ? clamp(w) : 0, by);
     const store = (w) => {
         try {w ? localStorage.setItem(key, w) : localStorage.removeItem(key);}
         catch {}
     };
-    let saved = 0;
-    try {saved = +localStorage.getItem(key);}
-    catch {}
+    const load = () => {
+        try {return +localStorage.getItem(key);}
+        catch {return 0;}
+    };
+    let saved = load();
     set(saved);
 
     const grip = document.createElement('div');
@@ -35,7 +38,7 @@ function splitter(panel, key, cls, clamp, apply, rev = false, inside = false, v 
         document.body.style.userSelect = 'none';
         const move = (ev) => {
             const x = v ? ev.clientY : ev.clientX;
-            set(w0 + (rev ? x0 - x : x - x0));
+            set(w0 + (rev ? x0 - x : x - x0), 'drag');
         };
         const up = () => {
             grip.removeEventListener('pointermove', move);
@@ -47,8 +50,8 @@ function splitter(panel, key, cls, clamp, apply, rev = false, inside = false, v 
         grip.addEventListener('pointermove', move);
         grip.addEventListener('pointerup', up);
     });
-    grip.addEventListener('dblclick', () => {saved = 0; set(0); store(0);});
-    return () => set(saved);
+    grip.addEventListener('dblclick', () => {saved = 0; set(0, 'reset'); store(0);});
+    return () => set(saved = load());
 }
 
 // 動態建的右欄（特效／粒子的預覽 .split > .pv）：把手放在欄位裡貼左邊，跟著欄位搬；寬度記 tools.right.<工具>
@@ -67,15 +70,30 @@ export function resizeRight(panel, defW, onWidth)
 
 // 直向窗格：pane 固定高度、下緣把手上下拖（rev＝把手在上緣、往上拉變高），rest（吃剩下高度的 flex:1 窗格）至少留 restMin；
 // 高度記 tools.pane.<工具>.<name>，雙擊＝defH
-export function resizeHeight(pane, name, defH, rest, min = 40, restMin = 80, rev = false)
+// swap＝rest 也是固定高度的窗格（它自己 resizeHeight 的 name）：拖／雙擊這根把手＝pane 跟 rest 互換高度（兩個加起來不變），rest 的新高度記在它的 key
+export function resizeHeight(pane, name, defH, rest, {min = 40, restMin = null, rev = false, swap = null} = {})
 {
+    restMin ??= swap ? min : 80;
     pane.style.flex = 'none';
+    const hgt = (e) => e.getBoundingClientRect().height;
     const clamp = (h) => {
         if (!pane.getClientRects().length) return Math.round(Math.max(min, h));
-        const max =pane.getBoundingClientRect().height + rest.getBoundingClientRect().height - restMin;
+        const max = hgt(pane) + hgt(rest) - restMin;
         return Math.round(Math.max(min, Math.min(Math.max(min, max), h)));
     };
-    const apply = (h) => {pane.style.height = `${h || defH}px`;};
+    const apply = (h, by) => {
+        h ||= defH;
+        if (swap && by && pane.getClientRects().length)
+        {
+            const total = hgt(pane) + hgt(rest);
+            h = clamp(h);
+            const r = Math.round(total - h);
+            rest.style.height = `${r}px`;
+            try {localStorage.setItem(`tools.pane.${tool}.${swap}`, r);}
+            catch {}
+        }
+        pane.style.height = `${h}px`;
+    };
     return splitter(pane, `tools.pane.${tool}.${name}`, 'pane-grip', clamp, apply, rev, false, true);
 }
 
