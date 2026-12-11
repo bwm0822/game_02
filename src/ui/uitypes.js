@@ -47,6 +47,7 @@ const MAKE =
         return tabs;
     },
     progress: (s, n) => ui.uProgress(s, clean({width:n.width, height:n.height, barColor:GM.COLOR[n.color]})),
+    fix: (s, n, R) => ui.uFix(s, clean({width:n.width, align:n.lineAlign, space:R.space(n.space), bg:R.bg(n.bg)})),
     abslot: (s, n) => {const S = n.size ?? 50; return new AbilitySlot(s, S, S, n.slot);},
 };
 

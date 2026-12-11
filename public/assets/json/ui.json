@@ -361,6 +361,17 @@
         }
       ]
     },
+    "effect": {
+      "anchor": "center-top",
+      "orientation": "y",
+      "children": [{"type": "fix", "id": "main", "width": 550, "lineAlign": "center", "space": {"top": 0, "item": 5, "line": 5}}]
+    },
+    "buttons": {
+      "orientation": "y",
+      "bg": "DARK_BORDER",
+      "cover": true,
+      "children": [{"type": "list", "id": "opts", "item": "optBtn", "orientation": "y", "expand": true}]
+    },
     "count": {
       "width": 300,
       "height": 100,
@@ -384,6 +395,7 @@
   },
   "templates": {
     "msgLine": {"type": "text", "id": "text", "wrapWidth": 300, "align": "left"},
-    "roleBtn": {"type": "button", "style": "itm", "click": "onRole", "expand": true}
+    "roleBtn": {"type": "button", "style": "itm", "click": "onRole", "expand": true},
+    "optBtn": {"type": "button", "style": "option", "click": "onOpt", "expand": true}
   }
 }

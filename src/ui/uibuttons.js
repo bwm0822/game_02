@@ -1,51 +1,38 @@
 import UiFrame from "./uiframe.js"
-import {uButton} from './uicomponents.js'
-import {GM,UI} from '../core/setting.js'
+import {UI} from '../core/setting.js'
 import Utility from '../core/utility.js';
-import Record from '../infra/record.js'
 
-const WIDTH=250;
+// 版面在 ui.json 的 panels.buttons；選項照樣板 optBtn 填進 opts（click 呼叫 onOpt(btn)）
 export default class UiButtons extends UiFrame
 {
     static instance = null;
+    static need = ['opts'];
 
     constructor(scene)
     {
-        let config =
-        {
-            x : GM.w/2,
-            y : GM.h/2,
-            // width : 100,
-            // height : 100,
-            orientation : 'y',
-            // space:{...UI.SPACE.LRTB.p10,item:10},
-            cover: true,
-        }
-
-        super(scene, config, UI.TAG.BUTTONS);
+        super(scene, {ui:'buttons'}, UI.TAG.BUTTONS);
         UiButtons.instance = this;
-
-        this.addBg(scene,{color:GM.COLOR.DARK,...UI.BG.BORDER})
-            .layout()
-            .hide()
+        this.layout().hide();
     }
 
-    show(elm,options) 
+    onOpt(btn)
+    {
+        btn._opt.onclick();
+        this.close();
+    }
+
+    // options＝[{text, onclick}]，跳在 elm 上方
+    show(elm,options)
     {
         super.show();
         const b=Utility.getBound(elm);
-        const [x,y]=[b.x,b.y];
 
-        this.removeAll(true)
+        this.fill('opts', options, (btn, opt) => {
+            btn._opt = opt;
+            btn.setText(opt.text);
+        });
 
-        options.forEach(opt=>{
-            uButton.call(this, this.scene, {style:UI.BTN.OPTION,text:opt.text,
-                                            onclick:()=>{opt.onclick();this.close();},
-                                            ext:{expand:true}})
-        })
-        
         this.setOrigin(0.5,1)
         this.setPosition(b.x,b.t).rePos();
     }
-
 }

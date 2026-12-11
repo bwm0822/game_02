@@ -28,6 +28,7 @@ export const SCHEMA =
              }, ext:{expand:true, key:'tags'}},
     progress:{params:{...SIZE, color:{type:'str'}}},
     abslot:  {params:{slot:{type:'num'}, size:{type:'num', def:50}}},
+    fix:     {params:{width:{type:'num'}, lineAlign:{type:'enum', values:['left', 'center', 'right', 'justify'], def:'left'}, space:{type:'space'}, bg:{type:'bg'}}},
 };
 
 // 節點上加進父 Sizer 用的欄位（padding 同 space 寫法）
