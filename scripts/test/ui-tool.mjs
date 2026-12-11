@@ -5,7 +5,7 @@ import fs from 'fs'
 const UI_JSON = fs.readFileSync(process.env.UI_JSON ?? './public/assets/json/ui.json', 'utf8');
 const LOCAL = fs.readFileSync('./public/assets/json/local.json', 'utf8');
 const UI_SRC = Object.fromEntries(fs.readdirSync('./src/ui').filter(f => /\{ui:'/.test(fs.readFileSync(`./src/ui/${f}`, 'utf8'))).map(f => [f, fs.readFileSync(`./src/ui/${f}`, 'utf8')]));
-const PANEL_IDS = Object.keys(JSON.parse(UI_JSON).panels).join();
+const PANEL_IDS = [JSON.parse(UI_JSON).panels, JSON.parse(UI_JSON).templates].flatMap(Object.keys).join();
 const ROLE = fs.readFileSync('./public/assets/json/role.json', 'utf8');
 
 run('ui-tool', async t => {
@@ -317,7 +317,7 @@ run('ui-tool', async t => {
         return out;
     }, UI_JSON, LOCAL, UI_SRC, ROLE);
 
-    t.eq('清單照 ui.json 的面板', r.list, PANEL_IDS);
+    t.eq('清單照 ui.json 的面板＋樣板', r.list, PANEL_IDS);
     t.eq('ui.json 沒有問題', r.noIssue, 0);
     t.eq('一進來全部關著', JSON.stringify(r.start), '[0,0,"選一個面板或樣板",0]');
     t.check('節點樹列出所有節點', r.tree > 20, `${r.tree} 列`);

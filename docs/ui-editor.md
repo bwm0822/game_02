@@ -71,6 +71,7 @@ export default class UiInv extends UiFrame
 
 - `this.$(id)`＝節點建出來的物件；`this.$type(type)`＝同一種的全部（照樹的順序）。
 - `this.fill(id, data, cb)`（或 `fillList(listObj, …)`）：清掉 list 重建，每筆照樣板建一列再 `cb(row, d, i)`，`row.$(id)` 查樣板裡的節點；項目在 list 裡怎麼排看樣板根節點自己的 `align`／`expand`…；最後 `layout()`。
+- `this.addRow(id)`：list 後面接一列（不清舊的、不 layout），回傳那一列；逐行累加的面板用（如 `UiMessage`，樣板 `msgLine`）。
 - 建出來的物件掛 `_uiNode`（對到的 ui.json 節點），預覽用它對節點路徑。
 - 核心：`src/ui/uibuild.js`（`rootCfg()`／`buildUi()`／`buildTemplate()`／`resolveSpace()`／`resolveBg()`），`UiFrame` 的 `build()`／`$()`／`$type()`／`fill()`；資料 `DB.ui(id)`／`DB.uiTemplate(id)`／`DB.setUi()`，Preloader 載 `json/ui.json`。
 
@@ -115,7 +116,7 @@ export default class UiInv extends UiFrame
 2. 寫 ui.json、面板 class 改成 `{ui:'<id>'}`＋`static need`＋`$()`。
 3. `node scripts/test/uibuild.mjs`：物件數量、類別、位置大小差 >1px 都 ✘；一致後刪快照（之後測試只查 need 的 id 都在）。
 
-已搬（版面跟舊程式完全一致）：背包 `UiInv`、倉庫 `UiStorage`、偷竊 `UiSteal`、交易 `UiTrade`（2026-12-11，加了 `pic`）、確認 `UiConfirm`、數量 `UiCount`（同日，加了 `button`／`spacer`／`slider`，`cancle()` 改名 `cancel()`）。`uibuild.mjs` 的 `PANELS` 用 `ARGS` 給 show 參數，其他用 `Object.create(玩家)` 當 owner（`stopSteal`／`stopTrade`／`close` 是空函式）。**明文不搬**：`UiCursor`、`UiDragged`、`UiDebuger`、`UiMark`（不是版面型 UI）。畫布型面板（技能樹、小地圖）用 `custom` 佔位格只把外框資料化。
+已搬（版面跟舊程式完全一致）：背包 `UiInv`、倉庫 `UiStorage`、偷竊 `UiSteal`、交易 `UiTrade`（2026-12-11，加了 `pic`）、確認 `UiConfirm`、數量 `UiCount`（同日，加了 `button`／`spacer`／`slider`，`cancle()` 改名 `cancel()`）、提示框 `UiPopup`（固定 `text#msg` 換字）、訊息 `UiMessage`（`list#lines`＋樣板 `msgLine`、`addRow()`；多一層 list，文字位置一樣）。`uibuild.mjs` 的 `PANELS` 用 `ARGS` 給 show 參數、`PUSH` 給 push 訊息，其他用 `Object.create(玩家)` 當 owner（`stopSteal`／`stopTrade`／`close` 是空函式）。**明文不搬**：`UiCursor`、`UiDragged`、`UiDebuger`、`UiMark`（不是版面型 UI）。畫布型面板（技能樹、小地圖）用 `custom` 佔位格只把外框資料化。
 
 ## 8. 沒做的（定案時排除）
 

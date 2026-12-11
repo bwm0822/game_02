@@ -4,8 +4,9 @@ import {run} from './harness.mjs'
 import fs from 'fs'
 
 const SNAP = './scripts/test/snap';
-const PANELS = ['inv', 'storage', 'steal', 'trade', 'confirm', 'count'];
+const PANELS = ['inv', 'storage', 'steal', 'trade', 'confirm', 'count', 'popup', 'message'];
 const ARGS = {confirm: ['確定要這樣做嗎？'], count: [1, 8]};
+const PUSH = {popup: '測試提示訊息', message: '第一行訊息'};
 const record = process.argv.includes('--record');
 
 run('uibuild', async t => {
@@ -13,18 +14,19 @@ run('uibuild', async t => {
 
     for (const tag of PANELS)
     {
-        const cur = await t.eval(async (d, tag, args) => {
+        const cur = await t.eval(async (d, tag, args, push) => {
             const f = d.Ui.get(tag);
             const owner = Object.create(d.GM.player);
             owner.stopSteal = owner.stopTrade = owner.close = () => {};
-            f.show(...(args ?? [owner]));
+            if (push) {f.push(push);}
+            else {f.show(...(args ?? [owner]));}
             f.layout();
             const r = o => {const b = o.getBounds?.() ?? {x: o.x, y: o.y, width: o.width ?? 0, height: o.height ?? 0}; return [b.x, b.y, b.width, b.height].map(Math.round);};
             const out = [[f.constructor.name, ...r(f)]];
             for (const o of f.getAllChildren()) {out.push([o.constructor.name, ...r(o)]);}
             f.close();
             return {out, missing: f._uiMissing ?? []};
-        }, tag, ARGS[tag]).then(r => {t.eq(`${tag}：need 的 id 都在 ui.json`, r.missing.join(), ''); return r.out;});
+        }, tag, ARGS[tag], PUSH[tag]).then(r => {t.eq(`${tag}：need 的 id 都在 ui.json`, r.missing.join(), ''); return r.out;});
         const file = `${SNAP}/ui-${tag}.json`;
         if (record)
         {
@@ -57,6 +59,16 @@ run('uibuild', async t => {
     t.eq('button 的 click 呼叫面板方法（confirm／cancel／count）', JSON.stringify(btn.slice(0, 6)), '[true,false,3,false,false,1]');
     t.eq('點遮罩關掉＝回取消值（false／0）', JSON.stringify(btn.slice(6)), '[false,0]');
 
+    const msg = await t.eval(async d => {
+        const m = d.Ui.get('message');
+        m.clean();
+        for (let i = 1; i <= 7; i++) {m.push(`第${i}行`);}
+        await new Promise(r => setTimeout(r, 4000));
+        const rows = m.rows.map(o => o.text);
+        m.clean();
+        return [rows.join('/'), m.rows.length, m.queue.length];
+    });
+    t.eq('message：一行一行接、最多 5 行、clean 清空', JSON.stringify(msg), '["第3行/第4行/第5行/第6行/第7行",0,0]');
     const r = await t.eval(async d => {
         const {buildUi} = await import('/src/ui/uibuild.js');
         const scene = d.game.scene.getScene('UI');

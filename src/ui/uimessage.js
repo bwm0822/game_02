@@ -1,61 +1,23 @@
 import UiFrame from './uiframe.js'
-import * as ui from './uicomponents.js'
 import {GM,UI} from '../core/setting.js'
-import Utility from '../core/utility.js'
 
+// 版面在 ui.json 的 panels.message；每一行照樣板 msgLine 接在 lines 後面
 export default class UiMessage extends UiFrame
 {
     static instance = null;
+    static need = ['lines'];
+
     constructor(scene)
     {
-        let config =
-        {
-            x: 10,
-            y: GM.h-100,
-            // width: 200,
-            // height: 200,
-            orientation:'y',
-            // rtl:true
-        }
-
-        super(scene, config , UI.TAG.MESSAGE)
+        super(scene, {ui:'message'}, UI.TAG.MESSAGE)
         UiMessage.instance=this;
 
         this.queue = [];
-
-        this//.addBg(scene,{color:GM.COLOR.WHITE,alpha:0.25})
-            // .addTop(scene)
-            // .addSpace()     // 加入space
-            .setOrigin(0,1)
-            .layout()
-            .hide()
-        
-        // this.unit_test(scene)
+        this._lines = this.$('lines');
+        this.layout().hide();
     }
 
-
-    async unit_test(scene)
-    {
-
-        this.push('1.test')
-        await Utility.delay(500)
-        this.push('2.test')
-        // await Utility.delay(500)
-        this.push('3.test')
-        // await Utility.delay(500)
-        this.push('4.test')
-        // await Utility.delay(500)
-        this.push('5.test')
-        // await Utility.delay(500)
-        this.push('6.test')
-        this.push('7.test')
-        this.push('8.test')
-
-        await Utility.delay(3000)
-
-        this.close();
-
-    }
+    get rows() {return this._lines.getElement('items');}
 
     process(next=false,{msgCnt=5,delay=500}={})
     {
@@ -63,34 +25,34 @@ export default class UiMessage extends UiFrame
         else if(this.queue.length>1){return;}   // 忙碌中
         if (this.queue.length===0) {return;}    // queue 為空
 
-        const children = this.getChildren();
-
-        if(children.length === msgCnt)   // 超過msg上限，移除第一個msg
+        if(this.rows.length === msgCnt)   // 超過msg上限，移除第一個msg
         {
-            this.remove(children[0],true);
+            const old = this.rows[0];
+            old.tween?.stop();
+            this._lines.remove(old,true);
             this.layout();
         }
 
-        // 新增 msg
         this.addMsg(this.queue.at(0));
 
-        // 
         setTimeout(()=>{this.process(true);}, delay);
     }
 
-    addMsg(msg, {wrapWidth=300,duration=2000}={})
+    addMsg(msg, {duration=2000}={})
     {
-        const bbc = ui.uBbc.call(this,this.scene,{text:msg,wrapWidth:wrapWidth,ext:{align:'left'}});
+        const row = this.addRow('lines');
+        if(!row) {return this;}
+        row.setText(msg);
         this.layout();
-        bbc.tween=this.scene.tweens.addCounter({
+        row.tween=this.scene.tweens.addCounter({
             duration: duration,
-            onComplete: () => {bbc.setColor(GM.COLOR.LIGHTGRAY)}
+            onComplete: () => {row.setColor(GM.COLOR.LIGHTGRAY)}
         })
-        
+
         return this;
     }
 
-    push(msg) 
+    push(msg)
     {
         if(!this.visible) {this.show();}
         this.queue.push(msg);
@@ -102,9 +64,9 @@ export default class UiMessage extends UiFrame
     {
         this.queue = [];
         // 強制關閉 tween，以避免移除物件後，還繼續執行 tween 而導致錯誤
-        this.getChildren().forEach((child)=>{child.tween.stop()})
-        // 清除 children
-        this.removeAll(true).layout();
+        this.rows.forEach((row)=>{row.tween?.stop()})
+        this._lines.removeAll(true);
+        this.layout();
     }
 
     close()

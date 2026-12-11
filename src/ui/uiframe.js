@@ -63,17 +63,24 @@ export default class UiFrame extends Sizer
 
     fillList(list, data, cb)
     {
-        const tpl = list?._uiNode?.item;
         if(!list) {return this;}
         list.removeAll(true);
         data.forEach((d, i) => {
-            const row = buildTemplate(this, this.scene, tpl);
-            if(!row) {return;}
-            list.add(row, row._uiExt);
-            cb?.(row, d, i);
+            const row = this._newRow(list);
+            row && cb?.(row, d, i);
         });
         this.layout();
         return this;
+    }
+
+    // list 後面接一列（不清舊的、不 layout）；回傳那一列，row.$(id) 查樣板裡的節點
+    addRow(id) {return this._newRow(this.$(id));}
+
+    _newRow(list)
+    {
+        const row = list && buildTemplate(this, this.scene, list._uiNode?.item);
+        if(row) {list.add(row, row._uiExt);}
+        return row;
     }
 
     get tag() {return this._tag;}

@@ -152,6 +152,21 @@
         }
       ]
     },
+    "popup": {
+      "anchor": "left-top",
+      "x": 10,
+      "orientation": "y",
+      "space": 10,
+      "bg": true,
+      "children": [{"type": "text", "id": "msg", "wrapWidth": 300, "align": "left"}]
+    },
+    "message": {
+      "anchor": "left-bottom",
+      "x": 10,
+      "y": -100,
+      "orientation": "y",
+      "children": [{"type": "list", "id": "lines", "item": "msgLine", "orientation": "y", "align": "left"}]
+    },
     "count": {
       "width": 300,
       "height": 100,
@@ -173,5 +188,7 @@
       ]
     }
   },
-  "templates": {}
+  "templates": {
+    "msgLine": {"type": "text", "id": "text", "wrapWidth": 300, "align": "left"}
+  }
 }
