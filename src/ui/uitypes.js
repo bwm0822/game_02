@@ -1,3 +1,4 @@
+import {Space} from 'phaser3-rex-plugins/templates/ui/ui-components.js'
 import {GM} from '../core/setting.js'
 import * as ui from './uicomponents.js'
 import {EquipSlot, Doll} from './uiclass.js'
@@ -21,6 +22,9 @@ const MAKE =
     equip: (s, n) => {const S = n.size ?? GM.SLOT_SIZE; return new EquipSlot(s, S, S, n.slot, {cat:cat(n.cat)});},
     doll: (s, n) => new Doll(s, n.width ?? GM.SLOT_SIZE, n.height ?? GM.SLOT_SIZE),
     pic: (s, n, R) => new ui.Pic(s, n.width ?? GM.PORTRAITS_W, n.height ?? GM.PORTRAITS_H, clean({bg:R.bg(n.bg)})),
+    button: (s, n, R) => ui.uButton(s, clean({text:R.text(n), icon:n.icon, onclick:n.click ? () => R.click(n.click) : undefined})),
+    spacer: (s) => new Space(s),
+    slider: (s, n) => ui.uSlider(s, clean({width:n.width})),
 };
 
 for(const [t, spec] of Object.entries(SCHEMA)) {TYPES[t] = {...spec, make:MAKE[t]};}

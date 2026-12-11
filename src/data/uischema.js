@@ -17,6 +17,9 @@ export const SCHEMA =
     equip:   {params:{slot:{type:'num'}, cat:{type:'cat'}, size:{type:'num'}}},
     doll:    {params:SIZE},
     pic:     {params:{...SIZE, bg:{type:'bg'}}},
+    button:  {params:{...TEXT, icon:{type:'str'}, click:{type:'str'}}},
+    spacer:  {params:{}, ext:{proportion:1, minWidth:0, minHeight:0}},
+    slider:  {params:{width:{type:'num', def:100}}, ext:{expand:true}},
 };
 
 // 節點上加進父 Sizer 用的欄位（padding 同 space 寫法）

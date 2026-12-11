@@ -25,8 +25,8 @@ UI 面板的**版面**寫在 `public/assets/json/ui.json`（手寫來源檔，�
 ```
 
 - **排版模型＝rexUI Sizer 巢狀樹**（不是絕對座標）：容器 `panel` 有 `orientation`（x／y）、`space`、`bg`、`width`／`height`（最小尺寸）；每個節點可寫「在父層裡怎麼排」的 `align`／`expand`／`proportion`／`padding`／`offsetX`／`offsetY`（`EXT_KEYS`）。
-- **面板根節點**（`panels.<id>`）沒有 `type`：`anchor`＝`<left|center|right>-<top|center|bottom>` 貼畫面邊（同時當 origin），`x`／`y` 再偏移；`bg:true`＝`UiFrame.addBg()` 的面板預設底（可互動、滑過 `clearpath`），也可寫 `UI.BG` 名字。`register`／`setCamera` 這些行為留在程式。
-- **遮罩 `cover`**（只能寫在面板根節點，2026-12-11 從 JS 搬過來）：沒寫＝沒遮罩；`true`＝全預設；物件 `{alpha?, touchClose?}` 只寫跟預設（`COVER_DEF`＝`{alpha:0, touchClose:true}`）不同的。`UiFrame.genCon()` 照它包一層全螢幕 rect（`touchClose`＝點遮罩呼叫 `close()`）。面板用了 `{ui:'<id>'}` 就**只看 ui.json**，JS 傳的 `cover` 忽略（檢查會警告）；沒用 ui.json 的舊面板照舊在 JS 寫。有遮罩的面板 `visible` 一直是 true（藏的是 `_con`），開沒開要看 `isOpen`。關面板只有兩條路：`top` 的 ✕、`cover.touchClose`（單獨的關閉鈕等搬 confirm／count 時做通用 `button`）。
+- **面板根節點**（`panels.<id>`）沒有 `type`：`anchor`＝`<left|center|right>-<top|center|bottom>` 貼畫面邊（同時當 origin），`x`／`y` 再偏移；`bg:true`＝`UiFrame.addBg()` 的面板預設底（可互動、滑過 `clearpath`），也可寫 `UI.BG` 名字（＝預設底色 `GM.COLOR.PRIMARY`＋那個樣式，如 `BORDER_DARK` 只有框線）。`register`／`setCamera` 這些行為留在程式。
+- **遮罩 `cover`**（只能寫在面板根節點，2026-12-11 從 JS 搬過來）：沒寫＝沒遮罩；`true`＝全預設；物件 `{alpha?, touchClose?}` 只寫跟預設（`COVER_DEF`＝`{alpha:0, touchClose:true}`）不同的。`UiFrame.genCon()` 照它包一層全螢幕 rect（`touchClose`＝點遮罩呼叫 `close()`）。面板用了 `{ui:'<id>'}` 就**只看 ui.json**，JS 傳的 `cover` 忽略（檢查會警告）；沒用 ui.json 的舊面板照舊在 JS 寫。有遮罩的面板 `visible` 一直是 true（藏的是 `_con`），開沒開要看 `isOpen`。關面板：`top` 的 ✕、`cover.touchClose`、`button` 寫 `"click": "close"`。
 - **樣式寫名字**：`space`／`padding` 可以是數字、`UI.SPACE` 的名字（可帶 `.`，如 `LRTBI.p5`）或物件（`{"$": "LRTB_5", "item": 5}`＝拿名字當底再蓋）；`bg` 是 `UI.BG` 的名字。常數還在 `setting.js`，全部面板搬完才把表搬成資料（`styles`，資料只寫名字所以 ui.json 不用改）。
 - **文字**：`lab`＝local.json 的 key（共用的字，如「背包」），`text`＝原文（情境 `uipanel.<面板>`／`uitpl.<樣板>`，[i18n-architecture.md](i18n-architecture.md)）。兩個只寫一個。
 - **id** 只在同一個面板（或樣板）裡唯一，ASCII。
@@ -47,6 +47,9 @@ UI 面板的**版面**寫在 `public/assets/json/ui.json`（手寫來源檔，�
 | `equip` | `EquipSlot` | slot（owner.equips 索引）／cat（`GM.CAT` 名字用 `|` 連；表單是下拉勾選：只列單一 bit 的名字（不列 ALL／ARMOR）、照宣告順序接、清單外的名字保留標 ⚠、全不勾＝刪欄位＋檢查警告「放不進任何東西」、同一次打開連續勾＝一步 undo）／size |
 | `doll` | `Doll` 紙娃娃 | width／height |
 | `pic` | `Pic` 圖框（頭像，程式 `setIcon()`），沒寫寬高＝`GM.PORTRAITS_W/H` | width／height／bg |
+| `button` | `uButton`；`click`＝按下時呼叫面板的哪個方法（如 `close`、`confirm`，沒有那個方法 dlog 警告）；符號鈕寫 `icon`（不進翻譯） | lab／text／icon／click |
+| `spacer` | rexUI `addSpace()` 的彈性空白，預設 `proportion:1` | — |
+| `slider` | `uSlider`（數值滑桿，程式 `setRange()`／`value`），預設 `expand` | width |
 
 加新型別：`uischema.js` 加規格、`uitypes.js` 的 `MAKE` 加一個建法。帶行為的元件（`Slot` 之類）整個當一種葉子，不拆。
 
@@ -112,7 +115,7 @@ export default class UiInv extends UiFrame
 2. 寫 ui.json、面板 class 改成 `{ui:'<id>'}`＋`static need`＋`$()`。
 3. `node scripts/test/uibuild.mjs`：物件數量、類別、位置大小差 >1px 都 ✘；一致後刪快照（之後測試只查 need 的 id 都在）。
 
-已搬（版面跟舊程式完全一致）：背包 `UiInv`、倉庫 `UiStorage`、偷竊 `UiSteal`、交易 `UiTrade`（2026-12-11，加了 `pic`）。`uibuild.mjs` 的 `PANELS` 用 `Object.create(玩家)` 當 owner（`stopSteal`／`stopTrade`／`close` 是空函式）。**明文不搬**：`UiCursor`、`UiDragged`、`UiDebuger`、`UiMark`（不是版面型 UI）。畫布型面板（技能樹、小地圖）用 `custom` 佔位格只把外框資料化。
+已搬（版面跟舊程式完全一致）：背包 `UiInv`、倉庫 `UiStorage`、偷竊 `UiSteal`、交易 `UiTrade`（2026-12-11，加了 `pic`）、確認 `UiConfirm`、數量 `UiCount`（同日，加了 `button`／`spacer`／`slider`，`cancle()` 改名 `cancel()`）。`uibuild.mjs` 的 `PANELS` 用 `ARGS` 給 show 參數，其他用 `Object.create(玩家)` 當 owner（`stopSteal`／`stopTrade`／`close` 是空函式）。**明文不搬**：`UiCursor`、`UiDragged`、`UiDebuger`、`UiMark`（不是版面型 UI）。畫布型面板（技能樹、小地圖）用 `custom` 佔位格只把外框資料化。
 
 ## 8. 沒做的（定案時排除）
 

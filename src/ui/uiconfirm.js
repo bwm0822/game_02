@@ -1,63 +1,25 @@
 import UiFrame from './uiframe.js'
-import {GM,UI} from '../core/setting.js'
-import {T,dlog} from '../core/debug.js'
-import * as ui from './uicomponents.js'
+import {UI} from '../core/setting.js'
 import Ui from './uicommon.js'
 
-
+// 版面在 ui.json 的 panels.confirm；按鈕的 click 呼叫 cancel()／confirm()
 export default class UiConfirm extends UiFrame
 {
     static instance = null;
+    static need = ['msg'];
+
     constructor(scene)
     {
-        const config=
-        {
-            x : GM.w/2,
-            y : GM.h/2,
-            width: 250,
-            orientation : 'y',
-            space: {...UI.SPACE.LRTB.p10,item:20},
-            cover: {interactive:true, alpha:0.5},
-        }
-        super(scene, config, UI.TAG.CONFIRM);
+        super(scene, {ui:'confirm'}, UI.TAG.CONFIRM);
         UiConfirm.instance = this;
-        this.addBg(scene,{color:GM.COLOR.PRIMARY,...UI.BG.BORDER_DARK})
-            .addMsg(scene)
-            .addButtons(scene)
-            .layout()
-            .hide()
-        
-        // this.unit_test()
+        this._msg = this.$('msg');
+        this.layout().hide();
     }
 
-    async unit_test()
-    {
-        const ret = await this.show('測試');
-        dlog(T.UI)(ret)
-    }
-
-    addMsg(scene)
-    {
-        this._msg = ui.uBbc.call(this,scene,{text:'123'})
-        return this;
-    }
-
-    addButtons(scene)
-    {
-        const p = ui.uPanel(scene);        
-        p.add(ui.uButton(scene,{text:'❌',
-                        onclick:this.cancle.bind(this)} ))
-            .addSpace()
-            .add(ui.uButton(scene,{text:'✔️',
-                            onclick:this.confirm.bind(this)} ))
-        this.add(p,{expand:true});
-        return this;
-    }
-
-    cancle()
+    cancel()
     {
         this._resolve(false);
-        this.close();   
+        this.close();
     }
 
     confirm()
@@ -72,7 +34,7 @@ export default class UiConfirm extends UiFrame
         super.show();
         this._msg.setText(msg);
         this.layout();
-        return new Promise((resolve, reject) => {
+        return new Promise((resolve) => {
             this._resolve = resolve;
         });
     }

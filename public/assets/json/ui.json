@@ -132,6 +132,45 @@
         },
         {"type": "storage", "id": "bag", "column": 4, "row": 5}
       ]
+    },
+    "confirm": {
+      "width": 250,
+      "orientation": "y",
+      "space": {"$": "LRTB.p10", "item": 20},
+      "bg": "BORDER_DARK",
+      "cover": {"alpha": 0.5},
+      "children": [
+        {"type": "text", "id": "msg"},
+        {
+          "type": "panel",
+          "expand": true,
+          "children": [
+            {"type": "button", "icon": "❌", "click": "cancel"},
+            {"type": "spacer"},
+            {"type": "button", "icon": "✔️", "click": "confirm"}
+          ]
+        }
+      ]
+    },
+    "count": {
+      "width": 300,
+      "height": 100,
+      "orientation": "y",
+      "space": {"$": "LRTB.p10", "item": 20},
+      "bg": "BORDER_DARK",
+      "cover": {"alpha": 0.5},
+      "children": [
+        {"type": "slider", "id": "slider"},
+        {
+          "type": "panel",
+          "expand": true,
+          "children": [
+            {"type": "button", "icon": "❌", "click": "cancel"},
+            {"type": "spacer"},
+            {"type": "button", "icon": "✔️", "click": "confirm"}
+          ]
+        }
+      ]
     }
   },
   "templates": {}

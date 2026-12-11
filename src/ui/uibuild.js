@@ -55,6 +55,7 @@ function ctxOf(frame, domain)
         space: resolveSpace,
         bg: resolveBg,
         images: resolveImages,
+        click: name => typeof frame[name] === 'function' ? frame[name]() : dlog(T.WARN)(`ui.json：${frame.constructor.name} 沒有 ${name}()`),
         text: n => n.lab ? n.lab.lab() : n.text != null ? tr(domain, n.text) : undefined,
     };
 }
@@ -101,7 +102,7 @@ export function buildUi(frame, scene, id)
     const n = DB.ui(id), ids = {}, types = {};
     if(!n) {return {ids, types};}
     const R = ctxOf(frame, `uipanel.${id}`);
-    if(n.bg) {frame.addBg(scene, n.bg === true ? undefined : resolveBg(n.bg));}
+    if(n.bg) {frame.addBg(scene, n.bg === true ? undefined : {color:GM.COLOR.PRIMARY, ...resolveBg(n.bg)});}
     for(const c of n.children ?? [])
     {
         const k = buildNode(scene, c, R, ids, types);

@@ -1,66 +1,24 @@
 import UiFrame from './uiframe.js'
-import {GM,UI} from '../core/setting.js'
-import {T,dlog} from '../core/debug.js'
-import * as ui from './uicomponents.js'
+import {UI} from '../core/setting.js'
 
-
+// 版面在 ui.json 的 panels.count；按鈕的 click 呼叫 cancel()／confirm()
 export default class UiCount extends UiFrame
 {
     static instance = null;
+    static need = ['slider'];
+
     constructor(scene)
     {
-        const config=
-        {
-            x: GM.w/2,
-            y: GM.h/2,
-            width: 300,
-            height : 100,
-            orientation: 'y',
-            space: {...UI.SPACE.LRTB.p10,item:20},
-            cover: {interactive:true, alpha:0.5},
-        }
-        super(scene, config, UI.TAG.COUNT);
+        super(scene, {ui:'count'}, UI.TAG.COUNT);
         UiCount.instance = this;
-        this.addBg(scene,{color:GM.COLOR.PRIMARY,...UI.BG.BORDER_DARK})
-            .addSlider(scene)
-            .addButtons(scene)
-            .layout()
-            .hide()
-
-        // this.unit_test();
+        this._slider = this.$('slider');
+        this.layout().hide();
     }
 
-    async unit_test()
-    {
-        const ret = await this.show(1,8,5);
-        dlog(T.UI)(ret);
-    }
-
-    addSlider(scene)
-    {
-        // this._slider = ui.uValueSlider.call(this,scene)
-        this._slider = ui.uSlider.call(this,scene)
-        return this;
-    }
-
-    addButtons(scene)
-    {
-        const p = ui.uPanel(scene);        
-        p.add(ui.uButton(scene,{text:'❌',
-                                onclick:this.cancle.bind(this)
-                        }))
-            .addSpace()
-            .add(ui.uButton(scene,{text:'✔️',
-                            onclick:this.confirm.bind(this)
-                        }))
-        this.add(p,{expand:true});
-        return this;
-    }
-
-    cancle()
+    cancel()
     {
         this._resolve(0);
-        this.close();   
+        this.close();
     }
 
     confirm()
@@ -73,7 +31,7 @@ export default class UiCount extends UiFrame
     {
         super.show();
         this._slider.setRange(min,max);
-        return new Promise((resolve, reject) => {
+        return new Promise((resolve) => {
             this._resolve = resolve;
         });
     }

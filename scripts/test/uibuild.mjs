@@ -4,7 +4,8 @@ import {run} from './harness.mjs'
 import fs from 'fs'
 
 const SNAP = './scripts/test/snap';
-const PANELS = ['inv', 'storage', 'steal', 'trade'];
+const PANELS = ['inv', 'storage', 'steal', 'trade', 'confirm', 'count'];
+const ARGS = {confirm: ['確定要這樣做嗎？'], count: [1, 8]};
 const record = process.argv.includes('--record');
 
 run('uibuild', async t => {
@@ -12,18 +13,18 @@ run('uibuild', async t => {
 
     for (const tag of PANELS)
     {
-        const cur = await t.eval(async (d, tag) => {
+        const cur = await t.eval(async (d, tag, args) => {
             const f = d.Ui.get(tag);
             const owner = Object.create(d.GM.player);
             owner.stopSteal = owner.stopTrade = owner.close = () => {};
-            f.show(owner);
+            f.show(...(args ?? [owner]));
             f.layout();
             const r = o => {const b = o.getBounds?.() ?? {x: o.x, y: o.y, width: o.width ?? 0, height: o.height ?? 0}; return [b.x, b.y, b.width, b.height].map(Math.round);};
             const out = [[f.constructor.name, ...r(f)]];
             for (const o of f.getAllChildren()) {out.push([o.constructor.name, ...r(o)]);}
             f.close();
             return {out, missing: f._uiMissing ?? []};
-        }, tag).then(r => {t.eq(`${tag}：need 的 id 都在 ui.json`, r.missing.join(), ''); return r.out;});
+        }, tag, ARGS[tag]).then(r => {t.eq(`${tag}：need 的 id 都在 ui.json`, r.missing.join(), ''); return r.out;});
         const file = `${SNAP}/ui-${tag}.json`;
         if (record)
         {
@@ -43,6 +44,15 @@ run('uibuild', async t => {
         t.check(`${tag}：版面跟快照一樣（${old.length} 個物件）`, !diff.length, diff.slice(0, 5).join('；'));
     }
     if (record) {return;}
+
+    const btn = await t.eval(async d => {
+        const c = d.Ui.get('confirm'), n = d.Ui.get('count');
+        const ok = c.show('確定？'); c.$type('button')[1].emit('pointerup');
+        const no = c.show('確定？'); c.$type('button')[0].emit('pointerup');
+        const cnt = n.show(3, 9); n.$type('button')[1].emit('pointerup');
+        return [await ok, await no, await cnt, c.isOpen, n.isOpen, c.$type('spacer').length];
+    });
+    t.eq('button 的 click 呼叫面板方法（confirm／cancel／count）', JSON.stringify(btn), '[true,false,3,false,false,1]');
 
     const r = await t.eval(async d => {
         const {buildUi} = await import('/src/ui/uibuild.js');

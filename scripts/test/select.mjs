@@ -24,7 +24,7 @@ run('選角', async t => {
         sel.show(); sel.select('wick'); sel.start();
         const c = d.Ui.get(d.UI.TAG.CONFIRM);
         const open = c.isOpen;
-        c.cancle();
+        c.cancel();
         return open;
     });
     t.check('開新局跳覆蓋確認', asked);
