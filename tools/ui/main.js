@@ -33,6 +33,27 @@ const nodeAt = (doc, path) => path?.reduce((n, i) => n?.children?.[i], doc);
 const parentOf = (doc, path) => nodeAt(doc, path.slice(0, -1));
 const samePath = (a, b) => a && b && a.join('.') === b.join('.');
 const isRoot = (path) => S.sel?.kind === 'panel' && path?.length === 0;
+// 路徑段 't'＝進 list 的樣板：[2, TPL, 0]＝第 2 個子節點（list）的樣板根的第 0 個子節點
+const TPL = 't';
+// 路徑最後一段在哪份資料：doc＝那份的根、p＝doc 裡的路徑、pre＝前面那段（含 TPL，補回完整路徑用）、where＝檢查的 where、tpl＝樣板 id
+function loc(ui, path, sel = S.sel)
+{
+    let doc = docOf(ui, sel), where = sel ? `${sel.kind === 'panel' ? 'panels' : 'templates'}.${sel.id}` : null, base = 0, tpl = null;
+    for (let i = 0; doc && i < (path?.length ?? 0); i++)
+    {
+        if (path[i] !== TPL) continue;
+        const list = nodeAt(doc, path.slice(base, i));
+        tpl = list?.type === 'list' ? list.item : null;
+        doc = tpl ? ui.templates[tpl] : null;
+        where = `templates.${tpl}`;
+        base = i + 1;
+    }
+    return {doc, p: path?.slice(base) ?? null, pre: path?.slice(0, base) ?? [], where, tpl};
+}
+const nodeIn = (ui, path) => {const l = loc(ui, path); return l.doc ? nodeAt(l.doc, l.p) : undefined;};
+const preKey = (path) => loc(S.ui, path).pre.join('.');
+// 這份資料的根（面板根或樣板根）：不能上移／刪除／拖
+const isDocRoot = (path) => !!path && (!path.length || path.at(-1) === TPL);
 const canKids = (n, path) => isRoot(path) || !!SCHEMA[n?.type]?.kids;
 const spaceNames = () => {
     const out = [];
@@ -116,6 +137,7 @@ addEventListener('message', (e) => {
         $('zoomPct').textContent = `${Math.round(m.zoom * 100)}%`;
     }
     else if (m.ul === 'error') showWarn(m.msg);
+    else if (m.ul === 'info') status(m.msg);
     else if (m.ul === 'built')
     {
         if (!VIEW.on || !S.open.length) return;
@@ -138,19 +160,20 @@ addEventListener('message', (e) => {
 // 畫面上拖曳：from 搬進 to（容器）的第 index 個前面（index 是搬之前的索引；超過＝最後）
 async function moveTo(from, to, index)
 {
+    if (isDocRoot(from) || preKey(from) !== preKey(to)) {status('面板跟樣板之間不能搬'); return;}
     let newPath = null;
     await edit(ui => {
-        const doc = docOf(ui), src = nodeAt(doc, from), parent = nodeAt(doc, to);
+        const {doc, p, pre} = loc(ui, from), src = nodeAt(doc, p), parent = nodeAt(doc, loc(ui, to).p);
         if (!src || !parent) return false;
         const before = parent.children?.[index] ?? null;
         if (before === src) return false;
-        const sp = parentOf(doc, from);
-        sp.children.splice(from.at(-1), 1);
+        const sp = parentOf(doc, p);
+        sp.children.splice(p.at(-1), 1);
         if (!sp.children.length && sp !== parent) delete sp.children;
         parent.children ??= [];
         const at = before ? parent.children.indexOf(before) : parent.children.length;
         parent.children.splice(at, 0, src);
-        newPath = pathOf(doc, src);
+        newPath = [...pre, ...pathOf(doc, src)];
     }, '已搬移');
     if (newPath) selectNode(newPath);
 }
@@ -159,7 +182,7 @@ async function moveTo(from, to, index)
 async function setSize(path, size)
 {
     await edit(ui => {
-        const n = nodeAt(docOf(ui), path);
+        const n = nodeIn(ui, path);
         if (!n) return false;
         Object.assign(n, size);
     }, `已改大小 ${Object.entries(size).map(([k, v]) => `${k}=${v}`).join(' ')}`);
@@ -168,7 +191,7 @@ async function setSize(path, size)
 // 雙擊文字：text＝改這裡的原文；lab＝改 local.json 那個 key 的字（共用的地方一起變）或改成這裡自己的 text
 async function editText(path)
 {
-    const n = nodeAt(docOf(S.ui), path);
+    const n = nodeIn(S.ui, path);
     if (!n || !('lab' in (SCHEMA[n.type]?.params ?? {}))) return;
     if (n.lab)
     {
@@ -188,7 +211,7 @@ async function editText(path)
             await edit(local => {local[n.lab].lab = v;}, `已改 local.json 的 ${n.lab}`, ST.LOCAL);
             syncGame();
         }
-        else await edit(ui => {const x = nodeAt(docOf(ui), path); delete x.lab; x.text = v;}, '已改成這裡自己的文字');
+        else await edit(ui => {const x = nodeIn(ui, path); delete x.lab; x.text = v;}, '已改成這裡自己的文字');
         return;
     }
     const inp = h('input', {type: 'text', value: n.text ?? '', style: 'width: 280px'});
@@ -278,7 +301,7 @@ function renderList()
             title: cur ? '點一下＝關掉（最後打開的接手）' : open ? '點一下＝關掉；Ctrl＋點＝切成目前' : kind === 'template' ? '點一下＝打開（樣板獨佔：其他都會關掉）' : '點一下＝打開',
             onclick: (e) => clickDoc({kind, id}, e.ctrlKey),
             oncontextmenu: (e) => {e.preventDefault(); docMenu(e, kind, id);},
-        }, h('span', {class: 'id'}, id), bad(kind, id) && h('span', {class: 'mark wmark'}, '⚠'));
+        }, h('span', {class: 'id'}, id), bad(kind, id) && h('span', {class: 'mark wmark'}, '⚠'), kind === 'template' && gotoBtn(id));
     });
     put($('lpanels'),
         h('div', {class: 'sec'}, '面板', h('span', {class: 'grow'}), h('button', {title: '新增面板', onclick: () => newDoc('panel')}, '＋')),
@@ -286,6 +309,28 @@ function renderList()
     put($('ltpls'),
         h('div', {class: 'sec'}, '樣板', h('span', {class: 'grow'}), h('button', {title: '新增樣板（list 的項目）', onclick: () => newDoc('template')}, '＋')),
         rows('template', S.ui.templates));
+}
+
+// 面板裡用樣板 id 的 list：[{panel, path}]（path＝list 的路徑），照面板順序
+function tplUses(id)
+{
+    const out = [];
+    for (const [panel, doc] of Object.entries(S.ui.panels))
+    {
+        const walk = (n, p) => {if (n.type === 'list' && n.item === id) out.push({panel, path: p}); (n.children ?? []).forEach((c, i) => walk(c, [...p, i]));};
+        walk(doc, []);
+    }
+    return out;
+}
+
+// ↗ 面板：打開第一個用它的面板、選中樣板根（不動左欄點＝開關的規則）
+function gotoBtn(id)
+{
+    const uses = tplUses(id);
+    if (!uses.length) return null;
+    return h('button', {class: 'goto', title: `打開用它的面板 ${uses[0].panel}、選中樣板${uses.length > 1 ? `（共 ${uses.length} 個 list 用）` : ''}`,
+        onclick: (e) => {e.stopPropagation(); const u = uses[0]; select({kind: 'panel', id: u.panel}, [...u.path, TPL]);}},
+        `↗${uses.length > 1 ? ` ×${uses.length}` : ''}`);
 }
 
 async function askId(title, def = '')
@@ -371,28 +416,33 @@ function renderTree()
     $('docName').textContent = S.sel ? `${S.sel.kind === 'panel' ? '面板' : '樣板'} ${S.sel.id}` : '';
     $('treeTitle').replaceChildren(h('span', null, '元件', S.sel && h('span', {class: 'cur'}, S.sel.id)));
     if (!doc) {box.replaceChildren(h('div', {class: 'dim'}, S.sel ? '不見了' : '選一個面板或樣板')); return;}
-    const where = `${S.sel.kind === 'panel' ? 'panels' : 'templates'}.${S.sel.id}`;
     const rows = [];
-    const walk = (n, path) => {
-        const warn = S.issues.find(x => x.where === where && samePath(x.path, path));
+    // list 底下長出它的樣板（淡紫底）；seen 擋樣板裡的 list 又用到自己
+    const walk = (n, path, where, local, seen, ind) => {
+        const warn = S.issues.find(x => x.where === where && samePath(x.path, local));
+        const tplRoot = isDocRoot(path) && path.length > 0;
         const row = h('div', {
-            class: `item${samePath(path, S.path) ? ' sel' : ''}`,
-            style: `padding-left: ${4 + path.length * 14}px`,
+            class: `item${samePath(path, S.path) ? ' sel' : ''}${path.includes(TPL) ? ' tpl' : ''}`,
+            style: `padding-left: ${4 + ind * 14}px`,
             dataset: {path: path.join('.')},
-            draggable: path.length ? 'true' : undefined,
+            draggable: isDocRoot(path) ? undefined : 'true',
             onclick: () => selectNode(path),
             oncontextmenu: (e) => {e.preventDefault(); selectNode(path); nodeMenu(e, path);},
         },
+            tplRoot && h('span', {class: 'tplmark'}, `⧉ 樣板 ${where.slice('templates.'.length)}`),
             h('span', {class: 't'}, isRoot(path) ? '面板' : n.type),
             n.id && h('span', {class: 'id'}, `#${n.id}`),
             h('span', {class: 'lab'}, nodeLabel(n)),
             warn && h('span', {class: `mark ${warn.level === 'error' ? 'warn' : 'wmark'}`, title: warn.msg}, '⚠'));
-        if (path.length) dragRow(row, path);
-        else dropRow(row, path);
+        if (isDocRoot(path)) dropRow(row, path);
+        else dragRow(row, path);
         rows.push(row);
-        (n.children ?? []).forEach((c, i) => walk(c, [...path, i]));
+        (n.children ?? []).forEach((c, i) => walk(c, [...path, i], where, [...local, i], seen, ind + 1));
+        const t = n.type === 'list' && S.ui.templates[n.item];
+        if (t && !seen.has(n.item)) walk(t, [...path, TPL], `templates.${n.item}`, [], new Set([...seen, n.item]), ind + 1);
     };
-    walk(doc, []);
+    const where = `${S.sel.kind === 'panel' ? 'panels' : 'templates'}.${S.sel.id}`;
+    walk(doc, [], where, [], new Set(S.sel.kind === 'template' ? [S.sel.id] : []), 0);
     box.replaceChildren(...rows);
 }
 
@@ -407,8 +457,8 @@ const clearDrop = () => document.querySelectorAll('#tree .item').forEach(r => r.
 function dropWhere(e, row, path)
 {
     const r = row.getBoundingClientRect(), y = (e.clientY - r.top) / r.height;
-    const n = nodeAt(docOf(S.ui), path);
-    if (!path.length) return 'into';
+    const n = nodeIn(S.ui, path);
+    if (isDocRoot(path)) return 'into';
     if (y < 0.25) return 'before';
     if (y > 0.75) return 'after';
     return canKids(n, path) ? 'into' : 'after';
@@ -417,6 +467,7 @@ function dropRow(row, path)
 {
     row.ondragover = (e) => {
         if (!S.drag || S.drag.join('.') === path.join('.') || path.join('.').startsWith(S.drag.join('.') + '.')) return;
+        if (preKey(S.drag) !== preKey(path)) return;
         e.preventDefault();
         clearDrop();
         row.classList.add(`drop-${dropWhere(e, row, path)}`);
@@ -436,12 +487,14 @@ async function moveNode(from, to, where)
 {
     const f = from.join('.'), t = to.join('.');
     if (t === f || t.startsWith(f + '.')) return;
+    if (isDocRoot(from) || preKey(from) !== preKey(to)) {status('面板跟樣板之間不能搬'); return;}
     let newPath = null;
     await edit(ui => {
-        const doc = docOf(ui);
-        const src = nodeAt(doc, from), tgt = nodeAt(doc, to);
-        const sp = parentOf(doc, from);
-        sp.children.splice(from.at(-1), 1);
+        const {doc, p, pre} = loc(ui, from);
+        const src = nodeAt(doc, p), tgt = nodeAt(doc, loc(ui, to).p);
+        if (!src || !tgt) return false;
+        const sp = parentOf(doc, p);
+        sp.children.splice(p.at(-1), 1);
         if (!sp.children.length) delete sp.children;
         let parent, idx;
         if (where === 'into') {parent = tgt; parent.children ??= []; idx = parent.children.length;}
@@ -451,7 +504,7 @@ async function moveNode(from, to, where)
             idx = parent.children.indexOf(tgt) + (where === 'after' ? 1 : 0);
         }
         parent.children.splice(idx, 0, src);
-        newPath = pathOf(doc, src);
+        newPath = [...pre, ...pathOf(doc, src)];
     }, '已搬移');
     if (newPath) selectNode(newPath);
 }
@@ -471,8 +524,8 @@ const pathOf = (doc, node) => {
 // ---------- 節點右鍵 ----------
 function nodeMenu(e, path)
 {
-    const doc = docOf(S.ui), n = nodeAt(doc, path), root = !path.length;
-    const parent = root ? null : parentOf(doc, path), i = path.at(-1);
+    const {doc, p} = loc(S.ui, path), n = nodeAt(doc, p), root = isDocRoot(path);
+    const parent = root ? null : parentOf(doc, p), i = path.at(-1);
     menu(e, [
         ['新增節點…', () => addNode(path)],
         null,
@@ -488,7 +541,7 @@ function nodeMenu(e, path)
 
 async function addNode(path)
 {
-    const doc = docOf(S.ui), n = nodeAt(doc, path), root = !path.length;
+    const n = nodeIn(S.ui, path), root = isDocRoot(path);
     const sel = h('select', null, Object.keys(SCHEMA).map(t => h('option', {value: t}, t)));
     const pos = h('select', null,
         canKids(n, path) && h('option', {value: 'into'}, '放在裡面（最後）'),
@@ -499,10 +552,10 @@ async function addNode(path)
     if (SCHEMA[node.type].kids) node.children = [];
     let newPath = null;
     await edit(ui => {
-        const d = docOf(ui), tgt = nodeAt(d, path);
+        const {doc: d, p: lp, pre} = loc(ui, path), tgt = nodeAt(d, lp);
         if (pos.value === 'into') {tgt.children ??= []; tgt.children.push(node);}
-        else {const p = parentOf(d, path); p.children.splice(path.at(-1) + (pos.value === 'after' ? 1 : 0), 0, node);}
-        newPath = pathOf(d, node);
+        else {const p = parentOf(d, lp); p.children.splice(lp.at(-1) + (pos.value === 'after' ? 1 : 0), 0, node);}
+        newPath = [...pre, ...pathOf(d, node)];
     }, `已新增 ${node.type}`);
     if (newPath) selectNode(newPath);
 }
@@ -510,8 +563,8 @@ async function addNode(path)
 async function wrapNode(path)
 {
     await edit(ui => {
-        const d = docOf(ui), p = parentOf(d, path), n = nodeAt(d, path);
-        p.children[path.at(-1)] = {type: 'panel', orientation: 'x', children: [n]};
+        const {doc: d, p: lp} = loc(ui, path), p = parentOf(d, lp), n = nodeAt(d, lp);
+        p.children[lp.at(-1)] = {type: 'panel', orientation: 'x', children: [n]};
     }, '已包一層 panel');
     selectNode(path);
 }
@@ -519,8 +572,8 @@ async function wrapNode(path)
 async function unwrapNode(path)
 {
     await edit(ui => {
-        const d = docOf(ui), p = parentOf(d, path), n = nodeAt(d, path);
-        p.children.splice(path.at(-1), 1, ...(n.children ?? []));
+        const {doc: d, p: lp} = loc(ui, path), p = parentOf(d, lp), n = nodeAt(d, lp);
+        p.children.splice(lp.at(-1), 1, ...(n.children ?? []));
         if (!p.children.length) delete p.children;
     }, '已拆掉這層');
     selectNode(path.slice(0, -1));
@@ -529,19 +582,20 @@ async function unwrapNode(path)
 async function dupNode(path)
 {
     await edit(ui => {
-        const d = docOf(ui), p = parentOf(d, path), c = structuredClone(nodeAt(d, path));
+        const {doc: d, p: lp} = loc(ui, path), p = parentOf(d, lp), c = structuredClone(nodeAt(d, lp));
         const strip = (x) => {delete x.id; (x.children ?? []).forEach(strip);};
         strip(c);
-        p.children.splice(path.at(-1) + 1, 0, c);
+        p.children.splice(lp.at(-1) + 1, 0, c);
     }, '已複製（id 拿掉）');
     selectNode([...path.slice(0, -1), path.at(-1) + 1]);
 }
 
 async function deleteNode(path)
 {
+    if (isDocRoot(path)) return;
     await edit(ui => {
-        const d = docOf(ui), p = parentOf(d, path);
-        p.children.splice(path.at(-1), 1);
+        const {doc: d, p: lp} = loc(ui, path), p = parentOf(d, lp);
+        p.children.splice(lp.at(-1), 1);
         if (!p.children.length) delete p.children;
     }, '已刪除');
     selectNode(path.slice(0, -1));
@@ -566,7 +620,7 @@ async function setField(key, value, merge = null)
 {
     const path = S.path;
     await edit(ui => {
-        const n = nodeAt(docOf(ui), path);
+        const n = nodeIn(ui, path);
         if (!n) return false;
         if (value === undefined) delete n[key]; else n[key] = value;
     }, null, ST.FILE, merge);
@@ -617,7 +671,7 @@ function catField(key, v)
         const toggle = () => {
             const nv = catJoin([...catPop.querySelectorAll('input:checked')].map(x => x.dataset.cat));
             queue = queue.then(() => edit(ui => {
-                const n = nodeAt(docOf(ui), path);
+                const n = nodeIn(ui, path);
                 if (!n) return false;
                 if (nv === undefined) delete n[key]; else n[key] = nv;
             }, null, ST.FILE, merge));
@@ -687,9 +741,10 @@ const EXT = {align: {type: 'enum', values: ALIGNS}, expand: {type: 'bool'}, prop
 function renderForm()
 {
     const box = $('right');
-    const doc = docOf(S.ui), n = nodeAt(doc, S.path);
+    const L = loc(S.ui, S.path), n = L.doc ? nodeAt(L.doc, L.p) : undefined;
     if (!n) {box.replaceChildren(h('div', {class: 'dim'}, '選一個節點')); return;}
     const root = isRoot(S.path);
+    const inTpl = S.path.includes(TPL);
     const params = root ? ROOT : SCHEMA[n.type]?.params ?? {};
     const row = (k, el, hint) => h('tr', null, h('td', {class: 'k', title: hint ?? ''}, k), h('td', null, el));
     const idInp = h('input', {type: 'text', value: n.id ?? '', placeholder: '程式用 this.$(id) 查', onchange: (e) => {
@@ -697,9 +752,10 @@ function renderForm()
         if (id && !ID_RE.test(id)) {showWarn(`id「${id}」只能用英數、_、-，開頭不能是數字`); e.target.value = n.id ?? ''; return;}
         setField('id', id || undefined);
     }});
-    const issues = S.issues.filter(x => x.where === `${S.sel.kind === 'panel' ? 'panels' : 'templates'}.${S.sel.id}` && samePath(x.path, S.path));
+    const issues = S.issues.filter(x => x.where === L.where && samePath(x.path, L.p));
     put(box,
-        h('div', {class: 'sec'}, root ? `面板 ${S.sel.id}` : `${n.type}`, h('span', {class: 'hint'}, `  ${S.path.length ? S.path.join('.') : '根'}`)),
+        h('div', {class: 'sec'}, inTpl && h('span', {class: 'tplmark'}, `⧉ 樣板 ${L.tpl} ›`), root ? `面板 ${S.sel.id}` : `${n.type}`, h('span', {class: 'hint'}, `  ${L.p.length ? L.p.join('.') : '根'}`)),
+        inTpl && h('div', {class: 'hint'}, `改的是 templates.${L.tpl}，每一列都會變`),
         issues.length && h('div', null, issues.map(x => h('div', {class: x.level === 'error' ? 'warn' : 'wmark'}, `⚠ ${x.msg}`))),
         h('table', null,
             !root && row('id', idInp),
@@ -737,7 +793,7 @@ function refresh()
     S.issues = checkUi(S.ui, {src: S.src, local: S.local});
     if (S.loaded) S.open = S.open.filter(o => docOf(S.ui, o));
     if (S.loaded && S.sel && !docOf(S.ui)) {S.sel = S.open.at(-1) ?? null; S.path = S.sel ? [] : null;}
-    if (S.sel && !nodeAt(docOf(S.ui), S.path)) S.path = [];
+    if (S.sel && !nodeIn(S.ui, S.path)) S.path = [];
     renderList();
     renderTree();
     renderForm();
@@ -795,7 +851,7 @@ addEventListener('keydown', (e) => {
     if (e.target.closest?.('input, textarea, select')) return;
     if (e.ctrlKey && e.key === 'z') {e.preventDefault(); undoRedo(true);}
     else if (e.ctrlKey && (e.key === 'y' || (e.shiftKey && e.key === 'Z'))) {e.preventDefault(); undoRedo(false);}
-    else if (e.key === 'Delete' && S.path?.length) deleteNode(S.path);
+    else if (e.key === 'Delete' && S.path && !isDocRoot(S.path)) deleteNode(S.path);
 });
 addEventListener('focus', reload);
 SH.onSaved((f) => {if (f === 'local.json') reload();});
@@ -813,4 +869,4 @@ const showIssues = (on) => {
 $('btnIssues').onclick = () => showIssues($('issues').hidden);showIssues((() => {try {return !!localStorage.getItem('tools.ui.issues');} catch {return false;}})());
 reloadGame();
 
-window.__ui = {S, edit, select, clickDoc, closeDoc, selectNode, moveNode, undoRedo, nodeAt, docOf, reload};
+window.__ui = {S, edit, select, clickDoc, closeDoc, selectNode, moveNode, moveTo, undoRedo, nodeAt, nodeIn, docOf, reload, TPL};

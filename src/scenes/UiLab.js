@@ -17,7 +17,8 @@ import {SCHEMA} from '../data/uischema.js'
 //   分頁 → {ul:'load', ui, local, open:[{kind:'panel'|'template', id, cls?}], cur:id|null, sel, owner?}、{ul:'select', path}、{ul:'cur', id, path}、{ul:'bg', color}、{ul:'lang', code}
 //          owner＝role.json id、cls＝面板 class 的檔（src/ui/xxx.js）：帶入角色＝new 真的面板 class、用木偶當 owner 跑 show(owner)
 //          （木偶在畫面外、scene.map 是什麼都不做的替身；Ui.closeAll 不做事＝面板不互關；只看不玩，元件跟 cover 的互動都關掉）
-//   這裡 → {ul:'ready'}、{ul:'built', real:[id]}、{ul:'error', msg}、
+//   路徑段 't'＝進 list 的樣板（list 填出來的列都對到同一個樣板節點，見 _index）
+//   這裡 → {ul:'ready'}、{ul:'built', real:[id]}、{ul:'error', msg}、{ul:'info', msg}（狀態列）、
 //          {ul:'pick', id, path}（點選；點到別的面板＝切成目前；Alt＝選中的上一層）、{ul:'menu', id, path, x, y}（右鍵，iframe 裡的 client 座標）、
 //          {ul:'move', from, to, index}（目前面板裡拖到容器 to 的第 index 個前面）、{ul:'size', path, size:{width?,height?}}（拉把手）、{ul:'dbl', id, path}（雙擊）
 // 鏡頭：畫布跟著 iframe 大小，遊戲螢幕固定 config 的寬高（GM.w/GM.h）畫成一個框；滾輪以游標為中心縮放、中鍵拖曳平移，
@@ -33,10 +34,17 @@ const stubList = () => new Proxy({}, {get:(t, k) => k in t ? t[k] : typeof k ===
 const LIST_ROWS = 3;
 const C = {SEL:0xffd633, CUR:0xffe68a, HOVER:0x4fc3f7, DROP:0xff9f43, HANDLE:6, DRAG:5, DBL:350, DASH:6, OUT:'#141518', EDGE:0x666666};
 const ZOOM = {MIN:0.1, MAX:20, STEP:1.2};
-const toArr = (s) => s === '' ? [] : s.split('.').map(Number);
+// 路徑段 't'＝進 list 的樣板（'2.t'＝第 2 個子節點那個 list 的樣板根、'2.t.0'＝樣板根的第 0 個子節點）
+const TPL = 't';
+const toArr = (s) => s === '' ? [] : s.split('.').map(x => x === TPL ? x : Number(x));
 const up = (s) => s === '' ? null : s.includes('.') ? s.slice(0, s.lastIndexOf('.')) : '';
 const depth = (s) => s === '' ? 0 : s.split('.').length;
 const inside = (s, from) => s === from || s.startsWith(from + '.');
+const join = (...a) => a.filter(x => x !== '').join('.');
+// 節點在哪一份資料（面板＝''、某個 list 的樣板＝到最後一個 't' 為止）；拖曳不能跨
+// rexUI 的父 Sizer（getParentSizer 只有 Sizer 有，文字／圖片沒有）
+const parentSizer = (o) => {let p = o.rexContainer?.parent; while(p && !p.isRexSizer) {p = p.rexContainer?.parent;} return p ?? null;};
+const docKey =(s) => {const a = s === '' ? [] : s.split('.'), i = a.lastIndexOf(TPL); return i < 0 ? '' : a.slice(0, i + 1).join('.');};
 // 面板在場景裡最外層的東西（有 cover／tag 的在自己的 layer 裡）
 const topOf = (f) => {const x = f._con ?? f; return x.displayList?.type === 'Layer' ? x.displayList : x;};
 
@@ -63,6 +71,7 @@ export class UiLab extends Scene
         this._tag = this.add.text(0, 0, '', {fontSize:'13px', color:'#000', backgroundColor:'#4fc3f7', padding:{x:3, y:1}}).setDepth(1e9).setVisible(false);
         this._P = [];               // 開著的：{kind, id, frame, root, objs:路徑→物件, nodes:路徑→ui.json 節點}，照開啟順序
         this._cur = null;
+        this._selI = 0;             // 選中的是第幾個物件（樣板列：點到的那一列畫實線＋把手，其他列虛線）
         this._open = [];
         this._onMsg = (e)=>{if(e.source===window.parent && e.data?.ul) {this._recv(e.data);}};
         addEventListener('message', this._onMsg);
@@ -97,14 +106,24 @@ export class UiLab extends Scene
                 Object.assign(this, {_open:m.open ?? [], _curId:m.cur ?? null, _sel:m.sel ? m.sel.join('.') : null, _ownerId:m.owner ?? null});
                 this._build();
                 break;
-            case 'select': this._sel = m.path ? m.path.join('.') : null; this._draw(); break;
-            case 'cur': this._curId = m.id; this._setCur(this._P.find(e => e.id === m.id) ?? null); this._sel = m.path ? m.path.join('.') : null; this._draw(); break;
+            case 'select': this._pickFromTab(m.path); break;
+            case 'cur': this._curId = m.id; this._setCur(this._P.find(e => e.id === m.id) ?? null); this._pickFromTab(m.path); break;
             case 'bg': this._bg = Phaser.Display.Color.HexStringToColor(m.color).color; this._drawScr(); break;
             case 'lang': this._lang(m.code); break;
             case 'zoom': this._zoomAt(m.z, this.scale.width/2, this.scale.height/2); break;
             case 'fit': this._fit(); break;
             case 'view': if(m.fit) {this._fit();} else {Object.assign(this._view, {zoom:m.zoom, cx:m.cx, cy:m.cy, fit:false}); this._applyView();} break;
         }
+    }
+
+    // 分頁選的（節點樹／表單）：換了路徑＝框第一列；樣板裡的節點但 list 沒有列＝提示
+    _pickFromTab(arr)
+    {
+        const path = arr ? arr.join('.') : null;
+        if(path !== this._sel) {this._selI = 0;}
+        this._sel = path;
+        if(path !== null && docKey(path) !== '' && this._cur && !this._cur.all.has(path)) {this._send({ul:'info', msg:'這個 list 沒有列，畫面上框不到'});}
+        this._draw();
     }
 
     // ---------- 鏡頭 ----------
@@ -227,7 +246,7 @@ export class UiLab extends Scene
                 }
                 f.layout();
                 for(const x of [f, ...f.getAllChildren(), ...(f._con?.list ?? [])]) {x.disableInteractive?.();}
-                const e = {kind:o.kind, id:o.id, frame:f, root, objs:new Map(), nodes:new Map()};
+                const e = {kind:o.kind, id:o.id, frame:f, root, objs:new Map(), all:new Map(), nodes:new Map()};
                 this._index(e, def);
                 this._P.push(e);
             }
@@ -254,23 +273,54 @@ export class UiLab extends Scene
     // 由上往下（目前面板最上面，其他後開的在上面）
     _stack() {return [...(this._cur ? [this._cur] : []), ...this._P.filter(x => x !== this._cur).reverse()];}
 
-    // list 填的樣板列不算（它們的 _uiNode 是樣板的節點）
+    // objs＝路徑→第一個物件、all＝路徑→所有物件（list 填的樣板列一個節點有好幾個，照列的順序）
+    // 樣板列的路徑＝list 的路徑＋'t'＋樣板裡的路徑（往上找最近的樣板根，它的父 Sizer 就是 list）
     _index(e, def)
     {
-        const paths = new Map();
-        const walk = (n, p) => {const k = p.join('.'); paths.set(n, k); e.nodes.set(k, n); (n.children ?? []).forEach((c, i) => walk(c, [...p, i]));};
-        walk(def, []);
+        const pathMap = (d) => {
+            const m = new Map();
+            const walk = (n, p) => {m.set(n, p.join('.')); (n.children ?? []).forEach((c, i) => walk(c, [...p, i]));};
+            walk(d, []);
+            return m;
+        };
+        const own = pathMap(def), tpls = DB.uiTemplates(), tplOf = new Map(), tplPaths = {};
+        for(const [id, n] of Object.entries(tpls)) {tplOf.set(n, id);}
+        const memo = new Map([[e.root, '']]);
+        const pathOf = (o) => {
+            if(memo.has(o)) {return memo.get(o);}
+            memo.set(o, null);
+            let r = null;
+            const n = o._uiNode;
+            if(own.has(n)) {r = own.get(n);}
+            else if(n)
+            {
+                let row = o;
+                while(row && !tplOf.has(row._uiNode)) {row = parentSizer(row);}
+                const list = row && parentSizer(row), lp = list ? pathOf(list) : null;
+                const id = row && tplOf.get(row._uiNode);
+                const tp = id && (tplPaths[id] ??= pathMap(tpls[id])).get(n);
+                if(lp !== null && tp !== undefined) {r = join(lp, TPL, tp);}
+            }
+            memo.set(o, r);
+            return r;
+        };
         e.objs.set('', e.root);
+        e.all.set('', [e.root]);
         for(const o of e.frame.getAllChildren())
         {
             if(o === e.root || !o._uiNode) {continue;}
-            const p = paths.get(o._uiNode);
-            if(p !== undefined && !e.objs.has(p)) {e.objs.set(p, o);}
+            const p = pathOf(o);
+            if(p === null) {continue;}
+            if(!e.objs.has(p)) {e.objs.set(p, o);}
+            e.all.set(p, [...(e.all.get(p) ?? []), o]);
+            if(!e.nodes.has(p)) {e.nodes.set(p, o._uiNode);}
         }
+        for(const [n, p] of own) {e.nodes.set(p, n);}
     }
 
     // ---------- 命中 ----------
-    _bounds(p, e = this._cur) {const o = e?.objs.get(p); return o ? o.getBounds() : null;}
+    // i＝第幾個物件（樣板列的第幾列）；沒有那一列＝第一個
+    _bounds(p, e = this._cur, i = 0) {const o = e?.all.get(p)?.[i] ?? e?.objs.get(p); return o ? o.getBounds() : null;}
 
     _isBox(p)
     {
@@ -278,30 +328,33 @@ export class UiLab extends Scene
         return !!SCHEMA[this._nodes.get(p)?.type]?.kids;
     }
 
-    // e 裡點到的最深的節點（同深度取後面的）；skip＝這個路徑跟底下的不算
-    _hitIn(e, x, y, skip = null)
+    // e 裡點到的最深的節點（同深度取後面的）：{path, i}（i＝第幾個物件）；skip＝這個路徑跟底下的不算
+    _hitAt(e, x, y, skip = null)
     {
         let best = null;
         if(!e) {return best;}
-        for(const [p, o] of e.objs)
+        for(const [p, list] of e.all)
         {
             if(skip !== null && inside(p, skip)) {continue;}
-            if(!o.visible) {continue;}
-            if(!o.getBounds().contains(x, y)) {continue;}
-            if(best === null || depth(p) >= depth(best)) {best = p;}
+            list.forEach((o, i) => {
+                if(!o.visible || !o.getBounds().contains(x, y)) {return;}
+                if(best === null || depth(p) >= depth(best.path)) {best = {path:p, i};}
+            });
         }
         return best;
     }
 
+    _hitIn(e, x, y, skip = null) {return this._hitAt(e, x, y, skip)?.path ?? null;}
+
     _hit(x, y, skip = null) {return this._hitIn(this._cur, x, y, skip);}
 
-    // 所有開著的面板，上面的優先：{e, path}
+    // 所有開著的面板，上面的優先：{e, path, i}
     _hitAny(x, y)
     {
         for(const e of this._stack())
         {
-            const path = this._hitIn(e, x, y);
-            if(path !== null) {return {e, path};}
+            const h = this._hitAt(e, x, y);
+            if(h) {return {e, ...h};}
         }
         return null;
     }
@@ -318,7 +371,7 @@ export class UiLab extends Scene
     _handle(x, y)
     {
         if(!this._resizable(this._sel)) {return null;}
-        const b = this._bounds(this._sel);
+        const b = this._bounds(this._sel, this._cur, this._selI);
         if(!b) {return null;}
         const r = C.HANDLE / this._view.zoom;
         const near = (ax, ay) => Math.abs(x - ax) <= r && Math.abs(y - ay) <= r;
@@ -329,25 +382,28 @@ export class UiLab extends Scene
     }
 
     // 拖曳放下的地方（只在目前面板裡）：指著的最深節點往上找到容器，照它的方向用子節點中心算插在第幾個前面
+    // 只在 from 那份資料裡（面板／同一個 list 的樣板），樣板列＝在指著的那一列裡算
     _dropAt(x, y, from)
     {
-        let c = this._hit(x, y, from);
-        while(c !== null && !this._isBox(c)) {c = up(c);}
+        const h = this._hitAt(this._cur, x, y, from), key = docKey(from);
+        let c = h?.path ?? null;
+        while(c !== null && (!this._isBox(c) || docKey(c) !== key)) {c = up(c);}
         if(c === null) {return null;}
-        const n = this._nodes.get(c), cb = this._bounds(c);
+        const i = docKey(h.path) === key ? h.i : 0;
+        const n = this._nodes.get(c), cb = this._bounds(c, this._cur, i);
         const vert = (n.orientation ?? 'x') === 'y';
-        const kids = (n.children ?? []).map((_, i) => c === '' ? `${i}` : `${c}.${i}`).filter(k => k !== from && this._objs.has(k));
+        const kids = (n.children ?? []).map((_, k) => join(c, `${k}`)).filter(k => k !== from && this._objs.has(k));
         let index = (n.children ?? []).length, before = null;
         for(const k of kids)
         {
-            const b = this._bounds(k);
+            const b = this._bounds(k, this._cur, i);
             if((vert ? y < b.centerY : x < b.centerX)) {index = toArr(k).at(-1); before = b; break;}
         }
         let line;
         if(before) {line = vert ? [before.left, before.top - 2, before.right, before.top - 2] : [before.left - 2, before.top, before.left - 2, before.bottom];}
         else if(kids.length)
         {
-            const b = this._bounds(kids.at(-1));
+            const b = this._bounds(kids.at(-1), this._cur, i);
             line = vert ? [b.left, b.bottom + 2, b.right, b.bottom + 2] : [b.right + 2, b.top, b.right + 2, b.bottom];
         }
         else {line = vert ? [cb.left, cb.centerY, cb.right, cb.centerY] : [cb.centerX, cb.top, cb.centerX, cb.bottom];}
@@ -376,7 +432,7 @@ export class UiLab extends Scene
         if(p.rightButtonDown())
         {
             const h = this._hitAny(x, y);
-            if(h) {this._switch(h); this._sel = h.path; this._draw(); this._send({ul:'menu', id:h.e.id, path:toArr(h.path), x:p.event.clientX, y:p.event.clientY});}
+            if(h) {this._switch(h); this._sel = h.path; this._selI = h.i; this._draw(); this._send({ul:'menu', id:h.e.id, path:toArr(h.path), x:p.event.clientX, y:p.event.clientY});}
             return;
         }
         const now = p.downTime ?? performance.now();
@@ -384,14 +440,14 @@ export class UiLab extends Scene
         {
             this._last = null;
             const h = this._hitAny(x, y);
-            if(h) {this._switch(h); this._send({ul:'dbl', id:h.e.id, path:toArr(h.path)});}
+            if(h) {this._switch(h); this._selI = h.i; this._send({ul:'dbl', id:h.e.id, path:toArr(h.path)});}
             return;
         }
         this._last = {t:now, x, y};
         const hd = this._handle(x, y);
         if(hd)
         {
-            const b = this._bounds(this._sel);
+            const b = this._bounds(this._sel, this._cur, this._selI);
             this._rs = {path:this._sel, edge:hd, b, x0:x, y0:y, w:b.width, h:b.height};
             return;
         }
@@ -400,6 +456,8 @@ export class UiLab extends Scene
         this._switch(h);
         let path = h.path;
         if(p.event.altKey && this._sel !== null) {path = up(this._sel) ?? this._sel;}
+        else {this._selI = h.i;}
+        if(docKey(path) === '') {this._selI = 0;}
         this._sel = path;
         this._press = {path, x0:x, y0:y};
         this._send({ul:'pick', id:this._cur.id, path:toArr(path)});
@@ -426,7 +484,7 @@ export class UiLab extends Scene
         else if(this._press)
         {
             const d = this._press;
-            if(!this._drag && d.path !== '' && Math.hypot(x - d.x0, y - d.y0) > C.DRAG / this._view.zoom) {this._drag = {from:d.path};}
+            if(!this._drag && d.path !== '' && docKey(d.path) !== d.path && Math.hypot(x - d.x0, y - d.y0) > C.DRAG / this._view.zoom) {this._drag = {from:d.path};}
             if(this._drag) {this._drag.at = this._dropAt(x, y, this._drag.from);}
         }
         else {this._hover = this._hitAny(x, y);}
@@ -462,7 +520,8 @@ export class UiLab extends Scene
     {
         const n = e?.nodes.get(p);
         if(!n) {return '';}
-        const t = p === '' && e.kind !== 'template' ? `面板 ${e.id}` : n.type;
+        const tpl = p !== '' && docKey(p) === p ? `⧉ ${e.nodes.get(up(p))?.item ?? '?'} ` : '';
+        const t = p === '' && e.kind !== 'template' ? `面板 ${e.id}` : tpl + n.type;
         return n.id ? `${t} #${n.id}` : t;
     }
 
@@ -482,10 +541,17 @@ export class UiLab extends Scene
         const hvSel = hv && hv.e === this._cur && hv.path === this._sel;
         if(hv && !hvSel && !this._drag && !this._rs)
         {
-            const b = this._bounds(hv.path, hv.e);
+            const b = this._bounds(hv.path, hv.e, hv.i);
             if(b) {rect(b, C.HOVER, 1); tag(hv.path, b, C.HOVER, hv.e);}
         }
-        const sb = this._sel != null && this._bounds(this._sel);
+        const all = this._sel != null ? this._cur?.all.get(this._sel) ?? [] : [];
+        const si = this._selI < all.length ? this._selI : 0;
+        all.forEach((o, i) => {
+            if(i === si) {return;}
+            const b = o.getBounds();
+            this._dash(b.x - k, b.y - k, b.width + 2*k, b.height + 2*k, k, C.SEL, 0.6);
+        });
+        const sb = this._sel != null && this._bounds(this._sel, this._cur, si);
         if(sb)
         {
             rect(sb, C.SEL);
@@ -507,11 +573,11 @@ export class UiLab extends Scene
         }
     }
 
-    // 目前面板的淡黃虛線外框
-    _dash(x, y, w, h, k)
+    // 虛線框：預設＝目前面板的淡黃外框；樣板的其他列也用它
+    _dash(x, y, w, h, k, color = C.CUR, alpha = 0.8)
     {
         const g = this._g, d = C.DASH * k;
-        g.lineStyle(k, C.CUR, 0.8);
+        g.lineStyle(k, color, alpha);
         const seg = (x0, y0, x1, y1) => {
             const len = Math.hypot(x1 - x0, y1 - y0), dx = (x1 - x0) / len, dy = (y1 - y0) / len;
             for(let s = 0; s < len; s += 2 * d) {const e = Math.min(s + d, len); g.lineBetween(x0 + dx*s, y0 + dy*s, x0 + dx*e, y0 + dy*e);}

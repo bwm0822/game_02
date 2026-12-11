@@ -76,6 +76,8 @@ export default class DB
 
     static uiTemplate(id) { return this._uiDB?.templates[id]; }
 
+    static uiTemplates() { return this._uiDB?.templates ?? {}; }
+
     static lut(key)
     {
         switch(key)

@@ -325,10 +325,77 @@ run('ui-tool', async t => {
         U.select({kind: 'template', id: 'row2'});
         await until(() => lab()._id === 'row2' && lab()._objs.get('0'));
         out.tpl = [lab()._objs.get('0').width, lab()._objs.get('0').height];
+
+        // ---------- 面板裡就地編樣板（路徑段 't'）----------
+        try {
+        await U.edit(ui => {
+            ui.templates.trow = {type: 'panel', orientation: 'x', children: [{type: 'text', id: 'nm', text: '名'}, {type: 'rect', id: 'bx', width: 20, height: 10}]};
+            ui.panels.tp = {anchor: 'center-center', orientation: 'y', children: [{type: 'text', text: '標'}, {type: 'list', id: 'ls', item: 'trow', orientation: 'y'}]};
+        });
+        U.select({kind: 'panel', id: 'tp'});
+        await until(() => lab()._id === 'tp' && lab()._cur.all.get('1.t.0')?.length === 3);
+        const TL = lab(), trow = (p) => doc.querySelector(`#tree .item[data-path="${p}"]`);
+        out.tTree = [!!trow('1.t'), !!trow('1.t.0'), !!trow('1.t.1'), trow('1.t').classList.contains('tpl'), trow('1.t').querySelector('.tplmark')?.textContent, trow('0').classList.contains('tpl')];
+        out.tIdx = [TL._cur.all.get('1.t.0').length, TL._objs.size === doc.querySelectorAll('#tree .item').length, TL._label('1.t')];
+        // 點第 2 列的 nm（第 3 列貼著根面板下緣的把手）→ 選到樣板節點、記第幾列；Alt 往上跨過界線
+        const at = (p, i) => {const b = TL._cur.all.get(p)[i].getBounds(); return [b.centerX, b.centerY];};
+        const atL = (p, i) => {const b = TL._cur.all.get(p)[i].getBounds(); return [b.left + 1, b.top + 1];};
+        const tclick = (xy, o = {}) => {TL._last = null; TL._down(ptr(...xy, {...o, t: performance.now() + 1000})); TL._up(ptr(...xy));};
+        tclick(at('1.t.0', 1));
+        await until(() => U.S.path?.join('.') === '1.t.0');
+        out.tPick = [U.S.path.join('.'), TL._selI, doc.querySelector('#right .sec').textContent.startsWith('⧉ 樣板 trow'), trow('1.t.0').classList.contains('sel')];
+        tclick(atL('1.t.0', 1), {alt: true});
+        await until(() => U.S.path?.join('.') === '1.t');
+        const tUp1 = U.S.path.join('.');
+        tclick(atL('1.t.0', 1), {alt: true});
+        await until(() => U.S.path?.join('.') === '1');
+        out.tAlt = [tUp1, U.S.path.join('.')];
+        // 選取框：其他兩列虛線、點到的實線（框數＝3）
+        U.selectNode([1, 't', 0]);
+        await until(() => TL._sel === '1.t.0');
+        out.tSelI = TL._selI;
+        // 表單改 id → 寫 templates.trow、每列跟著建
+        const tid = doc.querySelector('#right input[placeholder^="程式用"]');
+        tid.value = 'nm2';
+        tid.dispatchEvent(new Event('change'));
+        await until(async () => (await disk()).templates.trow.children[0].id === 'nm2');
+        out.tField = [(await disk()).templates.trow.children[0].id, U.S.path.join('.')];
+        // 跨界不能搬；樣板裡面可以搬
+        const before = await diskText();
+        await U.moveNode([1, 't', 0], [0], 'before');
+        await U.moveTo([0], [1, 't'], 0);
+        out.tCross = (await diskText()) === before;
+        await U.moveNode([1, 't', 1], [1, 't', 0], 'before');
+        await until(async () => (await disk()).templates.trow.children[0].type === 'rect');
+        out.tMove = [(await disk()).templates.trow.children.map(c => c.type).join(), U.S.path.join('.')];
+        // 畫面上拖：插入線只在同一列的樣板裡；拖到面板節點上＝沒有放的地方
+        await until(() => TL._cur?.all.get('1.t.1')?.length === 3);
+        const [bx, by] = at('1.t.0', 1);
+        out.tDrop = [TL._dropAt(bx, by, '1.t.1')?.to, TL._dropAt(...center('0'), '1.t.1')];
+        // 樣板根：不能刪
+        U.selectNode([1, 't']);
+        win.dispatchEvent(new KeyboardEvent('keydown', {key: 'Delete'}));
+        await sleep(200);
+        out.tRootDel = !!(await disk()).templates.trow;
+        // 沒有列＝狀態列提示
+        TL._cur.all.delete('1.t.0');
+        TL._pickFromTab([1, 't', 0]);
+        await until(() => doc.getElementById('status').textContent.includes('沒有列'));
+        out.tNoRows = doc.getElementById('status').textContent;
+        // 左欄樣板列 ↗：打開用它的面板、選中樣板根
+        for (const o of [...U.S.open]) U.closeDoc(o);
+        const go = doc.querySelector('.docs .item[data-id="trow"] .goto');
+        out.tGotoBtn = go?.textContent;
+        go.click();
+        await until(() => lab()._id === 'tp');
+        out.tGoto = [U.S.sel.kind, U.S.sel.id, U.S.path.join('.'), U.S.open.map(o => o.id).join()];
+        await U.edit(ui => {delete ui.panels.tp; delete ui.templates.trow;});
+        } catch (e) {return {ERR: e.stack};}
         out.warns = window.__warns ?? win.__warns ?? [];
         return out;
     }, UI_JSON, LOCAL, UI_SRC, ROLE);
 
+    if (r.ERR) throw new Error(r.ERR);
     t.eq('清單照 ui.json 的面板＋樣板', r.list, PANEL_IDS);
     t.eq('ui.json 沒有問題', r.noIssue, 0);
     t.eq('一進來全部關著', JSON.stringify(r.start), '[0,0,"選一個面板或樣板",0]');
@@ -400,6 +467,19 @@ run('ui-tool', async t => {
     t.eq('樣板獨佔：其他都關', JSON.stringify(r.tplOnly), '["row9",1]');
     t.eq('開面板＝樣板關掉', r.tplGone, 'inv');
     t.eq('預覽樣板', JSON.stringify(r.tpl), '[40,30]');
+    t.eq('樣板：list 底下長出樣板子樹（淡紫、⧉）', JSON.stringify(r.tTree), '[true,true,true,true,"⧉ 樣板 trow",false]');
+    t.eq('樣板：3 列都對到同一個節點、標籤 ⧉', JSON.stringify(r.tIdx), '[3,true,"⧉ trow panel"]');
+    t.eq('樣板：點第 3 列選到樣板節點、記列、表單標樣板', JSON.stringify(r.tPick), '["1.t.0",1,true,true]');
+    t.eq('樣板：Alt 往上跨過界線（樣板根→list）', JSON.stringify(r.tAlt), '["1.t","1"]');
+    t.eq('樣板：分頁選的框第一列', r.tSelI, 0);
+    t.eq('樣板：表單改的是 templates', JSON.stringify(r.tField), '["nm2","1.t.0"]');
+    t.check('樣板：面板↔樣板不能搬', r.tCross);
+    t.eq('樣板：樣板裡面可以搬', JSON.stringify(r.tMove), '["rect,text","1.t.0"]');
+    t.eq('樣板：畫面拖曳只在樣板裡', JSON.stringify(r.tDrop), '["1.t",null]');
+    t.check('樣板：樣板根不能刪', r.tRootDel);
+    t.check('樣板：沒有列＝狀態列提示', r.tNoRows.includes('沒有列'), r.tNoRows);
+    t.eq('樣板：左欄 ↗', r.tGotoBtn, '↗');
+    t.eq('樣板：↗ 打開用它的面板、選中樣板根', JSON.stringify(r.tGoto), '["panel","tp","1.t","tp"]');
     t.eq('沒有警告', JSON.stringify(r.warns), '[]');
 
     // 剛切進分頁（iframe 沒 focus）：按下觸發 focus 重讀，檔案沒變就不能重畫左欄，否則按下／放開之間列被換掉、click 不見
