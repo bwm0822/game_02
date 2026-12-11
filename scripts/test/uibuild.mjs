@@ -50,9 +50,12 @@ run('uibuild', async t => {
         const ok = c.show('確定？'); c.$type('button')[1].emit('pointerup');
         const no = c.show('確定？'); c.$type('button')[0].emit('pointerup');
         const cnt = n.show(3, 9); n.$type('button')[1].emit('pointerup');
-        return [await ok, await no, await cnt, c.isOpen, n.isOpen, c.$type('spacer').length];
+        const outC = c.show('確定？'); c._con.list[0].emit('pointerdown');
+        const outN = n.show(3, 9); n._con.list[0].emit('pointerdown');
+        return [await ok, await no, await cnt, c.isOpen, n.isOpen, c.$type('spacer').length, await outC, await outN];
     });
-    t.eq('button 的 click 呼叫面板方法（confirm／cancel／count）', JSON.stringify(btn), '[true,false,3,false,false,1]');
+    t.eq('button 的 click 呼叫面板方法（confirm／cancel／count）', JSON.stringify(btn.slice(0, 6)), '[true,false,3,false,false,1]');
+    t.eq('點遮罩關掉＝回取消值（false／0）', JSON.stringify(btn.slice(6)), '[false,0]');
 
     const r = await t.eval(async d => {
         const {buildUi} = await import('/src/ui/uibuild.js');

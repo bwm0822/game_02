@@ -16,16 +16,26 @@ export default class UiConfirm extends UiFrame
         this.layout().hide();
     }
 
-    cancel()
-    {
-        this._resolve(false);
-        this.close();
-    }
+    cancel() {this.close();}
 
     confirm()
     {
-        this._resolve(true);
+        this._answer(true);
         this.close();
+    }
+
+    // 點遮罩等任何關法都要回答，不然 await 的人會卡住
+    close()
+    {
+        this._answer(false);
+        return super.close();
+    }
+
+    _answer(v)
+    {
+        const r = this._resolve;
+        this._resolve = null;
+        r?.(v);
     }
 
     show(msg)

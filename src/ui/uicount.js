@@ -15,16 +15,26 @@ export default class UiCount extends UiFrame
         this.layout().hide();
     }
 
-    cancel()
-    {
-        this._resolve(0);
-        this.close();
-    }
+    cancel() {this.close();}
 
     confirm()
     {
-        this._resolve(this._slider.value);
+        this._answer(this._slider.value);
         this.close();
+    }
+
+    // 點遮罩等任何關法都要回答，不然 await 的人會卡住
+    close()
+    {
+        this._answer(0);
+        return super.close();
+    }
+
+    _answer(v)
+    {
+        const r = this._resolve;
+        this._resolve = null;
+        r?.(v);
     }
 
     show(min,max)
