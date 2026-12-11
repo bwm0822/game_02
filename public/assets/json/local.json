@@ -752,6 +752,26 @@
     "lab": "拾取",
     "grp": "option"
   },
+  "enter": {
+    "lab": "進入",
+    "grp": "option"
+  },
+  "chop": {
+    "lab": "砍伐",
+    "grp": "option"
+  },
+  "turn_on": {
+    "lab": "點燈",
+    "grp": "option"
+  },
+  "turn_off": {
+    "lab": "熄燈",
+    "grp": "option"
+  },
+  "place": {
+    "lab": "放置",
+    "grp": "option"
+  },
   "lock": {
     "lab": "上鎖",
     "grp": "option"

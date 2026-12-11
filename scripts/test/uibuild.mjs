@@ -4,7 +4,7 @@ import {run} from './harness.mjs'
 import fs from 'fs'
 
 const SNAP = './scripts/test/snap';
-const PANELS = ['inv', 'storage', 'steal', 'trade', 'confirm', 'count', 'popup', 'message', 'profile', 'observe', 'main', 'setting', 'select', 'time', 'misc', 'maplegend', 'effect', 'buttons', 'gameover', 'changescene', 'cover'];
+const PANELS = ['inv', 'storage', 'steal', 'trade', 'confirm', 'count', 'popup', 'message', 'profile', 'observe', 'main', 'setting', 'select', 'time', 'misc', 'maplegend', 'effect', 'buttons', 'gameover', 'changescene', 'cover', 'info', 'option'];
 const ARGS = {confirm: ['確定要這樣做嗎？'], count: [1, 8]};
 const PUSH = {popup: '測試提示訊息', message: '第一行訊息'};
 const FRESH = {setting: '/src/ui/uisetting.js', select: '/src/ui/uiselect.js'};    // 主選單建的面板：開新局後已銷毀，在 UI 場景現建一個
@@ -21,6 +21,8 @@ run('uibuild', async t => {
             owner.stopSteal = owner.stopTrade = owner.close = () => {};
             if (push) {f.push(push);}
             else if (tag === 'buttons') {f.show(d.Ui.get('main').$type('button')[5], [{text: '切換模式', onclick() {}}, {text: '存檔', onclick() {}}]);}
+            else if (tag === 'info') {const b = d.Ui.get('main').$type('button')[5]; b.key = 'save'; f.show(d.UI.INFO.BTN, b);}
+            else if (tag === 'option') {const {EN, DIS, HIDE} = d.GM; f.show(200, 200, {talk: EN, trade: DIS, observe: EN, attack: HIDE, sell: EN, split: DIS}, null);}
             else {f.show(...(args ?? [owner]));}
             f.layout();
             const r = o => {const b = o.getBounds?.() ?? {x: o.x, y: o.y, width: o.width ?? 0, height: o.height ?? 0}; return [b.x, b.y, b.width, b.height].map(Math.round);};
@@ -130,6 +132,23 @@ run('uibuild', async t => {
     });
     t.eq('全螢幕底的顏色／透明度（gameover／changescene／cover）', JSON.stringify([full.gameover, full.changescene, full.cover]), JSON.stringify(full.want));
     t.eq('gameover：點底送 restart 並關掉', JSON.stringify(full.click), '["restart",false]');
+
+    const op = await t.eval(async d => {
+        const O = d.Ui.get('option'), P = d.GM.player, cmds = [];
+        const cmd = P.cmd;
+        P.cmd = (c) => cmds.push(c.act);
+        const {EN, DIS} = d.GM;
+        O.show(100, 100, {talk: EN, ring_bell: EN, attack: DIS}, {});
+        const vis = Object.entries(O._items).filter(([, b]) => b.visible).map(([k]) => k).join();
+        const bell = O._items.ring_bell;
+        const out = [vis, bell?._text.text, O.getChildren().at(-1) === bell];
+        O._items.talk.emit('pointerdown');
+        O.show(100, 100, {ring_bell: EN}, {});
+        O._items.ring_bell.emit('pointerdown');
+        P.cmd = cmd;
+        return [...out, cmds.join(), O.isOpen];
+    });
+    t.eq('option：照 options 顯示、新指令照樣板 optItem 接在最後、按下＝act（talk／ring_bell）', JSON.stringify(op), '["talk,attack,ring_bell","[color=red]ring_bell[/color]",true,"talk,ring_bell",false]');
 
     const msg = await t.eval(async d => {
         const m = d.Ui.get('message');

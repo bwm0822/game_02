@@ -13,61 +13,26 @@ import InventoryService from '../services/inventoryService.js'
 import UiCount from '../ui/uicount.js'
 
 
+// 版面在 ui.json 的 panels.option：按鈕 id＝指令（GM.TALK…），click 指到下面的方法（預設 act）；
+// 沒見過的指令（prefab 的 acts）照樣板 optItem 建；兩顆除錯鈕不是正式版面，留在這裡建
 export default class UiOption extends UiFrame
 {
     static instance = null;
+
     constructor(scene)
     {
-        const config=
-        {
-            x: 0,
-            y: 0,
-            orientation:'y',
-            space: {left:5, right:5, top:5, bottom:5},
-            cover: true,
-        }
-        super(scene, config, UI.TAG.OPTION);
+        super(scene, {ui:'option'}, UI.TAG.OPTION);
         UiOption.instance = this;
 
         this._items = {};
+        for(const btn of this.$type('button'))
+        {
+            btn._key = btn._uiNode.id;
+            this._items[btn._key] = btn;
+        }
 
-        this.addBg(scene,{color:GM.COLOR.DARK,strokeColor:GM.COLOR.GRAY,strokeWidth:3})
-            .addItem(GM.TALK)
-            .addItem(GM.TRADE)
-            .addItem(GM.OBSERVE, this.observe.bind(this))
-            .addItem(GM.ATTACK)
-            .addItem(GM.OPEN)
-            .addItem(GM.ENTER)
-            .addItem(GM.OPEN_DOOR)
-            .addItem(GM.CLOSE_DOOR)
-            .addItem(GM.INV, this.inv.bind(this))
-            .addItem(GM.PROFILE, this.profile.bind(this))
-            .addItem(GM.COOK)
-            .addItem(GM.DRINK)
-            .addItem(GM.FILL)
-            .addItem(GM.REST)
-            .addItem(GM.WAKE, this.wake.bind(this))
-            .addItem(GM.STEAL)
-            .addItem(GM.LOCK)
-            .addItem(GM.UNLOCK)
-            .addItem(GM.BUTCHER)
-            .addItem(GM.CHOP)
-            .addItem(GM.TURN_ON)
-            .addItem(GM.TURN_OFF)
-            .addItem(GM.RESTORE)
-            .addItem(GM.PICKUP)
-            // for slot
-            .addItem(GM.BUY, this.sell.bind(this))
-            .addItem(GM.SELL, this.sell.bind(this))
-            .addItem(GM.TRANSFER, this.transfer.bind(this))
-            .addItem(GM.USE, this.use.bind(this))
-            .addItem(GM.DROP, this.drop.bind(this))
-            .addItem(GM.SPLIT, this.split.bind(this))
-            .addItem(GM.OPENBAG, this.openbag.bind(this))
-            .addItem(GM.PLACE, this.place.bind(this))
-            .addDbgSense()
+        this.addDbgSense()
             .addDbgStory()
-            .setOrigin(0)
             .layout()
             .hide();
     }
@@ -75,15 +40,13 @@ export default class UiOption extends UiFrame
     get owner() {return this.ent.owner;}
     get target() {return this.ent.owner.target;}
 
-    addItem(key, ondown)
+    addItem(key)
     {
-        const scene = this.scene;
-        const item = ui.uButton.call(this,scene,{
-                        style: UI.BTN.OPTION,
-                        text: key.lab(),
-                        ondown: ()=>{(ondown??this.act.bind(this))(key);},
-                        ext:{expand:true}, 
-                    })
+        const item = this.tpl('optItem');
+        if(!item) {return this;}
+        item._key = key;
+        item.setText(key.lab());
+        this.add(item, item._uiExt);
         this._items[key] = item;
         return this;
     }
@@ -124,10 +87,10 @@ export default class UiOption extends UiFrame
         this._items[k].show().setEnable(v===GM.EN);
     }
 
-    act(key)
+    act(btn)
     {
         this.close();
-        this.player.cmd({ent:this.ent,act:key});
+        this.player.cmd({ent:this.ent,act:btn._key});
     }
 
     wake()

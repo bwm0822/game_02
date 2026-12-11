@@ -290,6 +290,36 @@
       "r": "mt"
     }
   },
+  "ui.enter": {
+    "進入": {
+      "t": "Enter",
+      "r": "mt"
+    }
+  },
+  "ui.chop": {
+    "砍伐": {
+      "t": "Chop",
+      "r": "mt"
+    }
+  },
+  "ui.turn_on": {
+    "點燈": {
+      "t": "Light",
+      "r": "mt"
+    }
+  },
+  "ui.turn_off": {
+    "熄燈": {
+      "t": "Extinguish",
+      "r": "mt"
+    }
+  },
+  "ui.place": {
+    "放置": {
+      "t": "Place",
+      "r": "mt"
+    }
+  },
   "ui.make": {
     "製作": {
       "t": "Make",

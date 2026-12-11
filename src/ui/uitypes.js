@@ -25,9 +25,10 @@ const MAKE =
     // 沒 icon 也沒字＝空字（程式之後 setText 才有東西可換）
     button: (s, n, R) => {
         const bg = R.bg(n.bg);
+        const cb = n.click ? (btn) => R.click(n.click, btn) : undefined;
         return ui.uButton(s, clean({text:R.text(n) ?? (n.icon ? undefined : ''), icon:n.icon, style:n.style,
                                     bg, cBG:bg?.color, aBG:bg?.alpha,
-                                    onclick:n.click ? (btn) => R.click(n.click, btn) : undefined}));
+                                    [n.on === 'down' ? 'ondown' : 'onclick']:cb}));
     },
     spacer: (s) => new Space(s),
     slider: (s, n) => ui.uSlider(s, clean({width:n.width})),

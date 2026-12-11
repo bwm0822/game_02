@@ -6,13 +6,15 @@ import {SCHEMA, EXT_KEYS, ROOT, ANCHORS, ALIGNS, COVER_DEF} from './uischema.js'
 
 const path = (obj, s) => String(s).split('.').reduce((o, k) => o?.[k], obj);
 
-// 掃 src/ui/*.js 的文字：{ui:'<id>'} 跟 static need = [...]（一個檔一個面板 class）；cover＝用了 ui 還在 JS 寫 cover 的檔（會被忽略）
+// 掃 src/ui/*.js 的文字：{ui:'<id>'} 跟 static need = [...]（一個檔一個面板 class）；cover＝用了 ui 還在 JS 寫 cover 的檔（會被忽略）；
+// tpl＝程式直接 this.tpl('<id>') 建的樣板
 export function scanUiSrc(files)
 {
-    const uses = {}, need = {}, cover = {};
+    const uses = {}, need = {}, cover = {}, tpl = {};
     for(const [file, raw] of Object.entries(files))
     {
         const text = raw.replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/.*$/gm, '');
+        for(const m of text.matchAll(/\.tpl\(\s*['"]([\w-]+)['"]/g)) {(tpl[m[1]] ??= []).push(file);}
         const ids = [...text.matchAll(/\bui\s*:\s*['"]([\w-]+)['"]/g)].map(m => m[1]);
         const n = text.match(/static\s+need\s*=\s*\[([^\]]*)\]/);
         const list = n ? [...n[1].matchAll(/['"]([^'"]+)['"]/g)].map(m => m[1]) : [];
@@ -23,7 +25,7 @@ export function scanUiSrc(files)
             if(/\bcover\s*:/.test(text)) {(cover[id] ??= []).push(file);}
         }
     }
-    return {uses, need, cover};
+    return {uses, need, cover, tpl};
 }
 
 function spaceIssue(v)
@@ -124,7 +126,9 @@ export function checkUi(ui, {src = {uses:{}, need:{}}, local = {}} = {})
     {
         walk(n, `templates.${id}`, [], new Set(), false);
     }
+    for(const id of Object.keys(src.tpl ?? {})) {usedTpl.add(id);}
     for(const id of Object.keys(templates)) {if(!usedTpl.has(id)) {out.push({level:'warn', where:`templates.${id}`, path:[], msg:'沒有 list 用這個樣板'});}}
+    for(const [id, files] of Object.entries(src.tpl ?? {})) {if(!templates[id]) {out.push({level:'error', where:files.join('、'), path:[], msg:`ui.json 沒有樣板 ${id}（tpl()）`});}}
     for(const [id, files] of Object.entries(src.uses)) {if(!panels[id]) {out.push({level:'error', where:files.join('、'), path:[], msg:`ui.json 沒有面板 ${id}`});}}
     return out;
 }

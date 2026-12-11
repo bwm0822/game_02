@@ -76,6 +76,9 @@ export default class UiFrame extends Sizer
     // list 後面接一列（不清舊的、不 layout）；回傳那一列，row.$(id) 查樣板裡的節點
     addRow(id) {return this._newRow(this.$(id));}
 
+    // 照 templates.<id> 建一個物件（不加進任何地方，加的時候用 obj._uiExt）
+    tpl(id) {return buildTemplate(this, this.scene, id);}
+
     _newRow(list)
     {
         const row = list && buildTemplate(this, this.scene, list._uiNode?.item);

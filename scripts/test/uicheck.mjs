@@ -14,7 +14,14 @@ const src = scanUiSrc({
     'src/ui/a.js': `// {ui:'nope'} 註解不算\nclass A { static need = ['gold', 'bag']; constructor(s){super(s, {ui:'a'});} }`,
     'src/ui/b.js': `super(s, {ui: "ghost"})`,
 });
-eq('掃 src：ui id 跟 need', src, {uses:{a:['src/ui/a.js'], ghost:['src/ui/b.js']}, need:{a:['gold', 'bag']}, cover:{}});
+eq('掃 src：ui id 跟 need', src, {uses:{a:['src/ui/a.js'], ghost:['src/ui/b.js']}, need:{a:['gold', 'bag']}, cover:{}, tpl:{}});
+
+const src3 = scanUiSrc({'src/ui/t.js': `super(s, {ui:'t'}); this.tpl('row'); this.tpl("lost"); // this.tpl('cmt')`});
+const tp = checkUi({panels: {t: {}}, templates: {row: {type: 'text'}, idle: {type: 'text'}}}, {src: src3});
+eq('tpl()：程式用的樣板不算沒人用、樣板不存在報錯', tp.map(x => `${x.level} ${x.where} ${x.msg}`), [
+    'warn templates.idle 沒有 list 用這個樣板',
+    'error src/ui/t.js ui.json 沒有樣板 lost（tpl()）',
+]);
 
 const src2 = scanUiSrc({'src/ui/c.js': `super(s, {ui:'c', cover:{alpha:0.5}})`, 'src/ui/d.js': `// cover: true\nsuper(s, {ui:'d'})`});
 const cov = checkUi({panels: {

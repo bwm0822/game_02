@@ -5,44 +5,23 @@ import Utility from '../core/utility.js';
 import Story from '../systems/story.js'
 
 const WIDTH=250;
+
+// 外框在 ui.json 的 panels.info；內容照滑到的東西（道具／技能／效果／節點）由 update() 建
 export default class UiInfo extends UiFrame
 {
     static instance = null;
 
     constructor(scene)
     {
-        let config =
-        {
-            x : 100,
-            y : 100,
-            // width : 250,
-            // height : 100,
-            orientation : 'y',
-            space:{...UI.SPACE.LRTB.p10,item:10}
-        }
-
-        super(scene, config, UI.TAG.INFO);
+        super(scene, {ui:'info'}, UI.TAG.INFO);
         UiInfo.instance = this;
-        this._w = config.width;
-
-        this.addBg(scene,{color:GM.COLOR.DARK,...UI.BG.BORDER})
-            .layout()
-            .hide()
+        this.layout().hide();
     }
 
     setW(wid)
     {
         this.setMinWidth(wid)
             .layout()
-    }
-
-    unit_test()
-    {
-        ui.uBbc.call(this,scene,{text:'123'});
-        ui.uDiv.call(this,scene)
-        ui.uBbc.call(this,scene,{text:'123'});
-        ui.uDiv.call(this,scene)
-        ui.uDiv.call(this,scene)
     }
 
     uStat(key, val)
