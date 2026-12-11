@@ -73,8 +73,11 @@
             <label title="用真的面板 class 跑 show(owner)：owner 是這個角色的木偶（看裝備、文字長度）；沒勾＝只建空殼"><input type="checkbox" id="chkOwner"> 帶入角色</label>
             <select id="selOwner"></select>
             <button id="btnReload" title="重開預覽">重開</button>
+            <span id="zoomPct" class="dim" title="預覽倍率（滾輪以游標為中心縮放、按住中鍵拖曳平移）">100%</span>
+            <button id="btnZoom1" title="倍率 100%（以畫面中心）">1:1</button>
+            <button id="btnFit" title="遊戲螢幕 1024×768 剛好塞滿">符合</button>
             <span class="grow"></span>
-            <span class="dim">畫面：點選（Alt＝上一層）、拖曳排位置、拉白色把手改大小（Shift 吸 5）、右鍵選單、雙擊改文字；改了立刻寫 ui.json</span>
+            <span class="dim">畫面：滾輪縮放、中鍵平移、點選（Alt＝上一層）、拖曳排位置、拉白色把手改大小（Shift 吸 5）、右鍵選單、雙擊改文字；改了立刻寫 ui.json</span>
         </div>
         <div id="gamebox"><iframe id="game"></iframe></div>
     </section>

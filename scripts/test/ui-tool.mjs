@@ -2,7 +2,7 @@
 import {run} from './harness.mjs'
 import fs from 'fs'
 
-const UI_JSON = fs.readFileSync('./public/assets/json/ui.json', 'utf8');
+const UI_JSON = fs.readFileSync(process.env.UI_JSON ?? './public/assets/json/ui.json', 'utf8');
 const LOCAL = fs.readFileSync('./public/assets/json/local.json', 'utf8');
 const INV_JS = fs.readFileSync('./src/ui/uiinv.js', 'utf8');
 const ROLE = fs.readFileSync('./public/assets/json/role.json', 'utf8');
@@ -91,7 +91,7 @@ run('ui-tool', async t => {
 
         // ---------- 畫面上（UiLab）----------
         const L = lab();
-        const ptr = (x, y, o = {}) => ({worldX: x, worldY: y, downTime: o.t ?? performance.now(), rightButtonDown: () => !!o.right, event: {altKey: !!o.alt, shiftKey: !!o.shift, clientX: x, clientY: y}});
+        const ptr = (x, y, o = {}) => ({worldX: x, worldY: y, x: o.sx ?? x, y: o.sy ?? y, downTime: o.t ?? performance.now(), rightButtonDown: () => !!o.right, middleButtonDown: () => !!o.mid, event: {altKey: !!o.alt, shiftKey: !!o.shift, clientX: x, clientY: y}});
         const center = (p) => {const b = L._objs.get(p).getBounds(); return [b.centerX, b.centerY];};
         const click = (p, o = {}) => {const [x, y] = center(p); L._down(ptr(x, y, {...o, t: (o.t ?? 0) + performance.now() + 1000})); L._up(ptr(x, y));};
         await until(() => L._id === 'inv' && L._objs.get('1.0.0.0'));
@@ -136,6 +136,29 @@ run('ui-tool', async t => {
         await until(async () => (await disk()).panels.inv.children[1].children[0].children[1].children[1].children[1].width === 100);
         const rn = (await disk()).panels.inv.children[1].children[0].children[1].children[1].children[1];
         out.resized = [rn.width, rn.height];
+
+        // 鏡頭：預設符合、1:1、滾輪以游標為中心、中鍵平移、把手命中照螢幕 px、符合
+        const V = L._view, W = L.scale.width, H = L.scale.height;
+        out.fit0 = [V.fit, Math.abs(V.zoom - Math.min(W / 1024, H / 768)) < 1e-6, doc.getElementById('zoomPct').textContent === `${Math.round(V.zoom * 100)}%`];
+        doc.getElementById('btnZoom1').click();
+        await until(() => V.zoom === 1);
+        out.z1 = [V.zoom, V.fit, Math.round(V.cx), Math.round(V.cy), doc.getElementById('zoomPct').textContent];
+        const under = (sx, sy) => [V.cx + (sx - W / 2) / V.zoom, V.cy + (sy - H / 2) / V.zoom];
+        const w0 = under(100, 80);
+        L._zoomAt(3, 100, 80);
+        const w1 = under(100, 80);
+        out.wheel = [V.zoom, Math.abs(w0[0] - w1[0]) < 1e-6 && Math.abs(w0[1] - w1[1]) < 1e-6];
+        const c0 = [V.cx, V.cy];
+        L._down(ptr(0, 0, {mid: true, sx: 200, sy: 200}));
+        L._move(ptr(0, 0, {sx: 230, sy: 170}));
+        L._up(ptr(0, 0));
+        out.pan = [Math.round((c0[0] - V.cx) * 3), Math.round((c0[1] - V.cy) * 3), L._pan, U.S.path.join('.')];
+        L._sel = '1.0.1.1.1';
+        const hb = L._objs.get('1.0.1.1.1').getBounds();
+        out.handle = [L._handle(hb.right + 5 / 3, hb.bottom), L._handle(hb.right + 7 / 3, hb.bottom)];
+        doc.getElementById('btnFit').click();
+        await until(() => V.fit);
+        out.fit1 = [V.fit, Math.abs(V.zoom - Math.min(W / 1024, H / 768)) < 1e-6, V.cx, V.cy];
 
         // 右鍵＝分頁的右鍵選單
         await until(() => lab()._objs.get('3'));
@@ -229,6 +252,12 @@ run('ui-tool', async t => {
     t.eq('拖完選到新位置', r.dragSel, '1.0.0.2');
     t.eq('右下角把手', r.resizing, 'rb');
     t.eq('拉把手改 width／height', JSON.stringify(r.resized), '[100,90]');
+    t.eq('預設符合＋倍率顯示', JSON.stringify(r.fit0), '[true,true,true]');
+    t.eq('1:1 以畫面中心', JSON.stringify(r.z1), '[1,false,512,384,"100%"]');
+    t.eq('滾輪縮放：游標下的點不動', JSON.stringify(r.wheel), '[3,true]');
+    t.eq('中鍵平移、不改選取', JSON.stringify(r.pan), '[30,-30,null,"1.0.1.1.1"]');
+    t.eq('把手命中照螢幕 px（×3 時 6px 內）', JSON.stringify(r.handle), '["rb",null]');
+    t.eq('符合：塞滿、置中', JSON.stringify(r.fit1), '[true,true,512,384]');
     t.check('畫面右鍵開分頁的選單', r.menu[0] === '3' && r.menu[1]);
     t.check('雙擊 lab 文字：問改 local.json', r.dblMsg);
     t.eq('改 local.json', r.localSaved, '包包');

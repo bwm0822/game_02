@@ -99,7 +99,14 @@ addEventListener('message', (e) => {
         S.ready = true;
         frame.contentWindow.postMessage({ul: 'bg', color: $('selBg').value}, '*');
         if (VIEW.lang !== 'zh-TW') frame.contentWindow.postMessage({ul: 'lang', code: VIEW.lang}, '*');
+        if (S.cam && !S.cam.fit) frame.contentWindow.postMessage({...S.cam, ul: 'view'}, '*');
         syncGame();
+    }
+    else if (m.ul === 'view')
+    {
+        if (!S.ready) return;
+        S.cam = m;
+        $('zoomPct').textContent = `${Math.round(m.zoom * 100)}%`;
     }
     else if (m.ul === 'error') showWarn(m.msg);
     else if (m.ul === 'built')
@@ -647,6 +654,8 @@ async function reload()
 $('btnUndo').onclick = () => undoRedo(true);
 $('btnRedo').onclick = () => undoRedo(false);
 $('btnReload').onclick = reloadGame;
+$('btnZoom1').onclick = () => S.ready && frame.contentWindow.postMessage({ul: 'zoom', z: 1}, '*');
+$('btnFit').onclick = () => S.ready && frame.contentWindow.postMessage({ul: 'fit'}, '*');
 $('selBg').onchange = (e) => S.ready && frame.contentWindow.postMessage({ul: 'bg', color: e.target.value}, '*');
 $('selLang').onchange = (e) => {VIEW.lang = e.target.value; saveView(); if (S.ready) frame.contentWindow.postMessage({ul: 'lang', code: VIEW.lang}, '*');};
 $('chkOwner').onchange = (e) => {VIEW.on = e.target.checked; $('selOwner').disabled = !VIEW.on; saveView(); status(''); syncGame();};

@@ -32,7 +32,7 @@ import {installOutlineOnly} from './core/outlineonly.js';
 
 // 開發版 /?sandbox：工具殼「場景」分頁的 iframe，Preloader 完直接進 Sandbox（不經主選單、不寫存檔），畫布跟著 iframe 大小
 const SANDBOX = import.meta.env.DEV && new URLSearchParams(location.search).has('sandbox');
-// 開發版 /?uilab：工具殼「介面」分頁的 iframe，Preloader 完直接進 UiLab（只建一個面板的空殼）
+// 開發版 /?uilab：工具殼「介面」分頁的 iframe，Preloader 完直接進 UiLab（只建一個面板的空殼）；畫布跟著 iframe 大小，遊戲螢幕 1024×768 由 UiLab 的鏡頭縮放
 const UILAB = import.meta.env.DEV && new URLSearchParams(location.search).has('uilab');
 
 //  Find out more information about the Game Config at:
@@ -46,7 +46,7 @@ const config = {
     parent: 'game-container',
     backgroundColor: '#000000',//'#028af8',
     // sandbox 的分頁藏起來時 iframe 是 0×0：RESIZE 跟著縮成 0 會讓 WebGL framebuffer 建不出來（Incomplete Attachment），最小留 1px
-    scale: SANDBOX ? {mode: Phaser.Scale.RESIZE, min: {width: 1, height: 1}} : {
+    scale: SANDBOX || UILAB ? {mode: Phaser.Scale.RESIZE, min: {width: 1, height: 1}} : {
         mode: Phaser.Scale.FIT,
         autoCenter: Phaser.Scale.CENTER_BOTH
     },
@@ -116,7 +116,7 @@ const config = {
     ]
 };
 
-if(SANDBOX) {document.getElementById('game-container').style.cssText = 'position:fixed; inset:0;';}
+if(SANDBOX || UILAB) {document.getElementById('game-container').style.cssText = 'position:fixed; inset:0;';}
 
 const game = new Phaser.Game(config);
 

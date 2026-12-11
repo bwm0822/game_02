@@ -20,13 +20,18 @@ import {SCHEMA} from '../data/uischema.js'
 //   這裡 → {ul:'ready'}、{ul:'built'}、{ul:'error', msg}、
 //          {ul:'pick', path}（點選；Alt＝選中的上一層）、{ul:'menu', path, x, y}（右鍵，iframe 裡的 client 座標）、
 //          {ul:'move', from, to, index}（拖到容器 to 的第 index 個前面）、{ul:'size', path, size:{width?,height?}}（拉把手）、{ul:'dbl', path}（雙擊）
+// 鏡頭：畫布跟著 iframe 大小，遊戲螢幕固定 config 的寬高（GM.w/GM.h）畫成一個框；滾輪以游標為中心縮放、中鍵拖曳平移，
+//   預設＝符合（框塞滿畫布，還沒動過鏡頭時改大小會重新符合）；分頁 → {ul:'zoom', z}（以畫面中心）、{ul:'fit'}、{ul:'view', ...}（重開後還原），
+//   這裡 → {ul:'view', zoom, cx, cy, fit}（cx/cy＝畫面中心的世界座標）
+//   疊層（選取框、把手、標籤、插入線）不跟著縮放：線寬／大小／命中距離都除以 zoom
 class LabFrame extends UiFrame
 {
     close() {return this;}
 }
 
 const LIST_ROWS = 3;
-const C = {SEL:0xffd633, HOVER:0x4fc3f7, DROP:0xff9f43, HANDLE:6, DRAG:5, DBL:350};
+const C = {SEL:0xffd633, HOVER:0x4fc3f7, DROP:0xff9f43, HANDLE:6, DRAG:5, DBL:350, OUT:'#141518', EDGE:0x666666};
+const ZOOM = {MIN:0.1, MAX:20, STEP:1.2};
 const toArr = (s) => s === '' ? [] : s.split('.').map(Number);
 const up = (s) => s === '' ? null : s.includes('.') ? s.slice(0, s.lastIndexOf('.')) : '';
 const depth = (s) => s === '' ? 0 : s.split('.').length;
@@ -39,9 +44,17 @@ export class UiLab extends Scene
     create()
     {
         loadData(this);
-        GM.w = this.sys.canvas.width;
-        GM.h = this.sys.canvas.height;
-        this.cameras.main.setBackgroundColor('#202226');
+        GM.w = this.game.config.width;
+        GM.h = this.game.config.height;
+        this.cameras.main.setBackgroundColor(C.OUT);
+        this._bg = 0x202226;
+        this._scr = this.add.graphics().setDepth(-1e9);
+        this._view = {zoom:1, cx:GM.w/2, cy:GM.h/2, fit:true};
+        this._fit();
+        this.scale.on('resize', this._onResize, this);
+        this.events.once('shutdown', ()=>this.scale.off('resize', this._onResize, this));
+        this.game.canvas.addEventListener('mousedown', (e)=>{if(e.button === 1) {e.preventDefault();}});
+        this.input.on('wheel', (p, objs, dx, dy)=>this._zoomAt(this._view.zoom * (dy < 0 ? ZOOM.STEP : 1/ZOOM.STEP), p.x, p.y));
         this._g = this.add.graphics().setDepth(1e9);
         this._tag = this.add.text(0, 0, '', {fontSize:'13px', color:'#000', backgroundColor:'#4fc3f7', padding:{x:3, y:1}}).setDepth(1e9).setVisible(false);
         this._objs = new Map();     // 路徑 → 建出來的物件
@@ -53,9 +66,11 @@ export class UiLab extends Scene
         this.input.on('pointerdown', this._down, this);
         this.input.on('pointermove', this._move, this);
         this.input.on('pointerup', this._up, this);
+        this.input.on('pointerupoutside', this._up, this);
         this.input.on('gameout', ()=>{this._hover = null; this._draw();});
         if(import.meta.env.DEV) {window.__ul = this;}
         this._send({ul:'ready'});
+        this._send({ul:'view', ...this._view});
     }
 
     _send(m) {window.parent?.postMessage(m, '*');}
@@ -71,9 +86,53 @@ export class UiLab extends Scene
                 this._build();
                 break;
             case 'select': this._sel = m.path ? m.path.join('.') : null; this._draw(); break;
-            case 'bg': this.cameras.main.setBackgroundColor(m.color); break;
+            case 'bg': this._bg = Phaser.Display.Color.HexStringToColor(m.color).color; this._drawScr(); break;
             case 'lang': this._lang(m.code); break;
+            case 'zoom': this._zoomAt(m.z, this.scale.width/2, this.scale.height/2); break;
+            case 'fit': this._fit(); break;
+            case 'view': if(m.fit) {this._fit();} else {Object.assign(this._view, {zoom:m.zoom, cx:m.cx, cy:m.cy, fit:false}); this._applyView();} break;
         }
+    }
+
+    // ---------- 鏡頭 ----------
+    _applyView()
+    {
+        const v = this._view, cam = this.cameras.main;
+        cam.setZoom(v.zoom).centerOn(v.cx, v.cy);
+        this._drawScr();
+        if(this._g) {this._draw();}
+        this._send({ul:'view', ...v});
+    }
+
+    _fit()
+    {
+        const {width:w, height:h} = this.scale;
+        Object.assign(this._view, {zoom:Phaser.Math.Clamp(Math.min(w/GM.w, h/GM.h), ZOOM.MIN, ZOOM.MAX), cx:GM.w/2, cy:GM.h/2, fit:true});
+        this._applyView();
+    }
+
+    // (sx, sy)＝縮放中心的螢幕座標（畫布 px）：那個世界點留在原地
+    _zoomAt(z, sx, sy)
+    {
+        const v = this._view, {width:w, height:h} = this.scale;
+        z = Phaser.Math.Clamp(z, ZOOM.MIN, ZOOM.MAX);
+        const wx = v.cx + (sx - w/2)/v.zoom, wy = v.cy + (sy - h/2)/v.zoom;
+        Object.assign(v, {zoom:z, cx:wx - (sx - w/2)/z, cy:wy - (sy - h/2)/z, fit:false});
+        this._applyView();
+    }
+
+    // CameraManager 自己會改鏡頭大小；沒動過鏡頭＝重新符合，動過＝畫面中心那一點不動
+    _onResize(size)
+    {
+        this.cameras.main.setSize(size.width, size.height);
+        if(this._view.fit) {this._fit();} else {this._applyView();}
+    }
+
+    _drawScr()
+    {
+        const z = this._view.zoom;
+        this._scr.clear().fillStyle(this._bg, 1).fillRect(0, 0, GM.w, GM.h)
+            .lineStyle(1/z, C.EDGE, 1).strokeRect(-0.5/z, -0.5/z, GM.w + 1/z, GM.h + 1/z);
     }
 
     // 只換記憶體裡的語言（不存設定）；原文／qps 不用翻譯檔
@@ -212,7 +271,8 @@ export class UiLab extends Scene
         if(!this._resizable(this._sel)) {return null;}
         const b = this._bounds(this._sel);
         if(!b) {return null;}
-        const near = (ax, ay) => Math.abs(x - ax) <= C.HANDLE && Math.abs(y - ay) <= C.HANDLE;
+        const r = C.HANDLE / this._view.zoom;
+        const near = (ax, ay) => Math.abs(x - ax) <= r && Math.abs(y - ay) <= r;
         if(near(b.right, b.bottom)) {return 'rb';}
         if(near(b.right, b.centerY)) {return 'r';}
         if(near(b.centerX, b.bottom)) {return 'b';}
@@ -248,7 +308,13 @@ export class UiLab extends Scene
     // ---------- 滑鼠 ----------
     _down(p)
     {
-        const x = p.worldX, y = p.worldY;
+        if(p.middleButtonDown())
+        {
+            this._pan = {x:p.x, y:p.y, cx:this._view.cx, cy:this._view.cy};
+            this.game.canvas.style.cursor = 'grabbing';
+            return;
+        }
+        const x = p.worldX, y = p.worldY, near = C.DRAG / this._view.zoom;
         if(p.rightButtonDown())
         {
             const path = this._hit(x, y);
@@ -256,7 +322,7 @@ export class UiLab extends Scene
             return;
         }
         const now = p.downTime ?? performance.now();
-        if(this._last && now - this._last.t < C.DBL && Math.hypot(x - this._last.x, y - this._last.y) < C.DRAG)
+        if(this._last && now - this._last.t < C.DBL && Math.hypot(x - this._last.x, y - this._last.y) < near)
         {
             this._last = null;
             const path = this._hit(x, y);
@@ -282,6 +348,13 @@ export class UiLab extends Scene
 
     _move(p)
     {
+        if(this._pan)
+        {
+            const d = this._pan, z = this._view.zoom;
+            Object.assign(this._view, {cx:d.cx - (p.x - d.x)/z, cy:d.cy - (p.y - d.y)/z, fit:false});
+            this._applyView();
+            return;
+        }
         const x = p.worldX, y = p.worldY;
         if(this._rs)
         {
@@ -293,7 +366,7 @@ export class UiLab extends Scene
         else if(this._press)
         {
             const d = this._press;
-            if(!this._drag && d.path !== '' && Math.hypot(x - d.x0, y - d.y0) > C.DRAG) {this._drag = {from:d.path};}
+            if(!this._drag && d.path !== '' && Math.hypot(x - d.x0, y - d.y0) > C.DRAG / this._view.zoom) {this._drag = {from:d.path};}
             if(this._drag) {this._drag.at = this._dropAt(x, y, this._drag.from);}
         }
         else {this._hover = this._hit(x, y);}
@@ -302,6 +375,12 @@ export class UiLab extends Scene
 
     _up()
     {
+        if(this._pan)
+        {
+            this._pan = null;
+            this.game.canvas.style.cursor = '';
+            return;
+        }
         if(this._rs)
         {
             const r = this._rs, size = {};
@@ -329,13 +408,13 @@ export class UiLab extends Scene
 
     _draw()
     {
-        const g = this._g;
+        const g = this._g, k = 1 / this._view.zoom;
         g.clear();
-        this._tag.setVisible(false);
-        const rect = (b, color, w = 2) => g.lineStyle(w, color, 1).strokeRect(b.x - 1, b.y - 1, b.width + 2, b.height + 2);
+        this._tag.setVisible(false).setScale(k);
+        const rect = (b, color, w = 2) => g.lineStyle(w*k, color, 1).strokeRect(b.x - k, b.y - k, b.width + 2*k, b.height + 2*k);
         const tag = (p, b, color) => {
             this._tag.setText(this._label(p)).setBackgroundColor(`#${color.toString(16).padStart(6, '0')}`);
-            this._tag.setPosition(b.x, Math.max(0, b.y - this._tag.height - 2)).setVisible(true);
+            this._tag.setPosition(b.x, b.y - this._tag.displayHeight - 2*k).setVisible(true);
         };
         if(this._hover != null && this._hover !== this._sel && !this._drag && !this._rs)
         {
@@ -351,16 +430,16 @@ export class UiLab extends Scene
             {
                 const r = this._rs;
                 const w = r ? r.w : sb.width, h = r ? r.h : sb.height;
-                if(r) {g.lineStyle(1, C.SEL, 1).strokeRect(sb.x, sb.y, w, h);}
+                if(r) {g.lineStyle(k, C.SEL, 1).strokeRect(sb.x, sb.y, w, h);}
                 const pts = [[sb.x + w, sb.y + h / 2], [sb.x + w / 2, sb.y + h], [sb.x + w, sb.y + h]];
-                for(const [x, y] of pts) {g.fillStyle(0xffffff, 1).fillRect(x - 4, y - 4, 8, 8).lineStyle(1, 0x000000, 1).strokeRect(x - 4, y - 4, 8, 8);}
+                for(const [x, y] of pts) {g.fillStyle(0xffffff, 1).fillRect(x - 4*k, y - 4*k, 8*k, 8*k).lineStyle(k, 0x000000, 1).strokeRect(x - 4*k, y - 4*k, 8*k, 8*k);}
             }
         }
         const at = this._drag?.at;
         if(at)
         {
             rect(at.box, C.DROP, 1);
-            g.lineStyle(4, C.DROP, 1).lineBetween(...at.line);
+            g.lineStyle(4*k, C.DROP, 1).lineBetween(...at.line);
         }
     }
 }
