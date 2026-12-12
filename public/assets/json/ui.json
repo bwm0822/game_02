@@ -184,18 +184,16 @@
         {"type": "top", "lab": "profile"},
         {
           "type": "panel",
-          "bg": "BORDER",
           "height": 100,
           "expand": true,
           "children": [
             {
               "type": "panel",
-              "bg": "BORDER",
               "space": "LRTBI_5",
               "expand": true,
               "proportion": 1,
               "children": [
-                {"type": "pic", "id": "pic", "bg": "SLOT", "align": "top"},
+                {"type": "pic", "id": "pic", "align": "top", "bg": "SLOT_NB"},
                 {"type": "text", "id": "des", "align": "top"}
               ]
             },
@@ -203,12 +201,12 @@
               "type": "panel",
               "id": "stats",
               "orientation": "y",
-              "bg": "BORDER",
               "space": "LRTBI_5",
               "expand": true,
               "proportion": 1
             }
-          ]
+          ],
+          "bg": "BORDER"
         },
         {
           "type": "tabs",
@@ -217,7 +215,7 @@
           "click": "onTab",
           "width": 400,
           "height": 300,
-          "bg": "PRIMARY"
+          "bg": "LIGHT"
         }
       ]
     },
@@ -360,7 +358,7 @@
       "height": 768,
       "orientation": "y",
       "space": "FRAME",
-      "bg": true,
+      "bg": "LIGHT",
       "children": [
         {"type": "top", "lab": "misc"},
         {
@@ -370,7 +368,8 @@
           "click": "onTab",
           "page": "sizer",
           "fill": "yes",
-          "proportion": 1
+          "proportion": 1,
+          "bg": "PRIMARY"
         }
       ]
     },
