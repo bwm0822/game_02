@@ -302,7 +302,7 @@ run('ui-tool', async t => {
         await set('on', false, undefined);
         out.coverGone = 'cover' in (await disk()).panels.inv;
 
-        // 多開：p2（左上、空殼、一大塊蓋住 inv）；點關著的列＝開＋目前、Ctrl＋點開著的＝切成目前（拉到最上面）、點開著的＝關（最後打開的接手）
+        // 多開：p2（左上、空殼、一大塊蓋住 inv）；Ctrl＋點關著的列＝加開＋目前、Ctrl＋點開著的＝切成目前（拉到最上面）、點開著的＝關（最後打開的接手）、點關著的＝只留它
         await until(() => lab()._frame?.constructor.name === 'UiInv' && !lab()._frame._con);
         const invPt = center('3');
         const row = (id) => doc.querySelector(`.docs .item[data-id="${id}"]`);
@@ -310,7 +310,7 @@ run('ui-tool', async t => {
         const cls = (id) => row(id).classList.contains('sel') ? 'sel' : row(id).classList.contains('open') ? 'open' : '';
         await U.edit(ui => {ui.panels.p2 = {anchor: 'left-top', children: [{type: 'rect', id: 'big', width: 2000, height: 2000}]};});
         await until(() => row('p2'));
-        row('p2').click();
+        ctrlClick('p2');
         await until(() => lab()._P.length === 2 && lab()._id === 'p2');
         out.multi = [lab()._P.map(e => e.id).join(), U.S.sel.id, cls('inv'), cls('p2'), doc.querySelector('#tree .item .t').textContent, lab()._hitAny(...invPt)?.e.id];
         ctrlClick('inv');
@@ -341,11 +341,13 @@ run('ui-tool', async t => {
         row('inv').click();
         await until(() => lab()._P.length === 1);
         out.closeOther = [U.S.open.map(o => o.id).join(), U.S.sel?.id, lab()._id, cls('inv')];
+        // 沒按 Ctrl 點關著的＝只留它（p2 關掉）
         row('inv').click();
-        await until(() => lab()._P.length === 2 && lab()._id === 'inv');
-        // 開著 p2、inv（inv 最後打開）：切到 p2 再刪掉＝inv 接手
+        await until(() => lab()._P.length === 1 && lab()._id === 'inv');
+        out.only = [U.S.open.map(o => o.id).join(), U.S.sel?.id, cls('p2')];
+        // Ctrl＋點關著的＝加開，再刪掉目前的 p2＝inv 接手
         ctrlClick('p2');
-        await until(() => lab()._id === 'p2');
+        await until(() => lab()._P.length === 2 && lab()._id === 'p2');
         await U.dropDoc('panel', 'p2');
         await until(() => lab()._P.length === 1 && lab()._id === 'inv');
         out.delOpen = [U.S.open.map(o => o.id).join(), U.S.sel?.id];
@@ -549,7 +551,7 @@ run('ui-tool', async t => {
     t.eq('alpha 連改併一步 undo', r.coverSteps, 2);
     t.eq('預覽畫遮罩、點不到', JSON.stringify(r.coverLab), '[0.5,false]');
     t.eq('全回預設＝true、取消勾＝刪欄位', r.coverGone, false);
-    t.eq('點關著的列＝打開＋目前、在最上面', JSON.stringify(r.multi), '["inv,p2","p2","open","sel","面板","p2"]');
+    t.eq('Ctrl＋點關著的列＝加開＋目前、在最上面', JSON.stringify(r.multi), '["inv,p2","p2","open","sel","面板","p2"]');
     t.eq('Ctrl＋點開著的列＝切成目前、拉到最上面、不重建', JSON.stringify(r.sw), '["inv","sel","open","inv",2,"UiInv"]');
     t.eq('預覽點到別的面板＝切過去並選中', JSON.stringify(r.pickOther), '["p2","0","sel","open"]');
     t.eq('Ctrl＋點目前的列＝不動', JSON.stringify(r.ctrlCur), '["inv,p2","p2","sel"]');
@@ -557,6 +559,7 @@ run('ui-tool', async t => {
     t.eq('點目前的列＝關掉、最後打開的接手', JSON.stringify(r.closeCur), '["inv","inv","","inv","sel",""]');
     t.eq('undo：那個面板自動打開並設為目前', JSON.stringify(r.undoOpen), '["inv,p2","p2",2000]');
     t.eq('點開著不是目前的列＝關掉、目前不變', JSON.stringify(r.closeOther), '["p2","p2","p2",""]');
+    t.eq('點關著的列＝其他關掉、只留它', JSON.stringify(r.only), '["inv","inv",""]');
     t.eq('刪除目前的＝從開著的拿掉、最後打開的接手', JSON.stringify(r.delOpen), '["inv","inv"]');
     t.eq('取消勾選回空殼', r.back, 'LabFrame');
     t.eq('翻譯分頁 ↗ 跳過來選到', r.goto, 'template.row9');

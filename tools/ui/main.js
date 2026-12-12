@@ -190,7 +190,7 @@ function undoRedo(back, w = curWhere())
     pruneLocals(st);
     (back ? st.redo : st.undo).push(from.pop());
     status(back ? '已復原' : '已重做');
-    if (step.sel && docOf(S.ui, step.sel)) select(step.sel, step.path);
+    if (step.sel && docOf(S.ui, step.sel)) select(step.sel, step.path, true);
     else refresh();
 }
 
@@ -366,9 +366,11 @@ function reloadGame()
 
 // ---------- 開著的面板／目前面板 ----------
 // 打開（沒開的話）並設為目前；樣板獨佔：開樣板＝其他全關、開面板＝樣板關掉
-function select(sel, path = sel ? [] : null)
+// add＝加開（其他留著，樣板照樣獨佔）；沒有＝只留它
+function select(sel, path = sel ? [] : null, add = false)
 {
-    if (sel && !isOpen(sel)) S.open = sel.kind === 'template' ? [sel] : [...S.open.filter(o => o.kind === 'panel'), sel];
+    if (sel && !add) S.open = [sel];
+    else if (sel && !isOpen(sel)) S.open = sel.kind === 'template' ? [sel] : [...S.open.filter(o => o.kind === 'panel'), sel];
     S.sel = sel;
     S.path = path;
     refresh();
@@ -408,10 +410,10 @@ function adoptCur(id)
     renderList();
 }
 
-// 點＝開關（開＝設為目前）；Ctrl＋點＝讓它變成目前（關著的打開、目前的不動）
+// 點：關著的＝只開它、開著的＝關掉它；Ctrl＋點：關著的＝加開、開著的＝切成目前（不關）
 function clickDoc(sel, ctrl = false)
 {
-    if (!isOpen(sel)) select(sel);
+    if (!isOpen(sel)) select(sel, [], ctrl);
     else if (!ctrl) closeDoc(sel);
     else if (!sameDoc(S.sel, sel)) switchTo(sel);
 }
@@ -437,7 +439,7 @@ function renderList()
         return h('div', {
             class: `item${cur ? ' sel' : open ? ' open' : ''}`,
             dataset: {kind, id},
-            title: cur ? '點一下＝關掉（最後打開的接手）' : open ? '點一下＝關掉；Ctrl＋點＝切成目前' : kind === 'template' ? '點一下＝打開（樣板獨佔：其他都會關掉）' : '點一下＝打開',
+            title: cur ? '點一下＝關掉（最後打開的接手）' : open ? '點一下＝關掉；Ctrl＋點＝切成目前' : kind === 'template' ? '點一下＝打開（樣板獨佔：其他都會關掉）' : '點一下＝只開它（其他關掉）；Ctrl＋點＝加開',
             onclick: (e) => clickDoc({kind, id}, e.ctrlKey),
             oncontextmenu: (e) => {e.preventDefault(); docMenu(e, kind, id);},
         }, h('span', {class: 'id'}, id), bad(kind, id) && h('span', {class: 'mark wmark'}, '⚠'),
