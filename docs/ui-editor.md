@@ -50,7 +50,7 @@ UI 面板的**版面**寫在 `public/assets/json/ui.json`（手寫來源檔，�
 | `button` | `uButton`；`click`＝按下時呼叫面板的哪個方法（帶 btn，如 `close`、`confirm`、`_option`，沒有那個方法 dlog 警告）；符號鈕寫 `icon`（不進翻譯）；`style`＝`UI.BTN` 的值（`itm`＝清單項目）；沒 icon 也沒字＝空字（樣板用，程式 `setText()`）；`bg`＝`UI.BG` 名字（hover 回復成它的顏色／alpha）；`on:"down"`＝按下就觸發（右鍵選單，避免放開右鍵誤按） | lab／text／icon／click／style／bg／on |
 | `spacer` | rexUI `addSpace()` 的彈性空白，預設 `proportion:1` | — |
 | `slider` | `uSlider`（數值滑桿，程式 `setRange()`／`value`），預設 `expand` | width |
-| `tabs` | `uTabs`＋捲動頁 `uScroll`（`getElement('panel')`；`page:"sizer"`＝改成空的直排 Sizer、程式自己放頁面，`fill:"yes"`＝頁面跟著 tabs 撐開，tabs 自己要寫 `proportion`）；`tabs`＝分頁按鈕 `[{text|lab, name}]`（`text` 原樣、不進翻譯，`lab`＝local.json key）、`side`＝按鈕在哪邊、`click`＝按分頁呼叫面板方法（帶 btn）、width／height／bg／space＝頁面、`slider:"auto"`＝不能捲時藏捲軸；`tabs.init()` 預設點 `side` 那排第一個 | tabs／side／click／width／height／bg／space／slider |
+| `tabs` | `uTabs`＋捲動頁 `uScroll`（`getElement('panel')`；`page:"sizer"`＝改成空的直排 Sizer、程式自己放頁面，`fill:"yes"`＝頁面跟著 tabs 撐開，tabs 自己要寫 `proportion`）；`tabs`＝分頁按鈕 `[{text|lab, name}]`（`text` 原樣、不進翻譯，`lab`＝local.json key）、`side`＝按鈕在哪邊、`click`＝按分頁呼叫面板方法（帶 btn）、width／height／bg／space＝頁面（選中的分頁鈕照抄 bg 的填色／透明度／框線、圓角維持分頁形狀，沒寫 bg＝透明；沒選中的透明；tabs 本身沒有底）、`slider:"auto"`＝不能捲時藏捲軸；`tabs.init()` 預設點 `side` 那排第一個 | tabs／side／click／width／height／bg／space／slider |
 | `progress` | `uProgress` 進度條（`setValue(cur, max)`）；`color`＝`GM.COLOR` 名字 | width／height／color |
 | `abslot` | `AbilitySlot` 技能快捷格 | slot（技能欄索引）／size（預設 50） |
 | `scroll` | `uScroll` 捲動框（項目程式 `addItem()`／`clearAll()`、`mouseWheel()`），預設 `expand`；bg 沒寫＝`BORDER` | width／height／bg／space／slider／scrollMode（`y`｜`x`｜`both`）／content（`sizer`＝一排項目｜`container`＝自由擺放，程式自己 `setContentSize`） |

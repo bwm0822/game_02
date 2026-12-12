@@ -74,10 +74,14 @@ run('uibuild', async t => {
         const a = [p._tab, p._page.getChildren().length];
         p._tabs.emitButtonClick('top', 1);
         const b = [p._tab, p._page.getChildren().length, p.$('stats').getChildren().length];
+        const bg = p._tabs.getElement('topButtons').map(x => x._bg.fillColor);
+        const back = p._tabs.getElement('background') ?? null;
         p.close();
-        return [...a, ...b];
+        const fill = p._tabs.getElement('topButtons').map(x => x._bg.isFilled);
+        return [...a, ...b, bg, back, d.GM.COLOR.LIGHT, fill];
     });
     t.check('profile：tabs 的 click 呼叫 onTab 換頁（stats → states）', tab[0] === 'stats' && tab[2] === 'states' && tab[1] > tab[3] && tab[3] > 0 && tab[4] > 0, JSON.stringify(tab));
+    t.eq('tabs：選中的鈕＝bg 的顏色（LIGHT）、沒選中＝透明、沒有外層底', JSON.stringify([tab[5][1], tab[8], tab[6]]), JSON.stringify([tab[7], [false, true], null]));
 
     const mainSet = await t.eval(async d => {
         const m = d.Ui.get('main'), out = {};

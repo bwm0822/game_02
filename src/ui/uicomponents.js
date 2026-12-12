@@ -797,20 +797,20 @@ export function uGrid(scene, {column,row,bg,space,addItem,ext,test}={})
     return grid;
 }
 
-export function uTabs(scene,{top,bottom,left,right,onclick,createpanel,onover,onout,fill=false})
+// sel＝選中分頁鈕的樣式（同內容頁的 bg：color／alpha／strokeColor／strokeWidth／strokeAlpha，沒寫＝透明）；沒選中的透明
+export function uTabs(scene,{top,bottom,left,right,onclick,createpanel,onover,onout,fill=false,sel={}})
 {
     let previous;
-    const cDEF = GM.COLOR.DARK;
-    const cSEL = GM.COLOR.PRIMARY;
-    const cBG = GM.COLOR.DARK;
+    const paint = (btn, s) => {
+        btn._bg.setFillStyle(s.color, s.alpha ?? 1);
+        btn._bg.setStrokeStyle(s.strokeColor == null ? 0 : s.strokeWidth ?? 2, s.strokeColor, s.strokeAlpha ?? 1);
+    };
 
     let config = {
-        // background: uRect(scene,{color:cBG,strokeColor:GM.COLOR.GRAY,strokeWidth:2}),
-        background: uRect(scene,{color:cBG}),
-        topButtons: top?.map((btn)=>{return uLabel(scene,{space:10,bg:{color:cDEF,radius:{tl:20,tr:20}},...btn})}),
-        leftButtons: left?.map((btn)=>{return uLabel(scene,{space:10,bg:{color:cDEF,radius:{tl:20,bl:20}},...btn})}),
-        rightButtons: right?.map((btn)=>{return uLabel(scene,{space:10,bg:{color:cDEF,radius:{tr:20,br:20}},...btn})}),
-        bottomButtons: bottom?.map((btn)=>{return uLabel(scene,{space:10,bg:{color:cDEF,radius:{bl:20,br:20}},...btn})}),
+        topButtons: top?.map((btn)=>{return uLabel(scene,{space:10,bg:{radius:{tl:20,tr:20}},...btn})}),
+        leftButtons: left?.map((btn)=>{return uLabel(scene,{space:10,bg:{radius:{tl:20,bl:20}},...btn})}),
+        rightButtons: right?.map((btn)=>{return uLabel(scene,{space:10,bg:{radius:{tr:20,br:20}},...btn})}),
+        bottomButtons: bottom?.map((btn)=>{return uLabel(scene,{space:10,bg:{radius:{bl:20,br:20}},...btn})}),
         space: {left:10, right:10, top:10, bottom:10, leftButton:10, rightButton:10, topButton:10, bottomButton:10},
         panel: createpanel?.(),
         // fill:true 時，panel 隨 tabs 剩餘空間撐開，而非固定在 panel 自身宣告的大小
@@ -837,9 +837,9 @@ export function uTabs(scene,{top,bottom,left,right,onclick,createpanel,onover,on
 
     // events
     tabs.on('button.click', (button, groupName, index)=>{
-           if(previous) {previous._bg.setFillStyle(cDEF);}
+           if(previous) {paint(previous, {});}
            previous=button;
-           button._bg.setFillStyle(cSEL);
+           paint(button, sel);
            onclick?.(button);
         })
 

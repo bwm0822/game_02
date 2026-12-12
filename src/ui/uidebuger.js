@@ -220,7 +220,8 @@ export default class UiDebuger extends UiFrame
         this._tabs = ui.uTabs.call(this, scene, {
                     top: [{text:'指令',name:'cmd'},{text:'設定',name:'setting'}],
                     onclick:(btn)=>{this._tab=btn.name;this.updatePage();},
-                    createpanel:()=>{return this.createPage(scene);}
+                    createpanel:()=>{return this.createPage(scene);},
+                    sel:{color:GM.COLOR.PRIMARY},
                 })
         this._page =  this._tabs.getElement('panel');
         return this;

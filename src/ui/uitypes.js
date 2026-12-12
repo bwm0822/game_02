@@ -42,6 +42,7 @@ const MAKE =
                 : ui.uScroll(s, clean({width:n.width, height:n.height, bg:R.bg(n.bg), space:R.space(n.space),
                                        hideUnscrollableSlider:n.slider === 'auto' || undefined})),
             fill: n.fill === 'yes',
+            sel: R.bg(n.bg) ?? {},
         });
         const init = tabs.init;
         tabs.init = (group = side) => init(group);
