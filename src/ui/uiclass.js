@@ -779,7 +779,7 @@ export class Doll extends Pic
 {
     constructor(scene, w, h, config={})
     {
-        super(scene, w, h, {bg:UI.BG.SLOT, ...config});
+        super(scene, w, h, config);
         this._w = w;
         this._h = h;
         this._shape = scene.add.container(0,0);

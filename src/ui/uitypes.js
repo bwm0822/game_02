@@ -20,7 +20,7 @@ const MAKE =
     top: (s, n, R) => ui.uTop(s, {text:R.text(n), onclose:() => R.frame.close()}),
     storage: (s, n) => ui.uStorage(s, clean({column:n.column, row:n.row, slotSize:n.slotSize})),
     equip: (s, n) => {const S = n.size ?? GM.SLOT_SIZE; return new EquipSlot(s, S, S, n.slot, {cat:cat(n.cat)});},
-    doll: (s, n) => new Doll(s, n.width ?? GM.SLOT_SIZE, n.height ?? GM.SLOT_SIZE),
+    doll: (s, n, R) => new Doll(s, n.width ?? GM.SLOT_SIZE, n.height ?? GM.SLOT_SIZE, clean({bg:R.bg(n.bg)})),
     pic: (s, n, R) => new ui.Pic(s, n.width ?? GM.PORTRAITS_W, n.height ?? GM.PORTRAITS_H, clean({bg:R.bg(n.bg)})),
     // 沒 icon 也沒字＝空字（程式之後 setText 才有東西可換）
     button: (s, n, R) => {

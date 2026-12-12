@@ -15,7 +15,7 @@ export const SCHEMA =
     top:     {params:TEXT, ext:{padding:{left:0, right:0}, expand:true, key:'top'}},
     storage: {params:{column:{type:'num', def:4}, row:{type:'num', def:4}, slotSize:{type:'num'}}},
     equip:   {params:{slot:{type:'num'}, cat:{type:'cat'}, size:{type:'num'}}},
-    doll:    {params:SIZE},
+    doll:    {params:{...SIZE, bg:{type:'bg'}}},
     pic:     {params:{...SIZE, bg:{type:'bg'}}},
     button:  {params:{...TEXT, icon:{type:'str'}, click:{type:'str'}, style:{type:'enum', values:['def', 'itm', 'option', 'check', 'fold', 'drop'], def:'def'}, bg:{type:'bg'}, on:{type:'enum', values:['up', 'down'], def:'up'}}},
     spacer:  {params:{}, ext:{proportion:1, minWidth:0, minHeight:0}},

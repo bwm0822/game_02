@@ -12,57 +12,56 @@
         {
           "type": "panel",
           "id": "equips",
-          "orientation": "y",
-          "bg": "BORDER",
-          "space": "LRTBI_5",
+          "orientation": "x",
           "align": "left",
           "children": [
             {
               "type": "panel",
-              "orientation": "x",
+              "orientation": "y",
               "space": {"item": 5},
               "children": [
+                {"type": "equip", "slot": 1, "cat": "HELMET"},
+                {"type": "equip", "slot": 2, "cat": "CHESTPLATE"},
+                {"type": "equip", "slot": 4, "cat": "BOOTS"}
+              ],
+              "expand": false
+            },
+            {"type": "panel", "children": [], "expand": true, "proportion": 1},
+            {
+              "type": "panel",
+              "orientation": "y",
+              "children": [
+                {"type": "doll", "id": "doll", "bg": "SLOT_NB", "expand": true, "proportion": 1},
                 {
                   "type": "panel",
-                  "orientation": "y",
+                  "orientation": "x",
                   "space": {"item": 5},
                   "children": [
-                    {"type": "equip", "slot": 1, "cat": "HELMET"},
-                    {"type": "equip", "slot": 2, "cat": "CHESTPLATE"},
-                    {"type": "equip", "slot": 4, "cat": "BOOTS"}
-                  ]
-                },
-                {
-                  "type": "panel",
-                  "orientation": "y",
-                  "space": {"item": 5},
-                  "children": [
-                    {"type": "doll", "id": "doll", "width": 250, "height": 165},
-                    {
-                      "type": "panel",
-                      "orientation": "x",
-                      "space": {"item": 5},
-                      "children": [
-                        {"type": "equip", "slot": 3, "cat": "GLOVES"},
-                        {"type": "equip", "slot": 0, "cat": "WEAPON"},
-                        {"type": "equip", "slot": 8, "cat": "EQUIP|BAG"}
-                      ]
-                    }
-                  ]
-                },
-                {
-                  "type": "panel",
-                  "orientation": "y",
-                  "space": {"item": 5},
-                  "children": [
-                    {"type": "equip", "slot": 5, "cat": "NECKLACE"},
-                    {"type": "equip", "slot": 6, "cat": "RING"},
-                    {"type": "equip", "slot": 7, "cat": "RING"}
-                  ]
+                    {"type": "equip", "slot": 3, "cat": "GLOVES"},
+                    {"type": "equip", "slot": 0, "cat": "WEAPON"},
+                    {"type": "equip", "slot": 8, "cat": "EQUIP|BAG"}
+                  ],
+                  "align": "bottom"
                 }
-              ]
+              ],
+              "expand": true,
+              "space": {"item": 5}
+            },
+            {"type": "panel", "children": [], "proportion": 1, "expand": true},
+            {
+              "type": "panel",
+              "orientation": "y",
+              "space": {"item": 5},
+              "children": [
+                {"type": "equip", "slot": 5, "cat": "NECKLACE"},
+                {"type": "equip", "slot": 6, "cat": "RING"},
+                {"type": "equip", "slot": 7, "cat": "RING"}
+              ],
+              "align": "right"
             }
-          ]
+          ],
+          "expand": true,
+          "space": {"item": 5}
         },
         {
           "type": "panel",
@@ -144,7 +143,6 @@
       "orientation": "y",
       "space": {"$": "LRTB.p10", "item": 20},
       "bg": "BORDER_DARK",
-      "cover": {"alpha": 0.5},
       "children": [
         {"type": "text", "id": "msg"},
         {
@@ -156,7 +154,8 @@
             {"type": "button", "icon": "✔️", "click": "confirm"}
           ]
         }
-      ]
+      ],
+      "cover": true
     },
     "popup": {
       "anchor": "left-top",
@@ -193,9 +192,20 @@
               "space": "LRTBI_5",
               "expand": true,
               "proportion": 1,
-              "children": [{"type": "pic", "id": "pic", "bg": "SLOT", "align": "top"}, {"type": "text", "id": "des", "align": "top"}]
+              "children": [
+                {"type": "pic", "id": "pic", "bg": "SLOT", "align": "top"},
+                {"type": "text", "id": "des", "align": "top"}
+              ]
             },
-            {"type": "panel", "id": "stats", "orientation": "y", "bg": "BORDER", "space": "LRTBI_5", "expand": true, "proportion": 1}
+            {
+              "type": "panel",
+              "id": "stats",
+              "orientation": "y",
+              "bg": "BORDER",
+              "space": "LRTBI_5",
+              "expand": true,
+              "proportion": 1
+            }
           ]
         },
         {
@@ -215,7 +225,17 @@
       "space": "FRAME",
       "bg": true,
       "cover": {"alpha": 0.5},
-      "children": [{"type": "panel", "id": "content", "orientation": "y", "bg": "BORDER", "height": 100, "space": 10, "expand": true}]
+      "children": [
+        {
+          "type": "panel",
+          "id": "content",
+          "orientation": "y",
+          "bg": "BORDER",
+          "height": 100,
+          "space": 10,
+          "expand": true
+        }
+      ]
     },
     "main": {
       "anchor": "center-bottom",
@@ -235,7 +255,11 @@
           "width": 200,
           "height": 60,
           "children": [
-            {"type": "panel", "expand": true, "children": [{"type": "progress", "id": "hp", "width": 200, "color": "RED"}]},
+            {
+              "type": "panel",
+              "expand": true,
+              "children": [{"type": "progress", "id": "hp", "width": 200, "color": "RED"}]
+            },
             {
               "type": "panel",
               "space": {"item": 5},
@@ -293,7 +317,16 @@
           "space": {"item": 10},
           "expand": true,
           "children": [
-            {"type": "list", "id": "roles", "item": "roleBtn", "orientation": "y", "bg": "BORDER", "space": "LRTBI_5", "width": 120, "expand": true},
+            {
+              "type": "list",
+              "id": "roles",
+              "item": "roleBtn",
+              "orientation": "y",
+              "bg": "BORDER",
+              "space": "LRTBI_5",
+              "width": 120,
+              "expand": true
+            },
             {
               "type": "panel",
               "orientation": "y",
@@ -302,7 +335,7 @@
               "expand": true,
               "proportion": 1,
               "children": [
-                {"type": "doll", "id": "doll", "width": 160, "height": 200},
+                {"type": "doll", "id": "doll", "width": 160, "height": 200, "bg": "SLOT"},
                 {"type": "text", "id": "des", "wrapWidth": 240, "align": "left"},
                 {"type": "panel", "id": "stats", "orientation": "y", "width": 240, "expand": true}
               ]
@@ -355,8 +388,22 @@
           "id": "menu",
           "children": [
             {"type": "button", "style": "option", "lab": "player", "click": "focusPlayer", "expand": true},
-            {"type": "button", "id": "names", "style": "check", "lab": "map_show_names", "click": "onNames", "expand": true},
-            {"type": "button", "id": "quests", "style": "check", "lab": "map_show_quests", "click": "onQuests", "expand": true}
+            {
+              "type": "button",
+              "id": "names",
+              "style": "check",
+              "lab": "map_show_names",
+              "click": "onNames",
+              "expand": true
+            },
+            {
+              "type": "button",
+              "id": "quests",
+              "style": "check",
+              "lab": "map_show_quests",
+              "click": "onQuests",
+              "expand": true
+            }
           ]
         }
       ]
@@ -364,7 +411,15 @@
     "effect": {
       "anchor": "center-top",
       "orientation": "y",
-      "children": [{"type": "fix", "id": "main", "width": 550, "lineAlign": "center", "space": {"top": 0, "item": 5, "line": 5}}]
+      "children": [
+        {
+          "type": "fix",
+          "id": "main",
+          "width": 550,
+          "lineAlign": "center",
+          "space": {"top": 0, "item": 5, "line": 5}
+        }
+      ]
     },
     "buttons": {
       "orientation": "y",
@@ -399,38 +454,294 @@
       "bg": "DARK_BORDER3",
       "cover": true,
       "children": [
-        {"type": "button", "id": "talk", "lab": "talk", "style": "option", "on": "down", "click": "act", "expand": true},
-        {"type": "button", "id": "trade", "lab": "trade", "style": "option", "on": "down", "click": "act", "expand": true},
-        {"type": "button", "id": "observe", "lab": "observe", "style": "option", "on": "down", "click": "observe", "expand": true},
-        {"type": "button", "id": "attack", "lab": "attack", "style": "option", "on": "down", "click": "act", "expand": true},
-        {"type": "button", "id": "open", "lab": "open", "style": "option", "on": "down", "click": "act", "expand": true},
-        {"type": "button", "id": "enter", "lab": "enter", "style": "option", "on": "down", "click": "act", "expand": true},
-        {"type": "button", "id": "open_door", "lab": "open_door", "style": "option", "on": "down", "click": "act", "expand": true},
-        {"type": "button", "id": "close_door", "lab": "close_door", "style": "option", "on": "down", "click": "act", "expand": true},
-        {"type": "button", "id": "inv", "lab": "inv", "style": "option", "on": "down", "click": "inv", "expand": true},
-        {"type": "button", "id": "profile", "lab": "profile", "style": "option", "on": "down", "click": "profile", "expand": true},
-        {"type": "button", "id": "cook", "lab": "cook", "style": "option", "on": "down", "click": "act", "expand": true},
-        {"type": "button", "id": "drink", "lab": "drink", "style": "option", "on": "down", "click": "act", "expand": true},
-        {"type": "button", "id": "fill", "lab": "fill", "style": "option", "on": "down", "click": "act", "expand": true},
-        {"type": "button", "id": "rest", "lab": "rest", "style": "option", "on": "down", "click": "act", "expand": true},
-        {"type": "button", "id": "wake", "lab": "wake", "style": "option", "on": "down", "click": "wake", "expand": true},
-        {"type": "button", "id": "steal", "lab": "steal", "style": "option", "on": "down", "click": "act", "expand": true},
-        {"type": "button", "id": "lock", "lab": "lock", "style": "option", "on": "down", "click": "act", "expand": true},
-        {"type": "button", "id": "unlock", "lab": "unlock", "style": "option", "on": "down", "click": "act", "expand": true},
-        {"type": "button", "id": "butcher", "lab": "butcher", "style": "option", "on": "down", "click": "act", "expand": true},
-        {"type": "button", "id": "chop", "lab": "chop", "style": "option", "on": "down", "click": "act", "expand": true},
-        {"type": "button", "id": "turn_on", "lab": "turn_on", "style": "option", "on": "down", "click": "act", "expand": true},
-        {"type": "button", "id": "turn_off", "lab": "turn_off", "style": "option", "on": "down", "click": "act", "expand": true},
-        {"type": "button", "id": "restore", "lab": "restore", "style": "option", "on": "down", "click": "act", "expand": true},
-        {"type": "button", "id": "pickup", "lab": "pickup", "style": "option", "on": "down", "click": "act", "expand": true},
-        {"type": "button", "id": "buy", "lab": "buy", "style": "option", "on": "down", "click": "sell", "expand": true},
-        {"type": "button", "id": "sell", "lab": "sell", "style": "option", "on": "down", "click": "sell", "expand": true},
-        {"type": "button", "id": "transfer", "lab": "transfer", "style": "option", "on": "down", "click": "transfer", "expand": true},
-        {"type": "button", "id": "use", "lab": "use", "style": "option", "on": "down", "click": "use", "expand": true},
-        {"type": "button", "id": "drop", "lab": "drop", "style": "option", "on": "down", "click": "drop", "expand": true},
-        {"type": "button", "id": "split", "lab": "split", "style": "option", "on": "down", "click": "split", "expand": true},
-        {"type": "button", "id": "openbag", "lab": "openbag", "style": "option", "on": "down", "click": "openbag", "expand": true},
-        {"type": "button", "id": "place", "lab": "place", "style": "option", "on": "down", "click": "place", "expand": true}
+        {
+          "type": "button",
+          "id": "talk",
+          "lab": "talk",
+          "style": "option",
+          "on": "down",
+          "click": "act",
+          "expand": true
+        },
+        {
+          "type": "button",
+          "id": "trade",
+          "lab": "trade",
+          "style": "option",
+          "on": "down",
+          "click": "act",
+          "expand": true
+        },
+        {
+          "type": "button",
+          "id": "observe",
+          "lab": "observe",
+          "style": "option",
+          "on": "down",
+          "click": "observe",
+          "expand": true
+        },
+        {
+          "type": "button",
+          "id": "attack",
+          "lab": "attack",
+          "style": "option",
+          "on": "down",
+          "click": "act",
+          "expand": true
+        },
+        {
+          "type": "button",
+          "id": "open",
+          "lab": "open",
+          "style": "option",
+          "on": "down",
+          "click": "act",
+          "expand": true
+        },
+        {
+          "type": "button",
+          "id": "enter",
+          "lab": "enter",
+          "style": "option",
+          "on": "down",
+          "click": "act",
+          "expand": true
+        },
+        {
+          "type": "button",
+          "id": "open_door",
+          "lab": "open_door",
+          "style": "option",
+          "on": "down",
+          "click": "act",
+          "expand": true
+        },
+        {
+          "type": "button",
+          "id": "close_door",
+          "lab": "close_door",
+          "style": "option",
+          "on": "down",
+          "click": "act",
+          "expand": true
+        },
+        {
+          "type": "button",
+          "id": "inv",
+          "lab": "inv",
+          "style": "option",
+          "on": "down",
+          "click": "inv",
+          "expand": true
+        },
+        {
+          "type": "button",
+          "id": "profile",
+          "lab": "profile",
+          "style": "option",
+          "on": "down",
+          "click": "profile",
+          "expand": true
+        },
+        {
+          "type": "button",
+          "id": "cook",
+          "lab": "cook",
+          "style": "option",
+          "on": "down",
+          "click": "act",
+          "expand": true
+        },
+        {
+          "type": "button",
+          "id": "drink",
+          "lab": "drink",
+          "style": "option",
+          "on": "down",
+          "click": "act",
+          "expand": true
+        },
+        {
+          "type": "button",
+          "id": "fill",
+          "lab": "fill",
+          "style": "option",
+          "on": "down",
+          "click": "act",
+          "expand": true
+        },
+        {
+          "type": "button",
+          "id": "rest",
+          "lab": "rest",
+          "style": "option",
+          "on": "down",
+          "click": "act",
+          "expand": true
+        },
+        {
+          "type": "button",
+          "id": "wake",
+          "lab": "wake",
+          "style": "option",
+          "on": "down",
+          "click": "wake",
+          "expand": true
+        },
+        {
+          "type": "button",
+          "id": "steal",
+          "lab": "steal",
+          "style": "option",
+          "on": "down",
+          "click": "act",
+          "expand": true
+        },
+        {
+          "type": "button",
+          "id": "lock",
+          "lab": "lock",
+          "style": "option",
+          "on": "down",
+          "click": "act",
+          "expand": true
+        },
+        {
+          "type": "button",
+          "id": "unlock",
+          "lab": "unlock",
+          "style": "option",
+          "on": "down",
+          "click": "act",
+          "expand": true
+        },
+        {
+          "type": "button",
+          "id": "butcher",
+          "lab": "butcher",
+          "style": "option",
+          "on": "down",
+          "click": "act",
+          "expand": true
+        },
+        {
+          "type": "button",
+          "id": "chop",
+          "lab": "chop",
+          "style": "option",
+          "on": "down",
+          "click": "act",
+          "expand": true
+        },
+        {
+          "type": "button",
+          "id": "turn_on",
+          "lab": "turn_on",
+          "style": "option",
+          "on": "down",
+          "click": "act",
+          "expand": true
+        },
+        {
+          "type": "button",
+          "id": "turn_off",
+          "lab": "turn_off",
+          "style": "option",
+          "on": "down",
+          "click": "act",
+          "expand": true
+        },
+        {
+          "type": "button",
+          "id": "restore",
+          "lab": "restore",
+          "style": "option",
+          "on": "down",
+          "click": "act",
+          "expand": true
+        },
+        {
+          "type": "button",
+          "id": "pickup",
+          "lab": "pickup",
+          "style": "option",
+          "on": "down",
+          "click": "act",
+          "expand": true
+        },
+        {
+          "type": "button",
+          "id": "buy",
+          "lab": "buy",
+          "style": "option",
+          "on": "down",
+          "click": "sell",
+          "expand": true
+        },
+        {
+          "type": "button",
+          "id": "sell",
+          "lab": "sell",
+          "style": "option",
+          "on": "down",
+          "click": "sell",
+          "expand": true
+        },
+        {
+          "type": "button",
+          "id": "transfer",
+          "lab": "transfer",
+          "style": "option",
+          "on": "down",
+          "click": "transfer",
+          "expand": true
+        },
+        {
+          "type": "button",
+          "id": "use",
+          "lab": "use",
+          "style": "option",
+          "on": "down",
+          "click": "use",
+          "expand": true
+        },
+        {
+          "type": "button",
+          "id": "drop",
+          "lab": "drop",
+          "style": "option",
+          "on": "down",
+          "click": "drop",
+          "expand": true
+        },
+        {
+          "type": "button",
+          "id": "split",
+          "lab": "split",
+          "style": "option",
+          "on": "down",
+          "click": "split",
+          "expand": true
+        },
+        {
+          "type": "button",
+          "id": "openbag",
+          "lab": "openbag",
+          "style": "option",
+          "on": "down",
+          "click": "openbag",
+          "expand": true
+        },
+        {
+          "type": "button",
+          "id": "place",
+          "lab": "place",
+          "style": "option",
+          "on": "down",
+          "click": "place",
+          "expand": true
+        }
       ]
     },
     "dialog": {
@@ -458,7 +769,10 @@
               "space": "LRTB_5",
               "expand": true,
               "proportion": 1,
-              "children": [{"type": "text", "id": "name", "align": "left"}, {"type": "text", "id": "text", "wrapWidth": 500, "align": "left"}]
+              "children": [
+                {"type": "text", "id": "name", "align": "left"},
+                {"type": "text", "id": "text", "wrapWidth": 500, "align": "left"}
+              ]
             }
           ]
         },
@@ -553,6 +867,15 @@
           ]
         }
       ]
+    },
+    "test": {
+      "anchor": "center-center",
+      "orientation": "y",
+      "space": "FRAME",
+      "bg": true,
+      "children": [{"type": "top"}],
+      "width": 88,
+      "height": 86
     }
   },
   "templates": {
