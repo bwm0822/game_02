@@ -286,6 +286,8 @@ export function foldText(src, base, set)
     return {text: out + src.slice(at), ents};
 }
 
+const chev = (pts) => `<svg viewBox="0 0 16 16" width="14" height="14"><polyline points="${pts}" fill="none" stroke="currentColor" stroke-width="1.7"/></svg>`;
+const CHEV_D = chev('3.5,6 8,10.5 12.5,6'), CHEV_R = chev('6,3.5 10.5,8 6,12.5');
 const FOLD_KEY = 'tools.json.fold';
 const foldAll = () => {try {return JSON.parse(localStorage.getItem(FOLD_KEY) ?? '{}') ?? {};} catch {return {};}};
 
@@ -447,7 +449,7 @@ export function jsonEdit({text, k, placeholder, onApply, onDraft, maxRows = 30})
         for (const t of dt) if (t.t === 'fold') at.set(lineOf(t.s), t);
         marks = [...at.entries()];
         gin.style.height = `calc(${starts.length} * 1.45em + 48px)`;
-        gin.innerHTML = marks.map(([l, m], i) => `<div class="je-gm" data-i="${i}" style="top: calc(${l} * 1.45em + 5px)" title="${m.ent ? '展開' : '摺疊'}（Alt＝連子孫）"><span>${m.ent ? '▸' : '▾'}</span></div>`).join('');
+        gin.innerHTML = marks.map(([l, m], i) => `<div class="je-gm ${m.ent ? 'shut' : 'open'}" data-i="${i}" style="top: calc(${l} * 1.45em + 5px)" title="${m.ent ? '展開' : '摺疊'}（Alt＝連子孫）">${m.ent ? CHEV_R : CHEV_D}</div>`).join('');
     };
 
     const reason = () => `第 ${last.err.line} 行：${last.err.msg}`;

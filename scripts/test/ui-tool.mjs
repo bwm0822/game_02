@@ -544,7 +544,7 @@ run('ui-tool', async t => {
         out.jRoot = [U.S.ui.panels.tp.orientation, U.FOLD.has('panels.tp:1')];
         U.FOLD.delete('panels.tp:1');
         // JSON 框摺疊（替身）
-        const gms = () => [...doc.querySelectorAll('#right .je-gm')].map(m => ({m, l: +/calc\((\d+)/.exec(m.getAttribute('style'))[1], t: m.textContent}));
+        const gms = () => [...doc.querySelectorAll('#right .je-gm')].map(m => ({m, l: +/calc\((\d+)/.exec(m.getAttribute('style'))[1], t: m.classList.contains('shut') ? '▸' : '▾'}));
         const lineMark = (re) => gms().find(g => re.test(ta().value.split('\n')[g.l]));
         const clickM = (g, alt) => g.m.dispatchEvent(new win.MouseEvent('click', {bubbles: true, altKey: !!alt}));
         const exec = (cmd, v) => {ta().focus(); doc.execCommand(cmd, false, v);};
