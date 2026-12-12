@@ -2,6 +2,7 @@
 import {$, h, status, showWarn, ask} from '../common/dom.js';
 import * as SH from '../common/shell.js';
 import {resizeHeight} from '../common/splitter.js';
+import {jsonEdit} from '../common/jsonedit.js';
 import * as ST from './store.js';
 import {SCHEMA, EXT_KEYS, ROOT, ANCHORS, ALIGNS, COVER_DEF} from '/src/data/uischema.js';
 import {checkUi, scanUiSrc} from '/src/data/uicheck.js';
@@ -199,6 +200,12 @@ async function saveDoc(st)
 {
     if (!isDirty(st)) return true;
     const [k, id] = splitW(st.where);
+    const bad = jsonDraftsOf(st.where);
+    if (bad.length)
+    {
+        if (await ask('儲存', `${id} 有 ${bad.length} 個節點的 JSON 有錯還沒套用`, [['ok', '丟掉繼續存'], ['', '取消']]) !== 'ok') return false;
+        bad.forEach(key => JDRAFT.delete(key));
+    }
     try
     {
         const ui = await ST.read(), ds = str(ui[k][id]), cur = str(st.data);
@@ -238,6 +245,7 @@ async function cancelDoc(st)
     const what = st.saved === null ? '（新的，還沒存過）' : n ? `（${n} 步）` : '';
     if (await ask('取消', `放棄 ${id} 的修改？${what}`, [['ok', '放棄'], ['', '保留']]) !== 'ok') return;
     DOCS.delete(st.where);
+    jsonDraftsOf(st.where).forEach(key => JDRAFT.delete(key));
     status(`已放棄 ${id} 的修改`);
     await reload(true);
 }
@@ -568,7 +576,7 @@ async function renameDoc(kind, id)
         });
     }
     catch (e) {showWarn(e.message); return;}
-    ws.forEach(x => DOCS.delete(x));
+    ws.forEach(x => {DOCS.delete(x); jsonDraftsOf(x).forEach(key => JDRAFT.delete(key));});
     renameFold(w, whereOf(kind, to));
     S.open = S.open.map(o => sameDoc(o, {kind, id}) ? {kind, id: to} : o);
     if (sameDoc(S.sel, {kind, id})) S.sel = {kind, id: to};
@@ -607,6 +615,7 @@ async function dropDoc(kind, id)
     try {await ST.edit(ui => {if (!(id in ui[k])) return false; delete ui[k][id];});}
     catch (e) {showWarn(e.message); return;}
     DOCS.delete(w);
+    jsonDraftsOf(w).forEach(key => JDRAFT.delete(key));
     renameFold(w, null);
     status(`已刪除 ${id}`);
     await reload(true);
@@ -741,8 +750,10 @@ function renderTree()
     // 回傳這列（含）底下的 {n 列數, err, warn}
     const walk = (n, path, where, local, seen, ind, hidden) => {
         const warn = S.issues.find(x => x.where === where && samePath(x.path, local));
+        const jd = JDRAFT.get(jsonKey(where, local));
         const sum = {n: 1, err: 0, warn: 0};
         if (warn) sum[warn.level === 'error' ? 'err' : 'warn']++;
+        if (jd) sum.err++;
         const kids = kidsOf(n, path, seen), folded = kids && FOLD.has(foldKey(path));
         const sub = {n: 0, err: 0, warn: 0};
         const add = (s) => {for (const k in sub) sub[k] += s[k];};
@@ -779,10 +790,10 @@ function renderTree()
             // 摺起來：(n)＋裡面的問題冒上來（顏色取最嚴重的）
             const bad = folded ? sub.err + sub.warn : 0;
             if (folded) row.append(h('span', {class: 'fcount'}, `(${sub.n})`));
-            if (warn || bad)
+            if (warn || jd || bad)
             {
-                const err = warn?.level === 'error' || (folded && sub.err > 0);
-                const tip = [warn?.msg, bad && `裡面有 ${bad} 個問題`].filter(Boolean).join('\n');
+                const err = warn?.level === 'error' || !!jd || (folded && sub.err > 0);
+                const tip = [warn?.msg, jd && `JSON 有錯還沒套用（${jd.msg}）`, bad && `裡面有 ${bad} 個問題`].filter(Boolean).join('\n');
                 row.append(h('span', {class: `mark ${err ? 'warn' : 'wmark'}`, title: tip}, '⚠'));
             }
         }
@@ -1085,6 +1096,61 @@ function field(key, spec, n)
     }
 }
 
+// ---------- 右欄：JSON（選中節點連子樹） ----------
+const KEY_JSON = 'tools.ui.json';
+let JSON_MODE = (() => {try {return localStorage.getItem(KEY_JSON) === '1';} catch {return false;}})();
+function setJsonMode(on)
+{
+    JSON_MODE = on;
+    try {localStorage.setItem(KEY_JSON, on ? '1' : '0');}
+    catch {}
+    renderForm();
+}
+// 打錯還沒套用的原文：key＝`<where>:<那份裡的路徑>`，{text, msg, base（那時節點的內容：節點被改了就丟）}
+const JDRAFT = new Map();
+const jsonKey = (where, p) => `${where}:${p.join('.')}`;
+const jsonDraftsOf = (where) => [...JDRAFT.keys()].filter(k => k.startsWith(where + ':'));
+function jsonNode(key)
+{
+    const i = key.indexOf(':'), [k, id] = splitW(key.slice(0, i)), p = key.slice(i + 1);
+    return nodeAt(S.ui[k]?.[id], p ? p.split('.').map(Number) : []);
+}
+function pruneJson()
+{
+    let n = 0;
+    for (const [key, d] of [...JDRAFT]) if (str(jsonNode(key)) !== d.base) {JDRAFT.delete(key); n++;}
+    if (n) status(`節點被改了，丟掉 ${n} 個沒套用的 JSON`);
+}
+// 不重畫節點樹（失焦時重畫會吃掉正在點的那一下），直接標 ⚠
+function jsonDraft(path, text, msg)
+{
+    const L = loc(S.ui, path);
+    JDRAFT.set(jsonKey(L.where, L.p), {text, msg, base: str(nodeAt(L.doc, L.p))});
+    const row = $('tree').querySelector(`.item[data-path="${path.join('.')}"]`);
+    if (row && !row.querySelector('.jmark')) row.append(h('span', {class: 'mark warn jmark', title: `JSON 有錯還沒套用（${msg}）`}, '⚠'));
+    status(`JSON 有錯還沒套用：${msg}`);
+}
+function applyJson(path, v)
+{
+    if (!isRoot(path) && typeof v.type !== 'string') {jsonDraft(path, ST.fmt(v), '缺 type'); renderForm(); return;}
+    const L = loc(S.ui, path);
+    JDRAFT.delete(jsonKey(L.where, L.p));
+    // 換掉的子樹是新物件、摺疊認不得：照路徑補回去（還在的話）
+    const pre = foldKey(path), folds = [...FOLD].filter(k => k === pre || k.startsWith(path.length ? `${pre}.` : pre));
+    const ok = edit(ui => {
+        const {doc, p, where} = loc(ui, path);
+        if (!doc) return false;
+        if (!p.length) {const [k, id] = splitW(where); ui[k][id] = v;}
+        else parentOf(doc, p).children[p.at(-1)] = v;
+    }, '已套用 JSON');
+    if (!ok) {renderTree(); renderForm(); return;}
+    const back = folds.filter(k => !FOLD.has(k) && nodeIn(S.ui, parseFold(k)[1]));
+    if (!back.length) return;
+    back.forEach(k => FOLD.add(k));
+    saveFold();
+    renderTree();
+}
+
 const EXT = {align: {type: 'enum', values: ALIGNS}, expand: {type: 'bool'}, proportion: {type: 'num'}, padding: {type: 'space'}, offsetX: {type: 'num'}, offsetY: {type: 'num'}};
 
 function renderForm()
@@ -1102,10 +1168,23 @@ function renderForm()
         setField('id', id || undefined);
     }});
     const issues = S.issues.filter(x => x.where === L.where && samePath(x.path, L.p));
-    put(box,
-        h('div', {class: 'sec'}, inTpl && h('span', {class: 'tplmark'}, `⧉ 樣板 ${L.tpl} ›`), root ? `面板 ${S.sel.id}` : `${n.type}`, h('span', {class: 'hint'}, `  ${L.p.length ? L.p.join('.') : '根'}`)),
+    const head = [
+        h('div', {class: 'sec'}, inTpl && h('span', {class: 'tplmark'}, `⧉ 樣板 ${L.tpl} ›`), root ? `面板 ${S.sel.id}` : `${n.type}`, h('span', {class: 'hint'}, `  ${L.p.length ? L.p.join('.') : '根'}`),
+            h('button', {type: 'button', class: `jsonbtn${JSON_MODE ? ' on' : ''}`, title: '切換表單／JSON（這個節點連子樹）', onclick: () => setJsonMode(!JSON_MODE)}, JSON_MODE ? '表單' : 'JSON')),
         inTpl && h('div', {class: 'hint'}, `改的是 templates.${L.tpl}，每一列都會變`),
         issues.length && h('div', null, issues.map(x => h('div', {class: x.level === 'error' ? 'warn' : 'wmark'}, `⚠ ${x.msg}`))),
+    ];
+    if (JSON_MODE)
+    {
+        const key = jsonKey(L.where, L.p), jd = JDRAFT.get(key), path = S.path;
+        put(box, head,
+            jd && h('div', {class: 'warn'}, `⚠ JSON 有錯還沒套用：${jd.msg}`),
+            jsonEdit({k: key, text: jd?.text ?? ST.fmt(n), placeholder: '{ }', maxRows: 2000,
+                onApply: (v) => applyJson(path, v),
+                onDraft: (text, msg) => jsonDraft(path, text, msg)}));
+        return;
+    }
+    put(box, head,
         h('table', null,
             !root && row('id', idInp),
             Object.entries(params).map(([k, spec]) => row(k, field(k, spec, n)))),
@@ -1145,6 +1224,7 @@ function refresh()
     if (S.loaded) S.open = S.open.filter(o => docOf(S.ui, o));
     if (S.loaded && S.sel && !docOf(S.ui)) {S.sel = S.open.at(-1) ?? null; S.path = S.sel ? [] : null;}
     if (S.sel && !nodeIn(S.ui, S.path)) S.path = [];
+    pruneJson();
     renderList();
     renderTree();
     renderForm();
@@ -1232,4 +1312,4 @@ const showIssues = (on) => {
 $('btnIssues').onclick = () => showIssues($('issues').hidden);showIssues((() => {try {return !!localStorage.getItem('tools.ui.issues');} catch {return false;}})());
 reloadGame();
 
-window.__ui = {S, DOCS, edit, editLocal, save, saveAll, cancelDoc, dropDoc, renameDoc, isDirty, undoOf: (w = curWhere()) => DOCS.get(w)?.undo ?? [], select, clickDoc, closeDoc, tab: () => TAB, selectNode, moveNode, moveTo, undoRedo, nodeAt, nodeIn, docOf, reload, TPL, FOLD, foldAll};
+window.__ui = {S, DOCS, edit, editLocal, save, saveAll, cancelDoc, dropDoc, renameDoc, isDirty, undoOf: (w = curWhere()) => DOCS.get(w)?.undo ?? [], select, clickDoc, closeDoc, tab: () => TAB, selectNode, moveNode, moveTo, undoRedo, nodeAt, nodeIn, docOf, reload, TPL, FOLD, foldAll, JDRAFT, setJsonMode};

@@ -496,6 +496,52 @@ run('ui-tool', async t => {
         out.fAll.push([...U.FOLD].filter(k => k.startsWith('panels.tp:')).join());
         U.foldAll(false);
         U.FOLD.delete('panels.other:3');
+        // ---------- 右欄 JSON（選中節點連子樹）----------
+        U.setJsonMode(true);
+        U.selectNode([1]);
+        const ta = () => doc.querySelector('#right .je-ta');
+        await until(() => ta());
+        const setTa = (v) => {const e = ta(); e.value = v; e.dispatchEvent(new Event('input')); e.dispatchEvent(new Event('change'));};
+        out.jShow = [win.localStorage.getItem('tools.ui.json'), doc.querySelector('#right .jsonbtn').textContent, ta().value.includes('"item": "trow"'), ta().value.includes('nm2')];
+        const jN = U.undoOf('panels.tp').length;
+        setTa('{"type": "list", "id": "ls2", "item": "trow", "orientation": "y"}');
+        out.jApply = [U.S.ui.panels.tp.children[1].id, U.undoOf('panels.tp').length - jN, ta().value];
+        U.undoRedo(true);
+        out.jUndo = [U.S.ui.panels.tp.children[1].id, ta().value.includes('"ls"')];
+        setTa('{"id": "x"}');
+        out.jNoType = [U.S.ui.panels.tp.children[1].id, U.JDRAFT.get('panels.tp:1')?.msg, !!trow('1').querySelector('.jmark'), doc.querySelector('#right .warn')?.textContent];
+        setTa('{"type": "list", ');
+        U.selectNode([0]);
+        U.selectNode([1]);
+        out.jBad = [ta().value, !!trow('1').querySelector('.mark.warn'), U.S.ui.panels.tp.children[1].id];
+        const dlg = doc.getElementById('dlgAsk');
+        if (dlg.open) {dlg.close(); await sleep(50);}
+        await U.edit(ui => {ui.panels.tp.children[0].text = '標2';});
+        out.jOther = U.JDRAFT.has('panels.tp:1');
+        let saving = U.save([U.DOCS.get('panels.tp')]);
+        out.jSaveAsk = (await askBtn('')).includes('JSON 有錯還沒套用');
+        await saving;
+        out.jKept = U.JDRAFT.has('panels.tp:1');
+        saving = U.save([U.DOCS.get('panels.tp')]);
+        await askBtn('ok');
+        await saving;
+        await until(async () => 'tp' in (await rawDisk()).panels);
+        out.jSaved = [U.JDRAFT.size, !!(await rawDisk()).panels.tp];
+        setTa('{"type": "list", ');
+        await U.edit(ui => {ui.panels.tp.children[1].orientation = 'x';});
+        out.jPrune = [U.JDRAFT.size, doc.getElementById('status').textContent];
+        // 樣板根：改的是 templates.trow
+        U.selectNode([1, 't']);
+        setTa(ta().value.replace('"名"', '"名2"'));
+        out.jTpl = [U.S.ui.templates.trow.children.find(c => c.type === 'text')?.text, U.undoOf('templates.trow').length > 0];
+        // 面板根：不用 type；換掉的子樹摺疊照路徑補回
+        U.FOLD.add('panels.tp:1');
+        U.selectNode([]);
+        setTa(ta().value.replace('"orientation": "y"', '"orientation": "x"'));
+        out.jRoot = [U.S.ui.panels.tp.orientation, U.FOLD.has('panels.tp:1')];
+        U.FOLD.delete('panels.tp:1');
+        U.setJsonMode(false);
+        out.jOff = [win.localStorage.getItem('tools.ui.json'), !!doc.querySelector('#right table'), !ta()];
         // 樣板改名：用它的面板有草稿＝擋
         await U.edit(ui => {ui.panels.tp.children[0].text = '改';});
         await U.renameDoc('template', 'trow');
@@ -618,6 +664,18 @@ run('ui-tool', async t => {
     t.eq('摺疊：摺選取的祖先不會被打開', JSON.stringify(r.fStay), '[true,false]');
     t.eq('摺疊：搬移 key 跟著走', JSON.stringify(r.fMove), '[true,false,"▸"]');
     t.eq('摺疊：全展開／全摺疊只動目前面板', JSON.stringify(r.fAll), '[0,true,"panels.tp:1"]');
+    t.eq('JSON：記 localStorage、子樹含 list、樣板不展開', JSON.stringify(r.jShow), '["1","表單",true,false]');
+    t.eq('JSON：套用＝一步 undo、照 fmt 排一行', JSON.stringify(r.jApply), '["ls2",1,"{\\"type\\": \\"list\\", \\"id\\": \\"ls2\\", \\"item\\": \\"trow\\", \\"orientation\\": \\"y\\"}"]');
+    t.eq('JSON：undo 退回、框跟著變', JSON.stringify(r.jUndo), '["ls",true]');
+    t.eq('JSON：缺 type＝擋、留草稿、樹標 ⚠', JSON.stringify(r.jNoType), '["ls","缺 type",true,"⚠ JSON 有錯還沒套用：缺 type"]');
+    t.eq('JSON：語法錯換節點回來原文還在、樹標 ⚠、不套用', JSON.stringify(r.jBad), '["{\\"type\\": \\"list\\", ",true,"ls"]');
+    t.check('JSON：改別的節點草稿還在', r.jOther);
+    t.check('JSON：存檔前問、取消＝草稿留著', r.jSaveAsk && r.jKept);
+    t.eq('JSON：丟掉繼續存', JSON.stringify(r.jSaved), '[0,true]');
+    t.check('JSON：節點被改了＝丟草稿＋提示', r.jPrune[0] === 0 && r.jPrune[1].includes('丟掉 1 個'), JSON.stringify(r.jPrune));
+    t.eq('JSON：樣板根改 templates', JSON.stringify(r.jTpl), '["名2",true]');
+    t.eq('JSON：面板根不用 type、摺疊保留', JSON.stringify(r.jRoot), '["x",true]');
+    t.eq('JSON：切回表單', JSON.stringify(r.jOff), '["0",true,true]');
     t.check('樣板改名：用它的面板有草稿＝擋', r.tRename.includes('tp 有沒存的修改'), r.tRename);
     t.eq('沒有警告', JSON.stringify(r.warns), '[]');
 

@@ -20,7 +20,7 @@ const jsonDir = async (create = false) => {
 const inline = (v) => Array.isArray(v) ? `[${v.map(inline).join(', ')}]`
     : v && typeof v === 'object' ? `{${Object.entries(v).map(([k, x]) => `${JSON.stringify(k)}: ${inline(x)}`).join(', ')}}`
     : JSON.stringify(v);
-function fmt(v, ind = '')
+export function fmt(v, ind = '')
 {
     if (!v || typeof v !== 'object') return JSON.stringify(v);
     const one = inline(v);
