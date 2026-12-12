@@ -21,6 +21,13 @@
     #left .sec .tab .tdirty, #left .sec .tab .twarn { color: #fc8; margin-left: 2px; }
     #left .sec .tab.on .tdirty { color: #b55a00; }
     #left .sec .tab.on .twarn { color: #a32; }
+    .docs .libgrp { display: flex; align-items: center; gap: 4px; padding: 3px 6px 1px; color: #c9a227; font-weight: bold; font-size: 13px; cursor: pointer; user-select: none; }
+    .docs .libgrp .farrow { width: 12px; text-align: center; color: #aaa; }
+    .docs .libgrp .n { color: #888; font-weight: normal; }
+    .docs .item.lib { gap: 6px; padding-left: 22px; cursor: grab; }
+    .docs .item.lib .licon { flex: none; width: 16px; text-align: center; color: #9cf; }
+    .docs .item.lib .t { flex: none; color: #ddd; }
+    .docs .item.lib .des { color: #888; font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     #ltree { flex: 1; min-height: 0; display: flex; flex-direction: column; }
     #ltree .sec { flex: none; }
     #tree { flex: 1; min-height: 0; overflow: auto; padding-top: 4px; }
@@ -126,7 +133,7 @@
             <button id="btnZoom1" title="倍率 100%（以畫面中心）">1:1</button>
             <button id="btnFit" title="遊戲螢幕 1024×768 剛好塞滿">符合</button>
             <span class="grow"></span>
-            <span class="dim">畫面：滾輪縮放、中鍵平移、點選（Alt＝上一層）、拖曳排位置、拉白色把手改大小（Shift 吸 5）、右鍵選單、雙擊改文字；改了是草稿，左欄「儲存」或 Ctrl+S 才寫檔</span>
+            <span class="dim">畫面：滾輪縮放、中鍵平移、點選（Alt＝上一層）、拖曳排位置（左欄「元件」拖進來＝插入）、拉白色把手改大小（Shift 吸 5）、右鍵選單、雙擊改文字；改了是草稿，左欄「儲存」或 Ctrl+S 才寫檔</span>
         </div>
         <div id="gamebox"><iframe id="game"></iframe></div>
     </section>

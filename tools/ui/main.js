@@ -4,7 +4,7 @@ import * as SH from '../common/shell.js';
 import {resizeHeight} from '../common/splitter.js';
 import {jsonEdit} from '../common/jsonedit.js';
 import * as ST from './store.js';
-import {SCHEMA, EXT_KEYS, ROOT, ANCHORS, ALIGNS, COVER_DEF} from '/src/data/uischema.js';
+import {SCHEMA, EXT_KEYS, ROOT, ANCHORS, ALIGNS, COVER_DEF, GROUPS, newNode} from '/src/data/uischema.js';
 import {checkUi, scanUiSrc} from '/src/data/uicheck.js';
 import {UI, GM} from '/src/core/setting.js';
 
@@ -24,6 +24,7 @@ const S = {
     disk: {ui: {panels: {}, templates: {}}, local: {}},    // 硬碟上的；S.ui／S.local＝硬碟＋所有草稿（compose）
     ready: false,
     drag: null,
+    lib: null,          // 元件庫正在拖的 type
 };
 const frame = $('game');
 const put = (box, ...kids) => box.replaceChildren(...kids.flat(Infinity).filter(c => c !== null && c !== undefined && c !== false && c !== 0));
@@ -299,6 +300,7 @@ addEventListener('message', (e) => {
         nodeMenu({clientX: r.left + m.x, clientY: r.top + m.y}, m.path);
     }
     else if (m.ul === 'move') moveTo(m.from, m.to, m.index);
+    else if (m.ul === 'add') addAt(m.type, m.to, m.index);
     else if (m.ul === 'size') setSize(m.path, m.size);
     else if (m.ul === 'dbl') {adoptCur(m.id); editText(m.path);}
 });
@@ -437,9 +439,10 @@ function selectNode(path)
 }
 
 // ---------- 左欄：清單 ----------
-// tag 面板｜樣板：手動點只換清單；目前的換人且是另一種＝自動切一次（手動切走後目前的沒換人就不拉回）；記 tools.ui.tab
+// tag 面板｜樣板｜元件：手動點只換清單；目前的換人且是另一種＝自動切一次（手動切走後目前的沒換人就不拉回；在元件 tag 不切）；記 tools.ui.tab
 const KEY_TAB = 'tools.ui.tab';
-let TAB = (() => {try {return localStorage.getItem(KEY_TAB) === 'template' ? 'template' : 'panel';} catch {return 'panel';}})();
+const TABS = ['panel', 'template', 'lib'];
+let TAB = (() => {try {const t = localStorage.getItem(KEY_TAB); return TABS.includes(t) ? t : 'panel';} catch {return 'panel';}})();
 let tabFor = null;
 function setTab(kind)
 {
@@ -454,7 +457,7 @@ function renderList()
     if (curKey !== tabFor)
     {
         tabFor = curKey;
-        if (S.sel && S.sel.kind !== TAB) setTab(S.sel.kind);
+        if (S.sel && S.sel.kind !== TAB && TAB !== 'lib') setTab(S.sel.kind);
     }
     const bad = (kind, id) => S.issues.some(x => x.where === `${kind === 'panel' ? 'panels' : 'templates'}.${id}`);
     const rows = (kind, obj) => Object.keys(obj).map(id => {
@@ -489,11 +492,41 @@ function renderList()
             dirty && h('span', {class: 'tdirty'}, '●'), warn && h('span', {class: 'twarn'}, '⚠'), other && h('span', {class: 'topen'}, '◦'));
     };
     put($('ldocs'),
-        h('div', {class: 'sec'}, tab('panel', '面板'), tab('template', '樣板'), h('span', {class: 'grow'}),
+        h('div', {class: 'sec'}, tab('panel', '面板'), tab('template', '樣板'),
+            h('button', {class: `tab${TAB === 'lib' ? ' on' : ''}`, dataset: {tab: 'lib'}, title: '元件庫：拖進預覽或節點樹＝插入，點一下＝插進選中的節點',
+                onclick: () => {if (TAB !== 'lib') {setTab('lib'); renderList();}}}, '元件'),
+            h('span', {class: 'grow'}),
             dirtyDocs().length >= 2 && h('button', {id: 'btnSaveAll', title: '儲存所有沒存的面板／樣板', onclick: saveAll}, '全部儲存'),
             TAB === 'panel' ? h('button', {title: '新增面板', onclick: () => newDoc('panel')}, '＋')
-                : h('button', {title: '新增樣板（list 的項目）', onclick: () => newDoc('template')}, '＋')),
-        TAB === 'panel' ? rows('panel', S.ui.panels) : rows('template', S.ui.templates));
+                : TAB === 'template' ? h('button', {title: '新增樣板（list 的項目）', onclick: () => newDoc('template')}, '＋') : null),
+        TAB === 'panel' ? rows('panel', S.ui.panels) : TAB === 'template' ? rows('template', S.ui.templates) : libRows());
+}
+
+// ---------- 左欄：元件庫 ----------
+// 分組可摺疊（記 tools.ui.libFold）；拖＝dataTransfer 帶 LIB_MIME（預覽 iframe 也認），點＝插進選中的節點
+const LIB_MIME = 'application/x-uinode';
+const KEY_LIBFOLD = 'tools.ui.libFold';
+const LIBFOLD = new Set((() => {try {return JSON.parse(localStorage.getItem(KEY_LIBFOLD)) ?? [];} catch {return [];}})());
+const ICON = {panel: '▭', list: '☰', custom: '◌', scroll: '⇕', fix: '⤶', spacer: '↔', tabs: '⊤', text: 'T', button: '⏺', rect: '■', pic: '▣', top: '▔',
+              slider: '⊸', progress: '▰', storage: '⊞', equip: '⛨', doll: '☺', abslot: '✦', matgrid: '⊡', output: '⇨'};
+function libRows()
+{
+    const fold = (g) => {
+        LIBFOLD.has(g) ? LIBFOLD.delete(g) : LIBFOLD.add(g);
+        try {localStorage.setItem(KEY_LIBFOLD, JSON.stringify([...LIBFOLD]));}
+        catch {}
+        renderList();
+    };
+    return GROUPS.map(([g, types]) => [
+        h('div', {class: 'libgrp', dataset: {grp: g}, onclick: () => fold(g)}, h('span', {class: 'farrow'}, LIBFOLD.has(g) ? '▸' : '▾'), g, h('span', {class: 'n'}, String(types.length))),
+        !LIBFOLD.has(g) && types.map(t => h('div', {
+            class: 'item lib', dataset: {type: t}, draggable: 'true',
+            title: `${t}：${SCHEMA[t].des ?? ''}\n拖進預覽或節點樹＝插入；點一下＝插進選中的節點`,
+            onclick: () => addHere(t),
+            ondragstart: (e) => {S.lib = t; libHint = false; e.dataTransfer.effectAllowed = 'copy'; e.dataTransfer.setData(LIB_MIME, t); e.dataTransfer.setData('text/plain', t);},
+            ondragend: () => {S.lib = null; clearDrop();},
+        }, h('span', {class: 'licon'}, ICON[t] ?? '·'), h('span', {class: 't'}, t), h('span', {class: 'des'}, SCHEMA[t].des ?? ''))),
+    ]);
 }
 
 // 面板裡用樣板 id 的 list：[{panel, path}]（path＝list 的路徑），照面板順序
@@ -826,21 +859,35 @@ function dropWhere(e, row, path)
 function dropRow(row, path)
 {
     row.ondragover = (e) => {
-        if (!S.drag || S.drag.join('.') === path.join('.') || path.join('.').startsWith(S.drag.join('.') + '.')) return;
-        if (preKey(S.drag) !== preKey(path)) return;
+        if (!S.lib)
+        {
+            if (!S.drag || S.drag.join('.') === path.join('.') || path.join('.').startsWith(S.drag.join('.') + '.')) return;
+            if (preKey(S.drag) !== preKey(path)) return;
+        }
         e.preventDefault();
+        e.stopPropagation();
         clearDrop();
         row.classList.add(`drop-${dropWhere(e, row, path)}`);
     };
     row.ondragleave = () => row.classList.remove('drop-before', 'drop-after', 'drop-into');
     row.ondrop = (e) => {
         e.preventDefault();
-        const from = S.drag, where = dropWhere(e, row, path);
+        e.stopPropagation();
+        const from = S.drag, type = S.lib, where = dropWhere(e, row, path);
         clearDrop();
-        S.drag = null;
-        if (from) moveNode(from, path, where);
+        S.drag = S.lib = null;
+        if (type) addNew(type, path, where);
+        else if (from) moveNode(from, path, where);
     };
 }
+// 元件庫拖到節點樹的空白處／沒開面板：不能放，提示一次
+let libHint = false;
+$('tree').addEventListener('dragover', () => {
+    if (!S.lib || libHint) return;
+    libHint = true;
+    status(S.sel ? '這裡不能放：拖到節點上（上 1/4 插前面、下 1/4 插後面、中間放進容器）' : '先打開一個面板或樣板');
+});
+$('tree').addEventListener('dragleave', (e) => {if (!$('tree').contains(e.relatedTarget)) libHint = false;});
 
 // 在 doc 裡把 from 搬到 to 的 before／after／into（用物件比對，搬完再算新路徑）
 async function moveNode(from, to, where)
@@ -902,22 +949,48 @@ function nodeMenu(e, path)
 async function addNode(path)
 {
     const n = nodeIn(S.ui, path), root = isDocRoot(path);
-    const sel = h('select', null, Object.keys(SCHEMA).map(t => h('option', {value: t}, t)));
+    const sel = h('select', null, GROUPS.map(([g, types]) => h('optgroup', {label: g}, types.map(t => h('option', {value: t, title: SCHEMA[t].des ?? ''}, `${t}　${SCHEMA[t].des ?? ''}`)))));
     const pos = h('select', null,
         canKids(n, path) && h('option', {value: 'into'}, '放在裡面（最後）'),
         !root && h('option', {value: 'after'}, '插在後面'),
         !root && h('option', {value: 'before'}, '插在前面'));
     if (await ask('新增節點', [h('label', null, 'type', sel), h('label', null, '位置', pos)], [['ok', '新增'], ['', '取消']]) !== 'ok') return;
-    const node = {type: sel.value};
-    if (SCHEMA[node.type].kids) node.children = [];
+    await addNew(sel.value, path, pos.value);
+}
+
+// 新節點（起手值）放到 path 的 into／before／after，選中它
+async function addNew(type, path, where)
+{
+    if (!S.sel || !SCHEMA[type]) {status('先打開一個面板或樣板'); return false;}
+    const node = newNode(type);
     let newPath = null;
-    await edit(ui => {
-        const {doc: d, p: lp, pre} = loc(ui, path), tgt = nodeAt(d, lp);
-        if (pos.value === 'into') {tgt.children ??= []; tgt.children.push(node);}
-        else {const p = parentOf(d, lp); p.children.splice(lp.at(-1) + (pos.value === 'after' ? 1 : 0), 0, node);}
+    const ok = await edit(ui => {
+        const {doc: d, p: lp, pre} = loc(ui, path), tgt = d && nodeAt(d, lp);
+        if (!tgt) return false;
+        if (where === 'into') {tgt.children ??= []; tgt.children.push(node);}
+        else {const p = parentOf(d, lp); p.children.splice(lp.at(-1) + (where === 'after' ? 1 : 0), 0, node);}
         newPath = [...pre, ...pathOf(d, node)];
-    }, `已新增 ${node.type}`);
+    }, `已新增 ${type}`);
     if (newPath) selectNode(newPath);
+    return ok;
+}
+
+// 預覽拖進來：放進容器 to 的第 index 個前面（超過＝最後）
+function addAt(type, to, index)
+{
+    const n = nodeIn(S.ui, to);
+    if (!n) return false;
+    return index < (n.children?.length ?? 0) ? addNew(type, [...to, index], 'before') : addNew(type, to, 'into');
+}
+
+// 元件庫點一下：選中容器＝放進去最後、選中葉子＝插在後面、沒選＝放進根
+function addHere(type)
+{
+    if (!S.sel) {status('先打開一個面板或樣板'); return false;}
+    const path = S.path ?? [];
+    if (canKids(nodeIn(S.ui, path), path)) return addNew(type, path, 'into');
+    if (isDocRoot(path)) {status('這個根不能放子節點'); return false;}
+    return addNew(type, path, 'after');
 }
 
 async function wrapNode(path)
@@ -1169,7 +1242,7 @@ function renderForm()
         setField('id', id || undefined);
     }});
     const issues = S.issues.filter(x => x.where === L.where && samePath(x.path, L.p));
-    put(title, inTpl && h('span', {class: 'tplmark'}, `⧉ 樣板 ${L.tpl} ›`), root ? `面板 ${S.sel.id}` : `${n.type}`,
+    put(title, inTpl && h('span', {class: 'tplmark'}, `⧉ 樣板 ${L.tpl} ›`), root ? `面板 ${S.sel.id}` : h('span', {title: SCHEMA[n.type]?.des ?? ''}, n.type),
         h('span', {class: 'path'}, L.p.length ? L.p.join('.') : '根'),
         h('button', {type: 'button', class: `jsonbtn${JSON_MODE ? ' on' : ''}`, title: '切換表單／JSON（這個節點連子樹）', onclick: () => setJsonMode(!JSON_MODE)}, JSON_MODE ? '表單' : 'JSON'));
     const head = [
@@ -1314,4 +1387,4 @@ const showIssues = (on) => {
 $('btnIssues').onclick = () => showIssues($('issues').hidden);showIssues((() => {try {return !!localStorage.getItem('tools.ui.issues');} catch {return false;}})());
 reloadGame();
 
-window.__ui = {S, DOCS, edit, editLocal, save, saveAll, cancelDoc, dropDoc, renameDoc, isDirty, undoOf: (w = curWhere()) => DOCS.get(w)?.undo ?? [], select, clickDoc, closeDoc, tab: () => TAB, selectNode, moveNode, moveTo, undoRedo, nodeAt, nodeIn, docOf, reload, TPL, FOLD, foldAll, JDRAFT, setJsonMode};
+window.__ui = {S, DOCS, edit, editLocal, save, saveAll, cancelDoc, dropDoc, renameDoc, isDirty, undoOf: (w = curWhere()) => DOCS.get(w)?.undo ?? [], select, clickDoc, closeDoc, tab: () => TAB, selectNode, moveNode, moveTo, addNew, addAt, addHere, undoRedo, nodeAt, nodeIn, docOf, reload, TPL, FOLD, foldAll, JDRAFT, setJsonMode};

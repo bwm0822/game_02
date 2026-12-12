@@ -20,7 +20,7 @@ import {SCHEMA} from '../data/uischema.js'
 //   路徑段 't'＝進 list 的樣板（list 填出來的列都對到同一個樣板節點，見 _index）
 //   這裡 → {ul:'ready'}、{ul:'built', real:[id]}、{ul:'error', msg}、{ul:'info', msg}（狀態列）、
 //          {ul:'pick', id, path}（點選；點到別的面板＝切成目前；Alt＝選中的上一層）、{ul:'menu', id, path, x, y}（右鍵，iframe 裡的 client 座標）、
-//          {ul:'move', from, to, index}（目前面板裡拖到容器 to 的第 index 個前面）、{ul:'size', path, size:{width?,height?}}（拉把手）、{ul:'dbl', id, path}（雙擊）
+//          {ul:'move', from, to, index}（目前面板裡拖到容器 to 的第 index 個前面）、{ul:'add', type, to, index}（元件庫拖進來，位置同 move）、{ul:'size', path, size:{width?,height?}}（拉把手）、{ul:'dbl', id, path}（雙擊）
 // 鏡頭：畫布跟著 iframe 大小，遊戲螢幕固定 config 的寬高（GM.w/GM.h）畫成一個框；滾輪以游標為中心縮放、中鍵拖曳平移，
 //   預設＝符合（框塞滿畫布，還沒動過鏡頭時改大小會重新符合）；分頁 → {ul:'zoom', z}（以畫面中心）、{ul:'fit'}、{ul:'view', ...}（重開後還原），
 //   這裡 → {ul:'view', zoom, cx, cy, fit}（cx/cy＝畫面中心的世界座標）
@@ -36,6 +36,7 @@ const C = {SEL:0xffd633, CUR:0xffe68a, HOVER:0x4fc3f7, DROP:0xff9f43, HANDLE:6, 
 const ZOOM = {MIN:0.1, MAX:20, STEP:1.2};
 // 路徑段 't'＝進 list 的樣板（'2.t'＝第 2 個子節點那個 list 的樣板根、'2.t.0'＝樣板根的第 0 個子節點）
 const TPL = 't';
+const LIB_MIME = 'application/x-uinode';
 const toArr = (s) => s === '' ? [] : s.split('.').map(x => x === TPL ? x : Number(x));
 const up = (s) => s === '' ? null : s.includes('.') ? s.slice(0, s.lastIndexOf('.')) : '';
 const depth = (s) => s === '' ? 0 : s.split('.').length;
@@ -82,6 +83,7 @@ export class UiLab extends Scene
         this.input.on('pointerup', this._up, this);
         this.input.on('pointerupoutside', this._up, this);
         this.input.on('gameout', ()=>{this._hover = null; this._draw();});
+        this._libDnd();
         if(import.meta.env.DEV) {window.__ul = this;}
         this._send({ul:'ready'});
         this._send({ul:'view', ...this._view});
@@ -382,10 +384,10 @@ export class UiLab extends Scene
     }
 
     // 拖曳放下的地方（只在目前面板裡）：指著的最深節點往上找到容器，照它的方向用子節點中心算插在第幾個前面
-    // 只在 from 那份資料裡（面板／同一個 list 的樣板），樣板列＝在指著的那一列裡算
+    // 只在 from 那份資料裡（面板／同一個 list 的樣板），樣板列＝在指著的那一列裡算；from＝null（元件庫拖進來）＝指著的那份
     _dropAt(x, y, from)
     {
-        const h = this._hitAt(this._cur, x, y, from), key = docKey(from);
+        const h = this._hitAt(this._cur, x, y, from), key = from === null ? (h ? docKey(h.path) : '') : docKey(from);
         let c = h?.path ?? null;
         while(c !== null && (!this._isBox(c) || docKey(c) !== key)) {c = up(c);}
         if(c === null) {return null;}
@@ -408,6 +410,51 @@ export class UiLab extends Scene
         }
         else {line = vert ? [cb.left, cb.centerY, cb.right, cb.centerY] : [cb.centerX, cb.top, cb.centerX, cb.bottom];}
         return {to:c, index, line, box:cb};
+    }
+
+    // ---------- 元件庫拖進來（分頁的 HTML 拖放，dataTransfer 帶 LIB_MIME） ----------
+    _libPoint(e)
+    {
+        const r = this.game.canvas.getBoundingClientRect();
+        return this.cameras.main.getWorldPoint((e.clientX - r.left) * this.scale.width / r.width, (e.clientY - r.top) * this.scale.height / r.height);
+    }
+
+    // 回傳放得下的地方（null＝不能放：狀態列提示一次）
+    _libOver(x, y)
+    {
+        const at = this._dropAt(x, y, null);
+        if(!at && this._lib?.at !== null) {this._send({ul:'info', msg:this._cur ? '這裡不能放：拖到目前面板裡' : '先打開一個面板或樣板'});}
+        this._lib = {at};
+        this._draw();
+        return at;
+    }
+
+    _libDrop(type, x, y)
+    {
+        const at = this._dropAt(x, y, null);
+        this._lib = null;
+        this._draw();
+        if(at && type) {this._send({ul:'add', type, to:toArr(at.to), index:at.index});}
+        return !!at;
+    }
+
+    _libLeave() {if(this._lib) {this._lib = null; this._draw();}}
+
+    _libDnd()
+    {
+        const cv = this.game.canvas, ok = (e) => e.dataTransfer?.types.includes(LIB_MIME);
+        cv.addEventListener('dragover', (e) => {
+            if(!ok(e)) {return;}
+            const p = this._libPoint(e);
+            if(this._libOver(p.x, p.y)) {e.preventDefault(); e.dataTransfer.dropEffect = 'copy';}
+        });
+        cv.addEventListener('dragleave', () => this._libLeave());
+        cv.addEventListener('drop', (e) => {
+            if(!ok(e)) {return;}
+            e.preventDefault();
+            const p = this._libPoint(e);
+            this._libDrop(e.dataTransfer.getData(LIB_MIME), p.x, p.y);
+        });
     }
 
     // 點到別的面板＝切成目前（選取清掉，呼叫端再設）
@@ -565,7 +612,7 @@ export class UiLab extends Scene
                 for(const [x, y] of pts) {g.fillStyle(0xffffff, 1).fillRect(x - 4*k, y - 4*k, 8*k, 8*k).lineStyle(k, 0x000000, 1).strokeRect(x - 4*k, y - 4*k, 8*k, 8*k);}
             }
         }
-        const at = this._drag?.at;
+        const at = (this._drag ?? this._lib)?.at;
         if(at)
         {
             rect(at.box, C.DROP, 1);

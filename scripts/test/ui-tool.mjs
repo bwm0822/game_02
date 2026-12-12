@@ -759,6 +759,142 @@ run('ui-tool', async t => {
     await new Promise(res => setTimeout(res, 300));
     t.eq('沒 focus 時點一下就打開', await t.page.evaluate(() => window.__tools.S.frames.ui.contentWindow.__ui.S.open.map(o => o.id).join()), 'inv');
 
+    // 元件庫：起手值都過檢查（list 只差 item）
+    {
+        const {SCHEMA, GROUPS, newNode} = await import('../../src/data/uischema.js');
+        const {checkUi} = await import('../../src/data/uicheck.js');
+        const all = Object.keys(SCHEMA);
+        t.eq('元件庫分組剛好每種一次', GROUPS.flatMap(g => g[1]).sort().join(), [...all].sort().join());
+        t.check('每種都有說明', all.every(k => SCHEMA[k].des), all.filter(k => !SCHEMA[k].des).join());
+        const iss = checkUi({panels: {x: {children: all.map(newNode)}}, templates: {}}, {local: JSON.parse(LOCAL)});
+        t.eq('起手值過檢查（list 只差 item）', iss.filter(x => x.path.length).map(x => x.msg).join('|'), 'list 沒寫 item（樣板）');
+        t.check('newNode 是複本', newNode('panel').children !== newNode('panel').children && newNode('panel').children !== SCHEMA.panel.init.children);
+    }
+    const lib = await t.page.evaluate(async () => {
+        const w = window.__tools.S.frames.ui.contentWindow, doc = w.document, U = w.__ui, out = {};
+        const sleep = (ms) => new Promise(res => setTimeout(res, ms));
+        const until = async (f, n = 200) => {for (let i = 0; i < n && !await f(); i++) await sleep(25); return f();};
+        const L = () => doc.getElementById('game').contentWindow.__ul;
+        const tabBtn = (k) => doc.querySelector(`#ldocs .tab[data-tab="${k}"]`);
+        const item = (t) => doc.querySelector(`.docs .item.lib[data-type="${t}"]`);
+        const kids = () => U.S.ui.panels.lb.children[0].children.map(c => c.type).join();
+        const st = () => doc.getElementById('status').textContent;
+        try {
+        await U.edit(ui => {
+            ui.templates.lbrow = {type: 'panel', orientation: 'x', children: [{type: 'text', id: 'c', text: 'C'}]};
+            ui.panels.lb = {anchor: 'center-center', orientation: 'y', children: [
+                {type: 'panel', id: 'box', orientation: 'x', children: [{type: 'text', id: 'a', text: 'A'}, {type: 'text', id: 'b', text: 'B'}]},
+                {type: 'list', id: 'ls', item: 'lbrow', orientation: 'y'}]};
+        });
+        U.select({kind: 'panel', id: 'lb'});
+        await until(() => L()._id === 'lb' && L()._cur.all.get('1.t.0')?.length === 3);
+        // 元件 tag：三組、每種一列＋說明、沒有＋、記 tools.ui.tab
+        tabBtn('lib').click();
+        out.tab = [U.tab(), w.localStorage.getItem('tools.ui.tab'), [...doc.querySelectorAll('.docs .libgrp')].map(e => e.dataset.grp).join(),
+                   doc.querySelectorAll('.docs .item.lib').length, item('text').querySelector('.des').textContent,
+                   [...doc.querySelectorAll('#ldocs .sec > button')].some(b => b.textContent === '＋'), item('panel').draggable];
+        // 分組摺疊、記住
+        doc.querySelector('.docs .libgrp[data-grp="遊戲"]').click();
+        out.fold = [doc.querySelectorAll('.docs .item.lib').length, w.localStorage.getItem('tools.ui.libFold')];
+        doc.querySelector('.docs .libgrp[data-grp="遊戲"]').click();
+        // 目前的換人、換種類：元件 tag 不被拉走
+        U.select({kind: 'template', id: 'lbrow'});
+        await until(() => L()._id === 'lbrow');
+        out.stay = [U.tab()];
+        U.select({kind: 'panel', id: 'lb'});
+        await until(() => L()._id === 'lb' && L()._cur.all.get('1.t.0')?.length === 3);
+        out.stay.push(U.tab());
+        // 點一下：選中葉子＝插在後面（起手值、選中新的）；選中容器＝放進去最後
+        U.selectNode([0, 0]);
+        item('button').click();
+        await until(() => U.S.ui.panels.lb.children[0].children.length === 3);
+        out.clickLeaf = [kids(), JSON.stringify(U.S.ui.panels.lb.children[0].children[1]), U.S.path.join('.')];
+        U.selectNode([0]);
+        item('rect').click();
+        await until(() => U.S.ui.panels.lb.children[0].children.length === 4);
+        out.clickBox = [kids(), U.S.path.join('.')];
+        // 拖進節點樹：上 1/4＝插前面、中間＝放進容器
+        const drag = (t, row, fy) => {
+            const dt = new w.DataTransfer(), r = row.getBoundingClientRect(), y = r.top + r.height * fy;
+            item(t).dispatchEvent(new w.DragEvent('dragstart', {bubbles: true, dataTransfer: dt}));
+            row.dispatchEvent(new w.DragEvent('dragover', {bubbles: true, cancelable: true, dataTransfer: dt, clientY: y}));
+            const cls = [...row.classList].find(c => c.startsWith('drop-'));
+            row.dispatchEvent(new w.DragEvent('drop', {bubbles: true, cancelable: true, dataTransfer: dt, clientY: y}));
+            item(t)?.dispatchEvent(new w.DragEvent('dragend', {bubbles: true, dataTransfer: dt}));
+            return [dt.getData('application/x-uinode'), cls];
+        };
+        const trow = (p) => doc.querySelector(`#tree .item[data-path="${p}"]`);
+        out.treeBefore = drag('spacer', trow('0.0'), 0.1);
+        await until(() => U.S.ui.panels.lb.children[0].children.length === 5);
+        out.treeBefore.push(kids(), U.S.path.join('.'));
+        out.treeInto = drag('panel', trow('0'), 0.5);
+        await until(() => U.S.ui.panels.lb.children[0].children.length === 6);
+        out.treeInto.push(kids(), U.S.path.join('.'));
+        // 拖進預覽：插入線同搬移（b 的左半＝插在 b 前面）
+        await until(() => L()._objs.get('0.5') && L()._objs.get('0.3'));
+        const bb = L()._objs.get('0.3').getBounds();
+        const at = L()._libOver(bb.left + 1, bb.centerY);
+        out.prevOver = [at?.to, at?.index, L()._lib?.at === at];
+        out.prevDrop = L()._libDrop('progress', bb.left + 1, bb.centerY);
+        await until(() => U.S.ui.panels.lb.children[0].children.length === 7);
+        out.prevDrop = [out.prevDrop, kids(), U.S.path.join('.'), L()._lib];
+        // 樣板列上＝插進樣板
+        await until(() => L()._cur?.all.get('1.t.0')?.length === 3);
+        const cb = L()._cur.all.get('1.t.0')[1].getBounds();
+        L()._libDrop('text', cb.right - 1, cb.centerY);
+        await until(() => U.S.ui.templates.lbrow.children.length === 2);
+        out.prevTpl = [U.S.ui.templates.lbrow.children.map(c => c.type + (c.text ?? '')).join(), U.S.path.join('.'), U.isDirty(U.DOCS.get('templates.lbrow'))];
+        // 空白處不能放＋提示；沒開面板＝提示
+        out.blank = [L()._libOver(-5000, -5000)];
+        await until(() => st().includes('不能放'));
+        out.blank.push(st());
+        L()._libLeave();
+        // 右鍵「新增節點…」：分組下拉、起手值
+        U.selectNode([0, 0]);
+        trow('0.0').dispatchEvent(new w.MouseEvent('contextmenu', {bubbles: true, cancelable: true, clientX: 50, clientY: 50}));
+        [...doc.querySelectorAll('.ctxmenu button')].find(b => b.textContent.startsWith('新增節點'))?.click();
+        const dlg = doc.getElementById('dlgAsk');
+        await until(() => dlg.open);
+        const sel = dlg.querySelector('select');
+        out.dlg = [...sel.querySelectorAll('optgroup')].map(g => g.label).join();
+        sel.value = 'top';
+        dlg.querySelector('.buttons button[value="ok"]').click();
+        await until(() => U.S.ui.panels.lb.children[0].children.length === 8);
+        out.dlg = [out.dlg, JSON.stringify(U.S.ui.panels.lb.children[0].children[1])];
+        for (const o of [...U.S.open]) U.closeDoc(o);
+        await until(() => !L()._cur);
+        out.none = [await U.addHere('text'), st()];
+        L()._lib = null;
+        doc.getElementById('status').textContent = '';
+        out.none.push(L()._libOver(10, 10));
+        await until(() => st());
+        out.none.push(st());
+        L()._libLeave();
+        } catch (e) {return {ERR: e.stack};}
+        U.DOCS.delete('panels.lb');
+        U.DOCS.delete('templates.lbrow');
+        doc.querySelector('#ldocs .tab[data-tab="panel"]').click();
+        await U.reload(true);
+        U.select({kind: 'panel', id: 'inv'});
+        out.warns = (w.__warns ?? []).splice(0);
+        return out;
+    });
+    if (lib.ERR) throw new Error(lib.ERR);
+    t.eq('元件 tag：記住、三組、每種一列＋說明、沒有＋、可拖', JSON.stringify(lib.tab), JSON.stringify(['lib', 'lib', '版面,基本,遊戲', 20, '文字（BBCode）', false, true]));
+    t.eq('元件庫分組摺疊、記住', JSON.stringify(lib.fold), '[14,"[\\"遊戲\\"]"]');
+    t.eq('元件 tag 不被目前的換種類拉走', JSON.stringify(lib.stay), '["lib","lib"]');
+    t.eq('點一下：選中葉子＝插在後面、起手值、選中新的', JSON.stringify(lib.clickLeaf), '["text,button,text","{\\"type\\":\\"button\\",\\"text\\":\\"按鈕\\"}","0.1"]');
+    t.eq('點一下：選中容器＝放進去最後', JSON.stringify(lib.clickBox), '["text,button,text,rect","0.3"]');
+    t.eq('拖進節點樹上 1/4＝插前面', JSON.stringify(lib.treeBefore), '["spacer","drop-before","spacer,text,button,text,rect","0.0"]');
+    t.eq('拖進節點樹中間＝放進容器', JSON.stringify(lib.treeInto), '["panel","drop-into","spacer,text,button,text,rect,panel","0.5"]');
+    t.eq('拖進預覽：插入線同搬移', JSON.stringify(lib.prevOver), '["0",3,true]');
+    t.eq('預覽放下＝插在那裡、選中、清掉插入線', JSON.stringify(lib.prevDrop), '[true,"spacer,text,button,progress,text,rect,panel","0.3",null]');
+    t.eq('樣板列上＝插進樣板的草稿', JSON.stringify(lib.prevTpl), '["textC,text文字","1.t.1",true]');
+    t.check('空白處不能放＋提示', lib.blank[0] === null && lib.blank[1].includes('不能放'), JSON.stringify(lib.blank));
+    t.eq('右鍵新增：分組下拉、起手值', JSON.stringify(lib.dlg), '["版面,基本,遊戲","{\\"type\\":\\"top\\",\\"text\\":\\"標題\\"}"]');
+    t.check('沒開面板：點／拖都提示先打開', lib.none[0] === false && lib.none[1].includes('先打開') && lib.none[2] === null && lib.none[3].includes('先打開'), JSON.stringify(lib.none));
+    t.eq('元件庫沒有警告', JSON.stringify(lib.warns), '[]');
+
     // 左欄窗格：面板／樣板固定高度、下緣把手上下拖、記 localStorage、雙擊回預設、元件樹至少留 80
     const pane = await t.page.evaluate(async () => {
         const w = window.__tools.S.frames.ui.contentWindow, doc = w.document, U = w.__ui;
