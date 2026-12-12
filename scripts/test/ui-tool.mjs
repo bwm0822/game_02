@@ -804,14 +804,65 @@ run('ui-tool', async t => {
         U.select({kind: 'panel', id: 'lb'});
         await until(() => L()._id === 'lb' && L()._cur.all.get('1.t.0')?.length === 3);
         out.stay.push(U.tab());
-        // 點一下：選中葉子＝插在後面（起手值、選中新的）；選中容器＝放進去最後
+        // 點一下＝元件預覽：中欄只畫它（假樣板、置中、選根）、右欄試玩表單、樹不標選取、不改資料
         U.selectNode([0, 0]);
+        const before = JSON.stringify(U.S.ui);
         item('button').click();
-        await until(() => U.S.ui.panels.lb.children[0].children.length === 3);
-        out.clickLeaf = [kids(), JSON.stringify(U.S.ui.panels.lb.children[0].children[1]), U.S.path.join('.')];
-        U.selectNode([0]);
+        await until(() => L()._peek && L()._kind === 'template' && L()._nodes.get('')?.type === 'button');
+        const fb = L()._frame.getBounds();
+        out.peek = [U.S.peek, item('button').classList.contains('sel'), !!doc.querySelector('#tree .item.sel'), doc.getElementById('rtitle').textContent.startsWith('元件 button'),
+                    Math.abs(fb.centerX - 512) < 2 && Math.abs(fb.centerY - 384) < 2, L()._sel, JSON.stringify(U.S.ui) === before, doc.getElementById('chkOwner').disabled,
+                    !!doc.querySelector('#rbody input[list="dlLocal"]'), [...doc.querySelectorAll('#rbody td.k')].some(td => td.textContent === 'align')];
+        // 改試玩值＝重畫、不進草稿；拉把手／雙擊也寫試玩值
+        const txt = [...doc.querySelectorAll('#rbody tr')].find(r => r.querySelector('td.k')?.textContent === 'text').querySelector('input');
+        txt.value = '試玩';
+        txt.dispatchEvent(new w.Event('change'));
+        await until(() => L()._nodes.get('')?.text === '試玩');
+        L()._send({ul: 'size', path: [], size: {width: 77}});
+        await until(() => U.TRY.button?.width === 77 && L()._nodes.get('')?.width === 77);
+        out.trySet = [U.TRY.button?.text, U.TRY.button?.width, JSON.stringify(U.S.ui) === before];
+        // 預覽中不能放元件、再點同一個＝離開（開著的面板、選取照原樣）
+        out.peekDrop = [L()._libOver(fb.centerX, fb.centerY)];
+        await until(() => st().includes('元件預覽中不能放'));
+        L()._libLeave();
+        item('button').click();
+        await until(() => !L()._peek && L()._id === 'lb');
+        out.peekOff = [U.S.peek, U.S.path.join('.'), L()._sel, !!doc.querySelector('#tree .item.sel')];
+        // Esc 離開；點節點樹的列＝離開＋選中
         item('rect').click();
-        await until(() => U.S.ui.panels.lb.children[0].children.length === 4);
+        await until(() => L()._peek && L()._nodes.get('')?.type === 'rect');
+        doc.dispatchEvent(new w.KeyboardEvent('keydown', {key: 'Escape', bubbles: true}));
+        await until(() => !L()._peek);
+        out.peekEsc = [U.S.peek, L()._id];
+        item('rect').click();
+        await until(() => L()._peek);
+        doc.querySelector('#tree .item[data-path="0"]').click();
+        await until(() => !L()._peek && L()._sel === '0');
+        out.peekTree = [U.S.peek, U.S.path.join('.')];
+        // list 選了樣板＝填 3 列
+        item('list').click();
+        await until(() => L()._peek && L()._nodes.get('')?.type === 'list');
+        const isel = [...doc.querySelectorAll('#rbody tr')].find(r => r.querySelector('td.k')?.textContent === 'item').querySelector('select');
+        isel.value = 'lbrow';
+        isel.dispatchEvent(new w.Event('change'));
+        await until(() => L()._cur?.all.get('t.0')?.length === 3);
+        out.peekList = [L()._cur?.all.get('t.0')?.length];
+        delete U.TRY.list;
+        U.peek(null);
+        await until(() => !L()._peek);
+        // 插入用試玩值；重設回起手值
+        await U.addNew('button', [0, 0], 'after');
+        out.clickLeaf = [kids(), JSON.stringify(U.S.ui.panels.lb.children[0].children[1]), U.S.path.join('.')];
+        item('button').click();
+        await until(() => L()._peek);
+        doc.getElementById('btnPeekReset').click();
+        await until(() => L()._nodes.get('')?.text === '按鈕');
+        out.reset = [U.TRY.button, doc.getElementById('btnPeekReset').disabled];
+        U.peek(null);
+        await until(() => !L()._peek);
+        U.TRY.button = undefined; delete U.TRY.button;
+        U.selectNode([0]);
+        await U.addNew('rect', [0], 'into');
         out.clickBox = [kids(), U.S.path.join('.')];
         // 拖進節點樹：上 1/4＝插前面、中間＝放進容器
         const drag = (t, row, fy) => {
@@ -863,7 +914,7 @@ run('ui-tool', async t => {
         out.dlg = [out.dlg, JSON.stringify(U.S.ui.panels.lb.children[0].children[1])];
         for (const o of [...U.S.open]) U.closeDoc(o);
         await until(() => !L()._cur);
-        out.none = [await U.addHere('text'), st()];
+        out.none = [await U.addNew('text', [], 'into'), st()];
         L()._lib = null;
         doc.getElementById('status').textContent = '';
         out.none.push(L()._libOver(10, 10));
@@ -883,8 +934,16 @@ run('ui-tool', async t => {
     t.eq('元件 tag：記住、三組、每種一列＋說明、沒有＋、可拖', JSON.stringify(lib.tab), JSON.stringify(['lib', 'lib', '版面,基本,遊戲', 20, '文字（BBCode）', false, true]));
     t.eq('元件庫分組摺疊、記住', JSON.stringify(lib.fold), '[14,"[\\"遊戲\\"]"]');
     t.eq('元件 tag 不被目前的換種類拉走', JSON.stringify(lib.stay), '["lib","lib"]');
-    t.eq('點一下：選中葉子＝插在後面、起手值、選中新的', JSON.stringify(lib.clickLeaf), '["text,button,text","{\\"type\\":\\"button\\",\\"text\\":\\"按鈕\\"}","0.1"]');
-    t.eq('點一下：選中容器＝放進去最後', JSON.stringify(lib.clickBox), '["text,button,text,rect","0.3"]');
+    t.eq('點一下＝元件預覽：選中列、樹不標、右欄元件、置中、選根、資料不動、帶入角色反灰、lab 自動完成、沒有排法', JSON.stringify(lib.peek), '["button",true,false,true,true,"",true,true,true,false]');
+    t.eq('試玩值：表單／把手寫進去、不進草稿', JSON.stringify(lib.trySet), '["試玩",77,true]');
+    t.check('預覽中不能放元件', lib.peekDrop[0] === null, JSON.stringify(lib.peekDrop));
+    t.eq('再點同一個＝離開、選取照原樣', JSON.stringify(lib.peekOff), '[null,"0.0","0.0",true]');
+    t.eq('Esc 離開', JSON.stringify(lib.peekEsc), '[null,"lb"]');
+    t.eq('點節點樹＝離開＋選中', JSON.stringify(lib.peekTree), '[null,"0"]');
+    t.eq('list 選了樣板＝填 3 列', JSON.stringify(lib.peekList), '[3]');
+    t.eq('插入用試玩值', JSON.stringify(lib.clickLeaf), '["text,button,text","{\\"type\\":\\"button\\",\\"text\\":\\"試玩\\",\\"width\\":77}","0.1"]');
+    t.eq('重設＝回起手值、鈕反灰', JSON.stringify(lib.reset), '[null,true]');
+    t.eq('放進容器最後', JSON.stringify(lib.clickBox), '["text,button,text,rect","0.3"]');
     t.eq('拖進節點樹上 1/4＝插前面', JSON.stringify(lib.treeBefore), '["spacer","drop-before","spacer,text,button,text,rect","0.0"]');
     t.eq('拖進節點樹中間＝放進容器', JSON.stringify(lib.treeInto), '["panel","drop-into","spacer,text,button,text,rect,panel","0.5"]');
     t.eq('拖進預覽：插入線同搬移', JSON.stringify(lib.prevOver), '["0",3,true]');

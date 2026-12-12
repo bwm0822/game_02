@@ -20,6 +20,7 @@ import {SCHEMA} from '../data/uischema.js'
 //   路徑段 't'＝進 list 的樣板（list 填出來的列都對到同一個樣板節點，見 _index）
 //   這裡 → {ul:'ready'}、{ul:'built', real:[id]}、{ul:'error', msg}、{ul:'info', msg}（狀態列）、
 //          {ul:'pick', id, path}（點選；點到別的面板＝切成目前；Alt＝選中的上一層）、{ul:'menu', id, path, x, y}（右鍵，iframe 裡的 client 座標）、
+//          load 帶 lib:true＝元件預覽（open 是一個假樣板＝試玩節點；list 照樣板填列、選取釘在根、不能拖／右鍵／放元件）
 //          {ul:'move', from, to, index}（目前面板裡拖到容器 to 的第 index 個前面）、{ul:'add', type, to, index}（元件庫拖進來，位置同 move）、{ul:'size', path, size:{width?,height?}}（拉把手）、{ul:'dbl', id, path}（雙擊）
 // 鏡頭：畫布跟著 iframe 大小，遊戲螢幕固定 config 的寬高（GM.w/GM.h）畫成一個框；滾輪以游標為中心縮放、中鍵拖曳平移，
 //   預設＝符合（框塞滿畫布，還沒動過鏡頭時改大小會重新符合）；分頁 → {ul:'zoom', z}（以畫面中心）、{ul:'fit'}、{ul:'view', ...}（重開後還原），
@@ -105,7 +106,7 @@ export class UiLab extends Scene
             case 'load':
                 DB.setUi(m.ui);
                 if(m.local) {Local._local = m.local;}
-                Object.assign(this, {_open:m.open ?? [], _curId:m.cur ?? null, _sel:m.sel ? m.sel.join('.') : null, _ownerId:m.owner ?? null});
+                Object.assign(this, {_open:m.open ?? [], _curId:m.cur ?? null, _sel:m.sel ? m.sel.join('.') : null, _ownerId:m.owner ?? null, _peek:!!m.lib});
                 this._build();
                 break;
             case 'select': this._pickFromTab(m.path); break;
@@ -230,6 +231,7 @@ export class UiLab extends Scene
                     f = root = new LabFrame(this, {x:GM.w/2, y:GM.h/2});
                     const row = buildTemplate(f, this, o.id);
                     if(row) {f.add(row, row._uiExt); root = row;}
+                    if(this._peek) {for(const o of f.getAllChildren().filter(x => x._uiNode?.type === 'list')) {f.fillList(o, Array.from({length:LIST_ROWS}, (_, i)=>i));}}
                 }
                 else if(this._ownerId && o.cls)
                 {
@@ -422,8 +424,8 @@ export class UiLab extends Scene
     // 回傳放得下的地方（null＝不能放：狀態列提示一次）
     _libOver(x, y)
     {
-        const at = this._dropAt(x, y, null);
-        if(!at && this._lib?.at !== null) {this._send({ul:'info', msg:this._cur ? '這裡不能放：拖到目前面板裡' : '先打開一個面板或樣板'});}
+        const at = this._peek ? null : this._dropAt(x, y, null);
+        if(!at && this._lib?.at !== null) {this._send({ul:'info', msg:this._peek ? '元件預覽中不能放：先離開預覽（Esc）' : this._cur ? '這裡不能放：拖到目前面板裡' : '先打開一個面板或樣板'});}
         this._lib = {at};
         this._draw();
         return at;
@@ -431,7 +433,7 @@ export class UiLab extends Scene
 
     _libDrop(type, x, y)
     {
-        const at = this._dropAt(x, y, null);
+        const at = this._peek ? null : this._dropAt(x, y, null);
         this._lib = null;
         this._draw();
         if(at && type) {this._send({ul:'add', type, to:toArr(at.to), index:at.index});}
@@ -478,6 +480,7 @@ export class UiLab extends Scene
         const x = p.worldX, y = p.worldY, near = C.DRAG / this._view.zoom;
         if(p.rightButtonDown())
         {
+            if(this._peek) {return;}
             const h = this._hitAny(x, y);
             if(h) {this._switch(h); this._sel = h.path; this._selI = h.i; this._draw(); this._send({ul:'menu', id:h.e.id, path:toArr(h.path), x:p.event.clientX, y:p.event.clientY});}
             return;
@@ -487,7 +490,7 @@ export class UiLab extends Scene
         {
             this._last = null;
             const h = this._hitAny(x, y);
-            if(h) {this._switch(h); this._selI = h.i; this._send({ul:'dbl', id:h.e.id, path:toArr(h.path)});}
+            if(h) {this._switch(h); this._selI = h.i; this._send({ul:'dbl', id:h.e.id, path:this._peek ? [] : toArr(h.path)});}
             return;
         }
         this._last = {t:now, x, y};
@@ -500,6 +503,8 @@ export class UiLab extends Scene
         }
         const h = this._hitAny(x, y);
         if(!h) {return;}
+        // 元件預覽：畫面上就它一個，選取釘在根、不能拖
+        if(this._peek) {this._sel = ''; this._selI = 0; this._draw(); return;}
         this._switch(h);
         let path = h.path;
         if(p.event.altKey && this._sel !== null) {path = up(this._sel) ?? this._sel;}
@@ -599,7 +604,9 @@ export class UiLab extends Scene
             this._dash(b.x - k, b.y - k, b.width + 2*k, b.height + 2*k, k, C.SEL, 0.6);
         });
         const sb = this._sel != null && this._bounds(this._sel, this._cur, si);
-        if(sb)
+        // 沒大小的（空容器、spacer）：畫一個淡黃虛線小框標位置
+        if(sb && (sb.width < 1 || sb.height < 1)) {this._dash(sb.centerX - 8, sb.centerY - 8, 16, 16, k, C.SEL, 0.8);}
+        else if(sb)
         {
             rect(sb, C.SEL);
             if(!hv || hvSel || this._drag || this._rs) {tag(this._sel, sb, C.SEL);}

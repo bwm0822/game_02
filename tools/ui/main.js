@@ -25,7 +25,12 @@ const S = {
     ready: false,
     drag: null,
     lib: null,          // 元件庫正在拖的 type
+    peek: null,         // 元件預覽中的 type（中欄只畫它、右欄是試玩值表單；開著的面板／選取照記著）
 };
+// 元件預覽的試玩值：每種一份 {type, ...}（只在記憶體），插入（拖曳／右鍵新增）用它；預覽時當成這個 id 的樣板送給 UiLab
+const TRY = {};
+const PEEK = '·元件';
+const trial = (type) => TRY[type] ?? newNode(type);
 const frame = $('game');
 const put = (box, ...kids) => box.replaceChildren(...kids.flat(Infinity).filter(c => c !== null && c !== undefined && c !== false && c !== 0));
 
@@ -256,7 +261,15 @@ async function cancelDoc(st)
 const clsOf = (o) => o?.kind === 'panel' ? S.src.uses[o.id]?.[0] ?? null : null;
 function syncGame()
 {
+    $('chkOwner').disabled = !!S.peek;
+    $('selOwner').disabled = !!S.peek || !VIEW.on;
     if (!S.ready) return;
+    if (S.peek)
+    {
+        frame.contentWindow.postMessage({ul: 'load', ui: {...S.ui, templates: {...S.ui.templates, [PEEK]: trial(S.peek)}}, local: S.local,
+                                         sel: [], cur: PEEK, open: [{kind: 'template', id: PEEK, cls: null}], owner: null, lib: true}, '*');
+        return;
+    }
     const real = VIEW.on && VIEW.owner;
     frame.contentWindow.postMessage({ul: 'load', ui: S.ui, local: S.local, sel: S.path, cur: S.sel?.id ?? null,
                                      open: S.open.map(o => ({...o, cls: real ? clsOf(o) : null})),
@@ -285,6 +298,13 @@ addEventListener('message', (e) => {
     }
     else if (m.ul === 'error') showWarn(m.msg);
     else if (m.ul === 'info') status(m.msg);
+    else if (S.peek)
+    {
+        // 元件預覽：只有根（選取釘在根、拉把手／雙擊改試玩值），其他（點列、右鍵、搬移）不理
+        if (m.ul === 'pick') frame.contentWindow.postMessage({ul: 'select', path: []}, '*');
+        else if (m.ul === 'size' && !m.path.length) setTry(m.size);
+        else if (m.ul === 'dbl' && !m.path.length) peekText();
+    }
     else if (m.ul === 'built')
     {
         if (!VIEW.on || !S.open.length) return;
@@ -379,6 +399,7 @@ function reloadGame()
 // add＝加開（其他留著，樣板照樣獨佔）；沒有＝只留它
 function select(sel, path = sel ? [] : null, add = false)
 {
+    S.peek = null;
     if (sel && !add) S.open = [sel];
     else if (sel && !isOpen(sel)) S.open = sel.kind === 'template' ? [sel] : [...S.open.filter(o => o.kind === 'panel'), sel];
     S.sel = sel;
@@ -389,6 +410,7 @@ function select(sel, path = sel ? [] : null, add = false)
 // 關掉；關的是目前面板＝剩下最後打開的接手（都沒了＝節點樹／表單清空）
 function closeDoc(sel)
 {
+    S.peek = null;
     S.open = S.open.filter(o => !sameDoc(o, sel));
     if (sameDoc(S.sel, sel))
     {
@@ -423,9 +445,47 @@ function adoptCur(id)
 // 點：關著的＝只開它、開著的＝關掉它；Ctrl＋點：關著的＝加開、開著的＝切成目前（不關）
 function clickDoc(sel, ctrl = false)
 {
+    const peeked = !!S.peek;
+    S.peek = null;
     if (!isOpen(sel)) select(sel, [], ctrl);
     else if (!ctrl) closeDoc(sel);
     else if (!sameDoc(S.sel, sel)) switchTo(sel);
+    else if (peeked) refresh();
+}
+
+// ---------- 元件預覽 ----------
+// 點元件庫的列＝進／出（再點同一個＝離開）；離開＝開著的面板、選取照原樣回來
+function peek(type)
+{
+    closeCat();
+    S.peek = type && S.peek !== type ? type : null;
+    if (S.peek && SCHEMA[S.peek].kids && !trial(S.peek).children?.length) status('空容器：插進面板後再放子節點');
+    renderList();
+    renderTree();
+    renderForm();
+    syncGame();
+}
+
+// 試玩值：patch 的 undefined＝刪掉那個 key
+function setTry(patch)
+{
+    const n = structuredClone(trial(S.peek));
+    for (const [k, v] of Object.entries(patch)) {if (v === undefined) delete n[k]; else n[k] = v;}
+    TRY[S.peek] = n;
+    renderForm();
+    syncGame();
+}
+
+// 雙擊：改試玩值的 text（lab 換成 text，不碰 local.json）
+async function peekText()
+{
+    const n = trial(S.peek);
+    if (!('text' in (SCHEMA[n.type]?.params ?? {}))) return;
+    const inp = h('input', {type: 'text', value: n.text ?? (n.lab ? S.local[n.lab]?.lab ?? '' : ''), style: 'width: 280px'});
+    setTimeout(() => {inp.focus(); inp.select();});
+    inp.onkeydown = (e) => {if (e.key === 'Enter') {e.preventDefault(); $('dlgAsk').close('ok');}};
+    if (await ask('改文字（試玩）', [h('label', null, '原文', inp)], [['ok', '確定'], ['', '取消']]) !== 'ok' || !S.peek) return;
+    setTry({lab: undefined, text: inp.value === '' ? undefined : inp.value});
 }
 
 // ---------- 選取 ----------
@@ -433,6 +493,7 @@ function clickDoc(sel, ctrl = false)
 function selectNode(path)
 {
     S.path = path;
+    if (S.peek) {S.peek = null; renderList(); syncGame();}
     renderTree();
     renderForm();
     syncSel();
@@ -493,7 +554,7 @@ function renderList()
     };
     put($('ldocs'),
         h('div', {class: 'sec'}, tab('panel', '面板'), tab('template', '樣板'),
-            h('button', {class: `tab${TAB === 'lib' ? ' on' : ''}`, dataset: {tab: 'lib'}, title: '元件庫：拖進預覽或節點樹＝插入，點一下＝插進選中的節點',
+            h('button', {class: `tab${TAB === 'lib' ? ' on' : ''}`, dataset: {tab: 'lib'}, title: '元件庫：點一下＝預覽＋看參數，拖進預覽或節點樹＝插入',
                 onclick: () => {if (TAB !== 'lib') {setTab('lib'); renderList();}}}, '元件'),
             h('span', {class: 'grow'}),
             dirtyDocs().length >= 2 && h('button', {id: 'btnSaveAll', title: '儲存所有沒存的面板／樣板', onclick: saveAll}, '全部儲存'),
@@ -503,7 +564,7 @@ function renderList()
 }
 
 // ---------- 左欄：元件庫 ----------
-// 分組可摺疊（記 tools.ui.libFold）；拖＝dataTransfer 帶 LIB_MIME（預覽 iframe 也認），點＝插進選中的節點
+// 分組可摺疊（記 tools.ui.libFold）；拖＝dataTransfer 帶 LIB_MIME（預覽 iframe 也認），點＝元件預覽（peek）
 const LIB_MIME = 'application/x-uinode';
 const KEY_LIBFOLD = 'tools.ui.libFold';
 const LIBFOLD = new Set((() => {try {return JSON.parse(localStorage.getItem(KEY_LIBFOLD)) ?? [];} catch {return [];}})());
@@ -520,9 +581,9 @@ function libRows()
     return GROUPS.map(([g, types]) => [
         h('div', {class: 'libgrp', dataset: {grp: g}, onclick: () => fold(g)}, h('span', {class: 'farrow'}, LIBFOLD.has(g) ? '▸' : '▾'), g, h('span', {class: 'n'}, String(types.length))),
         !LIBFOLD.has(g) && types.map(t => h('div', {
-            class: 'item lib', dataset: {type: t}, draggable: 'true',
-            title: `${t}：${SCHEMA[t].des ?? ''}\n拖進預覽或節點樹＝插入；點一下＝插進選中的節點`,
-            onclick: () => addHere(t),
+            class: `item lib${S.peek === t ? ' sel' : ''}`, dataset: {type: t}, draggable: 'true',
+            title: `${t}：${SCHEMA[t].des ?? ''}\n點一下＝預覽＋看參數（再點一下／Esc 離開）；拖進預覽或節點樹＝插入${TRY[t] ? '（用調過的試玩值）' : ''}`,
+            onclick: () => peek(t),
             ondragstart: (e) => {S.lib = t; libHint = false; e.dataTransfer.effectAllowed = 'copy'; e.dataTransfer.setData(LIB_MIME, t); e.dataTransfer.setData('text/plain', t);},
             ondragend: () => {S.lib = null; clearDrop();},
         }, h('span', {class: 'licon'}, ICON[t] ?? '·'), h('span', {class: 't'}, t), h('span', {class: 'des'}, SCHEMA[t].des ?? ''))),
@@ -795,7 +856,7 @@ function renderTree()
         {
             const tplRoot = isDocRoot(path) && path.length > 0;
             row = h('div', {
-                class: `item${samePath(path, S.path) ? ' sel' : ''}${path.includes(TPL) ? ' tpl' : ''}`,
+                class: `item${!S.peek && samePath(path, S.path) ? ' sel' : ''}${path.includes(TPL) ? ' tpl' : ''}`,
                 style: `padding-left: ${4 + ind * 14}px`,
                 dataset: {path: path.join('.')},
                 draggable: isDocRoot(path) ? undefined : 'true',
@@ -958,11 +1019,11 @@ async function addNode(path)
     await addNew(sel.value, path, pos.value);
 }
 
-// 新節點（起手值）放到 path 的 into／before／after，選中它
+// 新節點（起手值＋元件預覽調過的試玩值）放到 path 的 into／before／after，選中它
 async function addNew(type, path, where)
 {
     if (!S.sel || !SCHEMA[type]) {status('先打開一個面板或樣板'); return false;}
-    const node = newNode(type);
+    const node = structuredClone(trial(type));
     let newPath = null;
     const ok = await edit(ui => {
         const {doc: d, p: lp, pre} = loc(ui, path), tgt = d && nodeAt(d, lp);
@@ -981,16 +1042,6 @@ function addAt(type, to, index)
     const n = nodeIn(S.ui, to);
     if (!n) return false;
     return index < (n.children?.length ?? 0) ? addNew(type, [...to, index], 'before') : addNew(type, to, 'into');
-}
-
-// 元件庫點一下：選中容器＝放進去最後、選中葉子＝插在後面、沒選＝放進根
-function addHere(type)
-{
-    if (!S.sel) {status('先打開一個面板或樣板'); return false;}
-    const path = S.path ?? [];
-    if (canKids(nodeIn(S.ui, path), path)) return addNew(type, path, 'into');
-    if (isDocRoot(path)) {status('這個根不能放子節點'); return false;}
-    return addNew(type, path, 'after');
 }
 
 async function wrapNode(path)
@@ -1091,7 +1142,8 @@ let catPop = null;
 const closeCat = () => {catPop?.remove(); catPop = null;};
 addEventListener('pointerdown', (e) => {if (catPop && !(e.target instanceof Node && (catPop.contains(e.target) || e.target.closest?.('.catbtn')))) closeCat();});
 
-function catField(key, v)
+// own＝自己寫回去（元件預覽的試玩值，不進草稿）
+function catField(key, v, own = null)
 {
     const names = catSplit(v), bad = names.filter(k => !CAT_NAMES.includes(k));
     const btn = h('button', {type: 'button', class: 'catbtn', dataset: {key},
@@ -1103,6 +1155,7 @@ function catField(key, v)
         let queue = Promise.resolve();
         const toggle = () => {
             const nv = catJoin([...catPop.querySelectorAll('input:checked')].map(x => x.dataset.cat));
+            if (own) {own(nv); return;}
             queue = queue.then(() => edit(ui => {
                 const n = nodeIn(ui, path);
                 if (!n) return false;
@@ -1132,16 +1185,16 @@ function parseSpace(s)
     return s;
 }
 
-function field(key, spec, n)
+// set＝寫回去的方法（預設＝目前節點的草稿；元件預覽＝試玩值）
+function field(key, spec, n, set = (x) => setField(key, x))
 {
     const v = n[key];
-    const set = (x) => setField(key, x);
     switch (spec.type)
     {
         case 'num': return h('input', {type: 'number', value: v ?? '', placeholder: spec.def ?? '', onchange: (e) => set(e.target.value === '' ? undefined : Number(e.target.value))});
         case 'str': case 'text': return h('input', {type: 'text', value: v ?? '', onchange: (e) => set(e.target.value === '' ? undefined : e.target.value)});
         case 'lab': return h('input', {type: 'text', value: v ?? '', list: 'dlLocal', title: v ? S.local[v]?.lab ?? '（local.json 沒有）' : '', onchange: (e) => set(e.target.value.trim() || undefined)});
-        case 'cat': return catField(key, v);
+        case 'cat': return catField(key, v, S.peek ? set : null);
         case 'cover': return coverField(key, v);
         case 'enum': case 'anchor': {
             const vals = spec.type === 'anchor' ? ANCHORS : spec.values;
@@ -1226,10 +1279,31 @@ function applyJson(path, v)
 
 const EXT = {align: {type: 'enum', values: ALIGNS}, expand: {type: 'bool'}, proportion: {type: 'num'}, padding: {type: 'space'}, offsetX: {type: 'num'}, offsetY: {type: 'num'}};
 
+const datalists = () => [
+    h('datalist', {id: 'dlSpace'}, spaceNames().map(x => h('option', {value: x}))),
+    h('datalist', {id: 'dlLocal'}, Object.entries(S.local).map(([k, v]) => h('option', {value: k}, v.lab ?? ''))),
+];
+
+// 元件預覽：說明＋型別自己的參數（試玩值，沒有 id／在父層裡怎麼排／JSON）
+function renderPeek()
+{
+    const box = $('rbody'), title = $('rtitle'), type = S.peek, n = trial(type);
+    box.classList.remove('json');
+    put(title, `元件 ${type}`, TRY[type] && h('span', {class: 'path'}, '（調過）'),
+        h('button', {type: 'button', class: 'jsonbtn', id: 'btnPeekReset', title: '回到起手值', disabled: !TRY[type], onclick: () => {delete TRY[type]; renderList(); renderForm(); syncGame();}}, '重設'));
+    const row = (k, el) => h('tr', null, h('td', {class: 'k'}, k), h('td', null, el));
+    put(box,
+        h('div', {class: 'hint'}, `${SCHEMA[type].des ?? ''}（${GROUPS.find(g => g[1].includes(type))?.[0] ?? ''}）`),
+        h('div', {class: 'hint'}, '試玩值只在記憶體、不寫檔；拖進預覽或節點樹插入時照這份'),
+        h('table', null, Object.entries(SCHEMA[type].params ?? {}).map(([k, spec]) => row(k, field(k, spec, n, (x) => {setTry({[k]: x}); renderList();})))),
+        datalists());
+}
+
 function renderForm()
 {
+    if (S.peek) {renderPeek(); return;}
     const box = $('rbody'), title = $('rtitle');
-    const L = loc(S.ui, S.path), n = L.doc ? nodeAt(L.doc, L.p) : undefined;
+    const L =loc(S.ui, S.path), n = L.doc ? nodeAt(L.doc, L.p) : undefined;
     box.classList.toggle('json', !!n && JSON_MODE);
     if (!n) {title.replaceChildren('節點'); box.replaceChildren(h('div', {class: 'dim'}, '選一個節點')); return;}
     const root = isRoot(S.path);
@@ -1270,8 +1344,7 @@ function renderForm()
                 h('option', {value: 'true', selected: n[k] === true}, 'true'),
                 h('option', {value: 'false', selected: n[k] === false}, 'false'))
             : field(k, spec, n)))),
-        h('datalist', {id: 'dlSpace'}, spaceNames().map(x => h('option', {value: x}))),
-        h('datalist', {id: 'dlLocal'}, Object.entries(S.local).map(([k, v]) => h('option', {value: k}, v.lab ?? ''))),
+        datalists(),
     );
 }
 
@@ -1367,6 +1440,11 @@ addEventListener('keydown', (e) => {
         return;
     }
     if (e.target.closest?.('input, textarea, select')) return;
+    if (S.peek)
+    {
+        if (e.key === 'Escape') peek(null);
+        if (e.key === 'Delete') return;
+    }
     if (e.ctrlKey && e.key === 'z') {e.preventDefault(); undoRedo(true);}
     else if (e.ctrlKey && (e.key === 'y' || (e.shiftKey && e.key === 'Z'))) {e.preventDefault(); undoRedo(false);}
     else if (e.key === 'Delete' && S.path && !isDocRoot(S.path)) deleteNode(S.path);
@@ -1387,4 +1465,4 @@ const showIssues = (on) => {
 $('btnIssues').onclick = () => showIssues($('issues').hidden);showIssues((() => {try {return !!localStorage.getItem('tools.ui.issues');} catch {return false;}})());
 reloadGame();
 
-window.__ui = {S, DOCS, edit, editLocal, save, saveAll, cancelDoc, dropDoc, renameDoc, isDirty, undoOf: (w = curWhere()) => DOCS.get(w)?.undo ?? [], select, clickDoc, closeDoc, tab: () => TAB, selectNode, moveNode, moveTo, addNew, addAt, addHere, undoRedo, nodeAt, nodeIn, docOf, reload, TPL, FOLD, foldAll, JDRAFT, setJsonMode};
+window.__ui = {S, DOCS, edit, editLocal, save, saveAll, cancelDoc, dropDoc, renameDoc, isDirty, undoOf: (w = curWhere()) => DOCS.get(w)?.undo ?? [], select, clickDoc, closeDoc, tab: () => TAB, selectNode, moveNode, moveTo, addNew, addAt, peek, TRY, undoRedo, nodeAt, nodeIn, docOf, reload, TPL, FOLD, foldAll, JDRAFT, setJsonMode};
