@@ -652,7 +652,8 @@ run('ui-tool', async t => {
         const out = {def: P.style.height};
         out.order = [...doc.getElementById('left').children].map(e => e.id || e.className).join();
         const title = doc.getElementById('treeTitle');
-        out.title = [title.firstChild.textContent, getComputedStyle(title).backgroundColor, getComputedStyle(P.querySelector('.sec')).backgroundColor];
+        out.title = [title.firstChild.textContent, getComputedStyle(title).backgroundColor, getComputedStyle(P.querySelector('.sec')).backgroundColor,
+                     getComputedStyle(P.querySelector('.tab.on')).backgroundColor, getComputedStyle(P.querySelector('.tab:not(.on)')).backgroundColor];
         const sb = P.querySelector('.sec').getBoundingClientRect(), [ra, rb] = [...P.querySelectorAll('.tab')].map(e => e.getBoundingClientRect());
         out.tabFill = [ra.left === sb.left, ra.right === rb.left, [ra, rb].every(r => r.top === sb.top && r.bottom === sb.bottom)];
         const h0 = hgt(tree);
@@ -689,7 +690,7 @@ run('ui-tool', async t => {
     t.eq('左欄順序：清單（tag）｜把手｜元件｜檢查列', pane.order, 'ldocs,pane-grip,ltree,ibar,status');
     t.eq('預設高度 320', pane.def, '320px');
     t.eq('tag 貼滿：左貼齊、兩個相連、上下撐滿', JSON.stringify(pane.tabFill), '[true,true,true]');
-    t.eq('標題黃底、元件標題帶目前 id', JSON.stringify(pane.title), '["元件inv","rgb(201, 162, 39)","rgb(201, 162, 39)"]');
+    t.eq('元件標題黃底帶目前 id；tag 列左欄底色、選中的 tag 黃、沒選中的左欄底色', JSON.stringify(pane.title), '["元件inv","rgb(201, 162, 39)","rgb(37, 39, 43)","rgb(201, 162, 39)","rgb(37, 39, 43)"]');
     t.eq('拖清單｜元件把手：元件跟著變、記住', JSON.stringify(pane.drag), '["290px",true,"290"]');
     t.check('拖太下面：元件樹至少留 80', pane.max);
     t.eq('拖太上面：最少 40', pane.min, '40px');
