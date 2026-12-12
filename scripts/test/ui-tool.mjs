@@ -41,10 +41,18 @@ run('ui-tool', async t => {
 
         localStorage.removeItem('tools.ui.sel');
         await T.setProject(proj);
-        if (!await until(() => doc.querySelector('.docs .item[data-id="inv"]'))) throw new Error(`清單沒有 inv：${doc.getElementById('lpanels').textContent}｜${doc.getElementById('status').textContent}｜${JSON.stringify(win.__warns ?? [])}`);
+        if (!await until(() => doc.querySelector('.docs .item[data-id="inv"]'))) throw new Error(`清單沒有 inv：${doc.getElementById('ldocs').textContent}｜${doc.getElementById('status').textContent}｜${JSON.stringify(win.__warns ?? [])}`);
         const lab = () => doc.getElementById('game').contentWindow.__ul;
         await until(() => U.S.ready && lab(), 600);
-        out.list = [...doc.querySelectorAll('.docs .item')].map(e => e.dataset.id).join();
+        // tag 面板｜樣板：一次只列一種、＋跟著 tag、記 tools.ui.tab、手動切不動預覽
+        const tabBtn = (k) => doc.querySelector(`#ldocs .tab[data-tab="${k}"]`);
+        const ids = () => [...doc.querySelectorAll('.docs .item')].map(e => e.dataset.id);
+        const pIds = ids();
+        out.tab0 = [U.tab(), tabBtn('panel').classList.contains('on'), tabBtn('panel').querySelector('.n').textContent, doc.querySelector('#ldocs .sec > button:last-child').title];
+        tabBtn('template').click();
+        out.tab1 = [U.tab(), win.localStorage.getItem('tools.ui.tab'), ids().every(id => id in U.S.ui.templates), doc.querySelector('#ldocs .sec > button:last-child').title.startsWith('新增樣板'), U.S.open.length];
+        out.list = [...pIds, ...ids()].join();
+        tabBtn('panel').click();
         out.noIssue = U.S.issues.length;
         out.start = [U.S.open.length, lab()._P.length, doc.getElementById('tree').textContent, doc.querySelectorAll('.docs .item.sel, .docs .item.open').length];
 
@@ -313,6 +321,11 @@ run('ui-tool', async t => {
         ctrlClick('p2');
         await until(() => lab()._P.length === 2 && lab()._id === 'p2');
         out.multi = [lab()._P.map(e => e.id).join(), U.S.sel.id, cls('inv'), cls('p2'), doc.querySelector('#tree .item .t').textContent, lab()._hitAny(...invPt)?.e.id];
+        // 切到樣板 tag：面板 tag 上 ◦＝預覽裡還開著不是目前的；切回來就不畫
+        doc.querySelector('#ldocs .tab[data-tab="template"]').click();
+        out.tabOpen = [!!doc.querySelector('#ldocs .tab[data-tab="panel"] .topen'), U.S.open.length, U.S.sel.id];
+        doc.querySelector('#ldocs .tab[data-tab="panel"]').click();
+        out.tabOpen.push(!!doc.querySelector('#ldocs .tab[data-tab="panel"] .topen'));
         ctrlClick('inv');
         await until(() => lab()._id === 'inv');
         out.sw =[U.S.sel.id, cls('inv'), cls('p2'), lab()._hitAny(...invPt)?.e.id, lab()._P.length, lab()._P.find(e => e.id === 'inv').frame.constructor.name];
@@ -362,9 +375,19 @@ run('ui-tool', async t => {
         out.goto = U.S.sel && `${U.S.sel.kind}.${U.S.sel.id}`;
         await until(() => lab()._id === 'row9');
         out.tplOnly = [U.S.open.map(o => o.id).join(), lab()._P.length];
+        // 目前的換成另一種＝tag 跟過去；手動切走、目前的沒換人＝不拉回
+        out.tabFollow = [U.tab()];
         U.select({kind: 'panel', id: 'inv'});
         await until(() => lab()._id === 'inv');
         out.tplGone = U.S.open.map(o => o.id).join();
+        out.tabFollow.push(U.tab());
+        doc.querySelector('#ldocs .tab[data-tab="template"]').click();
+        await U.edit(ui => {ui.panels.inv.children[1].tabtest = 1;});
+        U.selectNode([1]);
+        out.tabFollow.push(U.tab(), !!doc.querySelector('#ldocs .tab[data-tab="panel"] .tdirty'), !!doc.querySelector('.docs .item[data-id="inv"]'));
+        await U.undoRedo(true, 'panels.inv');
+        out.tabFollow.push(U.isDirty(U.DOCS.get('panels.inv')));
+        doc.querySelector('#ldocs .tab[data-tab="panel"]').click();
 
         // 選樣板 → 預覽建樣板
         await U.edit(ui => {ui.templates.row2 = {type: 'panel', children: [{type: 'rect', id: 'box', width: 40, height: 30}]};});
@@ -390,6 +413,7 @@ run('ui-tool', async t => {
         tclick(at('1.t.0', 1));
         await until(() => U.S.path?.join('.') === '1.t.0');
         out.tPick = [U.S.path.join('.'), TL._selI, doc.querySelector('#right .sec').textContent.startsWith('⧉ 樣板 trow'), trow('1.t.0').classList.contains('sel')];
+        out.tPickTab = U.tab();
         tclick(atL('1.t.0', 1), {alt: true});
         await until(() => U.S.path?.join('.') === '1.t');
         const tUp1 = U.S.path.join('.');
@@ -430,11 +454,12 @@ run('ui-tool', async t => {
         out.tNoRows = doc.getElementById('status').textContent;
         // 左欄樣板列 ↗：打開用它的面板、選中樣板根
         for (const o of [...U.S.open]) U.closeDoc(o);
+        doc.querySelector('#ldocs .tab[data-tab="template"]').click();
         const go = doc.querySelector('.docs .item[data-id="trow"] .goto');
         out.tGotoBtn = go?.textContent;
         go.click();
         await until(() => lab()._id === 'tp');
-        out.tGoto = [U.S.sel.kind, U.S.sel.id, U.S.path.join('.'), U.S.open.map(o => o.id).join()];
+        out.tGoto = [U.S.sel.kind, U.S.sel.id, U.S.path.join('.'), U.S.open.map(o => o.id).join(), U.tab()];
         // 樣板改的算樣板自己的：tp 沒有草稿、trow 有；Ctrl+Z 在樣板子樹＝退樣板
         U.selectNode([1, 't', 0]);
         await U.edit(ui => {ui.templates.trow.children.find(c => c.type === 'text').id = 'nm3';});
@@ -483,7 +508,9 @@ run('ui-tool', async t => {
     }, UI_JSON, LOCAL, UI_SRC, ROLE);
 
     if (r.ERR) throw new Error(r.ERR);
-    t.eq('清單照 ui.json 的面板＋樣板', r.list, PANEL_IDS);
+    t.eq('清單照 ui.json 的面板＋樣板（兩個 tag 加起來）', r.list, PANEL_IDS);
+    t.eq('tag 預設面板、反白、數字、＋新增面板', JSON.stringify(r.tab0), JSON.stringify(['panel', true, String(Object.keys(JSON.parse(UI_JSON).panels).length), '新增面板']));
+    t.eq('點樣板 tag：只列樣板、＋新增樣板、記住、不開預覽', JSON.stringify(r.tab1), '["template","template",true,true,0]');
     t.eq('ui.json 沒有問題', r.noIssue, 0);
     t.eq('一進來全部關著', JSON.stringify(r.start), '[0,0,"選一個面板或樣板",0]');
     t.check('節點樹列出所有節點', r.tree > 20, `${r.tree} 列`);
@@ -562,6 +589,8 @@ run('ui-tool', async t => {
     t.eq('點關著的列＝其他關掉、只留它', JSON.stringify(r.only), '["inv","inv",""]');
     t.eq('刪除目前的＝從開著的拿掉、最後打開的接手', JSON.stringify(r.delOpen), '["inv","inv"]');
     t.eq('取消勾選回空殼', r.back, 'LabFrame');
+    t.eq('tag ◦＝另一種還開著不是目前的、手動切不動預覽', JSON.stringify(r.tabOpen), '[true,2,"p2",false]');
+    t.eq('目前的換種類＝tag 跟；手動切走不拉回、面板 tag ●、改完 undo 乾淨', JSON.stringify(r.tabFollow), '["template","panel","template",true,false,false]');
     t.eq('翻譯分頁 ↗ 跳過來選到', r.goto, 'template.row9');
     t.eq('樣板獨佔：其他都關', JSON.stringify(r.tplOnly), '["row9",1]');
     t.eq('開面板＝樣板關掉', r.tplGone, 'inv');
@@ -578,7 +607,8 @@ run('ui-tool', async t => {
     t.check('樣板：樣板根不能刪', r.tRootDel);
     t.check('樣板：沒有列＝狀態列提示', r.tNoRows.includes('沒有列'), r.tNoRows);
     t.eq('樣板：左欄 ↗', r.tGotoBtn, '↗');
-    t.eq('樣板：↗ 打開用它的面板、選中樣板根', JSON.stringify(r.tGoto), '["panel","tp","1.t","tp"]');
+    t.eq('樣板：↗ 打開用它的面板、選中樣板根', JSON.stringify(r.tGoto), '["panel","tp","1.t","tp","panel"]');
+    t.eq('面板裡就地編樣板：tag 不動', r.tPickTab, 'panel');
     t.eq('樣板：面板裡改樣板＝樣板自己的草稿', JSON.stringify(r.tOwn), '[true,false]');
     t.eq('樣板：Ctrl+Z 在樣板子樹＝退樣板', r.tUndo, 'nm2');
     t.eq('摺疊：根沒箭頭、list ▾、葉子空', JSON.stringify(r.fArrow), '[false,"▾","",""]');
@@ -609,7 +639,7 @@ run('ui-tool', async t => {
     const pane = await t.page.evaluate(async () => {
         const w = window.__tools.S.frames.ui.contentWindow, doc = w.document, U = w.__ui;
         const until = async (f) => {for (let i = 0; i < 100; i++) {if (f()) return true; await new Promise(r => setTimeout(r, 50));} return false;};
-        const P = doc.getElementById('lpanels'), T = doc.getElementById('ltpls'), tree = doc.getElementById('ltree'), I = doc.getElementById('issues');
+        const P = doc.getElementById('ldocs'), tree = doc.getElementById('ltree'), I = doc.getElementById('issues');
         const grips = [...doc.querySelectorAll('.pane-grip')];
         const hgt = (e) => Math.round(e.getBoundingClientRect().height);
         const bottom = (e) => Math.round(e.getBoundingClientRect().bottom);
@@ -619,25 +649,19 @@ run('ui-tool', async t => {
             g.dispatchEvent(new PointerEvent('pointermove', {clientY: y + dy, bubbles: true}));
             g.dispatchEvent(new PointerEvent('pointerup', {clientY: y + dy, bubbles: true}));
         };
-        const out = {def: [P.style.height, T.style.height]};
+        const out = {def: P.style.height};
         out.order = [...doc.getElementById('left').children].map(e => e.id || e.className).join();
         const title = doc.getElementById('treeTitle');
         out.title = [title.firstChild.textContent, getComputedStyle(title).backgroundColor, getComputedStyle(P.querySelector('.sec')).backgroundColor];
-        const t0 = hgt(T), h0 = hgt(tree), b0 = bottom(tree);
-        drag(grips[0], 50);
-        out.drag = [P.style.height, hgt(T) === t0 - 50, hgt(tree) === h0 && bottom(tree) === b0, ['panels', 'templates'].map(k => w.localStorage.getItem(`tools.pane.ui.${k}`))];
+        const h0 = hgt(tree);
+        drag(grips[0], -30);
+        out.drag = [P.style.height, hgt(tree) === h0 + 30, w.localStorage.getItem('tools.pane.ui.docs')];
         drag(grips[0], 10000);
-        out.swapMax = [T.style.height, hgt(tree) === h0];
-        grips[0].dispatchEvent(new MouseEvent('dblclick', {bubbles: true}));
-        out.swapReset = [P.style.height, hgt(P) + hgt(T) === 200 + t0, hgt(tree) === h0];
-        drag(grips[1], -30);
-        out.tplDrag = [hgt(P), hgt(tree) === h0 + 30];
-        drag(grips[1], 10000);
         out.max = hgt(tree) >= 79;
-        drag(grips[1], -10000);
-        out.min = T.style.height;
-        grips.forEach(g => g.dispatchEvent(new MouseEvent('dblclick', {bubbles: true})));
-        out.reset = [P.style.height, T.style.height, ['panels', 'templates'].map(k => w.localStorage.getItem(`tools.pane.ui.${k}`))];
+        drag(grips[0], -10000);
+        out.min = P.style.height;
+        grips[0].dispatchEvent(new MouseEvent('dblclick', {bubbles: true}));
+        out.reset = [P.style.height, w.localStorage.getItem('tools.pane.ui.docs')];
 
         // 檢查清單：預設收起、按鈕開關（浮在元件樹上、不改它高度、記住）、數量變色、點一筆跳過去還開著
         const btn = doc.getElementById('btnIssues'), cnt = doc.getElementById('issueCount'), bar = doc.getElementById('ibar');
@@ -660,16 +684,13 @@ run('ui-tool', async t => {
         out.iClose = [I.hidden, btn.textContent, w.localStorage.getItem('tools.ui.issues')];
         return out;
     });
-    t.eq('左欄順序：面板｜把手｜樣板｜把手｜元件｜檢查列', pane.order, 'lpanels,pane-grip,ltpls,pane-grip,ltree,ibar,status');
-    t.eq('預設高度 200／120', JSON.stringify(pane.def), '["200px","120px"]');
+    t.eq('左欄順序：清單（tag）｜把手｜元件｜檢查列', pane.order, 'ldocs,pane-grip,ltree,ibar,status');
+    t.eq('預設高度 320', pane.def, '320px');
     t.eq('標題黃底、元件標題帶目前 id', JSON.stringify(pane.title), '["元件inv","rgb(201, 162, 39)","rgb(201, 162, 39)"]');
-    t.eq('拖面板｜樣板把手：只換這兩格、元件不動、兩個都記住', JSON.stringify(pane.drag), '["250px",true,true,["250","70"]]');
-    t.eq('面板｜樣板拖太下面：樣板最少 40、元件不動', JSON.stringify(pane.swapMax), '["40px",true]');
-    t.eq('雙擊面板｜樣板把手：面板回 200、差額給樣板、元件不動', JSON.stringify(pane.swapReset), '["200px",true,true]');
-    t.eq('拖樣板｜元件把手：面板不動、元件跟著變', JSON.stringify(pane.tplDrag), '[200,true]');
+    t.eq('拖清單｜元件把手：元件跟著變、記住', JSON.stringify(pane.drag), '["290px",true,"290"]');
     t.check('拖太下面：元件樹至少留 80', pane.max);
     t.eq('拖太上面：最少 40', pane.min, '40px');
-    t.eq('雙擊回預設、清掉記住的', JSON.stringify(pane.reset), '["200px","120px",[null,null]]');
+    t.eq('雙擊回預設、清掉記住的', JSON.stringify(pane.reset), '["320px",null]');
     t.eq('檢查清單預設收起', JSON.stringify(pane.iStart), '[true,"▴ 檢查"]');
     t.eq('按鈕展開：200 高、浮在元件樹上不改它、在按鈕列上面、記住', JSON.stringify(pane.iOpen), '[false,"▾ 檢查",200,true,true,"1"]');
     t.eq('數量：錯誤紅、警告橘', JSON.stringify(pane.iCount), '[true,"rgb(255, 102, 102)",true,"rgb(255, 170, 68)",false]');

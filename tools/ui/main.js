@@ -1,4 +1,4 @@
-// 介面分頁：編 public/assets/json/ui.json（docs/ui-editor.md）；左＝面板／樣板清單＋節點樹＋檢查、中＝iframe 跑遊戲 /?uilab=1、右＝選中節點的表單
+// 介面分頁：編 public/assets/json/ui.json（docs/ui-editor.md）；左＝面板｜樣板 tag 清單＋節點樹＋檢查、中＝iframe 跑遊戲 /?uilab=1、右＝選中節點的表單
 import {$, h, status, showWarn, ask} from '../common/dom.js';
 import * as SH from '../common/shell.js';
 import {resizeHeight} from '../common/splitter.js';
@@ -429,8 +429,26 @@ function selectNode(path)
 }
 
 // ---------- 左欄：清單 ----------
+// tag 面板｜樣板：手動點只換清單；目前的換人且是另一種＝自動切一次（手動切走後目前的沒換人就不拉回）；記 tools.ui.tab
+const KEY_TAB = 'tools.ui.tab';
+let TAB = (() => {try {return localStorage.getItem(KEY_TAB) === 'template' ? 'template' : 'panel';} catch {return 'panel';}})();
+let tabFor = null;
+function setTab(kind)
+{
+    TAB = kind;
+    try {localStorage.setItem(KEY_TAB, kind);}
+    catch {}
+}
+
 function renderList()
-{    const bad = (kind, id) => S.issues.some(x => x.where === `${kind === 'panel' ? 'panels' : 'templates'}.${id}`);
+{
+    const curKey = S.sel ? whereOf(S.sel.kind, S.sel.id) : null;
+    if (curKey !== tabFor)
+    {
+        tabFor = curKey;
+        if (S.sel && S.sel.kind !== TAB) setTab(S.sel.kind);
+    }
+    const bad = (kind, id) => S.issues.some(x => x.where === `${kind === 'panel' ? 'panels' : 'templates'}.${id}`);
     const rows = (kind, obj) => Object.keys(obj).map(id => {
         const cur = sameDoc(S.sel, {kind, id}), open = isOpen({kind, id});
         const st = DOCS.get(whereOf(kind, id)), dirty = !!st && isDirty(st);
@@ -450,14 +468,24 @@ function renderList()
             dirty && btn('save', '儲存', () => save([st])),
             dirty && btn('cancel', '取消', () => cancelDoc(st)));
     });
-    put($('lpanels'),
-        h('div', {class: 'sec'}, '面板', h('span', {class: 'grow'}),
+    const tab = (kind, label) => {
+        const key = kind === 'panel' ? 'panels' : 'templates', on = TAB === kind;
+        const dirty = dirtyDocs().some(st => st.where.startsWith(`${key}.`));
+        const warn = S.issues.some(x => x.where?.startsWith(`${key}.`));
+        const other = !on && S.open.some(o => o.kind === kind && !sameDoc(o, S.sel));
+        return h('button', {
+            class: `tab${on ? ' on' : ''}`, dataset: {tab: kind},
+            title: [`${label}清單`, dirty && '有未存', warn && '有檢查問題', other && '預覽裡還開著'].filter(Boolean).join('；'),
+            onclick: () => {if (!on) {setTab(kind); renderList();}},
+        }, label, h('span', {class: 'n'}, String(Object.keys(S.ui[key]).length)),
+            dirty && h('span', {class: 'tdirty'}, '●'), warn && h('span', {class: 'twarn'}, '⚠'), other && h('span', {class: 'topen'}, '◦'));
+    };
+    put($('ldocs'),
+        h('div', {class: 'sec'}, tab('panel', '面板'), tab('template', '樣板'), h('span', {class: 'grow'}),
             dirtyDocs().length >= 2 && h('button', {id: 'btnSaveAll', title: '儲存所有沒存的面板／樣板', onclick: saveAll}, '全部儲存'),
-            h('button', {title: '新增面板', onclick: () => newDoc('panel')}, '＋')),
-        rows('panel', S.ui.panels));
-    put($('ltpls'),
-        h('div', {class: 'sec'}, '樣板', h('span', {class: 'grow'}), h('button', {title: '新增樣板（list 的項目）', onclick: () => newDoc('template')}, '＋')),
-        rows('template', S.ui.templates));
+            TAB === 'panel' ? h('button', {title: '新增面板', onclick: () => newDoc('panel')}, '＋')
+                : h('button', {title: '新增樣板（list 的項目）', onclick: () => newDoc('template')}, '＋')),
+        TAB === 'panel' ? rows('panel', S.ui.panels) : rows('template', S.ui.templates));
 }
 
 // 面板裡用樣板 id 的 list：[{panel, path}]（path＝list 的路徑），照面板順序
@@ -1191,9 +1219,9 @@ addEventListener('keydown', (e) => {
 addEventListener('focus', () => reload());
 SH.onSaved((f) => {if (f === 'local.json') reload();});
 SH.onProject((dir) => {S.root = dir; reload();});
-// 面板｜樣板的把手只換這兩格（元件不動）、樣板｜元件的把手只換樣板跟元件；視窗縮放＝元件吸收
-const refitPanes = [resizeHeight($('ltpls'), 'templates', 120, $('ltree')), resizeHeight($('lpanels'), 'panels', 200, $('ltpls'), {swap: 'templates'})];
-addEventListener('resize', () => refitPanes.forEach(f => f()));
+// 清單｜元件的把手；視窗縮放＝元件吸收
+const refitPane = resizeHeight($('ldocs'), 'docs', 320, $('ltree'));
+addEventListener('resize', refitPane);
 // 檢查清單：只靠按鈕開關（浮在元件樹上、不佔位置），開關記 tools.ui.issues
 const showIssues = (on) => {
     $('issues').hidden = !on;
@@ -1204,4 +1232,4 @@ const showIssues = (on) => {
 $('btnIssues').onclick = () => showIssues($('issues').hidden);showIssues((() => {try {return !!localStorage.getItem('tools.ui.issues');} catch {return false;}})());
 reloadGame();
 
-window.__ui = {S, DOCS, edit, editLocal, save, saveAll, cancelDoc, dropDoc, renameDoc, isDirty, undoOf: (w = curWhere()) => DOCS.get(w)?.undo ?? [], select, clickDoc, closeDoc, selectNode, moveNode, moveTo, undoRedo, nodeAt, nodeIn, docOf, reload, TPL, FOLD, foldAll};
+window.__ui = {S, DOCS, edit, editLocal, save, saveAll, cancelDoc, dropDoc, renameDoc, isDirty, undoOf: (w = curWhere()) => DOCS.get(w)?.undo ?? [], select, clickDoc, closeDoc, tab: () => TAB, selectNode, moveNode, moveTo, undoRedo, nodeAt, nodeIn, docOf, reload, TPL, FOLD, foldAll};

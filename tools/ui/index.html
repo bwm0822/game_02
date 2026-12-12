@@ -12,6 +12,12 @@
     #left .sec .cur { font-weight: normal; margin-left: 6px; }
     #left .docs { overflow: auto; }
     #left .docs .sec { position: sticky; top: 0; z-index: 1; }
+    #left .sec .tab { background: transparent; color: #1d1f22; border-color: rgba(29, 31, 34, .5); font-weight: normal; }
+    #left .sec .tab.on { background: #1d1f22; color: #c9a227; border-color: #1d1f22; font-weight: bold; }
+    #left .sec .tab .n { opacity: .7; margin-left: 3px; }
+    #left .sec .tab .tdirty { color: #b55a00; margin-left: 2px; }
+    #left .sec .tab .twarn { color: #a32; margin-left: 2px; }
+    #left .sec .tab.on .tdirty, #left .sec .tab.on .twarn { color: #fc8; }
     #ltree { flex: 1; min-height: 0; display: flex; flex-direction: column; }
     #ltree .sec { flex: none; }
     #tree { flex: 1; min-height: 0; overflow: auto; padding-top: 4px; }
@@ -78,8 +84,7 @@
 <body>
 <main>
     <aside id="left">
-        <div id="lpanels" class="docs"></div>
-        <div id="ltpls" class="docs"></div>
+        <div id="ldocs" class="docs"></div>
         <div id="ltree"><div class="sec" id="treeTitle">元件</div><div id="tree"></div></div>
         <div id="ibar">
             <button id="btnIssues" title="檢查清單（開關）">▴ 檢查</button><span id="issueCount"></span><span class="grow"></span><button id="btnUndo" title="復原（Ctrl+Z，目前的面板／樣板；按儲存才寫檔）">↶</button><button id="btnRedo" title="重做（Ctrl+Y）">↷</button>
