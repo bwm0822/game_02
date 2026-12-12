@@ -121,6 +121,7 @@ const esc = (s) => s.replace(/[&<>]/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&
 
 function cls(tok, nxt)
 {
+    if (tok.t === 'fold') return 'fold';
     if (tok.t === 'p') return '{}'.includes(tok.v) ? 'brace' : '[]'.includes(tok.v) ? 'bracket' : 'punc';
     if ((tok.t === 'str' || tok.t === 'id') && nxt?.t === 'p' && nxt.v === ':') return 'key';
     return {str: 'str', num: 'num', lit: 'lit'}[tok.t] ?? '';
@@ -130,7 +131,8 @@ export function paint(src, toks, errTok)
 {
     let html = '', at = 0;
     toks.forEach((tok, j) => {
-        html += esc(src.slice(at, tok.s)) + `<span class="je-${tok === errTok ? 'err' : cls(tok, toks[j + 1])}">${esc(src.slice(tok.s, tok.e))}</span>`;
+        const k = tok !== errTok ? `je-${cls(tok, toks[j + 1])}` : tok.t === 'fold' ? 'je-fold je-err' : 'je-err';
+        html += esc(src.slice(at, tok.s)) + `<span class="${k}">${esc(src.slice(tok.s, tok.e))}</span>`;
         at = tok.e;
     });
     return html + esc(src.slice(at)) + '\n';
@@ -241,17 +243,68 @@ function onKey(ta, e)
     }
 }
 
+// ---------- 摺疊 ----------
+// 每個 { [ 配到的範圍＋JSON 路徑（容錯：配不起來的不列）；替身 token（t:'fold'）當一個值，順便寫上它的 path
+export function blocks(toks, base = [])
+{
+    const out = [], st = [];
+    const here = () => {const c = st.at(-1); return c ? [...c.path, c.obj ? c.key : c.idx] : base;};
+    toks.forEach((t, j) => {
+        const c = st.at(-1);
+        if (t.t === 'fold') {t.path = here(); return;}
+        if (t.t !== 'p')
+        {
+            if (c?.obj && (t.t === 'str' || t.t === 'id') && toks[j + 1]?.t === 'p' && toks[j + 1].v === ':') c.key = t.v;
+            return;
+        }
+        if (t.v === '{' || t.v === '[') st.push({s: t.s, path: here(), obj: t.v === '{', idx: 0});
+        else if (t.v === '}' || t.v === ']') {const o = st.pop(); if (o) out.push({s: o.s, e: t.e, path: o.path});}
+        else if (t.v === ',' && c && !c.obj) c.idx++;
+    });
+    return out;
+}
+
+const pk = (path) => JSON.stringify(path);
+const isDesc = (k, anc) => anc === '[]' ? k !== '[]' : k.startsWith(anc.slice(0, -1) + ',');
+export const phOf = (hid) => `${hid[0]} … ${hid.split('\n').length} 行 ${hid.at(-1)}`;
+
+// 把 set 裡有的（跨行的）區塊換成替身，只換最外層；回傳替身位置（相對 src）
+export function foldText(src, base, set)
+{
+    const bs = blocks(tokenize(src), base).filter(b => set.has(pk(b.path)) && src.slice(b.s, b.e).includes('\n')).sort((x, y) => x.s - y.s);
+    const ents = [];
+    let out = '', at = 0;
+    for (const b of bs)
+    {
+        if (b.s < at) continue;
+        out += src.slice(at, b.s);
+        const hid = src.slice(b.s, b.e), ph = phOf(hid);
+        ents.push({a: out.length, b: out.length + ph.length, hid, path: b.path});
+        out += ph;
+        at = b.e;
+    }
+    return {text: out + src.slice(at), ents};
+}
+
+const FOLD_KEY = 'tools.json.fold';
+const foldAll = () => {try {return JSON.parse(localStorage.getItem(FOLD_KEY) ?? '{}') ?? {};} catch {return {};}};
+
 // ---------- 元件 ----------
 // onApply(value)：失焦時沒錯就套用；onDraft(text, msg)：失焦時有錯，呼叫端自己留草稿
+// 摺疊：摺起來的區塊在 textarea 裡換成替身（ents），檢查／套用／草稿一律用展開的原文（full()）；
+// 摺／展開走 execCommand（可 Ctrl+Z），每次 input 比對前後文字重算替身位置，復原／重做把同一段放回原位就從 bats 救回
 export function jsonEdit({text, k, placeholder, onApply, onDraft, maxRows = 30})
 {
     const box = document.createElement('div');
     const area = document.createElement('div');
+    const gut = document.createElement('div');
+    const gin = document.createElement('div');
     const pre = document.createElement('pre');
     const ta = document.createElement('textarea');
     const btn = document.createElement('button');
     box.className = 'je';
     area.className = 'je-area';
+    gut.className = 'je-gut';
     pre.className = 'je-hl';
     ta.className = 'je-ta';
     btn.type = 'button';
@@ -259,16 +312,164 @@ export function jsonEdit({text, k, placeholder, onApply, onDraft, maxRows = 30})
     ta.wrap = 'off';
     ta.spellcheck = false;
     ta.placeholder = placeholder ?? '';
-    ta.value = text;
-    area.append(pre, ta);
+    gut.append(gin);
+    area.append(gut, pre, ta);
     box.append(area, btn);
 
-    let last;
+    let set = new Set(k !== undefined ? foldAll()[k] ?? [] : []);
+    let saved = pk([...set].sort());
+    const persist = () => {
+        const s = pk([...set].sort());
+        if (s === saved || k === undefined) return;
+        saved = s;
+        const all = foldAll();
+        if (set.size) all[k] = [...set]; else delete all[k];
+        localStorage.setItem(FOLD_KEY, JSON.stringify(all));
+    };
+    const init = foldText(text, [], set);
+    let ents = init.ents, bats = [], op = null, busy = false, prev = init.text, base = text, last, marks = [];
+    ta.value = init.text;
+
+    const full = () => {
+        let out = '', at = 0;
+        for (const t of ents) {out += ta.value.slice(at, t.a) + t.hid; at = t.b;}
+        return out + ta.value.slice(at);
+    };
+    // 原文位置 → 畫面位置；落在替身裡面＝ent
+    const fToD = (x) => {
+        let d = 0;
+        for (const t of ents)
+        {
+            const fa = t.a + d, fe = fa + t.hid.length;
+            if (x <= fa) break;
+            if (x < fe) return {d: t.a, ent: t};
+            d += t.hid.length - (t.b - t.a);
+        }
+        return {d: x - d};
+    };
+    const entInF = (s, e) => fToD(s).ent ?? fToD(e).ent;
+    const dtoks = () => {
+        const v = ta.value, out = [];
+        let at = 0;
+        for (const t of [...ents, {a: v.length, b: v.length}])
+        {
+            for (const x of tokenize(v.slice(at, t.a))) out.push({...x, s: x.s + at, e: x.e + at});
+            if (t.hid) out.push({t: 'fold', s: t.a, e: t.b, ent: t});
+            at = t.b;
+        }
+        return out;
+    };
+    const cut = (t, s, e) => s === e ? t.a < s && s < t.b : t.a < e && t.b > s;
+    const partial = (s, e) => ents.find(t => cut(t, s, e) && !(s <= t.a && t.b <= e));
+
+    // 文字換了：照前後共同的頭尾找出改的那段，碰到的替身整個丟進 bats，後面的平移，再看能不能救回
+    const reconcile = () => {
+        const o = prev, n = ta.value;
+        prev = n;
+        const hint = op;
+        op = null;
+        if (!ents.length && !bats.length) return;
+        const lim = Math.min(o.length, n.length);
+        let p = 0, q = 0;
+        while (p < lim && o[p] === n[p]) p++;
+        while (q < lim - p && o[o.length - 1 - q] === n[n.length - 1 - q]) q++;
+        if (hint) {p = Math.min(p, hint.s); q = Math.min(q, o.length - hint.e);}
+        let oe = o.length - q, ne = n.length - q;
+        for (const t of ents) if (cut(t, p, oe))
+        {
+            if (t.a < p) p = t.a;
+            if (t.b > oe) {ne += t.b - oe; oe = t.b;}
+        }
+        const drop = ents.filter(t => cut(t, p, oe));
+        ents = ents.filter(t => !drop.includes(t));
+        for (const t of ents) if (t.a >= oe) {t.a += ne - oe; t.b += ne - oe;}
+        const skip = bats.length;
+        if (drop.length) bats.push({at: p, text: o.slice(p, oe), ents: drop.map(t => ({...t, a: t.a - p, b: t.b - p}))});
+        for (let i = skip - 1; i >= 0; i--)
+        {
+            const bt = bats[i], end = bt.at + bt.text.length;
+            if (bt.at > p || end < ne || n.slice(bt.at, end) !== bt.text || ents.some(t => t.a < end && t.b > bt.at)) continue;
+            ents.push(...bt.ents.map(t => ({...t, a: t.a + bt.at, b: t.b + bt.at})));
+            ents.sort((x, y) => x.a - y.a);
+            bats.splice(i, 1);
+            break;
+        }
+        if (bats.length > 100) bats.splice(0, bats.length - 100);
+    };
+
+    const replace = (s, e, txt, add) => {
+        const top = ta.scrollTop, left = ta.scrollLeft, cs = ta.selectionStart, ce = ta.selectionEnd;
+        if (document.activeElement !== ta) ta.focus({preventScroll: true});
+        bats.push({at: s, text: txt, ents: add});
+        op = {s, e};
+        ta.setSelectionRange(s, e);
+        busy = true;
+        document.execCommand('insertText', false, txt);
+        busy = false;
+        const map = (x) => x <= s ? x : x >= e ? x + txt.length - (e - s) : s;
+        ta.setSelectionRange(map(cs), map(ce));
+        ta.scrollTop = top;
+        ta.scrollLeft = left;
+        sync();
+        persist();
+    };
+    const fold = (s, e, path, deep) => {
+        let hid = '', at = s;
+        for (const t of ents) if (t.a >= s && t.b <= e) {hid += ta.value.slice(at, t.a) + t.hid; at = t.b;}
+        hid += ta.value.slice(at, e);
+        set.add(pk(path));
+        if (deep) for (const b of blocks(tokenize(hid), path)) if (hid.slice(b.s, b.e).includes('\n')) set.add(pk(b.path));
+        const ph = phOf(hid);
+        replace(s, e, ph, [{a: 0, b: ph.length, hid, path}]);
+    };
+    const unfold = (t, deep) => {
+        const key = pk(t.path);
+        set.delete(key);
+        if (deep) for (const x of [...set]) if (isDesc(x, key)) set.delete(x);
+        const r = foldText(t.hid, t.path, set);
+        replace(t.a, t.b, r.text, r.ents);
+    };
+
+    const renderGut = (dt) => {
+        const v = ta.value, starts = [0];
+        for (let i = 0; i < v.length; i++) if (v[i] === '\n') starts.push(i + 1);
+        const lineOf = (x) => {
+            let lo = 0, hi = starts.length - 1;
+            while (lo < hi) {const m = (lo + hi + 1) >> 1; if (starts[m] <= x) lo = m; else hi = m - 1;}
+            return lo;
+        };
+        const at = new Map();
+        for (const b of blocks(dt))
+        {
+            const l = lineOf(b.s);
+            if (l !== lineOf(b.e - 1) && !(at.get(l)?.s < b.s)) at.set(l, b);
+        }
+        for (const t of dt) if (t.t === 'fold') at.set(lineOf(t.s), t);
+        marks = [...at.entries()];
+        gin.style.height = `calc(${starts.length} * 1.45em + 48px)`;
+        gin.innerHTML = marks.map(([l, m], i) => `<div class="je-gm" data-i="${i}" style="top: calc(${l} * 1.45em + 5px)" title="${m.ent ? '展開' : '摺疊'}（Alt＝連子孫）"><span>${m.ent ? '▸' : '▾'}</span></div>`).join('');
+    };
+
     const reason = () => `第 ${last.err.line} 行：${last.err.msg}`;
-    const sync = () => {pre.scrollTop = ta.scrollTop; pre.scrollLeft = ta.scrollLeft;};
+    const sync = () => {pre.scrollTop = gut.scrollTop = ta.scrollTop; pre.scrollLeft = ta.scrollLeft;};
     const refresh = () => {
-        last = parse(ta.value);
-        pre.innerHTML = paint(ta.value, last.toks, last.err?.tok);
+        last = parse(full());
+        const dt = dtoks();
+        let errD;
+        if (last.err)
+        {
+            const d = fToD(last.err.tok.s).d;
+            errD = dt.find(t => t.s <= d && d < t.e) ?? dt.find(t => t.s >= d);
+        }
+        pre.innerHTML = paint(ta.value, dt, errD);
+        renderGut(dt);
+        if (!last.err)
+        {
+            for (const t of dt) if (t.t === 'fold') t.ent.path = t.path;
+            const ps = ents.map(t => pk(t.path));
+            set = new Set([...ps, ...[...set].filter(x => ps.some(a => isDesc(x, a)))]);
+            persist();
+        }
         const fix = last.err?.fix;
         btn.className = fix ? 'je-fix' : 'je-bad';
         btn.classList.toggle('off', !last.err);
@@ -277,17 +478,67 @@ export function jsonEdit({text, k, placeholder, onApply, onDraft, maxRows = 30})
         ta.rows = Math.min(maxRows, Math.max(2, ta.value.split('\n').length));
         sync();
     };
-    ta.addEventListener('input', refresh);
+    // 只動到替身的一部分＝這次不算、把它展開
+    const guard = (e, s, en) => {
+        const t = partial(s, en);
+        if (!t) return false;
+        e.preventDefault();
+        unfold(t);
+        return true;
+    };
+    const BACK = /^delete\w*Backward$/, FWD = /^delete\w*Forward$/;
+    // 改的那段一定從選取開始：頭尾比對遇到一樣的字（替身旁邊再打一個 [）才不會算到替身裡
+    const HINT = /^(insertText|insertLineBreak|insertParagraph|insertFromPaste|delete(?!ByDrag)\w*)$/;
+    ta.addEventListener('beforeinput', e => {
+        if (busy) return;
+        const s = ta.selectionStart, en = ta.selectionEnd;
+        op = HINT.test(e.inputType) ? {s, e: en} : null;
+        if (e.inputType.startsWith('history') || e.inputType === 'insertCompositionText') return;
+        if (s !== en) return guard(e, s, en);
+        if (BACK.test(e.inputType)) return guard(e, s - 1, s);
+        if (FWD.test(e.inputType)) return guard(e, s, s + 1);
+        if (e.inputType.startsWith('insert')) guard(e, s, s);
+    });
+    ta.addEventListener('input', () => {reconcile(); refresh();});
     ta.addEventListener('scroll', sync);
-    ta.addEventListener('keydown', e => onKey(ta, e));
-    ta.addEventListener('change', () => last.err ? onDraft(ta.value, reason()) : onApply(last.value));
+    ta.addEventListener('keydown', e => {
+        if (!(e.ctrlKey || e.altKey || e.metaKey || e.isComposing))
+        {
+            const s = ta.selectionStart, en = ta.selectionEnd, one = s === en;
+            if (e.key === 'Backspace' && (one ? guard(e, s - 1, s) : guard(e, s, en))) return;
+            if (e.key === 'Delete' && (one ? guard(e, s, s + 1) : guard(e, s, en))) return;
+            if ((e.key.length === 1 || e.key === 'Enter') && guard(e, s, en)) return;
+            if (e.key.length === 1 || /^(Enter|Tab|Backspace|Delete)$/.test(e.key)) op = {s, e: en};
+        }
+        onKey(ta, e);
+    });
+    ta.addEventListener('change', () => {
+        const f = full();
+        if (last.err) return onDraft(f, reason());
+        if (f === base) return;
+        base = f;
+        onApply(last.value);
+    });
+    gut.addEventListener('mousedown', e => e.preventDefault());
+    gut.addEventListener('click', e => {
+        const m = marks[e.target.closest('[data-i]')?.dataset.i]?.[1];
+        if (!m) return;
+        if (m.ent) unfold(m.ent, e.altKey);
+        else fold(m.s, m.e, m.path, e.altKey);
+    });
     // 不讓按鈕搶走焦點，修正才進得了 textarea 的復原紀錄、也不會先觸發 change
     btn.addEventListener('mousedown', e => e.preventDefault());
     btn.addEventListener('click', () => {
+        for (let i = 0; i < 50 && last.err?.fix; i++)
+        {
+            const t = entInF(last.err.fix.s, last.err.fix.e);
+            if (!t) break;
+            unfold(t);
+        }
         const fix = last.err?.fix;
         if (!fix) return;
         ta.focus();
-        ta.setSelectionRange(fix.s, fix.e);
+        ta.setSelectionRange(fToD(fix.s).d, fToD(fix.e).d);
         insert(ta, fix.text);
     });
     refresh();

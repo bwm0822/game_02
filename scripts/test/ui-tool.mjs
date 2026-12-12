@@ -543,6 +543,58 @@ run('ui-tool', async t => {
         setTa(ta().value.replace('"orientation": "y"', '"orientation": "x"'));
         out.jRoot = [U.S.ui.panels.tp.orientation, U.FOLD.has('panels.tp:1')];
         U.FOLD.delete('panels.tp:1');
+        // JSON 框摺疊（替身）
+        const gms = () => [...doc.querySelectorAll('#right .je-gm')].map(m => ({m, l: +/calc\((\d+)/.exec(m.getAttribute('style'))[1], t: m.textContent}));
+        const lineMark = (re) => gms().find(g => re.test(ta().value.split('\n')[g.l]));
+        const clickM = (g, alt) => g.m.dispatchEvent(new win.MouseEvent('click', {bubbles: true, altKey: !!alt}));
+        const exec = (cmd, v) => {ta().focus(); doc.execCommand(cmd, false, v);};
+        const selTa = (s, e) => {ta().focus(); ta().setSelectionRange(s, e ?? s);};
+        const chg = () => ta().dispatchEvent(new Event('change'));
+        await U.edit(ui => {ui.panels.tp.children.push({type: 'text', text: 'x'.repeat(100)});});
+        U.selectNode([]);
+        const nKids = U.S.ui.panels.tp.children.length;
+        clickM(lineMark(/"children"/));
+        const ph = () => /\[ … \d+ 行 \]/.exec(ta().value);
+        out.jfFold = [!!ph(), lineMark(/"children"/)?.t, JSON.parse(win.localStorage.getItem('tools.json.fold') ?? '{}')['panels.tp:'] ?? null];
+        // 摺著改別的地方：套用的是完整原文；重畫後摺疊還在
+        const ori = ta().value.indexOf('"orientation": "x"') + 16;
+        selTa(ori, ori + 1);
+        exec('insertText', 'y');
+        chg();
+        await until(() => U.S.ui.panels.tp.orientation === 'y');
+        out.jfApply = [U.S.ui.panels.tp.children.length === nKids, !!ph()];
+        // 只動到替身的一部分＝不算、展開；Ctrl+Z＝摺回去
+        selTa(ph().index + 3);
+        ta().dispatchEvent(new win.KeyboardEvent('keydown', {key: 'a', bubbles: true, cancelable: true}));
+        out.jfPartial = [!ph(), ta().value.includes('"children": [\n'), !ta().value.includes('a…')];
+        exec('undo');
+        out.jfUndo = !!ph();
+        // 整段選取刪掉＝連藏的一起；復原＝救回
+        const p0 = ph();
+        selTa(p0.index, p0.index + p0[0].length);
+        exec('delete');
+        out.jfDel = [!ph(), doc.querySelector('#right .je-bad, #right .je-fix') && !doc.querySelector('#right .je > button.off')];
+        exec('undo');
+        out.jfDelUndo = !!ph();
+        chg();
+        out.jfSame = U.S.ui.panels.tp.children.length === nKids;
+        // Alt＝連子孫：根摺成一行、再 Alt 展開全部
+        const jfBefore = ta().value.replace(/\[ … \d+ 行 \]/, '');
+        clickM(gms().find(g => g.l === 0), true);
+        out.jfAll = [ta().value.split('\n').length, ta().value.startsWith('{ … ')];
+        clickM(gms().find(g => g.l === 0), true);
+        out.jfAllOpen = [!ph(), !ta().value.includes('…'), ta().value.length > jfBefore.length];
+        // 錯誤藏在摺疊裡：替身標紅；按修正＝先展開再修
+        const kid = ta().value.indexOf('"children": [') + 14;
+        selTa(kid);
+        exec('insertText', '@');
+        clickM(lineMark(/"children"/));
+        out.jfErr = [!!ph(), !!doc.querySelector('#right .je-hl .je-fold.je-err'), doc.querySelector('#right .je > button').textContent];
+        doc.querySelector('#right .je > button').dispatchEvent(new win.MouseEvent('click', {bubbles: true}));
+        out.jfFix = [!ph(), !ta().value.includes('@'), doc.querySelector('#right .je > button').classList.contains('off')];
+        chg();
+        win.localStorage.removeItem('tools.json.fold');
+        await U.edit(ui => {ui.panels.tp.children.pop();});
         U.setJsonMode(false);
         out.jOff = [win.localStorage.getItem('tools.ui.json'), !!doc.querySelector('#right table'), !ta(), rb.classList.contains('json'), win.getComputedStyle(rb).overflowY];
         // 樣板改名：用它的面板有草稿＝擋
@@ -678,6 +730,16 @@ run('ui-tool', async t => {
     t.check('JSON：節點被改了＝丟草稿＋提示', r.jPrune[0] === 0 && r.jPrune[1].includes('丟掉 1 個'), JSON.stringify(r.jPrune));
     t.eq('JSON：樣板根改 templates', JSON.stringify(r.jTpl), '["名2",true]');
     t.eq('JSON：面板根不用 type、摺疊保留', JSON.stringify(r.jRoot), '["x",true]');
+    t.eq('JSON 摺疊：點 ▾＝替身、▸、記 localStorage', JSON.stringify(r.jfFold), '[true,"▸",["[\\"children\\"]"]]');
+    t.eq('JSON 摺疊：摺著套用＝完整原文、重畫還摺著', JSON.stringify(r.jfApply), '[true,true]');
+    t.eq('JSON 摺疊：動到替身一部分＝不算、展開', JSON.stringify(r.jfPartial), '[true,true,true]');
+    t.check('JSON 摺疊：Ctrl+Z 摺回去', r.jfUndo);
+    t.eq('JSON 摺疊：整段刪＝連藏的一起、出錯', JSON.stringify(r.jfDel), '[true,true]');
+    t.check('JSON 摺疊：刪掉再復原＝救回、套用不變', r.jfDelUndo && r.jfSame);
+    t.eq('JSON 摺疊：Alt 點根＝一行', JSON.stringify(r.jfAll), '[1,true]');
+    t.eq('JSON 摺疊：Alt 展開＝全部', JSON.stringify(r.jfAllOpen), '[true,true,true]');
+    t.eq('JSON 摺疊：錯誤在摺疊裡＝替身標紅', JSON.stringify(r.jfErr), '[true,true,"修正"]');
+    t.eq('JSON 摺疊：修正＝先展開再修', JSON.stringify(r.jfFix), '[true,true,true]');
     t.eq('右欄 title 黃底 15px、不在捲動區；JSON 框撐滿內容區、內容區不捲', JSON.stringify(r.jFill), '[true,true,true,false,"15px","rgb(201, 162, 39)"]');
     t.eq('JSON：切回表單、內容區自己捲', JSON.stringify(r.jOff), '["0",true,true,false,"auto"]');
     t.check('樣板改名：用它的面板有草稿＝擋', r.tRename.includes('tp 有沒存的修改'), r.tRename);
