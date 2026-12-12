@@ -1155,9 +1155,10 @@ const EXT = {align: {type: 'enum', values: ALIGNS}, expand: {type: 'bool'}, prop
 
 function renderForm()
 {
-    const box = $('right');
+    const box = $('rbody'), title = $('rtitle');
     const L = loc(S.ui, S.path), n = L.doc ? nodeAt(L.doc, L.p) : undefined;
-    if (!n) {box.replaceChildren(h('div', {class: 'dim'}, '選一個節點')); return;}
+    box.classList.toggle('json', !!n && JSON_MODE);
+    if (!n) {title.replaceChildren('節點'); box.replaceChildren(h('div', {class: 'dim'}, '選一個節點')); return;}
     const root = isRoot(S.path);
     const inTpl = S.path.includes(TPL);
     const params = root ? ROOT : SCHEMA[n.type]?.params ?? {};
@@ -1168,9 +1169,10 @@ function renderForm()
         setField('id', id || undefined);
     }});
     const issues = S.issues.filter(x => x.where === L.where && samePath(x.path, L.p));
+    put(title, inTpl && h('span', {class: 'tplmark'}, `⧉ 樣板 ${L.tpl} ›`), root ? `面板 ${S.sel.id}` : `${n.type}`,
+        h('span', {class: 'path'}, L.p.length ? L.p.join('.') : '根'),
+        h('button', {type: 'button', class: `jsonbtn${JSON_MODE ? ' on' : ''}`, title: '切換表單／JSON（這個節點連子樹）', onclick: () => setJsonMode(!JSON_MODE)}, JSON_MODE ? '表單' : 'JSON'));
     const head = [
-        h('div', {class: 'sec'}, inTpl && h('span', {class: 'tplmark'}, `⧉ 樣板 ${L.tpl} ›`), root ? `面板 ${S.sel.id}` : `${n.type}`, h('span', {class: 'hint'}, `  ${L.p.length ? L.p.join('.') : '根'}`),
-            h('button', {type: 'button', class: `jsonbtn${JSON_MODE ? ' on' : ''}`, title: '切換表單／JSON（這個節點連子樹）', onclick: () => setJsonMode(!JSON_MODE)}, JSON_MODE ? '表單' : 'JSON')),
         inTpl && h('div', {class: 'hint'}, `改的是 templates.${L.tpl}，每一列都會變`),
         issues.length && h('div', null, issues.map(x => h('div', {class: x.level === 'error' ? 'warn' : 'wmark'}, `⚠ ${x.msg}`))),
     ];

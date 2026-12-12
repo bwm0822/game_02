@@ -65,7 +65,7 @@ run('ui-tool', async t => {
         doc.querySelector('#tree .item[data-path="1"]').click();
         await until(() => lab()._sel === '1');
         out.selBox = lab()._g.commandBuffer.length > 0;
-        out.form = doc.querySelector('#right .sec').textContent.startsWith('panel');
+        out.form = doc.getElementById('rtitle').textContent.startsWith('panel');
 
         // 表單改 id → 草稿（不寫檔、左欄 ● 儲存 取消）→ Ctrl+S 存目前的、短節點一行
         const idInp = doc.querySelector('#right input[placeholder^="程式用"]');
@@ -412,7 +412,7 @@ run('ui-tool', async t => {
         const tclick = (xy, o = {}) => {TL._last = null; TL._down(ptr(...xy, {...o, t: performance.now() + 1000})); TL._up(ptr(...xy));};
         tclick(at('1.t.0', 1));
         await until(() => U.S.path?.join('.') === '1.t.0');
-        out.tPick = [U.S.path.join('.'), TL._selI, doc.querySelector('#right .sec').textContent.startsWith('⧉ 樣板 trow'), trow('1.t.0').classList.contains('sel')];
+        out.tPick = [U.S.path.join('.'), TL._selI, doc.getElementById('rtitle').textContent.startsWith('⧉ 樣板 trow'), trow('1.t.0').classList.contains('sel')];
         out.tPickTab = U.tab();
         tclick(atL('1.t.0', 1), {alt: true});
         await until(() => U.S.path?.join('.') === '1.t');
@@ -502,6 +502,9 @@ run('ui-tool', async t => {
         const ta = () => doc.querySelector('#right .je-ta');
         await until(() => ta());
         const setTa = (v) => {const e = ta(); e.value = v; e.dispatchEvent(new Event('input')); e.dispatchEvent(new Event('change'));};
+        const rb = doc.getElementById('rbody'), rt = doc.getElementById('rtitle');
+        const tb = ta().getBoundingClientRect(), bb = rb.getBoundingClientRect();
+        out.jFill = [Math.abs(tb.bottom - bb.bottom) < 16, rb.scrollHeight <= rb.clientHeight + 1, tb.height > 100, rb.contains(rt), win.getComputedStyle(rt).fontSize, win.getComputedStyle(rt).backgroundColor];
         out.jShow = [win.localStorage.getItem('tools.ui.json'), doc.querySelector('#right .jsonbtn').textContent, ta().value.includes('"item": "trow"'), ta().value.includes('nm2')];
         const jN = U.undoOf('panels.tp').length;
         setTa('{"type": "list", "id": "ls2", "item": "trow", "orientation": "y"}');
@@ -541,7 +544,7 @@ run('ui-tool', async t => {
         out.jRoot = [U.S.ui.panels.tp.orientation, U.FOLD.has('panels.tp:1')];
         U.FOLD.delete('panels.tp:1');
         U.setJsonMode(false);
-        out.jOff = [win.localStorage.getItem('tools.ui.json'), !!doc.querySelector('#right table'), !ta()];
+        out.jOff = [win.localStorage.getItem('tools.ui.json'), !!doc.querySelector('#right table'), !ta(), rb.classList.contains('json'), win.getComputedStyle(rb).overflowY];
         // 樣板改名：用它的面板有草稿＝擋
         await U.edit(ui => {ui.panels.tp.children[0].text = '改';});
         await U.renameDoc('template', 'trow');
@@ -675,7 +678,8 @@ run('ui-tool', async t => {
     t.check('JSON：節點被改了＝丟草稿＋提示', r.jPrune[0] === 0 && r.jPrune[1].includes('丟掉 1 個'), JSON.stringify(r.jPrune));
     t.eq('JSON：樣板根改 templates', JSON.stringify(r.jTpl), '["名2",true]');
     t.eq('JSON：面板根不用 type、摺疊保留', JSON.stringify(r.jRoot), '["x",true]');
-    t.eq('JSON：切回表單', JSON.stringify(r.jOff), '["0",true,true]');
+    t.eq('右欄 title 黃底 15px、不在捲動區；JSON 框撐滿內容區、內容區不捲', JSON.stringify(r.jFill), '[true,true,true,false,"15px","rgb(201, 162, 39)"]');
+    t.eq('JSON：切回表單、內容區自己捲', JSON.stringify(r.jOff), '["0",true,true,false,"auto"]');
     t.check('樣板改名：用它的面板有草稿＝擋', r.tRename.includes('tp 有沒存的修改'), r.tRename);
     t.eq('沒有警告', JSON.stringify(r.warns), '[]');
 
