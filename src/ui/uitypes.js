@@ -18,7 +18,7 @@ const MAKE =
     text: (s, n, R) => ui.uBbc(s, clean({text:R.text(n) ?? '', fontSize:n.fontSize, color:n.color, wrapWidth:n.wrapWidth, images:R.images(n.images)})),
     rect: (s, n, R) => ui.uRect(s, clean({width:n.width, height:n.height, ...R.bg(n.bg)})),
     top: (s, n, R) => ui.uTop(s, {text:R.text(n), onclose:() => R.frame.close()}),
-    storage: (s, n) => ui.uStorage(s, clean({column:n.column, row:n.row, slotSize:n.slotSize})),
+    storage: (s, n, R) => ui.uStorage(s, clean({column:n.column, row:n.row, slotSize:n.slotSize, bg:R.bg(n.bg)})),
     equip: (s, n) => {const S = n.size ?? GM.SLOT_SIZE; return new EquipSlot(s, S, S, n.slot, {cat:cat(n.cat)});},
     doll: (s, n, R) => new Doll(s, n.width ?? GM.SLOT_SIZE, n.height ?? GM.SLOT_SIZE, clean({bg:R.bg(n.bg)})),
     pic: (s, n, R) => new ui.Pic(s, n.width ?? GM.PORTRAITS_W, n.height ?? GM.PORTRAITS_H, clean({bg:R.bg(n.bg)})),

@@ -703,6 +703,7 @@ export function uStorage(scene, config={})
         row = 4,
         slotSize = GM.SLOT_SIZE,
         space = {...UI.SPACE.LRTB_5,column:5,row:5},
+        bg,
         ext,
     } = config;
 
@@ -713,7 +714,7 @@ export function uStorage(scene, config={})
     const scroll = scene.rexUI.add.scrollablePanel({
         width: w,
         height: h,
-        background: uRect(scene, UI.BG.BORDER),
+        background: bg ? uRect(scene, bg) : undefined,
         panel: { child: innerPanel },
         scrollMode: 0,
         slider: {

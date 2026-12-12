@@ -13,7 +13,7 @@ export const SCHEMA =
     text:    {params:{...TEXT, fontSize:{type:'num'}, color:{type:'str'}, wrapWidth:{type:'num'}, images:{type:'json'}}},
     rect:    {params:{...SIZE, bg:{type:'bg'}}},
     top:     {params:TEXT, ext:{padding:{left:0, right:0}, expand:true, key:'top'}},
-    storage: {params:{column:{type:'num', def:4}, row:{type:'num', def:4}, slotSize:{type:'num'}}},
+    storage: {params:{column:{type:'num', def:4}, row:{type:'num', def:4}, slotSize:{type:'num'}, bg:{type:'bg'}}},
     equip:   {params:{slot:{type:'num'}, cat:{type:'cat'}, size:{type:'num'}}},
     doll:    {params:{...SIZE, bg:{type:'bg'}}},
     pic:     {params:{...SIZE, bg:{type:'bg'}}},
