@@ -817,7 +817,7 @@ export class Doll extends Pic
     _fit()
     {
         const sps = this._shape.getAll();
-        if(sps.length===0) {return;}
+        if(sps.length===0) {this._box = null; return;}
         let l=Infinity, r=-Infinity, t=Infinity, b=-Infinity;
         sps.forEach((sp)=>{
             const x = sp.x - sp.originX*sp.displayWidth;
@@ -825,11 +825,28 @@ export class Doll extends Pic
             l = Math.min(l, x); r = Math.max(r, x+sp.displayWidth);
             t = Math.min(t, y); b = Math.max(b, y+sp.displayHeight);
         });
+        this._box = {l, r, t, b};
+        this._place();
+    }
+
+    // expand/proportion 撐大時實際大小在 layout 後才知道，照當下大小重擺
+    _place()
+    {
+        if(!this._box) {return;}
+        const {l, r, t, b} = this._box;
+        const w = this.width || this._w, h = this.height || this._h;
         const pad = 10;
-        const s = Math.min((this._w-pad*2)/(r-l), (this._h-pad*2)/(b-t));
+        const s = Math.min((w-pad*2)/(r-l), (h-pad*2)/(b-t));
         this._shape.setScale(s);
         this._shape.x = -(l+r)/2*s;
-        this._shape.y = this._h/2 - pad - b*s;
+        this._shape.y = h/2 - pad - b*s;
+    }
+
+    resize(w, h)
+    {
+        super.resize(w, h);
+        this._place?.();
+        return this;
     }
 
     update(owner)
