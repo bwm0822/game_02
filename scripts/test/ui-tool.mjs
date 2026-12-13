@@ -740,7 +740,7 @@ run('ui-tool', async t => {
     t.eq('JSON 摺疊：Alt 展開＝全部', JSON.stringify(r.jfAllOpen), '[true,true,true]');
     t.eq('JSON 摺疊：錯誤在摺疊裡＝替身標紅', JSON.stringify(r.jfErr), '[true,true,"修正"]');
     t.eq('JSON 摺疊：修正＝先展開再修', JSON.stringify(r.jfFix), '[true,true,true]');
-    t.eq('右欄 title 黃底 15px、不在捲動區；JSON 框撐滿內容區、內容區不捲', JSON.stringify(r.jFill), '[true,true,true,false,"15px","rgb(201, 162, 39)"]');
+    t.eq('右欄 title 黃底 16px、不在捲動區；JSON 框撐滿內容區、內容區不捲', JSON.stringify(r.jFill), '[true,true,true,false,"16px","rgb(201, 162, 39)"]');
     t.eq('JSON：切回表單、內容區自己捲', JSON.stringify(r.jOff), '["0",true,true,false,"auto"]');
     t.check('樣板改名：用它的面板有草稿＝擋', r.tRename.includes('tp 有沒存的修改'), r.tRename);
     t.eq('沒有警告', JSON.stringify(r.warns), '[]');
@@ -966,6 +966,7 @@ run('ui-tool', async t => {
         const box = (k) => doc.querySelector(`#rbody [data-space="space"][data-k="${k}"]`);
         const fold = (k) => doc.querySelector(`#rbody td[data-space-fold="${k}"]`);
         const sum = (k) => fold(k)?.parentElement.querySelector('.spsum')?.textContent ?? null;
+        const kTip = (k) => [...doc.querySelectorAll('#rbody td.k')].find(td => td.textContent === k)?.title;
         const fire = (e, v) => {e.value = v; e.dispatchEvent(new w.Event('change'));};
         const root = () => U.S.ui.panels.sp.space;
         await until(() => box('$'));
@@ -974,6 +975,7 @@ run('ui-tool', async t => {
         await until(() => box('left'));
         out.grey = [box('$').value, box('left').value, box('left').placeholder, box('item').placeholder];
         out.sel = [box('$').tagName, box('$').options[0].text, [...box('$').options].length > 2];
+        out.tips = [box('$').title.startsWith('{left:10, '), fold('space').title.split('\n')[0], kTip('item'), kTip('orientation')];
         const n0 = U.undoOf().length;
         fire(box('item'), '5');
         await until(() => root()?.item === 5);
@@ -1010,6 +1012,7 @@ run('ui-tool', async t => {
         await until(() => tb('gap'));
         const keys = [...doc.querySelectorAll('#rbody [data-space="tabSpace"]')].map(e => e.dataset.k).join();
         const bad = [...doc.querySelectorAll('#rbody table.space td.k')].find(td => td.textContent === '⚠ itme');
+        out.tabTips = [kTip('gap'), kTip('offset'), kTip('page'), kTip('align'), kTip('▸ padding')?.split('\n')[0], kTip('id')];
         out.tab = [keys, tb('gap').value, tb('left').placeholder, tb('offset').placeholder, bad?.title,
                    doc.querySelector('#rbody input[data-space="space"][data-k="left"]').placeholder];
         doc.querySelector('#rbody button[data-space-del="itme"]').click();
@@ -1031,8 +1034,12 @@ run('ui-tool', async t => {
     t.eq('space：預設摺著、底照樣在、沒寫 key 沒摘要', JSON.stringify(sp.folded), '["▸ space",false,null]');
     t.eq('space：底＋格子、灰字＝底的值', JSON.stringify(sp.grey), '["FRAME","","10","10"]');
     t.eq('space：底＋格子＝{$,…}、同格連改一步 undo、改值不摺回去', JSON.stringify(sp.obj), '["{\\"$\\":\\"FRAME\\",\\"item\\":6}",1,"▾ space"]');
-    t.eq('space：摺著＝底＋摘要只列有寫的 key', JSON.stringify(sp.sum), '["FRAME","item 6"]');
-    t.eq('tabSpace：摺著標 ⚠、不認得的 key 紅字、不強制展開', JSON.stringify(sp.tabFold), '["▸ ⚠ tabSpace","gap 4 · itme 1","itme 1",false]');
+    t.eq('space：摺著＝只有底、沒有摘要', JSON.stringify(sp.sum), '["FRAME",null]');
+    t.eq('tabSpace：摺著標 ⚠、沒有摘要、不強制展開', JSON.stringify(sp.tabFold), '["▸ ⚠ tabSpace",null,null,false]');
+    t.eq('hover：底＝JSON、欄位名／space key／一般屬性＝說明', JSON.stringify(sp.tips),
+         '[true,"內距＋子節點間距","子節點之間的間距","子節點排列方向：x＝橫排、y＝直排"]');
+    t.eq('hover：tabSpace key、tabs 屬性、在父層裡怎麼排、id＝說明', JSON.stringify(sp.tabTips),
+         '["分頁鈕跟內容頁的距離","第一顆分頁鈕離邊的距離","內容頁：scroll＝可以捲、sizer＝一般容器","在父層那一格裡怎麼對齊","自己外圍的留白","程式用 this.$(id) 拿這個元件"]');
     t.eq('同節點重畫不摺回去', JSON.stringify(sp.keep), '[true,"▾ tabSpace"]');
     t.eq('換節點＝摺回去', JSON.stringify(sp.back), '["▸ space",false]');
     t.eq('space：清掉底＝物件、灰字回預設', JSON.stringify(sp.noBase), '["{\\"item\\":6}","0"]');
