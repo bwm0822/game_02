@@ -1208,6 +1208,12 @@ function spaceRow(key, spec, n, set, redraw)
         }}, `${open ? '▾' : '▸'} ${warn ? '⚠ ' : ''}${key}`),
         h('td', null, h('div', {class: 'spbase'}, f.base), open && f.table));
 }
+function spaceTip(base)
+{
+    let miss = false;
+    const own = spaceOwn(base, UI.SPACE, () => {miss = true;});
+    return miss ? `UI.SPACE 沒有 ${base}` : own ? `{${Object.entries(own).map(([k, x]) => `${k}:${x}`).join(', ')}}` : '';
+}
 function spaceField(key, spec, n, set)
 {
     const v = n[key], base = spaceBase(v), rest = spaceRest(v);
@@ -1217,15 +1223,13 @@ function spaceField(key, spec, n, set)
     const mk = (k) => `space:${S.sel?.kind}.${S.sel?.id}:${(S.path ?? []).join('.')}:${key}.${k}`;
     // 下拉只列名字；目前是數字／查不到的名字＝最上面多一項照原樣選著，新數字去四格填
     const names = spaceNames(), odd = base !== undefined && !names.includes(base);
-    const own = spaceOwn(base, UI.SPACE);
-    const tip = miss ? `UI.SPACE 沒有 ${base}` : own ? `{${Object.entries(own).map(([k, x]) => `${k}:${x}`).join(', ')}}` : '';
-    const baseInp = h('select', {class: miss ? 'bad' : '', title: tip, dataset: {space: key, k: '$'}, onchange: (e) => {
+    const baseInp = h('select', {class: miss ? 'bad' : '', title: spaceTip(base), dataset: {space: key, k: '$'}, onchange: (e) => {
         const s = e.target.value;
         set(spaceJoin(s === '' ? undefined : odd && s === String(base) ? base : s, rest));
     }},
         h('option', {value: '', selected: base === undefined}, '（無）'),
-        odd && h('option', {value: String(base), selected: true}, typeof base === 'number' ? `${base}（數字）` : `⚠ ${base}`),
-        names.map(x => h('option', {value: x, selected: x === base}, x)));
+        odd && h('option', {value: String(base), selected: true, title: spaceTip(base)}, typeof base === 'number' ? `${base}（數字）` : `⚠ ${base}`),
+        names.map(x => h('option', {value: x, selected: x === base, title: spaceTip(x)}, x)));
     const cell = (k) => h('input', {type: 'number', step: 1, value: rest[k] ?? '', placeholder: grey[k] ?? 0, dataset: {space: key, k}, onchange: (e) => {
         const nr = {...rest};
         if (e.target.value === '') delete nr[k]; else nr[k] = Number(e.target.value);
