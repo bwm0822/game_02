@@ -511,6 +511,17 @@ function setTab(kind)
     try {localStorage.setItem(KEY_TAB, kind);}
     catch {}
 }
+// 面板／樣板清單的順序：file＝ui.json 的順序、name＝照 id（不分大小寫），兩種共用一個，記 tools.ui.sort
+const KEY_SORT = 'tools.ui.sort';
+let SORT = (() => {try {return localStorage.getItem(KEY_SORT) === 'name' ? 'name' : 'file';} catch {return 'file';}})();
+const byName = (a, b) => a.localeCompare(b, undefined, {sensitivity: 'base'});
+function toggleSort()
+{
+    SORT = SORT === 'name' ? 'file' : 'name';
+    try {localStorage.setItem(KEY_SORT, SORT);}
+    catch {}
+    renderList();
+}
 
 function renderList()
 {
@@ -521,7 +532,8 @@ function renderList()
         if (S.sel && S.sel.kind !== TAB && TAB !== 'lib') setTab(S.sel.kind);
     }
     const bad = (kind, id) => S.issues.some(x => x.where === `${kind === 'panel' ? 'panels' : 'templates'}.${id}`);
-    const rows = (kind, obj) => Object.keys(obj).map(id => {
+    const ids = (obj) => SORT === 'name' ? Object.keys(obj).sort(byName) : Object.keys(obj);
+    const rows = (kind, obj) => ids(obj).map(id => {
         const cur = sameDoc(S.sel, {kind, id}), open = isOpen({kind, id});
         const st = DOCS.get(whereOf(kind, id)), dirty = !!st && isDirty(st);
         const files = dirty && [str(st.data) !== st.saved && 'ui.json', Object.keys(st.locals).length && `local.json（${Object.keys(st.locals).join('、')}）`].filter(Boolean).join('、');
@@ -558,6 +570,7 @@ function renderList()
                 onclick: () => {if (TAB !== 'lib') {setTab('lib'); renderList();}}}, '元件'),
             h('span', {class: 'grow'}),
             dirtyDocs().length >= 2 && h('button', {id: 'btnSaveAll', title: '儲存所有沒存的面板／樣板', onclick: saveAll}, '全部儲存'),
+            TAB !== 'lib' && h('button', {id: 'btnSort', title: SORT === 'name' ? '目前：照名字排；點一下＝改照檔案順序' : '目前：照檔案順序；點一下＝改照名字排', onclick: toggleSort}, SORT === 'name' ? 'A↓' : '⇅'),
             TAB === 'panel' ? h('button', {title: '新增面板', onclick: () => newDoc('panel')}, '＋')
                 : TAB === 'template' ? h('button', {title: '新增樣板（list 的項目）', onclick: () => newDoc('template')}, '＋') : null),
         TAB === 'panel' ? rows('panel', S.ui.panels) : TAB === 'template' ? rows('template', S.ui.templates) : libRows());
@@ -1281,7 +1294,7 @@ function field(key, spec, n, set = (x, merge) => setField(key, x, merge))
                 Object.keys(UI.BG).map(x => h('option', {value: x, selected: x === v, title: bgTip(x)}, x)),
                 obj && h('option', {value: '{}', selected: true, title: bgTip(v)}, `（物件）${JSON.stringify(v)}`));
         }
-        case 'template': return h('select', {onchange: (e) => set(e.target.value || undefined)}, h('option', {value: ''}, '（未設定）'), Object.keys(S.ui.templates).map(x => h('option', {value: x, selected: x === v}, x)));
+        case 'template': return h('select', {onchange: (e) => set(e.target.value || undefined)}, h('option', {value: ''}, '（未設定）'), Object.keys(S.ui.templates).sort(byName).map(x => h('option', {value: x, selected: x === v}, x)));
         case 'json': return h('textarea', {rows: 3, value: v === undefined ? '' : JSON.stringify(v), onchange: (e) => {
             const s = e.target.value.trim();
             try {set(s ? JSON.parse(s) : undefined);}
