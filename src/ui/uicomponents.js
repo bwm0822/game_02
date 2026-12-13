@@ -798,7 +798,9 @@ export function uGrid(scene, {column,row,bg,space,addItem,ext,test}={})
 }
 
 // sel＝選中分頁鈕的樣式（同內容頁的 bg：color／alpha／strokeColor／strokeWidth／strokeAlpha，沒寫＝透明）；沒選中的透明
-export function uTabs(scene,{top,bottom,left,right,onclick,createpanel,onover,onout,fill=false,sel={}})
+// space＝rexUI Tabs 的 space（四邊、<side>Button、<side>ButtonsOffset、column／row）
+export function uTabs(scene,{top,bottom,left,right,onclick,createpanel,onover,onout,fill=false,sel={},
+    space={left:10, right:10, top:10, bottom:10, leftButton:10, rightButton:10, topButton:10, bottomButton:10}})
 {
     let previous;
     const paint = (btn, s) => {
@@ -811,7 +813,7 @@ export function uTabs(scene,{top,bottom,left,right,onclick,createpanel,onover,on
         leftButtons: left?.map((btn)=>{return uLabel(scene,{space:10,bg:{radius:{tl:20,bl:20}},...btn})}),
         rightButtons: right?.map((btn)=>{return uLabel(scene,{space:10,bg:{radius:{tr:20,br:20}},...btn})}),
         bottomButtons: bottom?.map((btn)=>{return uLabel(scene,{space:10,bg:{radius:{bl:20,br:20}},...btn})}),
-        space: {left:10, right:10, top:10, bottom:10, leftButton:10, rightButton:10, topButton:10, bottomButton:10},
+        space,
         panel: createpanel?.(),
         // fill:true 時，panel 隨 tabs 剩餘空間撐開，而非固定在 panel 自身宣告的大小
         expand: {panel:fill},

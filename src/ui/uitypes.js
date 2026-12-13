@@ -8,7 +8,7 @@ import {SCHEMA} from '../data/uischema.js'
 // ui.json 型別怎麼建物件：make(scene, node, R)；規格（kids／ext／params）在 src/data/uischema.js
 const clean = o => Object.fromEntries(Object.entries(o).filter(([, v]) => v !== undefined));
 const cat = s => String(s ?? '').split('|').reduce((a, k) => a | (GM.CAT[k.trim()] ?? 0), 0);
-const panel = (s, n, R) => ui.uPanel(s, clean({orientation:n.orientation, space:R.space(n.space), bg:R.bg(n.bg), width:n.width, height:n.height}));
+const panel = (s, n, R) => ui.uPanel(s, clean({orientation:n.orientation, space:R.space(n), bg:R.bg(n.bg), width:n.width, height:n.height}));
 
 const MAKE =
 {
@@ -34,12 +34,15 @@ const MAKE =
     slider: (s, n) => ui.uSlider(s, clean({width:n.width})),
     tabs: (s, n, R) => {
         const side = n.side ?? 'top';
+        const t = R.space(n, 'tabSpace'), vert = side === 'left' || side === 'right';
+        const gap = side === 'left' || side === 'top' ? [t.gap, 0] : [0, t.gap];
         const tabs = ui.uTabs(s, {
+            space: {left:t.left, right:t.right, top:t.top, bottom:t.bottom, [`${side}Button`]:t.item, [`${side}ButtonsOffset`]:t.offset, [vert ? 'column' : 'row']:gap},
             [side]: (n.tabs ?? []).map(({lab, ...b}) => lab ? {...b, text:lab.lab()} : b),
             onclick: n.click ? (btn) => R.click(n.click, btn) : undefined,
             createpanel: () => n.page === 'sizer'
-                ? ui.uPanel(s, clean({orientation:'y', width:n.width, height:n.height, bg:R.bg(n.bg), space:R.space(n.space)}))
-                : ui.uScroll(s, clean({width:n.width, height:n.height, bg:R.bg(n.bg), space:R.space(n.space),
+                ? ui.uPanel(s, clean({orientation:'y', width:n.width, height:n.height, bg:R.bg(n.bg), space:R.space(n)}))
+                : ui.uScroll(s, clean({width:n.width, height:n.height, bg:R.bg(n.bg), space:R.space(n),
                                        hideUnscrollableSlider:n.slider === 'auto' || undefined})),
             fill: n.fill === 'yes',
             sel: R.bg(n.bg) ?? {},
@@ -49,17 +52,17 @@ const MAKE =
         return tabs;
     },
     progress: (s, n) => ui.uProgress(s, clean({width:n.width, height:n.height, barColor:GM.COLOR[n.color]})),
-    scroll: (s, n, R) => ui.uScroll(s, clean({width:n.width, height:n.height, bg:R.bg(n.bg), space:R.space(n.space),
+    scroll: (s, n, R) => ui.uScroll(s, clean({width:n.width, height:n.height, bg:R.bg(n.bg), space:R.space(n),
                                               hideUnscrollableSlider:n.slider === 'auto' || undefined,
                                               scrollMode:{x:1, both:2}[n.scrollMode],
                                               style:n.content === 'container' ? UI.SCROLL.CON : undefined})),
     matgrid: (s, n, R) => {
         const S = n.size ?? 80, onset = n.change ? (...a) => R.click(n.change, ...a) : undefined;
-        return ui.uGrid(s, clean({column:n.column, row:n.row, bg:R.bg(n.bg), space:R.space(n.space),
+        return ui.uGrid(s, clean({column:n.column, row:n.row, bg:R.bg(n.bg), space:R.space(n),
                                   addItem:(i) => new MatSlot(s, S, S, i, {onset})}));
     },
     output: (s, n, R) => {const S = n.size ?? 80; return new OutputSlot(s, S, S, {onset:n.change ? (...a) => R.click(n.change, ...a) : undefined});},
-    fix: (s, n, R) => ui.uFix(s, clean({width:n.width, align:n.lineAlign, space:R.space(n.space), bg:R.bg(n.bg)})),
+    fix: (s, n, R) => ui.uFix(s, clean({width:n.width, align:n.lineAlign, space:R.space(n), bg:R.bg(n.bg)})),
     abslot: (s, n) => {const S = n.size ?? 50; return new AbilitySlot(s, S, S, n.slot);},
 };
 

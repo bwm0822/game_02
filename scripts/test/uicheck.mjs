@@ -78,6 +78,17 @@ eq('每種問題都抓到', got, [
     'error src/ui/b.js ui.json 沒有面板 ghost',
 ]);
 
+const sp = (n) => checkUi({panels: {s: {children: [n]}}, templates: {}}, {src: {uses: {s: ['x']}, need: {}}}).map(x => `${x.level} ${x.msg}`);
+eq('space：不認得的 key 警告、名字帶來的不算、$ 可以是數字', [
+    sp({type: 'panel', space: {item: 5, itme: 3}}),
+    sp({type: 'panel', space: 'LRTBIL.p5'}),
+    sp({type: 'panel', space: {$: 5, item: 2}}),
+    sp({type: 'tabs', tabSpace: {gap: 4, offset: 2}}),
+    sp({type: 'panel', padding: {left: 2, item: 1}}),
+    sp({type: 'panel', space: {left: 'x'}}),
+    sp({type: 'panel', space: {$: 'NOPE'}}),
+], [['warn space：這個元件不認得 itme'], [], [], [], ['warn padding：這個元件不認得 item'], ['error space：left 要是數字'], ['error space：UI.SPACE 沒有 NOPE']]);
+
 const ex = extract({local: {}, dialog: {}, story: {nodes: {}, storylets: [], threads: {}},
     ui: {panels: {p: {children: [{type: 'text', text: '原文一'}, {type: 'top', lab: 'bag'}, {type: 'panel', children: [{type: 'text', text: '原文二'}]}]}},
          templates: {row: {type: 'text', text: '列'}}}});

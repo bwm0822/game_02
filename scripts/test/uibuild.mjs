@@ -248,8 +248,26 @@ run('uibuild', async t => {
         out.touch = [t2._con.list[0].fillAlpha, t2.isOpen];
         for (const x of [c, n, t2]) {x._con?.destroy(); x.destroy();}
         delete d.DB._uiDB.panels.__c; delete d.DB._uiDB.panels.__n; delete d.DB._uiDB.panels.__d;
+
+        // tabSpace：左側鈕＝column [gap, 0]、leftButton＝item、leftButtonsOffset＝offset；沒寫的 key＝預設（四邊 10）
+        const tabsOf = (tabSpace) => {
+            d.DB._uiDB.panels.__s = {children: [{type: 'tabs', id: 'tb', side: 'left', page: 'sizer', width: 50, height: 50,
+                tabs: [{text: 'a', name: 'a'}, {text: 'b', name: 'b'}], tabSpace}]};
+            const f = new UiFrame(scene, {ui: '__s'}, '__s');
+            f.layout();
+            const tb = f.$('tb'), [b0, b1] = tb.getElement('leftButtons'), p = tb.getElement('panel');
+            const o = {sp: [tb.space.left, tb.space.top, tb.space.column[0], tb.space.column[1]],
+                       gap: Math.round(p.left - b0.right), item: Math.round(b1.top - b0.bottom), off: Math.round(b0.top - tb.top)};
+            f.destroy();
+            delete d.DB._uiDB.panels.__s;
+            return o;
+        };
+        out.tabDef = tabsOf(undefined);
+        out.tabSet = tabsOf({gap: 7, item: 3, offset: 6, left: 2});
         return out;
     });
+    t.eq('tabSpace 沒寫＝原本的 10、鈕貼著內容頁', JSON.stringify(r.tabDef), '{"sp":[10,10,0,0],"gap":0,"item":10,"off":10}');
+    t.eq('tabSpace：gap 鈕跟內容頁、item 鈕跟鈕、offset 第一顆往下、沒寫的照預設', JSON.stringify(r.tabSet), '{"sp":[2,10,7,0],"gap":7,"item":3,"off":16}');
     t.eq('cover 照 ui.json（alpha 0.5、點外面不關），JS 的忽略', JSON.stringify(r.cover), '[true,0.5,true]');
     t.eq('ui.json 沒 cover＝沒遮罩（JS 寫了也不算）', r.noCover, false);
     t.eq('cover:true＝透明、點外面關', JSON.stringify(r.touch), '[0,false]');

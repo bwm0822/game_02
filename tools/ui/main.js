@@ -4,7 +4,7 @@ import * as SH from '../common/shell.js';
 import {resizeHeight} from '../common/splitter.js';
 import {jsonEdit} from '../common/jsonedit.js';
 import * as ST from './store.js';
-import {SCHEMA, EXT_KEYS, ROOT, ANCHORS, ALIGNS, COVER_DEF, GROUPS, newNode} from '/src/data/uischema.js';
+import {SCHEMA, EXT_KEYS, ROOT, ANCHORS, ALIGNS, COVER_DEF, GROUPS, PADDING, newNode, spaceDef, spaceOwn} from '/src/data/uischema.js';
 import {checkUi, scanUiSrc} from '/src/data/uicheck.js';
 import {UI, GM} from '/src/core/setting.js';
 
@@ -1175,18 +1175,51 @@ function catField(key, v, own = null)
     return btn;
 }
 
-const showSpace = (v) => v === undefined ? '' : typeof v === 'object' ? JSON.stringify(v) : String(v);
-function parseSpace(s)
+// space：「底」（UI.SPACE 名字或數字）＋每個 key 一格；空格＝灰字（底給的值，沒有＝schema 預設）；schema 沒列的 key 排最後標 ⚠、✕ 刪
+// 存最精簡：只有底＝底本身、底＋格子＝{$, …}、沒底＝物件；同一格連續改＝一步 undo
+const spaceBase = (v) => typeof v === 'object' && v ? v.$ : v;
+const spaceRest = (v) => {
+    if (!v || typeof v !== 'object' || Array.isArray(v)) return {};
+    const {$, ...rest} = v;
+    return rest;
+};
+function spaceJoin(base, rest)
 {
-    s = s.trim();
-    if (!s) return undefined;
-    if (/^-?\d+(\.\d+)?$/.test(s)) return Number(s);
-    if (s.startsWith('{')) return JSON.parse(s);
-    return s;
+    if (!Object.keys(rest).length) return base;
+    return base === undefined ? rest : {$: base, ...rest};
+}
+function spaceField(key, spec, n, set)
+{
+    const v = n[key], base = spaceBase(v), rest = spaceRest(v);
+    let miss = false;
+    const grey = {...spaceDef(spec, n), ...spaceOwn(base, UI.SPACE, () => {miss = true;})};
+    const keys = spec.keys ?? [], extra = Object.keys(rest).filter(k => !keys.includes(k));
+    const mk = (k) => `space:${S.sel?.kind}.${S.sel?.id}:${(S.path ?? []).join('.')}:${key}.${k}`;
+    const baseInp = h('input', {type: 'text', class: miss ? 'bad' : '', value: base ?? '', list: 'dlSpace', placeholder: '（無）UI.SPACE 名字或數字',
+        title: miss ? `UI.SPACE 沒有 ${base}` : '', dataset: {space: key, k: '$'}, onchange: (e) => {
+            const s = e.target.value.trim();
+            if (s.startsWith('{')) {showWarn(`${key}：底只能填 UI.SPACE 名字或數字`); e.target.value = base ?? ''; return;}
+            set(spaceJoin(!s ? undefined : /^-?\d+(\.\d+)?$/.test(s) ? Number(s) : s, rest));
+        }});
+    const cell = (k) => h('input', {type: 'number', step: 1, value: rest[k] ?? '', placeholder: grey[k] ?? 0, dataset: {space: key, k}, onchange: (e) => {
+        const nr = {...rest};
+        if (e.target.value === '') delete nr[k]; else nr[k] = Number(e.target.value);
+        set(spaceJoin(base, nr), mk(k));
+    }});
+    const row = (k, warn) => h('tr', null,
+        h('td', {class: `k${warn ? ' wmark' : ''}`, title: warn ? '這個元件不認得' : ''}, warn ? `⚠ ${k}` : k),
+        h('td', null, cell(k), warn && h('button', {type: 'button', title: `刪掉 ${k}`, dataset: {spaceDel: k}, onclick: () => {
+            const nr = {...rest};
+            delete nr[k];
+            set(spaceJoin(base, nr));
+        }}, '✕')));
+    return h('table', {class: 'space'},
+        h('tr', null, h('td', {class: `k${miss ? ' wmark' : ''}`}, miss ? '⚠ 底' : '底'), h('td', null, baseInp)),
+        keys.map(k => row(k)), extra.map(k => row(k, true)));
 }
 
-// set＝寫回去的方法（預設＝目前節點的草稿；元件預覽＝試玩值）
-function field(key, spec, n, set = (x) => setField(key, x))
+// set＝寫回去的方法（預設＝目前節點的草稿；元件預覽＝試玩值）；merge＝連續改併一步 undo 的 key
+function field(key, spec, n, set = (x, merge) => setField(key, x, merge))
 {
     const v = n[key];
     switch (spec.type)
@@ -1208,10 +1241,7 @@ function field(key, spec, n, set = (x) => setField(key, x))
                 Object.keys(UI.BG).map(x => h('option', {value: x, selected: x === v}, x)),
                 obj && h('option', {value: '{}', selected: true}, `（物件）${JSON.stringify(v)}`));
         }
-        case 'space': return h('input', {type: 'text', value: showSpace(v), list: 'dlSpace', placeholder: '數字、名字或 {"$":"名字","item":5}', onchange: (e) => {
-            try {set(parseSpace(e.target.value));}
-            catch {showWarn(`${key}：JSON 格式不對`); e.target.classList.add('bad');}
-        }});
+        case 'space': return spaceField(key, spec, n, set);
         case 'template': return h('select', {onchange: (e) => set(e.target.value || undefined)}, h('option', {value: ''}, '（未設定）'), Object.keys(S.ui.templates).map(x => h('option', {value: x, selected: x === v}, x)));
         case 'json': return h('textarea', {rows: 3, value: v === undefined ? '' : JSON.stringify(v), onchange: (e) => {
             const s = e.target.value.trim();
@@ -1277,7 +1307,7 @@ function applyJson(path, v)
     renderTree();
 }
 
-const EXT = {align: {type: 'enum', values: ALIGNS}, expand: {type: 'bool'}, proportion: {type: 'num'}, padding: {type: 'space'}, offsetX: {type: 'num'}, offsetY: {type: 'num'}};
+const EXT = {align: {type: 'enum', values: ALIGNS}, expand: {type: 'bool'}, proportion: {type: 'num'}, padding: PADDING, offsetX: {type: 'num'}, offsetY: {type: 'num'}};
 
 const datalists = () => [
     h('datalist', {id: 'dlSpace'}, spaceNames().map(x => h('option', {value: x}))),

@@ -1,5 +1,5 @@
 import {GM, UI} from '../core/setting.js'
-import {SCHEMA, EXT_KEYS, ROOT, ANCHORS, ALIGNS, COVER_DEF} from './uischema.js'
+import {SCHEMA, EXT_KEYS, ROOT, ANCHORS, ALIGNS, COVER_DEF, PADDING} from './uischema.js'
 
 // ui.json 檢查（node scripts/ui.js、介面分頁共用）：回傳 [{level:'error'|'warn', where:'panels.<id>'|'templates.<id>', path:[子節點索引…], msg}]
 // src＝scanUiSrc() 的結果（面板 class 用到哪些 ui id、need 哪些 id），local＝local.json
@@ -28,13 +28,23 @@ export function scanUiSrc(files)
     return {uses, need, cover, tpl};
 }
 
-function spaceIssue(v)
+// 回傳 [level, msg]：名字查不到／格式錯＝error；自己寫了元件不認得的 key＝warn（名字帶來的不算）
+function spaceIssue(v, spec)
 {
     if(v === undefined || typeof v === 'number') {return null;}
-    if(typeof v === 'string') {return path(UI.SPACE, v) ? null : `UI.SPACE 沒有 ${v}`;}
-    if(typeof v !== 'object' || Array.isArray(v)) {return `間距要是數字、UI.SPACE 名字或物件`;}
-    if(v.$ !== undefined) {return spaceIssue(String(v.$));}
-    return null;
+    if(typeof v === 'string') {return typeof path(UI.SPACE, v) === 'object' ? null : ['error', `UI.SPACE 沒有 ${v}`];}
+    if(typeof v !== 'object' || Array.isArray(v)) {return ['error', `間距要是數字、UI.SPACE 名字或物件`];}
+    const {$, ...rest} = v;
+    if($ !== undefined && typeof $ !== 'number')
+    {
+        if(typeof $ !== 'string') {return ['error', '$ 要是 UI.SPACE 名字或數字'];}
+        const x = spaceIssue($, spec);
+        if(x) {return x;}
+    }
+    const nan = Object.keys(rest).filter(k => typeof rest[k] !== 'number');
+    if(nan.length) {return ['error', `${nan.join('、')} 要是數字`];}
+    const bad = spec?.keys ? Object.keys(rest).filter(k => !spec.keys.includes(k)) : [];
+    return bad.length ? ['warn', `這個元件不認得 ${bad.join('、')}`] : null;
 }
 
 function coverIssue(v)
@@ -55,7 +65,7 @@ function paramIssue(spec, v, templates)
         case 'num': return typeof v === 'number' ? null : '要是數字';
         case 'str': case 'text': case 'lab': return typeof v === 'string' ? null : '要是字串';
         case 'enum': return spec.values.includes(v) ? null : `只能是 ${spec.values.join('／')}`;
-        case 'space': return spaceIssue(v);
+        case 'space': return spaceIssue(v, spec);
         case 'bg': return typeof v === 'object' || UI.BG[v] ? null : `UI.BG 沒有 ${v}`;
         case 'rootbg': return v === true || typeof v === 'object' || UI.BG[v] ? null : `UI.BG 沒有 ${v}`;
         case 'anchor': return ANCHORS.includes(v) ? null : `anchor 只能是 ${ANCHORS.join('／')}`;
@@ -100,7 +110,7 @@ export function checkUi(ui, {src = {uses:{}, need:{}}, local = {}} = {})
             if(k === 'type' || k === 'id' || k === 'children') {continue;}
             if(!isRoot && EXT_KEYS.includes(k))
             {
-                if(k === 'padding') {const x = spaceIssue(v); x && add('error', `padding：${x}`);}
+                if(k === 'padding') {const x = spaceIssue(v, PADDING); x && add(x[0], `padding：${x[1]}`);}
                 if(k === 'align' && !ALIGNS.includes(v)) {add('error', `align 只能是 ${ALIGNS.join('／')}`);}
                 continue;
             }
@@ -108,7 +118,8 @@ export function checkUi(ui, {src = {uses:{}, need:{}}, local = {}} = {})
             if(!spec && k === 'cover') {add('error', 'cover 只能寫在面板根節點'); continue;}
             if(!spec) {add('warn', `不認識的欄位 ${k}`); continue;}
             const x = paramIssue(spec, v, templates);
-            if(x) {add('error', `${k}：${x}`);}
+            if(Array.isArray(x)) {add(x[0], `${k}：${x[1]}`);}
+            else if(x) {add('error', `${k}：${x}`);}
         }
         (n.children ?? []).forEach((c, i) => walk(c, where, [...p, i], ids, false));
     };

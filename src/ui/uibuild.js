@@ -2,26 +2,17 @@ import {GM, UI} from '../core/setting.js'
 import {T, dlog} from '../core/debug.js'
 import {tr} from '../infra/lang.js'
 import DB from '../data/db.js'
-import {EXT_KEYS} from '../data/uischema.js'
+import {EXT_KEYS, ROOT, PADDING, spaceDef, resolveSpace as resolveSp} from '../data/uischema.js'
 
 // ui.json（docs/ui-architecture.md）：panels.<id> 是面板根節點、templates.<id> 是 list 的項目樣板
 // TYPES 由 uitypes.js 填（它 import uiclass，uiclass 又有面板繼承 UiFrame，直接 import 會循環）
 export const TYPES = {};
-const path = (obj, s) => String(s).split('.').reduce((o, k) => o?.[k], obj);
 
-// space／padding：數字、UI.SPACE 的名字（可帶 .，如 LRTBI.p5）、物件（$＝名字當底再蓋）
-export function resolveSpace(v)
-{
-    if(v === undefined || typeof v === 'number') {return v;}
-    if(typeof v === 'string')
-    {
-        const s = path(UI.SPACE, v);
-        if(!s) {dlog(T.WARN)(`ui.json：UI.SPACE 沒有 ${v}`);}
-        return s && {...s};
-    }
-    const {$, ...rest} = v;
-    return $ ? {...resolveSpace($), ...rest} : {...rest};
-}
+// space／padding：數字、UI.SPACE 的名字（可帶 .，如 LRTBI.p5）、物件（$＝名字或數字當底再蓋），疊在 def（schema 的預設）上
+export const resolveSpace = (v, def) => resolveSp(v, def, UI.SPACE, (s) => dlog(T.WARN)(`ui.json：UI.SPACE 沒有 ${s}`));
+
+// 節點的 space 型別欄位（key 預設 space），預設值照 schema
+const spaceOf = (n, key = 'space') => resolveSpace(n[key], spaceDef(TYPES[n.type]?.params?.[key], n));
 
 export function resolveBg(v)
 {
@@ -44,7 +35,7 @@ function resolveImages(v)
 function extOf(n)
 {
     const ext = {...TYPES[n.type]?.ext};
-    for(const k of EXT_KEYS) {if(n[k] !== undefined) {ext[k] = k === 'padding' ? resolveSpace(n[k]) : n[k];}}
+    for(const k of EXT_KEYS) {if(n[k] !== undefined) {ext[k] = k === 'padding' ? resolveSpace(n[k], PADDING.def) : n[k];}}
     return ext;
 }
 
@@ -52,7 +43,7 @@ function ctxOf(frame, domain)
 {
     return {
         frame,
-        space: resolveSpace,
+        space: spaceOf,
         bg: resolveBg,
         images: resolveImages,
         click: (name, ...a) => typeof frame[name] === 'function' ? frame[name](...a) :dlog(T.WARN)(`ui.json：${frame.constructor.name} 沒有 ${name}()`),
@@ -88,7 +79,7 @@ export function rootCfg(id)
     if(!n) {dlog(T.WARN)(`ui.json 沒有面板 ${id}`); return {};}
     const [h, v] = (n.anchor ?? 'center-center').split('-');
     const fx = ANCHOR[h] ?? 0.5, fy = ANCHOR[v] ?? 0.5;
-    const cfg = {x:GM.w * fx + (n.x ?? 0), y:GM.h * fy + (n.y ?? 0), orientation:n.orientation ?? 'x', space:resolveSpace(n.space)};
+    const cfg = {x:GM.w * fx + (n.x ?? 0), y:GM.h * fy + (n.y ?? 0), orientation:n.orientation ?? 'x', space:resolveSpace(n.space, spaceDef(ROOT.space, n))};
     if(n.width !== undefined) {cfg.width = n.width;}
     if(n.height !== undefined) {cfg.height = n.height;}
     return cfg;

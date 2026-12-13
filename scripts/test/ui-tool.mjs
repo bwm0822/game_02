@@ -814,7 +814,7 @@ run('ui-tool', async t => {
                     Math.abs(fb.centerX - 512) < 2 && Math.abs(fb.centerY - 384) < 2, L()._sel, JSON.stringify(U.S.ui) === before, doc.getElementById('chkOwner').disabled,
                     !!doc.querySelector('#rbody input[list="dlLocal"]'), [...doc.querySelectorAll('#rbody td.k')].some(td => td.textContent === 'align')];
         // 改試玩值＝重畫、不進草稿；拉把手／雙擊也寫試玩值
-        const txt = [...doc.querySelectorAll('#rbody tr')].find(r => r.querySelector('td.k')?.textContent === 'text').querySelector('input');
+        const txt = [...doc.querySelectorAll('#rbody > table > tr')].find(r => r.querySelector('td.k')?.textContent === 'text').querySelector('input');
         txt.value = '試玩';
         txt.dispatchEvent(new w.Event('change'));
         await until(() => L()._nodes.get('')?.text === '試玩');
@@ -842,7 +842,7 @@ run('ui-tool', async t => {
         // list 選了樣板＝填 3 列
         item('list').click();
         await until(() => L()._peek && L()._nodes.get('')?.type === 'list');
-        const isel = [...doc.querySelectorAll('#rbody tr')].find(r => r.querySelector('td.k')?.textContent === 'item').querySelector('select');
+        const isel = [...doc.querySelectorAll('#rbody > table > tr')].find(r => r.querySelector('td.k')?.textContent === 'item').querySelector('select');
         isel.value = 'lbrow';
         isel.dispatchEvent(new w.Event('change'));
         await until(() => L()._cur?.all.get('t.0')?.length === 3);
@@ -953,6 +953,61 @@ run('ui-tool', async t => {
     t.eq('右鍵新增：分組下拉、起手值', JSON.stringify(lib.dlg), '["版面,基本,遊戲","{\\"type\\":\\"top\\",\\"text\\":\\"標題\\"}"]');
     t.check('沒開面板：點／拖都提示先打開', lib.none[0] === false && lib.none[1].includes('先打開') && lib.none[2] === null && lib.none[3].includes('先打開'), JSON.stringify(lib.none));
     t.eq('元件庫沒有警告', JSON.stringify(lib.warns), '[]');
+
+    // space 表單：底＋每個 key 一格、空格灰字＝底／預設、存最精簡、同格連改一步 undo、不認得的 key ⚠＋✕
+    const sp = await t.page.evaluate(async () => {
+        const w = window.__tools.S.frames.ui.contentWindow, doc = w.document, U = w.__ui;
+        const until = async (f) => {for (let i = 0; i < 100; i++) {if (await f()) return true; await new Promise(r => setTimeout(r, 50));} return false;};
+        const out = {};
+        try {
+        U.edit(ui => {ui.panels.sp = {space: 'FRAME', children: [{type: 'tabs', tabs: [{text: 'a', name: 'a'}], page: 'sizer', tabSpace: {gap: 4, itme: 1}}]};});
+        U.select({kind: 'panel', id: 'sp'});
+        U.selectNode([]);
+        const box = (k) => doc.querySelector(`#rbody table.space input[data-space="space"][data-k="${k}"]`);
+        const fire = (e, v) => {e.value = v; e.dispatchEvent(new w.Event('change'));};
+        const root = () => U.S.ui.panels.sp.space;
+        await until(() => box('$'));
+        out.grey = [box('$').value, box('left').value, box('left').placeholder, box('item').placeholder];
+        const n0 = U.undoOf().length;
+        fire(box('item'), '5');
+        await until(() => root()?.item === 5);
+        fire(box('item'), '6');
+        await until(() => root()?.item === 6);
+        out.obj = [JSON.stringify(root()), U.undoOf().length - n0];
+        fire(box('$'), '');
+        await until(() => root()?.$ === undefined);
+        out.noBase = [JSON.stringify(root()), box('left').placeholder];
+        fire(box('item'), '');
+        await until(() => root() === undefined);
+        fire(box('$'), '3');
+        await until(() => root() === 3);
+        out.num = [root(), box('top').placeholder, box('item').placeholder];
+        U.selectNode([0]);
+        const tb = (k) => doc.querySelector(`#rbody table.space input[data-space="tabSpace"][data-k="${k}"]`);
+        await until(() => tb('gap'));
+        const keys = [...doc.querySelectorAll('#rbody input[data-space="tabSpace"]')].map(e => e.dataset.k).join();
+        const bad = [...doc.querySelectorAll('#rbody table.space td.k')].find(td => td.textContent === '⚠ itme');
+        out.tab = [keys, tb('gap').value, tb('left').placeholder, tb('offset').placeholder, bad?.title,
+                   doc.querySelector('#rbody input[data-space="space"][data-k="left"]').placeholder];
+        doc.querySelector('#rbody button[data-space-del="itme"]').click();
+        await until(() => !('itme' in (U.S.ui.panels.sp.children[0].tabSpace ?? {})));
+        out.del = JSON.stringify(U.S.ui.panels.sp.children[0].tabSpace);
+        } catch (e) {return {ERR: e.stack};}
+        for (const o of [...U.S.open]) U.closeDoc(o);
+        U.DOCS.delete('panels.sp');
+        await U.reload(true);
+        U.select({kind: 'panel', id: 'inv'});
+        out.warns = (w.__warns ?? []).splice(0);
+        return out;
+    });
+    if (sp.ERR) throw new Error(sp.ERR);
+    t.eq('space：底＋格子、灰字＝底的值', JSON.stringify(sp.grey), '["FRAME","","10","10"]');
+    t.eq('space：底＋格子＝{$,…}、同格連改一步 undo', JSON.stringify(sp.obj), '["{\\"$\\":\\"FRAME\\",\\"item\\":6}",1]');
+    t.eq('space：清掉底＝物件、灰字回預設', JSON.stringify(sp.noBase), '["{\\"item\\":6}","0"]');
+    t.eq('space：底填數字＝只套四邊', JSON.stringify(sp.num), '[3,"3","0"]');
+    t.eq('tabSpace：7 格＋不認得的排最後、灰字＝預設、⚠ hover；內容頁 sizer 預設 0', JSON.stringify(sp.tab), '["$,left,right,top,bottom,item,gap,offset,itme","4","10","0","這個元件不認得","0"]');
+    t.eq('不認得的 key ✕ 刪掉', sp.del, '{"gap":4}');
+    t.eq('space 表單沒有警告', JSON.stringify(sp.warns), '[]');
 
     // 左欄窗格：面板／樣板固定高度、下緣把手上下拖、記 localStorage、雙擊回預設、元件樹至少留 80
     const pane = await t.page.evaluate(async () => {
