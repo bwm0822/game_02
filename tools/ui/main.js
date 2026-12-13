@@ -1188,6 +1188,28 @@ function spaceJoin(base, rest)
     if (!Object.keys(rest).length) return base;
     return base === undefined ? rest : {$: base, ...rest};
 }
+// 摺疊：預設全摺、不記，換節點／元件才摺回去（同一個裡重畫不動）
+const SPACE_OPEN = new Set();
+let SPACE_AT = null;
+function spaceScope(at)
+{
+    if (at === SPACE_AT) return;
+    SPACE_AT = at;
+    SPACE_OPEN.clear();
+}
+function spaceRow(key, spec, n, set, redraw)
+{
+    const f = spaceField(key, spec, n, set), {rest, keys} = f, open = SPACE_OPEN.has(key);
+    const warn = f.miss || Object.keys(rest).some(k => !keys.includes(k));
+    const sum = !open && Object.keys(rest).length > 0 && h('span', {class: 'spsum'},
+        Object.entries(rest).flatMap(([k, x], i) => [i > 0 && ' · ', h('span', {class: keys.includes(k) ? '' : 'warn'}, `${k} ${x}`)]));
+    return h('tr', null,
+        h('td', {class: `k spk${warn ? ' wmark' : ''}`, title: open ? '摺起來' : '展開', dataset: {spaceFold: key}, onclick: () => {
+            if (open) SPACE_OPEN.delete(key); else SPACE_OPEN.add(key);
+            redraw();
+        }}, `${open ? '▾' : '▸'} ${warn ? '⚠ ' : ''}${key}`),
+        h('td', null, h('div', {class: 'spbase'}, f.base, sum), open && f.table));
+}
 function spaceField(key, spec, n, set)
 {
     const v = n[key], base = spaceBase(v), rest = spaceRest(v);
@@ -1195,12 +1217,15 @@ function spaceField(key, spec, n, set)
     const grey = {...spaceDef(spec, n), ...spaceOwn(base, UI.SPACE, () => {miss = true;})};
     const keys = spec.keys ?? [], extra = Object.keys(rest).filter(k => !keys.includes(k));
     const mk = (k) => `space:${S.sel?.kind}.${S.sel?.id}:${(S.path ?? []).join('.')}:${key}.${k}`;
-    const baseInp = h('input', {type: 'text', class: miss ? 'bad' : '', value: base ?? '', list: 'dlSpace', placeholder: '（無）UI.SPACE 名字或數字',
-        title: miss ? `UI.SPACE 沒有 ${base}` : '', dataset: {space: key, k: '$'}, onchange: (e) => {
-            const s = e.target.value.trim();
-            if (s.startsWith('{')) {showWarn(`${key}：底只能填 UI.SPACE 名字或數字`); e.target.value = base ?? ''; return;}
-            set(spaceJoin(!s ? undefined : /^-?\d+(\.\d+)?$/.test(s) ? Number(s) : s, rest));
-        }});
+    // 下拉只列名字；目前是數字／查不到的名字＝最上面多一項照原樣選著，新數字去四格填
+    const names = spaceNames(), odd = base !== undefined && !names.includes(base);
+    const baseInp = h('select', {class: miss ? 'bad' : '', title: miss ? `UI.SPACE 沒有 ${base}` : '', dataset: {space: key, k: '$'}, onchange: (e) => {
+        const s = e.target.value;
+        set(spaceJoin(s === '' ? undefined : odd && s === String(base) ? base : s, rest));
+    }},
+        h('option', {value: '', selected: base === undefined}, '（無）'),
+        odd && h('option', {value: String(base), selected: true}, typeof base === 'number' ? `${base}（數字）` : `⚠ ${base}`),
+        names.map(x => h('option', {value: x, selected: x === base}, x)));
     const cell = (k) => h('input', {type: 'number', step: 1, value: rest[k] ?? '', placeholder: grey[k] ?? 0, dataset: {space: key, k}, onchange: (e) => {
         const nr = {...rest};
         if (e.target.value === '') delete nr[k]; else nr[k] = Number(e.target.value);
@@ -1213,9 +1238,7 @@ function spaceField(key, spec, n, set)
             delete nr[k];
             set(spaceJoin(base, nr));
         }}, '✕')));
-    return h('table', {class: 'space'},
-        h('tr', null, h('td', {class: `k${miss ? ' wmark' : ''}`}, miss ? '⚠ 底' : '底'), h('td', null, baseInp)),
-        keys.map(k => row(k)), extra.map(k => row(k, true)));
+    return {miss, rest, keys, base: baseInp, table: h('table', {class: 'space'}, keys.map(k => row(k)), extra.map(k => row(k, true)))};
 }
 
 // set＝寫回去的方法（預設＝目前節點的草稿；元件預覽＝試玩值）；merge＝連續改併一步 undo 的 key
@@ -1241,7 +1264,6 @@ function field(key, spec, n, set = (x, merge) => setField(key, x, merge))
                 Object.keys(UI.BG).map(x => h('option', {value: x, selected: x === v}, x)),
                 obj && h('option', {value: '{}', selected: true}, `（物件）${JSON.stringify(v)}`));
         }
-        case 'space': return spaceField(key, spec, n, set);
         case 'template': return h('select', {onchange: (e) => set(e.target.value || undefined)}, h('option', {value: ''}, '（未設定）'), Object.keys(S.ui.templates).map(x => h('option', {value: x, selected: x === v}, x)));
         case 'json': return h('textarea', {rows: 3, value: v === undefined ? '' : JSON.stringify(v), onchange: (e) => {
             const s = e.target.value.trim();
@@ -1310,7 +1332,6 @@ function applyJson(path, v)
 const EXT = {align: {type: 'enum', values: ALIGNS}, expand: {type: 'bool'}, proportion: {type: 'num'}, padding: PADDING, offsetX: {type: 'num'}, offsetY: {type: 'num'}};
 
 const datalists = () => [
-    h('datalist', {id: 'dlSpace'}, spaceNames().map(x => h('option', {value: x}))),
     h('datalist', {id: 'dlLocal'}, Object.entries(S.local).map(([k, v]) => h('option', {value: k}, v.lab ?? ''))),
 ];
 
@@ -1321,11 +1342,14 @@ function renderPeek()
     box.classList.remove('json');
     put(title, `元件 ${type}`, TRY[type] && h('span', {class: 'path'}, '（調過）'),
         h('button', {type: 'button', class: 'jsonbtn', id: 'btnPeekReset', title: '回到起手值', disabled: !TRY[type], onclick: () => {delete TRY[type]; renderList(); renderForm(); syncGame();}}, '重設'));
+    spaceScope(`peek:${type}`);
     const row = (k, el) => h('tr', null, h('td', {class: 'k'}, k), h('td', null, el));
+    const set = (k) => (x) => {setTry({[k]: x}); renderList();};
     put(box,
         h('div', {class: 'hint'}, `${SCHEMA[type].des ?? ''}（${GROUPS.find(g => g[1].includes(type))?.[0] ?? ''}）`),
         h('div', {class: 'hint'}, '試玩值只在記憶體、不寫檔；拖進預覽或節點樹插入時照這份'),
-        h('table', null, Object.entries(SCHEMA[type].params ?? {}).map(([k, spec]) => row(k, field(k, spec, n, (x) => {setTry({[k]: x}); renderList();})))),
+        h('table', null, Object.entries(SCHEMA[type].params ?? {}).map(([k, spec]) => spec.type === 'space'
+            ? spaceRow(k, spec, n, set(k), renderForm) : row(k, field(k, spec, n, set(k))))),
         datalists());
 }
 
@@ -1336,10 +1360,12 @@ function renderForm()
     const L =loc(S.ui, S.path), n = L.doc ? nodeAt(L.doc, L.p) : undefined;
     box.classList.toggle('json', !!n && JSON_MODE);
     if (!n) {title.replaceChildren('節點'); box.replaceChildren(h('div', {class: 'dim'}, '選一個節點')); return;}
+    spaceScope(`${S.sel?.kind}.${S.sel?.id}:${S.path.join('.')}`);
     const root = isRoot(S.path);
     const inTpl = S.path.includes(TPL);
     const params = root ? ROOT : SCHEMA[n.type]?.params ?? {};
     const row = (k, el, hint) => h('tr', null, h('td', {class: 'k', title: hint ?? ''}, k), h('td', null, el));
+    const spaceOr = (k, spec) => spec.type === 'space' ? spaceRow(k, spec, n, (x, merge) => setField(k, x, merge), renderForm) : null;
     const idInp = h('input', {type: 'text', value: n.id ?? '', placeholder: '程式用 this.$(id) 查', onchange: (e) => {
         const id = e.target.value.trim();
         if (id && !ID_RE.test(id)) {showWarn(`id「${id}」只能用英數、_、-，開頭不能是數字`); e.target.value = n.id ?? ''; return;}
@@ -1366,9 +1392,9 @@ function renderForm()
     put(box, head,
         h('table', null,
             !root && row('id', idInp),
-            Object.entries(params).map(([k, spec]) => row(k, field(k, spec, n)))),
+            Object.entries(params).map(([k, spec]) => spaceOr(k, spec) ?? row(k, field(k, spec, n)))),
         !root && h('div', {class: 'sec'}, '在父層裡怎麼排'),
-        !root && h('table', null, Object.entries(EXT).map(([k, spec]) => row(k, spec.type === 'bool'
+        !root && h('table', null, Object.entries(EXT).map(([k, spec]) => spaceOr(k, spec) ?? row(k, spec.type === 'bool'
             ? h('select', {onchange: (e) => setField(k, e.target.value === '' ? undefined : e.target.value === 'true')},
                 h('option', {value: ''}, `（${SCHEMA[n.type]?.ext?.[k] !== undefined ? JSON.stringify(SCHEMA[n.type].ext[k]) : '預設'}）`),
                 h('option', {value: 'true', selected: n[k] === true}, 'true'),

@@ -91,6 +91,12 @@
     #right input[type=text], #right input[type=number], #right select { width: 100%; }
     #right textarea { font: 13px ui-monospace, Consolas, monospace; }
     #right .hint { color: #888; font-size: 12px; }
+    #right td.spk { cursor: pointer; user-select: none; vertical-align: top; padding-top: 4px; }
+    #right td.spk:hover { color: #ccc; }
+    #right td.k.wmark { color: #fc8; }
+    #right .spbase { display: flex; align-items: center; gap: 6px; }
+    #right .spbase select { flex: 1; min-width: 60px; }
+    #right .spsum { flex: none; max-width: 55%; color: #888; font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     #right .je > button { bottom: auto; top: 2px; right: 2px; margin: 0; z-index: 1; }
     #right .je-hl, #right .je-ta { font: 16px/1.45 ui-monospace, Consolas, monospace; }
     #right .je-gut { font-size: 16px; }
