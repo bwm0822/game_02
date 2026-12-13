@@ -1118,4 +1118,32 @@ run('ui-tool', async t => {
     t.eq('點一筆跳過去、清單還開著', JSON.stringify(pane.iJump), '["p3","0",false]');
     t.eq('沒問題：綠色 ✔、清單寫沒有問題', JSON.stringify(pane.iOk), '["✔","rgb(102, 204, 102)","沒有問題"]');
     t.eq('按鈕收起、清掉記住的', JSON.stringify(pane.iClose), '[true,"▴ 檢查",null]');
+
+    // tabs 的頁：預覽顯示第一頁；樹選到第二頁裡的節點＝預覽切到那一頁（只是顯示，不寫草稿）、選回第一頁的切回來
+    const pg = await t.page.evaluate(async () => {
+        const w = window.__tools.S.frames.ui.contentWindow, doc = w.document, U = w.__ui;
+        const until = async (f) => {for (let i = 0; i < 100; i++) {if (f()) return true; await new Promise(r => setTimeout(r, 50));} return false;};
+        const lab = () => doc.getElementById('game').contentWindow.__ul;
+        await U.edit(ui => {ui.panels.pt = {children: [{type: 'tabs', id: 'tb', page: 'sizer', tabs: [{text: 'A', name: 'pa'}, {text: 'B', name: 'pb'}], children: [
+            {type: 'panel', id: 'pa', children: [{type: 'rect', id: 'ra', width: 40, height: 40}]},
+            {type: 'panel', id: 'pb', children: [{type: 'rect', id: 'rb', width: 80, height: 20}]},
+        ]}]};});
+        await until(() => doc.querySelector('.docs .item[data-id="pt"]'));
+        doc.querySelector('.docs .item[data-id="pt"]').click();
+        await until(() => lab()._id === 'pt' && lab()._frame?.$('pb'));
+        const v = () => [lab()._frame.$('pa').visible, lab()._frame.$('pb').visible];
+        const out = {start: v(), issues: U.S.issues.filter(x => x.where === 'panels.pt' && x.level === 'error').length};
+        U.selectNode([0, 1, 0]);
+        await until(() => lab()._frame.$('pb').visible);
+        const b = lab()._bounds('0.1.0');
+        out.second = [...v(), lab()._sel, Math.round(b.width), lab()._hit(b.centerX, b.centerY)];
+        U.selectNode([0, 0]);
+        await until(() => lab()._frame.$('pa').visible);
+        out.back = v();
+        await U.dropDoc('panel', 'pt');
+        return out;
+    });
+    t.eq('tabs 的頁：預覽先顯示第一頁、沒有檢查問題', JSON.stringify([pg.start, pg.issues]), '[[true,false],0]');
+    t.eq('樹選到第二頁裡的節點＝預覽切過去、點得到', JSON.stringify(pg.second), '[false,true,"0.1.0",80,"0.1.0"]');
+    t.eq('選回第一頁＝切回來', JSON.stringify(pg.back), '[true,false]');
 });

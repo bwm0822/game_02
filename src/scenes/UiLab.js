@@ -217,6 +217,7 @@ export class UiLab extends Scene
     {
         const token = this._token = (this._token ?? 0) + 1;
         this._clear();
+        this._pageAt = null;
         const real = [];
         if(this._ownerId && this._open.some(o => o.cls)) {Ui.reset(); Ui._list = stubList();}
         for(const o of this._open)
@@ -395,8 +396,8 @@ export class UiLab extends Scene
         if(c === null) {return null;}
         const i = docKey(h.path) === key ? h.i : 0;
         const n = this._nodes.get(c), cb = this._bounds(c, this._cur, i);
-        const vert = (n.orientation ?? 'x') === 'y';
-        const kids = (n.children ?? []).map((_, k) => join(c, `${k}`)).filter(k => k !== from && this._objs.has(k));
+        const vert = n.type === 'tabs' || (n.orientation ?? 'x') === 'y';
+        const kids = (n.children ?? []).map((_, k) => join(c, `${k}`)).filter(k => k !== from && this._objs.get(k)?.visible);
         let index = (n.children ?? []).length, before = null;
         for(const k of kids)
         {
@@ -577,8 +578,31 @@ export class UiLab extends Scene
         return n.id ? `${t} #${n.id}` : t;
     }
 
+    // 選中的節點在 tabs 的某一頁裡＝切到那一頁（只換顯示＋鈕畫成選中，不呼叫面板的 click：帶入角色時面板填資料會碰到 lab 沒有的遊戲狀態）
+    _showPage()
+    {
+        const e = this._cur, s = this._sel;
+        if(this._pageAt?.e === e && this._pageAt?.s === s) {return;}
+        this._pageAt = {e, s};
+        if(!e || !s) {return;}
+        const a = s.split('.');
+        let changed = false;
+        for(let i = 0; i < a.length; i++)
+        {
+            const parent = a.slice(0, i).join('.'), n = e.nodes.get(parent);
+            if(n?.type !== 'tabs' || a[i] === TPL) {continue;}
+            const page = n.children?.[Number(a[i])], tabs = e.objs.get(parent);
+            const obj = e.objs.get(a.slice(0, i + 1).join('.'));
+            if(!page?.id || !tabs?.pickPage || obj?.visible) {continue;}
+            tabs.pickPage(page.id, false);
+            changed = true;
+        }
+        if(changed) {e.frame.layout();}
+    }
+
     _draw()
     {
+        this._showPage();
         const g = this._g, k = 1 / this._view.zoom;
         g.clear();
         this._tag.setVisible(false).setScale(k);

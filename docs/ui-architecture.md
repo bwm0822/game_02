@@ -76,9 +76,9 @@ export default class UiInv extends UiFrame {
 | `uidragged.js`（`UiDragged`） | 拖曳中物品/技能圖示，跟隨滑鼠 | 拖放邏輯核心，由 `DragService` 呼叫 |
 | `uipopup.js`（`UiPopup`） | 左上角浮出/收回通知（tween 動畫） | 短暫提示（對比 `uimessage.js` 的訊息佇列） |
 | `uiconfirm.js`（`UiConfirm`） | Promise 化確認彈窗，`await UiConfirm.msg('...')` | 任何需要「確定/取消」的操作 |
-| `uimisc.js`（`UiMisc`） | 「任務/地圖」頁籤容器，內容委派給 `PQuest`/`PMap` | 見面板分類 |
-| `pmap.js`（`PMap`） | 小地圖/任務地圖（非 `UiFrame`，rexUI `Sizer`），讀取 `MiniMap.map` 產生 `UNode` | `UiMisc` 內嵌使用 |
-| `pquest.js`（`PQuest`） | 任務列表（非 `UiFrame`），資料來源 `QuestManager` | `UiMisc` 內嵌使用 |
+| `uimisc.js`（`UiMisc`） | 「任務/地圖」頁籤容器（ui.json `panels.misc`，tabs 的頁 `quest`／`map`），內容委派給 `PQuest`/`PMap` | 見面板分類 |
+| `pmap.js`（`PMap`） | 地圖頁的邏輯（不是 UI 物件，`new PMap(frame)` 用 `$()` 拿 `mapList`／`mapView`），讀 `MiniMap` 縮圖、畫任務地點 | `UiMisc` 內嵌使用 |
+| `pquest.js`（`PQuest`） | 任務頁的邏輯（同上，拿 `questList`／`questTitle`／`questBody`／`mapBtn`），資料來源 `Story.threads()` | `UiMisc` 內嵌使用 |
 | `unode.js`（`UNode`） | 地圖上可互動地點的容器，非「UI 面板」而是小地圖裡的節點物件 | `PMap._addNode()` 建立 |
 
 ### 2.1 `Slot.owner` 的隱性契約與虛擬 owner 模式
@@ -114,7 +114,6 @@ export default class UiInv extends UiFrame {
 **特殊**：`uimark.js`（`UiMark`——不是 `UiFrame` 子類，是遊戲世界座標的移動目的地標記，在 `GameScene` 而非 `UI` scene 中建立，命名容易誤導）
 
 **⚠️ 已知死代碼（暫未清除，需要時再處理）**：
-- `uitest.js`（`UiTest`）：`ui.js` 有 import 但 `createUI()` 從未 new，屬開發期試驗殘留。
 - `uiframe.js` 有未使用的 `import UiMark from './uimark.js'`。
 - `UiInv` 的舊寫法（`addEquips`／`addGold`／`addBag`）2026-12-10 已換成 ui.json。
 - `uidragged.js`／`uicursor.js`／`uicomponents.js`（`Icon`）內留有大段被註解掉的舊版實作。

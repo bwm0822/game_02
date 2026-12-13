@@ -325,7 +325,7 @@
       "height": 768,
       "orientation": "y",
       "space": "FRAME",
-      "bg": true,
+      "bg": "LIGHT",
       "children": [
         {"type": "top", "lab": "misc"},
         {
@@ -335,7 +335,60 @@
           "click": "onTab",
           "page": "sizer",
           "fill": "yes",
-          "proportion": 1
+          "proportion": 1,
+          "bg": "PRIMARY",
+          "children": [
+            {
+              "type": "panel",
+              "id": "quest",
+              "orientation": "y",
+              "space": "LRTBI_5",
+              "bg": "PRIMARY",
+              "expand": true,
+              "proportion": 1,
+              "children": [
+                {
+                  "type": "panel",
+                  "expand": true,
+                  "proportion": 1,
+                  "children": [
+                    {"type": "scroll", "id": "questList", "width": 200, "bg": "CLEAR"},
+                    {
+                      "type": "panel",
+                      "orientation": "y",
+                      "expand": true,
+                      "proportion": 1,
+                      "children": [
+                        {"type": "panel", "id": "questTitle", "bg": "DARK", "expand": true},
+                        {"type": "scroll", "id": "questBody", "bg": "DARK", "space": 10, "expand": true, "proportion": 1},
+                        {
+                          "type": "panel",
+                          "bg": "DARK",
+                          "expand": true,
+                          "children": [
+                            {"type": "spacer"},
+                            {"type": "button", "id": "mapBtn", "icon": "🗺️", "fontSize": 36, "bg": "DARK", "click": "toMap", "align": "right"}
+                          ]
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "panel",
+              "id": "map",
+              "space": "LRTBI_5",
+              "bg": "PRIMARY",
+              "expand": true,
+              "proportion": 1,
+              "children": [
+                {"type": "scroll", "id": "mapList", "width": 200, "bg": "CLEAR"},
+                {"type": "scroll", "id": "mapView", "bg": "DARK", "scrollMode": "both", "content": "container", "expand": true, "proportion": 1}
+              ]
+            }
+          ]
         }
       ]
     },
