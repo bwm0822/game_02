@@ -89,6 +89,12 @@ eq('space：不認得的 key 警告、名字帶來的不算、$ 可以是數字'
     sp({type: 'panel', space: {$: 'NOPE'}}),
 ], [['warn space：這個元件不認得 itme'], [], [], [], ['warn padding：這個元件不認得 item'], ['error space：left 要是數字'], ['error space：UI.SPACE 沒有 NOPE']]);
 
+eq('tabs 的頁：沒 id、id 對不到分頁鈕、分頁鈕沒有頁都報錯；沒 children 不查', [
+    sp({type: 'tabs', tabs: [{text: 'a', name: 'a'}, {text: 'b', name: 'b'}], children: [{type: 'panel', id: 'a'}, {type: 'panel', id: 'b'}]}),
+    sp({type: 'tabs', tabs: [{text: 'a', name: 'a'}, {text: 'b', name: 'b'}], children: [{type: 'panel'}, {type: 'panel', id: 'x'}]}),
+    sp({type: 'tabs', tabs: [{text: 'a', name: 'a'}]}),
+], [[], ['error tabs 的頁要寫 id（對分頁鈕的 name）', 'error 沒有 name 是 x 的分頁鈕', 'error 分頁鈕沒有對應的頁：a、b'], []]);
+
 const ex = extract({local: {}, dialog: {}, story: {nodes: {}, storylets: [], threads: {}},
     ui: {panels: {p: {children: [{type: 'text', text: '原文一'}, {type: 'top', lab: 'bag'}, {type: 'panel', children: [{type: 'text', text: '原文二'}]}]}},
          templates: {row: {type: 'text', text: '列'}}}});

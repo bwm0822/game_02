@@ -104,6 +104,22 @@ run('uibuild', async t => {
     t.eq('main：10 個技能格、🎒 按鈕 click 開背包', JSON.stringify([mainSet.slots, mainSet.inv]), '[10,[false,true]]');
     t.eq('setting：預設 main 分頁、點 other 換頁（2 個勾選）', JSON.stringify([mainSet.tab1, mainSet.tab2]), '["main",["other",2]]');
 
+    const misc = await t.eval(async d => {
+        const M = d.Ui.get('misc'), vis = id => M.$(id).visible;
+        M.show(d.GM.player);
+        const a = [vis('quest'), vis('map'), M._pageName];
+        M._tabs.emitButtonClick('top', 1);
+        const page = M.$('map'), list = M.$('mapList'), view = M.$('mapView');
+        const b = [vis('quest'), vis('map'), M._pageName, Math.round(list.width), Math.round(view.right) === Math.round(page.right - 5), Math.round(page.height) === Math.round(M.$('quest').height)];
+        M._quest._pos = null;
+        M._tabs.pickPage('quest');
+        const c = [vis('quest'), M._pageName, M.$('mapBtn').alpha];
+        M.close();
+        return [...a, ...b, ...c];
+    });
+    t.eq('misc：預設任務頁、切地圖頁只顯示地圖頁（清單 200 寬、縮圖撐滿、兩頁一樣高）、沒地點的 🗺️ 藏起來',
+         JSON.stringify(misc), '[true,false,"quest",false,true,"map",200,true,true,true,"quest",0]');
+
     const leg = await t.eval(async d => {
         const L = d.Ui.get('maplegend');
         L.show(); L.layout();
@@ -264,8 +280,29 @@ run('uibuild', async t => {
         };
         out.tabDef = tabsOf(undefined);
         out.tabSet = tabsOf({gap: 7, item: 3, offset: 6, left: 2});
+
+        // tabs 的 children＝頁：建好顯示第一頁＋第一顆鈕選中、點鈕換頁再呼叫 click、pickPage(name, false) 只換顯示
+        d.DB._uiDB.panels.__p = {children: [{type: 'tabs', id: 'tb', page: 'sizer', click: 'onTab', tabs: [{text: 'a', name: 'pa'}, {text: 'b', name: 'pb'}], bg: 'LIGHT', children: [
+            {type: 'panel', id: 'pa', children: [{type: 'rect', id: 'ra', width: 30, height: 30}]},
+            {type: 'panel', id: 'pb', children: [{type: 'rect', width: 60, height: 10}]},
+        ]}]};
+        const hits = [];
+        class P extends UiFrame {onTab(btn) {hits.push([btn.name, this.$('pa').visible, this.$('pb').visible]);}}
+        const p = new P(scene, {ui: '__p'}, '__p');
+        p.layout();
+        const tb = p.$('tb'), btns = tb.getElement('topButtons'), v = () => [p.$('pa').visible, p.$('pb').visible];
+        out.page0 = [...v(), btns[0]._bg.isFilled, btns[1]._bg.isFilled, !!p.$('ra')];
+        tb.emitButtonClick('top', 1);
+        out.page1 = [...v(), JSON.stringify(hits)];
+        tb.pickPage('pa', false);
+        out.page2 = [...v(), hits.length, btns[0]._bg.isFilled];
+        p.destroy();
+        delete d.DB._uiDB.panels.__p;
         return out;
     });
+    t.eq('tabs 的頁：建好只顯示第一頁、第一顆鈕選中、id 查得到頁裡的節點', JSON.stringify(r.page0), '[true,false,true,false,true]');
+    t.eq('tabs 的頁：點鈕先換頁再呼叫 click', JSON.stringify(r.page1), JSON.stringify([false, true, '[["pb",false,true]]']));
+    t.eq('tabs 的頁：pickPage(name, false) 只換顯示、不呼叫 click', JSON.stringify(r.page2), '[true,false,1,true]');
     t.eq('tabSpace 沒寫＝原本的 10、鈕貼著內容頁', JSON.stringify(r.tabDef), '{"sp":[10,10,0,0],"gap":0,"item":10,"off":10}');
     t.eq('tabSpace：gap 鈕跟內容頁、item 鈕跟鈕、offset 第一顆往下、沒寫的照預設', JSON.stringify(r.tabSet), '{"sp":[2,10,7,0],"gap":7,"item":3,"off":16}');
     t.eq('cover 照 ui.json（alpha 0.5、點外面不關），JS 的忽略', JSON.stringify(r.cover), '[true,0.5,true]');

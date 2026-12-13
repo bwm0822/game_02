@@ -31,13 +31,13 @@ export const SCHEMA =
     equip:   {params:{slot:{type:'num', des:'裝備欄編號'}, cat:{type:'cat', des:'能放哪些道具分類'}, size:{type:'num', des:'格子邊長；沒寫＝一般格子大小'}}, des:'裝備格', init:{cat:'WEAPON'}},
     doll:    {params:{width:W(undefined, '寬；沒寫＝一般格子大小'), height:H(undefined, '高；沒寫＝一般格子大小'), bg:BG()}, des:'角色紙娃娃', init:{bg:'SLOT'}},
     pic:     {params:{width:W(undefined, '寬；沒寫＝頭像大小'), height:H(undefined, '高；沒寫＝頭像大小'), bg:BG()}, des:'圖片框（頭像）', init:{bg:'SLOT'}},
-    button:  {params:{...TEXT, icon:{type:'str', des:'圖示：texture key 或文字'}, click:CLICK(),
+    button:  {params:{...TEXT, icon:{type:'str', des:'圖示：texture key 或文字'}, fontSize:{type:'num', des:'字級（文字跟文字圖示）；沒寫＝遊戲預設字級'}, click:CLICK(),
                 style:{type:'enum', values:['def', 'itm', 'option', 'check', 'fold', 'drop'], def:'def',
                        des:'外觀：def＝圓角底、itm＝道具列（hover 才有底）、option＝選單列、check＝前面 ☐☑、fold＝後面 ▸▾、drop＝下拉'},
                 bg:BG(), on:{type:'enum', values:['up', 'down'], def:'up', des:'up＝放開才觸發、down＝按下就觸發'}}, des:'按鈕，click＝呼叫面板方法', init:{text:'按鈕'}},
     spacer:  {params:{}, ext:{proportion:1, minWidth:0, minHeight:0}, des:'彈性空白，把兩邊推開'},
     slider:  {params:{width:W(100, '寬')}, ext:{expand:true}, des:'滑桿'},
-    tabs:    {des:'分頁鈕＋內容頁', init:{tabs:[{text:'一', name:'a'}, {text:'二', name:'b'}], width:100, height:100}, params:{
+    tabs:    {kids:true, des:'分頁鈕＋內容頁；children＝頁（id 對分頁鈕的 name，切分頁只顯示那一頁）', init:{tabs:[{text:'一', name:'a'}, {text:'二', name:'b'}], width:100, height:100}, params:{
                 tabs:{type:'json', des:'分頁鈕清單 [{text 或 lab, name}]'},
                 side:{type:'enum', values:['top', 'left', 'right', 'bottom'], def:'top', des:'分頁鈕放哪一邊'}, click:CLICK('點分頁鈕時呼叫的面板方法名'),
                 width:W(50, '內容頁的寬'), height:H(100, '內容頁的高'), bg:BG('內容頁的背景（UI.BG 名字），選中的分頁鈕照抄'),

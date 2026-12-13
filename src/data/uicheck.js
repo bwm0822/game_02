@@ -97,6 +97,17 @@ export function checkUi(ui, {src = {uses:{}, need:{}}, local = {}} = {})
             if(n.type === 'list' && n.item) {usedTpl.add(n.item);}
             if(n.type === 'custom' && (n.width === undefined || n.height === undefined)) {add('warn', 'custom 沒寫 width／height');}
             if(n.type === 'equip' && !n.cat) {add('warn', 'equip 沒寫 cat：這格放不進任何東西');}
+            if(n.type === 'tabs' && n.children?.length)
+            {
+                const names = (Array.isArray(n.tabs) ? n.tabs : []).map(b => b?.name);
+                const pages = n.children.map(c => c?.id);
+                n.children.forEach((c, i) => {
+                    if(c?.id === undefined) {out.push({level:'error', where, path:[...p, i], msg:'tabs 的頁要寫 id（對分頁鈕的 name）'});}
+                    else if(!names.includes(c.id)) {out.push({level:'error', where, path:[...p, i], msg:`沒有 name 是 ${c.id} 的分頁鈕`});}
+                });
+                const miss = names.filter(x => !pages.includes(x));
+                if(miss.length) {add('error', `分頁鈕沒有對應的頁：${miss.join('、')}`);}
+            }
         }
         if(n.id !== undefined)
         {

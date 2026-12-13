@@ -26,7 +26,7 @@ const MAKE =
     button: (s, n, R) => {
         const bg = R.bg(n.bg);
         const cb = n.click ? (btn) => R.click(n.click, btn) : undefined;
-        return ui.uButton(s, clean({text:R.text(n) ?? (n.icon ? undefined : ''), icon:n.icon, style:n.style,
+        return ui.uButton(s, clean({text:R.text(n) ?? (n.icon ? undefined : ''), icon:n.icon, fontSize:n.fontSize, style:n.style,
                                     bg, cBG:bg?.color, aBG:bg?.alpha,
                                     [n.on === 'down' ? 'ondown' : 'onclick']:cb}));
     },
@@ -36,10 +36,11 @@ const MAKE =
         const side = n.side ?? 'top';
         const t = R.space(n, 'tabSpace'), vert = side === 'left' || side === 'right';
         const gap = side === 'left' || side === 'top' ? [t.gap, 0] : [0, t.gap];
+        const names = (n.tabs ?? []).map(b => b.name);
         const tabs = ui.uTabs(s, {
             space: {left:t.left, right:t.right, top:t.top, bottom:t.bottom, [`${side}Button`]:t.item, [`${side}ButtonsOffset`]:t.offset, [vert ? 'column' : 'row']:gap},
             [side]: (n.tabs ?? []).map(({lab, ...b}) => lab ? {...b, text:lab.lab()} : b),
-            onclick: n.click ? (btn) => R.click(n.click, btn) : undefined,
+            onclick: (btn) => {tabs.showPage(btn.name); n.click && R.click(n.click, btn);},
             createpanel: () => n.page === 'sizer'
                 ? ui.uPanel(s, clean({orientation:'y', width:n.width, height:n.height, bg:R.bg(n.bg), space:R.space(n)}))
                 : ui.uScroll(s, clean({width:n.width, height:n.height, bg:R.bg(n.bg), space:R.space(n),
@@ -49,6 +50,21 @@ const MAKE =
         });
         const init = tabs.init;
         tabs.init = (group = side) => init(group);
+        // children＝頁（id 對 tabs 的 name）：切分頁只顯示那一頁；沒有 children＝內容頁由程式放
+        const box = tabs.getElement('panel'), pages = [];
+        tabs._addKid = (k, ext) => {box.add(k, ext); pages.push(k);};
+        tabs._kidsDone = () => {if(pages.length) {tabs.pickPage(names[0], false);}};
+        tabs.showPage = (name) => {
+            for(const p of pages) {p._uiNode?.id === name ? p.show() : p.hide();}
+        };
+        // fire＝照點分頁鈕（呼叫 click）；false＝只換顯示＋鈕畫成選中（預覽用）
+        tabs.pickPage = (name, fire = true) => {
+            const i = names.indexOf(name);
+            if(i < 0) {return;}
+            if(fire) {tabs.emitButtonClick(side, i); return;}
+            tabs.mark(tabs.getElement(`${side}Buttons`)?.[i]);
+            tabs.showPage(name);
+        };
         return tabs;
     },
     progress: (s, n) => ui.uProgress(s, clean({width:n.width, height:n.height, barColor:GM.COLOR[n.color]})),

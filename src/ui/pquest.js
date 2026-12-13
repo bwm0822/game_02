@@ -1,82 +1,25 @@
-﻿import {Sizer} from 'phaser3-rex-plugins/templates/ui/ui-components.js'
-import * as ui from './uicomponents.js'
+﻿import * as ui from './uicomponents.js'
 import {GM,UI} from '../core/setting.js'
 import Story from '../systems/story.js'
 
 
-export class PQuest extends Sizer
+// UiMisc 的任務頁：版面在 ui.json 的 panels.misc（tabs 的頁 quest），這裡只填任務清單跟內容
+export class PQuest
 {
-    constructor(scene, toMap)
+    constructor(frame)
     {
-        const config=
-        {
-            // bg:{color:GM.COLOR.PRIMARY},
-            orientation:'y',
-            space:{left:5,right:5,top:5,bottom:5,item:5},
-        }
-
-        super(scene, config);
-
-        this._toMap=toMap;
-
-        // bg
-        ui.uBg.call(this, scene, {color:GM.COLOR.PRIMARY})
-
-        // 主要區塊：左側任務清單 + 右側內容
-        const mainRow = ui.uPanel.call(this, scene, {
-                    orientation:'x',
-                    ext:{expand:true,proportion:1}
-                });
-
-        // scroll
-        this._scroll = ui.uScroll.call(mainRow, scene, {bg:{},
-                                                    width:200,
-                                                    ext:{expand:true}});
-
-        // content：title 欄（不捲動）+ 內容（可捲動）
-        const contentPanel = ui.uPanel.call(mainRow, scene, {
-                    orientation:'y',
-                    ext:{expand:true,proportion:1}
-                });
-
-        this._title = ui.uPanel.call(contentPanel, scene, {
-                    bg:{color:GM.COLOR.DARK},
-                    ext:{expand:true}
-                });
-
-        this._content = ui.uScroll.call(contentPanel, scene, {
-                    bg:{color:GM.COLOR.DARK},
-                    space:10,
-                    ext:{expand:true,proportion:1}
-                });
-
-        // 底部：地圖按鈕，跟 title/content 同一個 sizer（contentPanel），固定在右側內容區的右下角
-        const footer = ui.uPanel.call(contentPanel, scene, {
-                    orientation:'x',
-                    bg:{color:GM.COLOR.DARK},
-                    ext:{expand:true}
-                });
-
-        // 「地圖」按鈕不管有沒有選任務、選到的任務有沒有 pos 都固定加入、保留版面
-        // 空間，沒有 pos 時只是隱藏＋不能點擊，避免面板高度跳動
-        this._mapBtn = ui.uButton(scene, {text:{text:'🗺️', fontSize:GM.FONT_SIZE+12},
-                                        space:UI.SPACE.LRTBI.p5,
-                                        cBG:GM.COLOR.DARK,
-                                        bg:{color:GM.COLOR.DARK, radius:0},
-                                        onclick:()=>{this._toMap(this._pos, this._qid);}});
-        footer.addSpace().add(this._mapBtn,{align:'right'});
-
-        this.layout().hide();
+        this.frame = frame;
+        this.scene = frame.scene;
+        this._scroll = frame.$('questList');
+        this._title = frame.$('questTitle');
+        this._content = frame.$('questBody');
+        // 「地圖」按鈕固定佔位，沒有 pos 時只是藏起來＋不能點，避免面板高度跳動
+        this._mapBtn = frame.$('mapBtn');
     }
 
-    // UiMisc 撐開後的大小是由父層 expand 決定，內部（fold 展開/收合、切換任務內容）
-    // 觸發的 relayout 若呼叫無參數的 layout()，rexUI 會以子物件內容大小重新計算，
-    // 導致尺寸縮回去，所以這裡固定沿用目前已解析出的大小
-    layout()
-    {
-        if(this.width && this.height) {return this.runLayout(undefined, this.width, this.height);}
-        return super.layout();
-    }
+    get target() {return {pos:this._pos, qid:this._qid};}
+
+    layout() {this.frame.layout();}
 
     //------------------------------------------------------
     //  Local
@@ -158,8 +101,6 @@ export class PQuest extends Sizer
     //------------------------------------------------------
     update()
     {
-        this.show();
-
         const scene = this.scene;
 
         const onclick = (itm)=>{

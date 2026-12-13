@@ -34,8 +34,6 @@ import UiMapLegend  from './uimaplegend.js'
 import UiButtons from './uibuttons.js'
 import UiSteal from './uisteal.js'
 
-import UiTest from './uitest.js'
-
 import {Pic, Icon, uRect, uBbc, uBar, uButton,uBg} from './uicomponents.js'
 
 

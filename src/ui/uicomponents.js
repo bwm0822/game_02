@@ -316,17 +316,18 @@ export function uPanel(scene, config={})
 
 export function uLabel(scene, config={})
 {
-    const {ext,text,icon,bg,iconR,...cfg}=config;
+    const {ext,text,icon,bg,iconR,fontSize,...cfg}=config;
     const lab = scene.rexUI.add.sizer(cfg);
     if(bg&&Object.keys(bg).length!==0) {lab._bg=uBg.call(lab,scene, bg);}
+    const fs = fontSize===undefined ? {} : {fontSize};
 
     if(icon)
     {
         if(Utility.isTexture(scene,icon)) {lab._icon=uSprite.call(lab,scene, typeof icon==='object'?icon:{icon:icon});}
-        else {lab._icon=uBbc.call(lab,scene,{text:icon,ext:{align:'center',expand:false}});}
+        else {lab._icon=uBbc.call(lab,scene,{text:icon,...fs,ext:{align:'center',expand:false}});}
     }
 
-    if(text!==undefined) {lab._text=uBbc.call(lab,scene, typeof text==='object'?text:{text:text});}
+    if(text!==undefined) {lab._text=uBbc.call(lab,scene, typeof text==='object'?text:{text:text,...fs});}
 
     if(iconR)
     {
@@ -836,12 +837,16 @@ export function uTabs(scene,{top,bottom,left,right,onclick,createpanel,onover,on
 
     // 提供給外界操作
     tabs.init = (groupName='top')=>{tabs.emitButtonClick(groupName,0);}
+    // 只畫成選中，不呼叫 onclick
+    tabs.mark = (button)=>{
+        if(previous) {paint(previous, {});}
+        previous=button;
+        button && paint(button, sel);
+    }
 
     // events
     tabs.on('button.click', (button, groupName, index)=>{
-           if(previous) {paint(previous, {});}
-           previous=button;
-           paint(button, sel);
+           tabs.mark(button);
            onclick?.(button);
         })
 

@@ -1,4 +1,3 @@
-import {Sizer} from 'phaser3-rex-plugins/templates/ui/ui-components.js'
 import * as ui from './uicomponents.js'
 import {GM,UI} from '../core/setting.js'
 import Utility from '../core/utility.js'
@@ -8,43 +7,18 @@ import Record from '../infra/record.js'
 import UiInfo from './uiinfo.js'
 
 
-export class PMap extends Sizer
+// UiMisc 的地圖頁：版面在 ui.json 的 panels.misc（tabs 的頁 map），這裡只填清單跟縮圖
+export class PMap
 {
-    constructor(scene)
+    constructor(frame)
     {
-        const config = {
-            space:{left:5,right:5,top:5,bottom:5,item:5},
-        }
-
-        super(scene, config);
-
-        // bg
-        ui.uBg.call(this, scene, {color:GM.COLOR.PRIMARY})
-
-         // scroll
-        this._scroll = ui.uScroll.call(this, scene, {bg:{},
-                                                    width:200,
-                                                    ext:{expand:true}});
-
-        // map
-        this._map = ui.uScroll.call(this, scene,{
-                                            bg:{color:GM.COLOR.DARK},
-                                            scrollMode:2,
-                                            style:UI.SCROLL.CON,
-                                            ext:{expand:true,proportion:1}});
-
-
-        this.layout().hide();
+        this.frame = frame;
+        this.scene = frame.scene;
+        this._scroll = frame.$('mapList');
+        this._map = frame.$('mapView');
     }
 
-    // UiMisc 撐開後的大小是由父層 expand 決定，內部 relayout 若呼叫無參數的
-    // layout()，rexUI 會以子物件內容大小重新計算，導致尺寸縮回去，所以這裡
-    // 固定沿用目前已解析出的大小
-    layout()
-    {
-        if(this.width && this.height) {return this.runLayout(undefined, this.width, this.height);}
-        return super.layout();
-    }
+    layout() {this.frame.layout();}
 
     //------------------------------------------------------
     //  Local
@@ -208,7 +182,6 @@ export class PMap extends Sizer
 
     update()
     {
-        this.show();
         this._updateMap();
         this._updateQuest();
         this.layout();

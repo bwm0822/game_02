@@ -64,8 +64,10 @@ function buildNode(scene, n, R, ids, types)
         for(const c of n.children ?? [])
         {
             const k = buildNode(scene, c, R, ids, types);
-            k && o.add(k, extOf(c));
+            if(!k) {continue;}
+            o._addKid ? o._addKid(k, extOf(c)) : o.add(k, extOf(c));
         }
+        o._kidsDone?.();
     }
     return o;
 }

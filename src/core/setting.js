@@ -508,7 +508,6 @@ export const UI =
         CONFIRM:'confirm',
         COUNT:'count',
         ABILITY:'ability',
-        TEST:'test',
         DEBUGER:'debuger',
         EFFECT:'effect',
         TIME:'time',

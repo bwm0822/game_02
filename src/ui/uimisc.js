@@ -3,11 +3,11 @@ import {GM,UI} from '../core/setting.js'
 import {PQuest} from './pquest.js'
 import {PMap} from './pmap.js'
 
-// 版面在 ui.json 的 panels.misc；分頁 click 呼叫 onTab(btn)，頁面（page:"sizer"）裡放任務／地圖兩頁
+// 版面在 ui.json 的 panels.misc：tabs 的兩頁 quest／map（切分頁 tabs 自己換顯示，再呼叫 onTab(btn)），內容由 PQuest／PMap 填
 export default class UiMisc extends UiFrame
 {
     static instance = null;
-    static need = ['tabs'];
+    static need = ['tabs', 'quest', 'questList', 'questTitle', 'questBody', 'mapBtn', 'map', 'mapList', 'mapView'];
 
     constructor(scene)
     {
@@ -15,11 +15,8 @@ export default class UiMisc extends UiFrame
         UiMisc.instance = this;
 
         this._tabs = this.$('tabs');
-        this._quest = new PQuest(scene, this.toMap.bind(this));
-        this._map = new PMap(scene);
-        this._tabs.getElement('panel')
-            .add(this._quest,{expand:true,proportion:1})
-            .add(this._map,{expand:true,proportion:1});
+        this._quest = new PQuest(this);
+        this._map = new PMap(this);
         this.layout().hide();
     }
 
@@ -29,15 +26,16 @@ export default class UiMisc extends UiFrame
         this.updatePage();
     }
 
-    toMap(pos, questId)
+    // 任務頁的 🗺️：切到地圖頁並對準選中任務的地點
+    toMap()
     {
-        this._tabs.emitButtonClick('top', 1);
-        this._page.focusOn(pos, questId);
+        const {pos, qid} = this._quest.target;
+        this._tabs.pickPage('map');
+        this._page.focusOn(pos, qid);
     }
 
     updatePage()
     {
-        this._page?.hide();
         this._page?.mouseWheel(false);
 
         switch(this._pageName)
@@ -46,9 +44,8 @@ export default class UiMisc extends UiFrame
             case 'map': this._page=this._map; break;
         }
 
-        // 先 show + layout 撐開到正確大小，update() 內（例如 PMap 一進來對玩家 focus）
+        // 先 layout 撐開到正確大小，update() 內（例如 PMap 一進來對玩家 focus）
         // 才不會拿到撐開前的舊尺寸算錯位置
-        this._page.show();
         this.layout();
 
         this._page.update();
