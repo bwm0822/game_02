@@ -1,0 +1,25 @@
+{ "object":
+    {
+     "gid":19,
+     "height":64,
+     "id":1,
+     "name":"",
+     "properties":[
+            {
+             "name":"prefab",
+             "propertytype":"PrefabId",
+             "type":"string",
+             "value":"stairdn-01"
+            }],
+     "rotation":0,
+     "type":"port",
+     "visible":true,
+     "width":64
+    },
+ "tileset":
+    {
+     "firstgid":1,
+     "source":"..\/..\/tilesets\/prefabs.tsj"
+    },
+ "type":"template"
+}

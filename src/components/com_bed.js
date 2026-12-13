@@ -1,4 +1,5 @@
 import Com from './com.js'
+import DB from '../data/db.js'
 import {GM} from '../core/setting.js'
 const _tag = 'bed';
 
@@ -40,27 +41,16 @@ export class COM_Bed extends Com
         this._user=null;
     }
 
-    _addBlanket()
+    _addBlanket(blanket)
     {
-        const{bb}=this.ctx;
-        // if(bb.blanket) {this._blanket = this.root.addSprite(bb.blanket);}
-        
-        if(bb.blanket) 
-        {
-            this._blanket = this._sprite(bb)
-            this.root.add(this._blanket);
-        }
-    }
-
-    _sprite(bb)
-    {
-        const [key,frame]=bb.blanket.split(':');
-        const r = this.root.view?.rect;   // 蓋在床的圖上(相對錨點)
+        if(!blanket) {return;}
+        const [key,frame]=blanket.split(':');
+        const r = this.root.view?.rect;   // 撐滿床的圖(相對錨點)
         const sp = this.scene.add.sprite(r ? r.x + r.w/2 : 0, r ? r.y + r.h/2 : 0, key, frame);
         sp.setPipeline('Light2D');
-        sp.displayWidth = bb.wid;
-        sp.displayHeight = bb.hei;
-        return sp;
+        if(r) {sp.displayWidth = r.w; sp.displayHeight = r.h;}
+        this._blanket = sp;
+        this.root.add(sp);
     }
 
     //------------------------------------------------------
@@ -69,11 +59,10 @@ export class COM_Bed extends Com
     bind(root)
     {
         super.bind(root);
-        this._addBlanket();
+        const pf = DB.prefab(this.ctx.bb.prefab) ?? {};
+        this._addBlanket(pf.blanket);
 
-        const {bb}=this.ctx;
-
-        const loc={x:bb.sleepX|0,y:bb.sleepY|0}
+        const loc={x:pf.sleepX|0,y:pf.sleepY|0}
         
         // 1.提供 [外部操作的指令]
         root._setAct(GM.REST, ()=>GM.EN);

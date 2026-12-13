@@ -30,10 +30,10 @@ export class COM_Door extends Com
         if(!this._opened)
         {
             this._opened=true;
-            const{bb,root}=this.ctx;
+            const{root}=this.ctx;
             root._delAct(GM.OPEN_DOOR);
             root._setAct(GM.CLOSE_DOOR, ()=>GM.EN);
-            root.setTexture?.(bb.door_close);
+            root.setLook?.('open');
             root.removeWeight?.();
             root.addWeight?.(undefined,GM.W.DOOR-1);
             root.setBlock?.(false);
@@ -47,10 +47,10 @@ export class COM_Door extends Com
         if(this._opened)
         {
             this._opened=false;
-            const{bb,root}=this.ctx;
+            const{root}=this.ctx;
             root._delAct(GM.CLOSE_DOOR);
             root._setAct(GM.OPEN_DOOR, ()=>GM.EN);
-            root.setTexture?.(bb.door_open);
+            root.setLook?.('close');
             root.removeWeight?.(GM.W.DOOR-1);
             root.addWeight?.();
             root.setBlock?.(true);

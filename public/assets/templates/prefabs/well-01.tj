@@ -1,0 +1,25 @@
+{ "object":
+    {
+     "gid":16,
+     "height":62,
+     "id":1,
+     "name":"",
+     "properties":[
+            {
+             "name":"prefab",
+             "propertytype":"PrefabId",
+             "type":"string",
+             "value":"well-01"
+            }],
+     "rotation":0,
+     "type":"well",
+     "visible":true,
+     "width":48
+    },
+ "tileset":
+    {
+     "firstgid":1,
+     "source":"..\/..\/tilesets\/prefabs.tsj"
+    },
+ "type":"template"
+}

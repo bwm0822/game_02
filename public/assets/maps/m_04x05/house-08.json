@@ -38,7 +38,7 @@
                 {
                  "id":11,
                  "name":"bed",
-                 "template":"..\/..\/templates\/items\/bed.tj",
+                 "template":"..\/..\/templates\/prefabs\/bed-01.tj",
                  "x":32,
                  "y":128
                 }, 

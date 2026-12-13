@@ -8,7 +8,12 @@ const SETUP = async () => {
     const dir = async (parent, ...names) => {let d = parent; for (const n of names) d = await d.getDirectoryHandle(n, {create: true}); return d;};
     const write = async (d, name, data) => {const w = await (await d.getFileHandle(name, {create: true})).createWritable(); await w.write(data); await w.close();};
     const assets = await dir(opfs, 'game', 'public', 'assets'), json = await dir(assets, 'json'), maps = await dir(assets, 'maps');
-    for (const f of ['role.json', 'item.json', 'part.json', 'story.json', 'navgraph.json', 'usage.json']) await write(json, f, await (await fetch(`/assets/json/${f}`)).text());
+    for (const f of ['role.json', 'item.json', 'part.json', 'story.json', 'navgraph.json', 'usage.json', 'prefab.json']) await write(json, f, await (await fetch(`/assets/json/${f}`)).text());
+    // 真地圖裡的 prefab／舊物件 template 也抄（不然都算 template 找不到）
+    const pfIds = Object.keys(await (await fetch('/assets/json/prefab.json')).json());
+    await write(await dir(assets, 'tilesets'), 'prefabs.tsj', await (await fetch('/assets/tilesets/prefabs.tsj')).text());
+    for (const id of pfIds) await write(await dir(assets, 'templates', 'prefabs'), `${id}.tj`, await (await fetch(`/assets/templates/prefabs/${id}.tj`)).text());
+    await write(await dir(assets, 'templates', 'items'), 'stove.tj', await (await fetch('/assets/templates/items/stove.tj')).text());
     // m/m_03x05.json 用凍結的 scripts/test/fixtures/m_03x05.json（真的那張會一直在 Tiled 改，角色數、位置都寫在斷言裡）
     const FROZEN = {'m/m_03x05.json': '/scripts/test/fixtures/m_03x05.json'};
     const copy = async (rel) => {

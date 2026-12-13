@@ -15,7 +15,8 @@ run('fixture', async t => {
     t.eq('usageOf：有 prefab 照 prefab、沒寫＝deco、沒 prefab 照 type', [usageOf('door', {usage: 'bed'}), usageOf('door', {}), usageOf('door', null)].join(), 'bed,deco,door');
     t.check('objTypes：usage＋pickup/npc/point，沒有 plant', ['door', 'deco', 'chop', 'harvest', 'pickup', 'npc', 'point'].every(k => objTypes(usages).includes(k)) && !objTypes(usages).includes('plant'));
     t.eq('pfParams：chop 的 prefab 參數', JSON.stringify(pfParams('chop', usages)), JSON.stringify({tool: ['toolcat', undefined], hits: ['int', 1], drop: ['yield', undefined], respawn: ['int', 60]}));
-    t.eq('pfParams：舊能力沒有 prefab 參數', JSON.stringify(pfParams('bed', usages)), '{}');
+    t.eq('pfParams：沒有 prefab 參數的能力＝空', JSON.stringify(pfParams('well', usages)), '{}');
+    t.eq('pfParams：bed 的被子／睡姿在 prefab', JSON.stringify(pfParams('bed', usages)), JSON.stringify({blanket: ['string', undefined], sleepX: ['int', undefined], sleepY: ['int', undefined]}));
     t.check('pfDes：每個 prefab 參數都有說明', Object.keys(CAPS).every(c => Object.keys(CAPS[c].pf ?? {}).every(k => CAPS[c].pfDes?.[k])));
     t.check('pfDes：同名參數照 usage 給各自的（chop／harvest 的 respawn）', /倒下/.test(pfDes('chop', usages).respawn) && /摘完/.test(pfDes('harvest', usages).respawn));
 
@@ -45,8 +46,23 @@ run('fixture', async t => {
     const OCC = await t.eval(d => d.GM.OCCLUDE);
     const f2 = await kinds('m_04x05/trump-inn-f2');
     const door = f2.find(o => o.p === 'door'), bed = f2.find(o => o.p === 'bed');
-    t.eq('門：能力 door、掛 COM_Door、solid、可互動', JSON.stringify(door), JSON.stringify({p: 'door', caps: 'door', coms: 'door,view', occ: OCC.SOLID, i: true, pf: null}));
-    t.eq('床：能力 bed、device', JSON.stringify(bed), JSON.stringify({p: 'bed', caps: 'bed', coms: 'bed,view', occ: OCC.DEVICE, i: true, pf: null}));
+    t.eq('門：能力 door、掛 COM_Door、solid、可互動', JSON.stringify(door), JSON.stringify({p: 'door', caps: 'door', coms: 'door,view', occ: OCC.SOLID, i: true, pf: 'door-01'}));
+    t.eq('床：能力 bed、device', JSON.stringify(bed), JSON.stringify({p: 'bed', caps: 'bed', coms: 'bed,view', occ: OCC.DEVICE, i: true, pf: 'bed-01'}));
+    const dr = await t.eval(async d => {
+        const sleep = (ms) => new Promise(res => setTimeout(res, ms));
+        const door = d.objs().find(o => o.usage === 'door'), bed = d.objs().find(o => o.usage === 'bed');
+        const shown = () => door.view._parts.filter(e => e.holder?.visible).map(e => e.p.img).join();
+        const out = {look0: [door.view.look, shown()]};
+        door.emit(d.GM.OPEN_DOOR); await sleep(300);
+        out.open = [door.view.look, shown()];
+        door.emit(d.GM.CLOSE_DOOR); await sleep(300);
+        out.close = [door.view.look, shown()];
+        const bl = bed.coms.bed._blanket;
+        out.bed = [bl?.texture.key, bl?.displayWidth, bl?.displayHeight, JSON.stringify(bed.loc)];
+        return out;
+    });
+    t.eq('門 prefab：開＝look open（doors:1）、關＝close（doors:0）', JSON.stringify(dr.open) + JSON.stringify(dr.close), JSON.stringify(['open', 'doors:1']) + JSON.stringify(['close', 'doors:0']));
+    t.eq('床 prefab：被子撐滿床圖、睡姿讀 prefab', JSON.stringify(dr.bed), JSON.stringify(['blanket_v', 64, 96, '{"x":0,"y":-43}']));
     const f1 = await kinds('m_04x05/trump-inn-f1');
     t.eq('爐子：manu', f1.find(o => o.p === 'stove')?.coms, 'manu,view');
     const h1 = await kinds('m_04x05/house-01');

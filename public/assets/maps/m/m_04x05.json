@@ -44,7 +44,7 @@
                 }, 
                 {
                  "id":51,
-                 "template":"..\/..\/templates\/items\/well.tj",
+                 "template":"..\/..\/templates\/prefabs\/well-01.tj",
                  "type":"well",
                  "x":1344,
                  "y":1536

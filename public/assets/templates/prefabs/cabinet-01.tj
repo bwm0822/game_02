@@ -1,0 +1,25 @@
+{ "object":
+    {
+     "gid":14,
+     "height":64,
+     "id":1,
+     "name":"",
+     "properties":[
+            {
+             "name":"prefab",
+             "propertytype":"PrefabId",
+             "type":"string",
+             "value":"cabinet-01"
+            }],
+     "rotation":0,
+     "type":"deco",
+     "visible":true,
+     "width":64
+    },
+ "tileset":
+    {
+     "firstgid":1,
+     "source":"..\/..\/tilesets\/prefabs.tsj"
+    },
+ "type":"template"
+}

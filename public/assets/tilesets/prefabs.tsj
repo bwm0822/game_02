@@ -8,7 +8,7 @@
  "margin":0,
  "name":"prefabs",
  "spacing":0,
- "tilecount":13,
+ "tilecount":19,
  "tiledversion":"1.11.0",
  "tileheight":245,
  "tiles":[
@@ -89,6 +89,42 @@
          "image":"..\/textures\/prefabs\/prefab-table-02.png",
          "imagewidth":128,
          "imageheight":49
+        }, 
+        {
+         "id":13,
+         "image":"..\/textures\/prefabs\/prefab-cabinet-01.png",
+         "imagewidth":64,
+         "imageheight":64
+        }, 
+        {
+         "id":14,
+         "image":"..\/textures\/prefabs\/prefab-door-01.png",
+         "imagewidth":64,
+         "imageheight":64
+        }, 
+        {
+         "id":15,
+         "image":"..\/textures\/prefabs\/prefab-well-01.png",
+         "imagewidth":48,
+         "imageheight":62
+        }, 
+        {
+         "id":16,
+         "image":"..\/textures\/prefabs\/prefab-bed-01.png",
+         "imagewidth":64,
+         "imageheight":96
+        }, 
+        {
+         "id":17,
+         "image":"..\/textures\/prefabs\/prefab-stairup-01.png",
+         "imagewidth":64,
+         "imageheight":64
+        }, 
+        {
+         "id":18,
+         "image":"..\/textures\/prefabs\/prefab-stairdn-01.png",
+         "imagewidth":64,
+         "imageheight":64
         }],
  "tilewidth":256,
  "type":"tileset",

@@ -2124,6 +2124,66 @@
       "r": "mt"
     }
   },
+  "prefab.cabinet-01": {
+    "櫃子": {
+      "t": "Cabinet",
+      "r": "mt"
+    },
+    "一座沉甸甸的木櫃。": {
+      "t": "A heavy wooden cabinet.",
+      "r": "mt"
+    }
+  },
+  "prefab.door-01": {
+    "門": {
+      "t": "Door",
+      "r": "mt"
+    },
+    "一扇木門。": {
+      "t": "A wooden door.",
+      "r": "mt"
+    }
+  },
+  "prefab.well-01": {
+    "水井": {
+      "t": "Well",
+      "r": "mt"
+    },
+    "可以打水的水井。": {
+      "t": "A well for drawing water.",
+      "r": "mt"
+    }
+  },
+  "prefab.bed-01": {
+    "床": {
+      "t": "Bed",
+      "r": "mt"
+    },
+    "可以躺下休息的床。": {
+      "t": "A bed to lie down and rest.",
+      "r": "mt"
+    }
+  },
+  "prefab.stairup-01": {
+    "上樓梯": {
+      "t": "Stairs up",
+      "r": "mt"
+    },
+    "通往樓上的樓梯。": {
+      "t": "Stairs leading upstairs.",
+      "r": "mt"
+    }
+  },
+  "prefab.stairdn-01": {
+    "下樓梯": {
+      "t": "Stairs down",
+      "r": "mt"
+    },
+    "通往樓下的樓梯。": {
+      "t": "Stairs leading downstairs.",
+      "r": "mt"
+    }
+  },
   "role.wick": {
     "維克": {
       "t": "Wick",

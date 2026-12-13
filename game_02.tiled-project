@@ -16,8 +16,11 @@
             "values": [
                 "",
                 "appletree",
+                "bed-01",
+                "cabinet-01",
                 "case-01",
                 "chair-01",
+                "door-01",
                 "forge",
                 "grapetree",
                 "house-01",
@@ -25,9 +28,12 @@
                 "inn-01",
                 "mushtree",
                 "sign-01",
+                "stairdn-01",
+                "stairup-01",
                 "table-01",
                 "table-02",
-                "tree-01"
+                "tree-01",
+                "well-01"
             ],
             "valuesAsFlags": false
         },
@@ -518,7 +524,14 @@
             "color": "#ffa0a0a4",
             "drawFill": true,
             "id": 11,
-            "members": [],
+            "members": [
+                {
+                    "name": "prefab",
+                    "propertyType": "PrefabId",
+                    "type": "string",
+                    "value": ""
+                }
+            ],
             "name": "well",
             "type": "class",
             "useAs": [
@@ -531,12 +544,8 @@
             "id": 12,
             "members": [
                 {
-                    "name": "door_open",
-                    "type": "string",
-                    "value": ""
-                },
-                {
-                    "name": "door_close",
+                    "name": "prefab",
+                    "propertyType": "PrefabId",
                     "type": "string",
                     "value": ""
                 }
@@ -553,19 +562,10 @@
             "id": 13,
             "members": [
                 {
-                    "name": "blanket",
+                    "name": "prefab",
+                    "propertyType": "PrefabId",
                     "type": "string",
                     "value": ""
-                },
-                {
-                    "name": "sleepX",
-                    "type": "int",
-                    "value": 0
-                },
-                {
-                    "name": "sleepY",
-                    "type": "int",
-                    "value": 0
                 }
             ],
             "name": "bed",
