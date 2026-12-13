@@ -1214,6 +1214,15 @@ function spaceTip(base)
     const own = spaceOwn(base, UI.SPACE, () => {miss = true;});
     return miss ? `UI.SPACE 沒有 ${base}` : own ? `{${Object.entries(own).map(([k, x]) => `${k}:${x}`).join(', ')}}` : '';
 }
+function bgTip(v)
+{
+    if (v === true) return '面板預設底（可互動）';
+    if (v === undefined || v === '') return '';
+    const b = typeof v === 'string' ? UI.BG[v] : v;
+    if (!b) return `UI.BG 沒有 ${v}`;
+    const val = (k, x) => /color$/i.test(k) && typeof x === 'number' ? `#${x.toString(16).padStart(6, '0')}` : typeof x === 'object' ? JSON.stringify(x) : x;
+    return `{${Object.entries(b).map(([k, x]) => `${k}:${val(k, x)}`).join(', ')}}`;
+}
 function spaceField(key, spec, n, set)
 {
     const v = n[key], base = spaceBase(v), rest = spaceRest(v);
@@ -1261,12 +1270,16 @@ function field(key, spec, n, set = (x, merge) => setField(key, x, merge))
             return h('select', {onchange: (e) => set(e.target.value || undefined)}, h('option', {value: ''}, spec.def ? `（${spec.def}）` : '（未設定）'), vals.map(x => h('option', {value: x, selected: x === v}, x)));
         }
         case 'bg': case 'rootbg': {
-            const obj = v && typeof v === 'object';
-            return h('select', {onchange: (e) => set(e.target.value === '' ? undefined : e.target.value === 'true' ? true : e.target.value === '{}' ? v : e.target.value)},
+            const obj = v && typeof v === 'object', miss = typeof v === 'string' && !UI.BG[v];
+            return h('select', {class: miss ? 'bad' : '', title: bgTip(v), onchange: (e) => {
+                const s = e.target.value;
+                set(s === '' ? undefined : s === 'true' ? true : s === '{}' || (miss && s === v) ? v : s);
+            }},
                 h('option', {value: ''}, '（無）'),
-                spec.type === 'rootbg' && h('option', {value: 'true', selected: v === true}, '面板預設底'),
-                Object.keys(UI.BG).map(x => h('option', {value: x, selected: x === v}, x)),
-                obj && h('option', {value: '{}', selected: true}, `（物件）${JSON.stringify(v)}`));
+                miss && h('option', {value: v, selected: true, title: bgTip(v)}, `⚠ ${v}`),
+                spec.type === 'rootbg' && h('option', {value: 'true', selected: v === true, title: bgTip(true)}, '面板預設底'),
+                Object.keys(UI.BG).map(x => h('option', {value: x, selected: x === v, title: bgTip(x)}, x)),
+                obj && h('option', {value: '{}', selected: true, title: bgTip(v)}, `（物件）${JSON.stringify(v)}`));
         }
         case 'template': return h('select', {onchange: (e) => set(e.target.value || undefined)}, h('option', {value: ''}, '（未設定）'), Object.keys(S.ui.templates).map(x => h('option', {value: x, selected: x === v}, x)));
         case 'json': return h('textarea', {rows: 3, value: v === undefined ? '' : JSON.stringify(v), onchange: (e) => {
