@@ -2,7 +2,8 @@
 import {run} from './harness.mjs'
 import fs from 'fs'
 
-const UI_JSON = fs.readFileSync(process.env.UI_JSON ?? './public/assets/json/ui.json', 'utf8');
+// 固定的 ui.json：斷言寫死 inv 的節點路徑，跟著真的版面走會一調就壞
+const UI_JSON = fs.readFileSync(process.env.UI_JSON ?? './scripts/test/fixtures/ui-tool.json', 'utf8');
 const LOCAL = fs.readFileSync('./public/assets/json/local.json', 'utf8');
 const UI_SRC = Object.fromEntries(fs.readdirSync('./src/ui').filter(f => /\{ui:'/.test(fs.readFileSync(`./src/ui/${f}`, 'utf8'))).map(f => [f, fs.readFileSync(`./src/ui/${f}`, 'utf8')]));
 const PANEL_IDS = [JSON.parse(UI_JSON).panels, JSON.parse(UI_JSON).templates].flatMap(Object.keys).join();
