@@ -106,10 +106,8 @@
                  "y":480
                 }, 
                 {
-                 "height":48,
                  "id":54,
-                 "template":"..\/..\/templates\/items\/table.tj",
-                 "width":96,
+                 "template":"..\/..\/templates\/prefabs\/table-01.tj",
                  "x":192,
                  "y":448
                 }, 
@@ -126,10 +124,8 @@
                  "y":64
                 }, 
                 {
-                 "height":48,
                  "id":58,
-                 "template":"..\/..\/templates\/items\/table.tj",
-                 "width":128,
+                 "template":"..\/..\/templates\/prefabs\/table-02.tj",
                  "x":32,
                  "y":128
                 }, 
@@ -147,10 +143,8 @@
                  "y":64
                 }, 
                 {
-                 "height":48,
                  "id":71,
-                 "template":"..\/..\/templates\/items\/table.tj",
-                 "width":96,
+                 "template":"..\/..\/templates\/prefabs\/table-01.tj",
                  "x":352,
                  "y":448
                 }, 
@@ -162,81 +156,70 @@
                  "y":64
                 }, 
                 {
-                 "height":48,
                  "id":81,
-                 "template":"..\/..\/templates\/items\/table.tj",
-                 "width":96,
+                 "template":"..\/..\/templates\/prefabs\/table-01.tj",
                  "x":192,
                  "y":320
                 }, 
                 {
-                 "height":48,
                  "id":84,
-                 "template":"..\/..\/templates\/items\/table.tj",
-                 "width":96,
+                 "template":"..\/..\/templates\/prefabs\/table-01.tj",
                  "x":352,
                  "y":320
                 }, 
                 {
                  "id":93,
                  "name":"sit-1",
-                 "properties":[
-                        {
-                         "name":"at",
-                         "type":"int",
-                         "value":8
-                        }],
-                 "template":"..\/..\/templates\/items\/chair.tj",
+                 "template":"..\/..\/templates\/prefabs\/chair-01.tj",
                  "x":192,
                  "y":400
                 }, 
                 {
                  "id":95,
                  "name":"sit-2",
-                 "template":"..\/..\/templates\/items\/chair.tj",
+                 "template":"..\/..\/templates\/prefabs\/chair-01.tj",
                  "x":256,
                  "y":400
                 }, 
                 {
                  "id":96,
                  "name":"sit-3",
-                 "template":"..\/..\/templates\/items\/chair.tj",
+                 "template":"..\/..\/templates\/prefabs\/chair-01.tj",
                  "x":352,
                  "y":400
                 }, 
                 {
                  "id":97,
                  "name":"sit-4",
-                 "template":"..\/..\/templates\/items\/chair.tj",
+                 "template":"..\/..\/templates\/prefabs\/chair-01.tj",
                  "x":416,
                  "y":400
                 }, 
                 {
                  "id":98,
                  "name":"sit-5",
-                 "rotation":0,
-                 "template":"..\/..\/templates\/items\/chair.tj",
+                 "template":"..\/..\/templates\/prefabs\/chair-01.tj",
                  "x":192,
                  "y":272
                 }, 
                 {
                  "id":99,
                  "name":"sit-6",
-                 "template":"..\/..\/templates\/items\/chair.tj",
+                 "template":"..\/..\/templates\/prefabs\/chair-01.tj",
                  "x":256,
                  "y":272
                 }, 
                 {
                  "id":100,
                  "name":"sit-7",
-                 "template":"..\/..\/templates\/items\/chair.tj",
+                 "template":"..\/..\/templates\/prefabs\/chair-01.tj",
                  "x":352,
                  "y":272
                 }, 
                 {
                  "id":101,
                  "name":"sit-8",
-                 "template":"..\/..\/templates\/items\/chair.tj",
+                 "template":"..\/..\/templates\/prefabs\/chair-01.tj",
                  "x":416,
                  "y":272
                 }, 
@@ -249,14 +232,14 @@
                 }, 
                 {
                  "id":106,
-                 "template":"..\/..\/templates\/prefabs\/chair.tj",
+                 "template":"..\/..\/templates\/prefabs\/chair-01.tj",
                  "visible":true,
                  "x":384,
                  "y":144
                 }, 
                 {
                  "id":109,
-                 "template":"..\/..\/templates\/prefabs\/table.tj",
+                 "template":"..\/..\/templates\/prefabs\/table-01.tj",
                  "x":352,
                  "y":192
                 }],

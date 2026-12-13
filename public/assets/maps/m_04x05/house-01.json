@@ -56,7 +56,7 @@
                 }, 
                 {
                  "id":11,
-                 "template":"..\/..\/templates\/items\/case.tj",
+                 "template":"..\/..\/templates\/prefabs\/case-01.tj",
                  "x":64,
                  "y":160
                 }],

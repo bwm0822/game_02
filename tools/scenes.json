@@ -28,6 +28,18 @@
         "prefab": "grapetree",
         "x": 560,
         "y": 128
+      },
+      {
+        "key": "f4",
+        "prefab": "case-01",
+        "x": 336,
+        "y": 224
+      },
+      {
+        "key": "f5",
+        "prefab": "chair-01",
+        "x": 210,
+        "y": 119
       }
     ]
   }

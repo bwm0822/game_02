@@ -12,7 +12,7 @@
                  "name":"prefab",
                  "propertytype":"PrefabId",
                  "type":"string",
-                 "value":"chair"
+                 "value":"chair-01"
                 }]
         },
  "tileset":{

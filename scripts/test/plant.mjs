@@ -8,7 +8,7 @@ run('plant', async t => {
 
     const tree0 = await t.eval(async d => {
         const {default: Fixture} = await import('/src/items/fixture.js');
-        const tree = d.objs().find(o => o instanceof Fixture && o.bb.prefab === 'tree');
+        const tree = d.objs().find(o => o instanceof Fixture && o.bb.prefab === 'tree-01');
         window.__pl = {tree};
         return tree && {p: tree.usage, caps: tree.caps.join(), coms: Object.keys(tree.coms).sort().join(), look: tree.getLook(), act: Object.keys(tree.acts).join(),
                         i: !!tree.view.interactive, occ: tree.occludeType === d.GM.OCCLUDE.SOLID};

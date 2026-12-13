@@ -2114,6 +2114,16 @@
       "r": "mt"
     }
   },
+  "prefab.case-01": {
+    "木箱": {
+      "t": "Wooden Chest",
+      "r": "mt"
+    },
+    "一只結實的木箱，可以放東西。": {
+      "t": "A sturdy wooden chest for storing things.",
+      "r": "mt"
+    }
+  },
   "role.wick": {
     "維克": {
       "t": "Wick",

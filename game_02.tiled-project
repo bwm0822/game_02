@@ -16,7 +16,8 @@
             "values": [
                 "",
                 "appletree",
-                "chair",
+                "case-01",
+                "chair-01",
                 "forge",
                 "grapetree",
                 "house-01",
@@ -24,8 +25,9 @@
                 "inn-01",
                 "mushtree",
                 "sign-01",
-                "table",
-                "tree"
+                "table-01",
+                "table-02",
+                "tree-01"
             ],
             "valuesAsFlags": false
         },
@@ -417,6 +419,12 @@
                 },
                 {
                     "name": "lock",
+                    "type": "string",
+                    "value": ""
+                },
+                {
+                    "name": "prefab",
+                    "propertyType": "PrefabId",
                     "type": "string",
                     "value": ""
                 }

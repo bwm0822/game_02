@@ -8,7 +8,7 @@
  "margin":0,
  "name":"prefabs",
  "spacing":0,
- "tilecount":11,
+ "tilecount":13,
  "tiledversion":"1.11.0",
  "tileheight":245,
  "tiles":[
@@ -20,13 +20,13 @@
         }, 
         {
          "id":1,
-         "image":"..\/textures\/prefabs\/prefab-chair.png",
+         "image":"..\/textures\/prefabs\/prefab-chair-01.png",
          "imagewidth":32,
          "imageheight":32
         }, 
         {
          "id":2,
-         "image":"..\/textures\/prefabs\/prefab-table.png",
+         "image":"..\/textures\/prefabs\/prefab-table-01.png",
          "imagewidth":96,
          "imageheight":49
         }, 
@@ -56,7 +56,7 @@
         }, 
         {
          "id":7,
-         "image":"..\/textures\/prefabs\/prefab-tree.png",
+         "image":"..\/textures\/prefabs\/prefab-tree-01.png",
          "imagewidth":96,
          "imageheight":146
         }, 
@@ -77,6 +77,18 @@
          "image":"..\/textures\/prefabs\/prefab-mushtree.png",
          "imagewidth":32,
          "imageheight":32
+        }, 
+        {
+         "id":11,
+         "image":"..\/textures\/prefabs\/prefab-case-01.png",
+         "imagewidth":32,
+         "imageheight":28
+        }, 
+        {
+         "id":12,
+         "image":"..\/textures\/prefabs\/prefab-table-02.png",
+         "imagewidth":128,
+         "imageheight":49
         }],
  "tilewidth":256,
  "type":"tileset",

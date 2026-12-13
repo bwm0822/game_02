@@ -1,20 +1,20 @@
 { "object":
     {
+     "gid":13,
+     "height":49,
      "id":1,
      "name":"",
-     "type":"chop",
-     "rotation":0,
-     "visible":true,
-     "gid":8,
-     "width":96,
-     "height":146,
      "properties":[
             {
              "name":"prefab",
              "propertytype":"PrefabId",
              "type":"string",
-             "value":"tree"
-            }]
+             "value":"table-02"
+            }],
+     "rotation":0,
+     "type":"deco",
+     "visible":true,
+     "width":128
     },
  "tileset":
     {

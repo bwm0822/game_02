@@ -12,7 +12,7 @@
                  "name":"prefab",
                  "propertytype":"PrefabId",
                  "type":"string",
-                 "value":"table"
+                 "value":"table-01"
                 }]
         },
  "tileset":{
