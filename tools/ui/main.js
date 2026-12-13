@@ -33,6 +33,8 @@ const PEEK = '·元件';
 const trial = (type) => TRY[type] ?? newNode(type);
 const frame = $('game');
 const put = (box, ...kids) => box.replaceChildren(...kids.flat(Infinity).filter(c => c !== null && c !== undefined && c !== false && c !== 0));
+const byName = (a, b) => a.localeCompare(b, undefined, {sensitivity: 'base'});
+const idsOf = (obj) => Object.keys(obj).sort(byName);
 
 // ---------- 資料存取 ----------
 const docOf = (ui, sel = S.sel) => sel ? (sel.kind === 'template' ? ui.templates : ui.panels)[sel.id] : null;
@@ -521,7 +523,7 @@ function renderList()
         if (S.sel && S.sel.kind !== TAB && TAB !== 'lib') setTab(S.sel.kind);
     }
     const bad = (kind, id) => S.issues.some(x => x.where === `${kind === 'panel' ? 'panels' : 'templates'}.${id}`);
-    const rows = (kind, obj) => Object.keys(obj).map(id => {
+    const rows = (kind, obj) => idsOf(obj).map(id => {
         const cur = sameDoc(S.sel, {kind, id}), open = isOpen({kind, id});
         const st = DOCS.get(whereOf(kind, id)), dirty = !!st && isDirty(st);
         const files = dirty && [str(st.data) !== st.saved && 'ui.json', Object.keys(st.locals).length && `local.json（${Object.keys(st.locals).join('、')}）`].filter(Boolean).join('、');
@@ -590,12 +592,13 @@ function libRows()
     ]);
 }
 
-// 面板裡用樣板 id 的 list：[{panel, path}]（path＝list 的路徑），照面板順序
+// 面板裡用樣板 id 的 list：[{panel, path}]（path＝list 的路徑），照面板名字排
 function tplUses(id)
 {
     const out = [];
-    for (const [panel, doc] of Object.entries(S.ui.panels))
+    for (const panel of idsOf(S.ui.panels))
     {
+        const doc = S.ui.panels[panel];
         const walk = (n, p) => {if (n.type === 'list' && n.item === id) out.push({panel, path: p}); (n.children ?? []).forEach((c, i) => walk(c, [...p, i]));};
         walk(doc, []);
     }
@@ -1281,7 +1284,7 @@ function field(key, spec, n, set = (x, merge) => setField(key, x, merge))
                 Object.keys(UI.BG).map(x => h('option', {value: x, selected: x === v, title: bgTip(x)}, x)),
                 obj && h('option', {value: '{}', selected: true, title: bgTip(v)}, `（物件）${JSON.stringify(v)}`));
         }
-        case 'template': return h('select', {onchange: (e) => set(e.target.value || undefined)}, h('option', {value: ''}, '（未設定）'), Object.keys(S.ui.templates).map(x => h('option', {value: x, selected: x === v}, x)));
+        case 'template': return h('select', {onchange: (e) => set(e.target.value || undefined)}, h('option', {value: ''}, '（未設定）'), idsOf(S.ui.templates).map(x => h('option', {value: x, selected: x === v}, x)));
         case 'json': return h('textarea', {rows: 3, value: v === undefined ? '' : JSON.stringify(v), onchange: (e) => {
             const s = e.target.value.trim();
             try {set(s ? JSON.parse(s) : undefined);}
