@@ -497,6 +497,24 @@ run('ui-tool', async t => {
         out.fAll.push([...U.FOLD].filter(k => k.startsWith('panels.tp:')).join());
         U.foldAll(false);
         U.FOLD.delete('panels.other:3');
+        // 點選中的列＝摺疊（沒選中＝只選取、葉子不摺、peek 時只離開）
+        U.selectNode([0]);
+        trow('1').click();
+        out.fRow = [U.S.path.join('.'), U.FOLD.has('panels.tp:1')];
+        trow('1').click();
+        out.fRow.push(U.FOLD.has('panels.tp:1'), U.S.path.join('.'), !!trow('1').classList.contains('sel'));
+        trow('1').click();
+        out.fRow.push(U.FOLD.has('panels.tp:1'));
+        trow('1').dispatchEvent(new MouseEvent('click', {bubbles: true, altKey: true}));
+        out.fRow.push(U.FOLD.has('panels.tp:1'));
+        U.foldAll(false);
+        U.selectNode([0]);
+        trow('0').click();
+        out.fRow.push([...U.FOLD].filter(k => k.startsWith('panels.tp:')).length);
+        U.selectNode([1]);
+        U.peek('text');
+        trow('1').click();
+        out.fRow.push(U.S.peek, U.FOLD.has('panels.tp:1'), U.S.path.join('.'));
         // ---------- 右欄 JSON（選中節點連子樹）----------
         U.setJsonMode(true);
         U.selectNode([1]);
@@ -720,6 +738,7 @@ run('ui-tool', async t => {
     t.eq('摺疊：摺選取的祖先不會被打開', JSON.stringify(r.fStay), '[true,false]');
     t.eq('摺疊：搬移 key 跟著走', JSON.stringify(r.fMove), '[true,false,"▸"]');
     t.eq('摺疊：全展開／全摺疊只動目前面板', JSON.stringify(r.fAll), '[0,true,"panels.tp:1"]');
+    t.eq('摺疊：點選中的列＝切換（沒選中只選、Alt、葉子、peek）', JSON.stringify(r.fRow), '["1",false,true,"1",true,false,true,0,null,false,"1"]');
     t.eq('JSON：記 localStorage、子樹含 list、樣板不展開', JSON.stringify(r.jShow), '["1","表單",true,false]');
     t.eq('JSON：套用＝一步 undo、照 fmt 排一行', JSON.stringify(r.jApply), '["ls2",1,"{\\"type\\": \\"list\\", \\"id\\": \\"ls2\\", \\"item\\": \\"trow\\", \\"orientation\\": \\"y\\"}"]');
     t.eq('JSON：undo 退回、框跟著變', JSON.stringify(r.jUndo), '["ls",true]');
