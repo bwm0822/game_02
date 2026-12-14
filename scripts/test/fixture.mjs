@@ -16,7 +16,7 @@ run('fixture', async t => {
     t.check('objTypes：usage＋pickup/npc/point，沒有 plant', ['door', 'deco', 'chop', 'harvest', 'pickup', 'npc', 'point'].every(k => objTypes(usages).includes(k)) && !objTypes(usages).includes('plant'));
     t.eq('pfParams：chop 的 prefab 參數', JSON.stringify(pfParams('chop', usages)), JSON.stringify({tool: ['toolcat', undefined], hits: ['int', 1], drop: ['yield', undefined], respawn: ['int', 60]}));
     t.eq('pfParams：沒有 prefab 參數的能力＝空', JSON.stringify(pfParams('well', usages)), '{}');
-    t.eq('pfParams：bed 的被子／睡姿在 prefab', JSON.stringify(pfParams('bed', usages)), JSON.stringify({blanket: ['string', undefined], sleepX: ['int', undefined], sleepY: ['int', undefined]}));
+    t.eq('pfParams：bed 的被子／睡姿在 prefab', JSON.stringify(pfParams('bed', usages)), JSON.stringify({sleepX: ['int', undefined], sleepY: ['int', undefined]}));
     t.check('pfDes：每個 prefab 參數都有說明', Object.keys(CAPS).every(c => Object.keys(CAPS[c].pf ?? {}).every(k => CAPS[c].pfDes?.[k])));
     t.check('pfDes：同名參數照 usage 給各自的（chop／harvest 的 respawn）', /倒下/.test(pfDes('chop', usages).respawn) && /摘完/.test(pfDes('harvest', usages).respawn));
 
@@ -57,12 +57,21 @@ run('fixture', async t => {
         out.open = [door.view.look, shown()];
         door.emit(d.GM.CLOSE_DOOR); await sleep(300);
         out.close = [door.view.look, shown()];
-        const bl = bed.coms.bed._blanket;
-        out.bed = [bl?.texture.key, bl?.displayWidth, bl?.displayHeight, JSON.stringify(bed.loc)];
+        const bl = bed.coms.bed._blanket, s = bed.view._shape;
+        out.bed = [bl?.list[0]?.texture.key, bl?.parentContainer === s, JSON.stringify(bed.loc)];
+        // 睡下：人插在被子正下方；_sortParts 重排後還在；起來＝移出 _shape
+        const u = bed.scene.add.container(0, 0);
+        bed.emit(d.GM.REST, u);
+        const under = () => u.parentContainer === s && s.getIndex(u) === s.getIndex(bl) - 1;
+        out.rest = [under(), (bed.view._sortParts(), under())];
+        bed.setEmpty();
+        out.rest.push(u.parentContainer == null);
+        u.destroy();
         return out;
     });
     t.eq('門 prefab：開＝look open（doors:1）、關＝close（doors:0）', JSON.stringify(dr.open) + JSON.stringify(dr.close), JSON.stringify(['open', 'doors:1']) + JSON.stringify(['close', 'doors:0']));
-    t.eq('床 prefab：被子撐滿床圖、睡姿讀 prefab', JSON.stringify(dr.bed), JSON.stringify(['blanket_v', 64, 96, '{"x":0,"y":-43}']));
+    t.eq('床 prefab：被子＝blanket:true 的零件（在 _shape 裡）、睡姿讀 prefab', JSON.stringify(dr.bed), JSON.stringify(['blanket_v', true, '{"x":0,"y":-43}']));
+    t.eq('床：睡的人插在被子正下方、重排後還在、起來移出', JSON.stringify(dr.rest), JSON.stringify([true, true, true]));
     const f1 = await kinds('m_04x05/trump-inn-f1');
     t.eq('爐子：manu', f1.find(o => o.p === 'stove')?.coms, 'manu,view');
     const h1 = await kinds('m_04x05/house-01');
@@ -86,6 +95,8 @@ run('fixture', async t => {
             a: [a.usage, a.caps.join(), !!a.coms.bed, !!a.view.interactive, a.occludeType === d.GM.OCCLUDE.DEVICE, a.hasCap('bed')],
             b: [b.usage, b.caps.length, b.occludeType === d.GM.OCCLUDE.NONE],
             c: c.occludeType === d.GM.OCCLUDE.DEVICE,
+            top: (() => {const u = gs.add.container(0, 0), s = a.view._shape; a.emit(d.GM.REST, u);
+                const r = u.parentContainer === s && s.getIndex(u) === s.list.length - 1; a.setEmpty(); u.destroy(); return r;})(),
             exit: (() => {const e = new (Fixture.of('port'))(gs, p.x, p.y).init_exit({map: 'x', dest: {x: 0, y: 0}}); const r = [Object.keys(e.coms).sort().join(), !!e.view.interactive, e._gid == null]; e._remove(); return r;})(),
         };
         [a, b, c].forEach(o => o._remove());
@@ -96,5 +107,6 @@ run('fixture', async t => {
     t.eq('prefab usage：type deco＋usage bed＝照 prefab 掛床、可互動、occlude 照 usage（device）', JSON.stringify(pf.a), JSON.stringify(['bed', 'bed', true, true, true, true]));
     t.eq('prefab 沒寫 usage＝deco（type bed 不算）、occlude 照 prefab', JSON.stringify(pf.b), JSON.stringify(['deco', 0, true]));
     t.check('occlude：prefab 沒寫＝usage（bed＝device）', pf.c);
+    t.check('床沒被子：睡的人放在 _shape 最上面', pf.top);
     t.eq('邊界出口：port 元件、可互動、不登記 gos', JSON.stringify(pf.exit), JSON.stringify(['port,view', true, true]));
 });

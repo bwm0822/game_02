@@ -854,6 +854,29 @@ run('prefab-tool', async t => {
         await setCls('deco', null);
         out.clsNone = [!('usage' in sc.S.draft.pf), !fld('times.v')];
 
+        // ---------- 被子：usage 有 bed 才有「被子」勾、只能一片（勾新的取消舊的）、🛏、被子在最底下 ⚠、換成沒 bed 的 usage 清掉 ----------
+        {
+            const parts0 = sc.S.draft.pf.parts, img = parts0.find(p => p.img)?.img;
+            await sc.setPf('fire_pit', {parts: [{img}, {img}]});
+            const blk = () => doc.querySelector('#right .partform [data-k="blanket"]');
+            const flags = () => sc.S.draft.pf.parts.map(p => !!p.blanket).join();
+            const marks = () => [0, 1].map(i => [!!fld(`part${i}.blanket`), !!doc.querySelector(`#right .part[data-part="${i}"] .warn`)]);
+            sc.openPart(0);
+            out.blDeco = !blk();
+            await setCls('bed', 'bed');
+            sc.openPart(1);
+            blk().click();
+            await until(() => flags() === 'false,true');
+            out.bl1 = [flags(), JSON.stringify(marks())];
+            sc.openPart(0);
+            blk().click();
+            await until(() => flags() === 'true,false');
+            out.bl0 = [flags(), JSON.stringify(marks())];
+            await setCls('deco', null);
+            out.blClear = flags();
+            await sc.setPf('fire_pit', {parts: parts0});
+        }
+
         // ---------- hover 多邊形：「編輯外框…」對話框（底圖預設＝預設狀態的 png）畫 4 點閉合、Shift 吸世界格線交點；確定進草稿、sandbox 照草稿；
         //            搬錨點跟著反向挪；✕ 拿掉；取消不動 ----------
         {
@@ -1161,6 +1184,10 @@ run('prefab-tool', async t => {
     t.eq('usage：寫草稿、sandbox 實例不掛元件、prefab.json 不動', JSON.stringify(r.clsSb), JSON.stringify([0, 'view', null]));
     t.eq('換 usage：清掉不屬於的參數、列新 usage 的', JSON.stringify(r.clsSwitch), JSON.stringify([null, null, true, false, true]));
     t.eq('usage 選 deco＝拿掉欄位、沒有參數', JSON.stringify(r.clsNone), JSON.stringify([true, true]));
+    t.check('被子：usage 沒有 bed＝沒有被子勾', r.blDeco);
+    t.eq('被子：勾第二片＝🛏、底下有床不 ⚠', JSON.stringify(r.bl1), JSON.stringify(['false,true', JSON.stringify([[false, false], [true, false]])]));
+    t.eq('被子：再勾第一片＝取消第二片、最底下 ⚠', JSON.stringify(r.bl0), JSON.stringify(['true,false', JSON.stringify([[true, true], [false, false]])]));
+    t.eq('被子：換成沒有 bed 的 usage 清掉旗標', r.blClear, 'false,false');
     t.eq('hover 外框對話框：底圖預設勾＝預設狀態的 png', JSON.stringify(r.hpLayers[0]), JSON.stringify(r.hpLayers[1]));
     t.eq('hover 外框：頂點吸整數、Shift 吸世界格線交點、點第一點閉合', JSON.stringify(r.hpPts), JSON.stringify([true, r.hpExp]));
     t.eq('hover 外框：確定進草稿（prefab.json 不動）、右欄顯示點數', JSON.stringify(r.hpDraft), JSON.stringify([true, null, '多邊形 4 點']));

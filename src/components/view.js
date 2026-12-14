@@ -922,7 +922,38 @@ export class ItemView extends View
             const o = e.holder ?? e.em?.emitter;
             if(o?.parentContainer===this._shape) {this._shape.bringToTop(o);}
         }
+        this._unders?.forEach(u=>this._placeUnder(u));
     }
+
+    // 外來的東西(睡覺的人)夾進零件之間：under＝某片零件的 holder 正下方，null(或不在 _shape)＝_shape 最上面；
+    // 記著，_sortParts 重排後補回去
+    _putUnder(obj, under=null)
+    {
+        if(!this._pf) {this.root.add(obj); return;}   // 單張圖：疊在整個物件上面
+        this._unders = (this._unders ?? []).filter(u=>u.obj!==obj);
+        const u = {obj, under};
+        this._unders.push(u);
+        this._shape.add(obj);
+        this._placeUnder(u);
+    }
+
+    _placeUnder({obj, under})
+    {
+        const s = this._shape;
+        if(obj.parentContainer!==s) {return;}
+        s.bringToTop(obj);
+        if(under?.parentContainer===s) {s.moveBelow(obj, under);}
+    }
+
+    _unputUnder(obj)
+    {
+        this._unders = this._unders?.filter(u=>u.obj!==obj);
+        const c = obj.parentContainer;
+        if(c===this._shape || c===this.root) {c.remove(obj);}
+    }
+
+    // 建好的 png 零件裡 prefab 條目符合 fn 的 holder(照 depth 順序)
+    _partsWhere(fn) {return (this._parts ?? []).filter(e=>e.holder && fn(e.p)).map(e=>e.holder);}
 
     _lightOn(e, on)
     {
@@ -1006,6 +1037,9 @@ export class ItemView extends View
         root.getLook = ()=>this.look;
         root.ops = this._ops.bind(this);
         root.op = this._op.bind(this);
+        root.putUnder = this._putUnder.bind(this);
+        root.unputUnder = this._unputUnder.bind(this);
+        root.partsWhere = this._partsWhere.bind(this);
         if(this._pf) {this._bindActs(root);}
 
         // 3.註冊(event)給其他元件或外部呼叫

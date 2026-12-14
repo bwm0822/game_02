@@ -1,6 +1,7 @@
 import Com from './com.js'
 import DB from '../data/db.js'
 import {GM} from '../core/setting.js'
+import {T,dlog} from '../core/debug.js'
 const _tag = 'bed';
 
 //--------------------------------------------------
@@ -27,8 +28,7 @@ export class COM_Bed extends Com
     {
         const{root}=this.ctx;
         user.sleepAt?.(root);
-        root.add(user);
-        root.bringToTop(this._blanket);
+        root.putUnder(user, this._blanket);
         root.setZone(false, this.tag);
         this._user=user;
     }
@@ -36,21 +36,18 @@ export class COM_Bed extends Com
     _setEmpty()
     {
         const{root}=this.ctx;
-        root.remove(this._user);
+        root.unputUnder(this._user);
         root.setZone(true, this.tag);
         this._user=null;
     }
 
-    _addBlanket(blanket)
+    // 被子＝prefab 標 blanket:true 的 png 零件：睡的人插在它正下方(比它後面的零件蓋得到人)；沒有＝人疊在所有零件上面
+    _addBlanket()
     {
-        if(!blanket) {return;}
-        const [key,frame]=blanket.split(':');
-        const r = this.root.view?.rect;   // 撐滿床的圖(相對錨點)
-        const sp = this.scene.add.sprite(r ? r.x + r.w/2 : 0, r ? r.y + r.h/2 : 0, key, frame);
-        sp.setPipeline('Light2D');
-        if(r) {sp.displayWidth = r.w; sp.displayHeight = r.h;}
-        this._blanket = sp;
-        this.root.add(sp);
+        const {root}=this.ctx;
+        const hs = root.partsWhere?.(p=>p.blanket) ?? [];
+        if(hs.length>1) {dlog(T.WARN)(`prefab ${this.ctx.bb.prefab} 有 ${hs.length} 片被子(blanket)，只認第一片`);}
+        this._blanket = hs[0] ?? null;
     }
 
     //------------------------------------------------------
@@ -60,7 +57,7 @@ export class COM_Bed extends Com
     {
         super.bind(root);
         const pf = DB.prefab(this.ctx.bb.prefab) ?? {};
-        this._addBlanket(pf.blanket);
+        this._addBlanket();
 
         const loc={x:pf.sleepX|0,y:pf.sleepY|0}
         

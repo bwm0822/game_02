@@ -19,7 +19,7 @@ ok('MapName 有室內地圖', byName[ENUM.map].values.includes('m_04x05/house-01
 ok('每個 type 一個 class（useAs object）', objTypes(usages).every(t => byName[t]?.type === 'class' && byName[t].useAs.join() === 'object'));
 const mem = (t, n) => byName[t].members.find(m => m.name === n);
 ok('port：能力成員、不列 prefab 設的（json_pts／量邊／weight／isBlock）', !!mem('port', 'entry') && ['json_pts', 'ab', 'weight', 'isBlock'].every(n => !mem('port', n)));
-ok('bed／door：prefab 參數（blanket／sleepY）跟拿掉的 door_open 不列', ['blanket', 'sleepX', 'sleepY'].every(n => !mem('bed', n)) && !mem('door', 'door_open'));
+ok('bed／door：prefab 參數（sleepX／sleepY）跟拿掉的 blanket／door_open 不列', ['blanket', 'sleepX', 'sleepY'].every(n => !mem('bed', n)) && !mem('door', 'door_open'));
 ok('deco：prefab 是 PrefabId 下拉', mem('deco', 'prefab')?.propertyType === ENUM.prefab);
 const cm = classMembers(usages, {deco: new Set(['px'])});
 ok('只列用過的共用成員、px 帶出 particle／py', ['particle', 'px', 'py'].every(n => cm.deco[n]) && !cm.deco.prefab && !cm.lamp.px);

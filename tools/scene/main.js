@@ -996,7 +996,9 @@ function usageSel(pf, set)
     const capLab = (k) => capsOf(k, S.refs.usages).map(c => CAPS[c].lab).join('＋') || '純裝飾';
     const sel = h('select', {dataset: {k: 'usage'}, onchange: () => {
         const v = sel.value, keep = Object.keys(pfParams(v, S.refs.usages));
-        set({usage: v === 'deco' ? undefined : v, ...Object.fromEntries(PF_KEYS.filter(k => !keep.includes(k) && pf[k] !== undefined).map(k => [k, undefined]))});
+        const dropBlanket = !capsOf(v, S.refs.usages).includes('bed') && (pf.parts ?? []).some(p => p.blanket);
+        set({usage: v === 'deco' ? undefined : v, ...Object.fromEntries(PF_KEYS.filter(k => !keep.includes(k) && pf[k] !== undefined).map(k => [k, undefined])),
+            ...(dropBlanket && {parts: pf.parts.map(({blanket, ...p}) => p)})});
     }}, keys.map(k => h('option', {value: k}, `${k}（${capLab(k)}）`)), !keys.includes(usage) && h('option', {value: usage}, `⚠ ${usage}`));
     sel.value = usage;
     return sel;
@@ -1097,6 +1099,19 @@ function togglePartSel(i)
 const remapSel = (map) => {if (S.psel) S.psel.parts = S.psel.parts.map(map).filter(i => i !== null);};
 
 // 零件勾選＝作用：沒勾寫 off:true（草稿），遊戲跟 sandbox 都不建；停用時順便取消選取
+// 被子（usage 有 bed）：png 零件標 blanket:true，睡的人插在它正下方；一個 prefab 只能一片，勾新的取消舊的（同一步）
+const hasBed = (pf) => pfCaps(pf).includes('bed');
+function setBlanket(id, i, on)
+{
+    return editPf(id, pf => (pf.parts ?? []).forEach((p, j) => {if (j === i && on) p.blanket = true; else delete p.blanket;}));
+}
+// 被子底下（depth 小、或同 depth 排在前面）一片作用中的 png 都沒有：睡的人會被所有零件蓋住
+function blanketLow(pf, i)
+{
+    const parts = pf.parts ?? [], b = parts[i], d = (p) => p.depth ?? 0;
+    return !parts.some((p, j) => j !== i && p.img && !p.off && (d(p) < d(b) || (d(p) === d(b) && j < i)));
+}
+
 function setPartOn(id, i, on)
 {
     if (!on && S.psel) S.psel.parts = S.psel.parts.filter(j => j !== i);
@@ -1304,7 +1319,10 @@ function partsPanel(o)
                 onclick: () => togglePartSel(i), oncontextmenu: (e) => {e.preventDefault(); openPart(i === S.part ? null : i);}},
                 h('input', {type: 'checkbox', checked: !p.off, dataset: {k: `part${i}.on`}, title: '作用：沒勾＝停用（off，遊戲跟 sandbox 都不建，資料留著）',
                     onclick: (e) => e.stopPropagation(), onchange: (e) => setPartOn(id, i, e.target.checked)}),
-                partIcon(p), h('span', {class: 'id'}, partName(p)), p.look && h('span', {class: 'lab'}, p.look), h('span', {class: 'grow'}),
+                partIcon(p), h('span', {class: 'id'}, partName(p)), p.look && h('span', {class: 'lab'}, p.look),
+                p.blanket && p.img && hasBed(pf) && h('span', {dataset: {k: `part${i}.blanket`}, title: '被子：睡覺的人插在這片正下方'}, '🛏'),
+                p.blanket && p.img && hasBed(pf) && blanketLow(pf, i) && h('span', {class: 'warn', title: '被子在最底下：睡的人會被所有零件蓋住'}, '⚠'),
+                h('span', {class: 'grow'}),
                 btn('↑', '往前（同深度時畫在下面）', () => movePart(id, i, -1)), btn('↓', '往後', () => movePart(id, i, 1)), btn('✕', '拿掉這個零件', () => delPart(id, i))),
             i === S.part && h('div', {class: 'partform'},
                 !oldDef(p) && h('div', {class: 'row2'}, h('button', {dataset: {k: 'toScene'}, title: '從 prefab 拿掉，變成場景的擺設／發射點／光源（位置不動；狀態／特效不帶過去；立刻寫檔）',
@@ -1334,6 +1352,8 @@ function partRows(id, i, p)
             row('翻轉', h('input', {type: 'checkbox', checked: !!p.flip, dataset: {k: 'flip'}, onchange: (e) => set({flip: e.target.checked || undefined})})),
             row('外框', h('input', {type: 'checkbox', checked: !!p.outline, dataset: {k: 'outline'}, onchange: (e) => set({outline: e.target.checked || undefined})}),
                 h('span', {class: 'dim'}, ' hover／瞄準時描這片（都沒勾＝全部 png 一起描）')),
+            !lite && hasBed(pfOf(id)) && row('被子', h('input', {type: 'checkbox', checked: !!p.blanket, dataset: {k: 'blanket'}, onchange: (e) => setBlanket(id, i, e.target.checked)}),
+                h('span', {class: 'dim'}, ' 睡覺的人插在這片正下方（排在它後面的零件蓋得到人；只能一片）')),
             row('角度', n('angle', 1, '0')),
             row('錨點', n('ox', 0.05, '0.5'), ' ', n('oy', 0.05, '1')),
             row('深度', n('depth', 1, '0'), h('span', {class: 'dim'}, ' prefab 裡的前後（大的在前）')),

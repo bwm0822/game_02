@@ -679,13 +679,18 @@
     "usage": "bed",
     "lab": "床",
     "des": "可以躺下休息的床。",
-    "blanket": "blanket_v",
     "sleepY": -43,
     "parts": [
       {
         "img": "bed_v",
         "sx": 3.2,
         "sy": 3
+      },
+      {
+        "img": "blanket_v",
+        "sx": 3.2,
+        "sy": 3,
+        "blanket": true
       }
     ],
     "thumb": {
