@@ -1,0 +1,142 @@
+import {GM} from './setting.js'
+
+// 遮擋：前景(scene.gos 裡有圖的物件)蓋住角色時，在前景挖橢圓洞(docs/occlusion.md)。
+// 被蓋者＝玩家＋玩家周圍 RANGE 格內、玩家看得到(los，角色不擋)的角色；
+// 角色框上撒 COLS×ROWS 個點，前景 png 在那點實心的比例 ≥ ON 開洞、開著的 < OFF 才關，洞半徑 MS 內長大／縮回
+
+const _alpha = new WeakMap();   // Frame → {w, h, a:Uint8ClampedArray}
+
+function alphaOf(frame)
+{
+    let m = _alpha.get(frame);
+    if(m) {return m;}
+    const w = frame.cutWidth, h = frame.cutHeight;
+    const cv = document.createElement('canvas');
+    cv.width = w; cv.height = h;
+    const ctx = cv.getContext('2d', {willReadFrequently:true});
+    ctx.drawImage(frame.source.image, frame.cutX, frame.cutY, w, h, 0, 0, w, h);
+    const d = ctx.getImageData(0, 0, w, h).data, a = new Uint8ClampedArray(w*h);
+    for(let i=0; i<a.length; i++) {a[i] = d[i*4+3];}
+    _alpha.set(frame, m = {w, h, a});
+    return m;
+}
+
+function shown(o)
+{
+    for(let c=o; c; c=c.parentContainer) {if(!c.visible || c.alpha===0) {return false;}}
+    return true;
+}
+
+const _pt = {x:0, y:0};
+
+// 世界座標 (wx,wy) 在 Image 上是不是實心(照位置／scale／角度／翻面／trim 換回像素)
+export function opaqueAt(img, wx, wy)
+{
+    const fr = img.frame;
+    if(!fr || !shown(img)) {return false;}
+    const p = img.getWorldTransformMatrix().applyInverse(wx, wy, _pt);
+    let px = p.x + img.displayOriginX, py = p.y + img.displayOriginY;
+    if(img.flipX) {px = fr.realWidth - px;}
+    if(img.flipY) {py = fr.realHeight - py;}
+    if(fr.trimmed) {px -= fr.data.spriteSourceSize.x; py -= fr.data.spriteSourceSize.y;}
+    px = Math.floor(px); py = Math.floor(py);
+    const m = alphaOf(fr);
+    if(px<0 || py<0 || px>=m.w || py>=m.h) {return false;}
+    return m.a[py*m.w + px] >= GM.HOLE.ALPHA;
+}
+
+// rect 上 COLS×ROWS 個取樣點，被 imgs 任一張蓋住(實心)的比例
+export function coverRatio(rect, imgs)
+{
+    const {COLS, ROWS} = GM.HOLE;
+    let n = 0;
+    for(let j=0; j<ROWS; j++)
+    {
+        const y = rect.y + (j+0.5)*rect.height/ROWS;
+        for(let i=0; i<COLS; i++)
+        {
+            const x = rect.x + (i+0.5)*rect.width/COLS;
+            if(imgs.some(img=>opaqueAt(img, x, y))) {n++;}
+        }
+    }
+    return n/(COLS*ROWS);
+}
+
+export class Occlusion
+{
+    constructor(scene)
+    {
+        this.scene = scene;
+        this._occ = new Map();  // 前景 → Map(角色 → {k:0～1 洞的大小, on})
+    }
+
+    // 這幀要檢查的角色：玩家永遠算，其他要在 RANGE 格內、看得到
+    _roles(player)
+    {
+        const {scene} = this, R = GM.HOLE.RANGE, hw = GM.TILE_W*R, hh = GM.TILE_H*R;
+        return scene.roles.filter(r=>r.visible && r.getShapeRect && (r===player ||
+            Math.abs(r.x-player.x)<=hw && Math.abs(r.y-player.y)<=hh && scene.map.los(player.pos, r.pos, {roles:false})));
+    }
+
+    update(delta)
+    {
+        const player = GM.player;
+        if(player?.scene===this.scene)
+        {
+            const roles = this._roles(player);
+            const rset = new Set(this.scene.roles);
+            const occs = Object.values(this.scene.gos).filter(g=>g.occSprites && g.visible && !rset.has(g));
+            for(const r of roles)
+            {
+                const rect = r.getShapeRect();
+                for(const o of occs)
+                {
+                    if(o.depth <= r.depth || !Phaser.Geom.Rectangle.Overlaps(rect, o.getShapeRect())) {continue;}
+                    const imgs = o.occSprites();
+                    if(!imgs.length) {continue;}
+                    const holes = this._occ.get(o);
+                    const h = holes?.get(r);
+                    const ratio = coverRatio(rect, imgs);
+                    const on = h?.on ? ratio >= GM.HOLE.OFF : ratio >= GM.HOLE.ON;
+                    if(!on) {continue;}
+                    if(h) {h.hit = true;}
+                    else
+                    {
+                        if(!holes) {this._occ.set(o, new Map());}
+                        this._occ.get(o).set(r, {k:0, on:false, hit:true});
+                    }
+                }
+            }
+        }
+        this._animate(delta);
+    }
+
+    // 這幀有判到(hit)＝長大，沒有＝縮回，縮到 0 拿掉
+    _animate(delta)
+    {
+        const step = delta / GM.HOLE.MS, {SCALE} = GM.HOLE;
+        for(const [o, holes] of this._occ)
+        {
+            if(!o.scene) {this._occ.delete(o); continue;}
+            const list = [];
+            for(const [r, h] of holes)
+            {
+                if(!r.scene) {holes.delete(r); continue;}
+                h.on = h.hit;
+                h.hit = false;
+                h.k = Math.min(1, Math.max(0, h.k + (h.on ? step : -step)));
+                if(!h.on && h.k<=0) {holes.delete(r); continue;}
+                const rect = r.getShapeRect();
+                list.push({x:rect.centerX, y:rect.centerY, rx:rect.width/2*SCALE*h.k, ry:rect.height/2*SCALE*h.k});
+            }
+            o.setHoles(list);
+            if(!holes.size) {this._occ.delete(o);}
+        }
+    }
+
+    clear()
+    {
+        for(const o of this._occ.keys()) {o.scene && o.setHoles([]);}
+        this._occ.clear();
+    }
+}

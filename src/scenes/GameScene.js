@@ -1,7 +1,8 @@
 ﻿import {Scene} from 'phaser'
 import Map from '../manager/map.js'
 import Record from '../infra/record.js'
-import {GM,UI,GS,OCCLUDE_TBL} from '../core/setting.js'
+import {GM,UI,GS} from '../core/setting.js'
+import {Occlusion} from '../core/occlusion.js'
 import {DEBUG,T,dlog} from '../core/debug.js'
 import Ui from '../ui/uicommon.js'
 import UiMark from '../ui/uimark.js'
@@ -67,49 +68,11 @@ export class GameScene extends Scene
         this._data = data;
     }
 
-    update()
+    update(time, delta)
     {
         this.cameraMove();
         this._refreshCursor();
-        this._checkOcclusion();
-    }
-
-    _checkOcclusion()
-    {
-        if(!GM.player) {return;}
-        const player = GM.player;
-        const hw = GM.TILE_W * 5;
-        const hh = GM.TILE_H * 5;
-
-        const allGos = [...Object.values(this.gos), ...this.roles];
-
-        const nearby = allGos.filter(go =>
-            Math.abs(go.x - player.x) <= hw &&
-            Math.abs(go.y - player.y) <= hh &&
-            go.occludeType !== GM.OCCLUDE.NONE
-        );
-
-        // Reset all objects first
-        for(const go of allGos) { go.setOcclude(false); }
-
-        // For each nearby occludee, find the occluder covering it and make the OCCLUDER semi-transparent
-        for(const go of nearby)
-        {
-            // const view = go.coms.view;
-            const occluderMask = OCCLUDE_TBL[go.occludeType];
-            if(occluderMask===GM.OCCLUDE.NONE) {continue;}
-
-            const rect = go.getShapeRect();
-
-            for(const t of nearby)
-            {
-                if(!(occluderMask&t.occludeType)) {continue;}
-
-                if(t === go || t.depth >= go.depth) {continue;}
-                if(Phaser.Geom.Rectangle.ContainsRect(rect, t.getShapeRect())) { go.setOcclude(true); }
-
-            }
-        }
+        this.occlusion?.update(delta);
     }
 
     // 依 main.world 找出目前地圖在世界座標中的位置(x,y,width,height)
@@ -242,6 +205,7 @@ export class GameScene extends Scene
         this._transitioning = false;
         this._worldMap = null;
         this.roles = [];
+        this.occlusion = new Occlusion(this);
         // this.entities = [];
         GameObject.gid=0;
         this.gos = {};

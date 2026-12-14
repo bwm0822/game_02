@@ -13,7 +13,7 @@ import DB from '../data/db.js'
 
 export default class HazardZone extends GameObject
 {
-    // ZoneView 有提供 setOcclude/getShapeRect(綁在 root 上)，但 occludeType 要 GameObject 自己定義(參考 Pickup 的做法)
+    // occludeType 要 GameObject 自己定義(getPts 用，參考 Pickup 的做法)
     get occludeType() {return GM.OCCLUDE.NONE;}
 
     init_runtime(ability, caster)

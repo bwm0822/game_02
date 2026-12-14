@@ -30,6 +30,17 @@ export const GM =
     },
     HOVER_FILL: 0.3,    // prefab hover:"fill" 半透明填色的透明度（顏色跟外框同色）
 
+    // 遮擋：前景蓋住角色時挖橢圓洞(docs/occlusion.md)，都是暫定值
+    HOLE: {
+        COLS: 3, ROWS: 4,   // 角色框上撒的取樣點
+        ON: 0.5,            // 實心點比例 ≥ 這個開洞
+        OFF: 0.35,          // 開著的洞掉到 < 這個才關(遲滯)
+        ALPHA: 128,         // 像素 alpha ≥ 這個＝實心(0～255)
+        SCALE: 1.3,         // 洞＝角色框外擴幾倍的橢圓
+        MS: 150,            // 洞長大／縮回的時間
+        RANGE: 5,           // 玩家周圍幾格內的角色才算(快篩)
+    },
+
     // 原文語言(zh-TW)的字型；其他語言由翻譯檔 _meta.font 覆蓋（Lang.load）
     FONT : 'Arial, "Microsoft JhengHei", sans-serif',
 
@@ -432,8 +443,8 @@ export const GM =
         ONPICKUP:'onpickup',
     },
 
-    // 物件遮蔽類型
-    OCCLUDE: { 
+    // 物件類型：遮擋判斷不看它(看像素)，只剩 getPts() 用來分 站旁邊(≠NONE)／踩上去(NONE)
+    OCCLUDE: {
         NONE:   0b00_0000, 
         DROP:   0b00_0001, 
         DEVICE: 0b00_0010, 
@@ -441,17 +452,6 @@ export const GM =
         SOLID:  0b00_1000, 
     },
 
-}
-
-export const OCCLUDE_TBL =
-{
-    [GM.OCCLUDE.NONE]:  GM.OCCLUDE.NONE,    // 不遮蔽任何物品，也不被檢查遮蔽
-    [GM.OCCLUDE.DROP]:  GM.OCCLUDE.NONE,    // 掉落物不遮蔽任何物品
-    [GM.OCCLUDE.DEVICE]:GM.OCCLUDE.DROP,    // 裝置遮蔽掉落物，但不遮蔽角色和建物
-    [GM.OCCLUDE.ROLE]:  GM.OCCLUDE.DROP,    // 角色遮蔽掉落物和裝置，但不遮蔽建物
-    [GM.OCCLUDE.SOLID]: GM.OCCLUDE.DROP|
-                        GM.OCCLUDE.DEVICE|
-                        GM.OCCLUDE.ROLE     // 建物遮蔽掉落物、裝置和角色
 }
 
 export const UI =

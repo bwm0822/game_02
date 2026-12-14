@@ -1,0 +1,40 @@
+# 遮擋（前景挖洞）
+
+角色被前景（樹、房子、櫃子…）蓋住時，在前景上挖一個橢圓洞，讓角色露出來。2026-12-14 定案，取代舊的「前景框完全包住後面的框＝整個前景 alpha 0.5」。
+
+程式：`src/core/occlusion.js`（`Occlusion`，`GameScene.update()` 每幀呼叫）＋ `src/components/view.js`（`setHoles()`／`occSprites()`／zone 的 `hitAreaCallback`）。數字在 `GM.HOLE`（都是暫定值）。測試：`node scripts/test/occlude.mjs`。
+
+## 誰被蓋
+
+- **玩家**：永遠算。
+- **其他角色**：玩家周圍 `RANGE` 格內（快篩）＋ `map.los(玩家, 角色, {roles:false})` 通（牆擋、其他角色不擋）。
+- 掉落物、裝置躲在後面不挖洞（藏東西是探索的一部分）。
+
+## 誰當前景
+
+- `scene.gos` 裡有圖、depth（錨點 y）比角色大的物件；角色不當前景。
+- **不看 `occlude`／`occludeType`**，交給像素：單張圖＝`_shape`（Image）；prefab＝顯示中的 png 零件（`look` 沒顯示、`off` 的不算；粒子、光源不算）。
+
+## 怎麼算被蓋
+
+1. 角色框（`getShapeRect()`）跟前景框沒相交＝跳過。
+2. 角色框上均勻撒 `COLS×ROWS`（3×4）個點，每點問前景的每張圖：照圖的世界矩陣（位置／scale／角度／父容器）、`flipX/Y`、trim 換回像素，alpha ≥ `ALPHA` 算實心（`opaqueAt()`，每個 Frame 的 alpha 第一次用到烤一份快取）。
+3. 實心比例 ≥ `ON`（0.5）開洞；已經開著的要掉到 < `OFF`（0.35）才關（遲滯，走路搖晃不閃）。
+
+## 怎麼顯示
+
+- 前景 `_shape` 掛**反向 GeometryMask**（`scene.make.graphics` 不進顯示清單，世界座標），每個洞＝以角色框中心、框 ×`SCALE` 的橢圓，**硬邊、中心全透明**。
+- 一個前景蓋住多個角色＝同一張遮罩畫多個橢圓。
+- 開／關時半徑在 `MS` 內從 0 長大／縮回 0，縮到 0 才清掉遮罩。
+- 之後要**柔邊**：只換 `View._setHoles()` 的遮罩實作（BitmapMask＋漸層圖），`Occlusion` 給的洞（`{x,y,rx,ry}` 世界座標）不變。
+
+## 點擊
+
+- 前景 zone 的 `hitAreaCallback` 包一層：滑鼠在洞裡＝前景點不到，讓給後面的角色（Phaser `topOnly` 自然往下找）；洞外照深度。
+- Phaser 只在滑鼠移動時重算 over/out，洞剛出現時要動一下滑鼠才換 hover。
+
+## 沒做／待辦
+
+- `occlude` 欄位（usage.json、prefab、`GM.OCCLUDE`）遮擋不再讀，只剩 `GameObject.getPts()` 分「站旁邊（≠ none）／踩上去（none）」；之後改看 grid 再整個刪掉。`OCCLUDE_TBL` 已刪。
+- sandbox（場景分頁）不算洞（沒有玩家，`update()` 空的）。
+- 柔邊。

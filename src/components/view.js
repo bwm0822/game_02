@@ -310,12 +310,33 @@ class View extends Phaser.GameObjects.Container
         this._rect.visible = on;
     }
 
-    _setOcclude(on)
+    //--------------------------------------------------
+    // 遮擋(core/occlusion.js)：蓋住角色時 _shape 掛反向 GeometryMask 挖橢圓洞(世界座標 {x,y,rx,ry})，
+    // 洞裡的滑鼠讓給後面的角色(_addListener 的 hitAreaCallback)
+    //--------------------------------------------------
+    // 拿來算實心像素的圖：單張圖＝_shape；prefab(ItemView)＝顯示中的 png 零件；角色、區域沒有
+    _occSprites() {return this._shape instanceof Phaser.GameObjects.Image ? [this._shape] : [];}
+
+    _setHoles(holes)
     {
-        if(this._occluded === on) {return;}
-        this._occluded = on;
-        this._shape?.setAlpha(on ? 0.5 : 1.0);
+        const s = this._shape;
+        this._holes = holes.length ? holes : null;
+        if(!s) {return;}
+        if(!this._holes)
+        {
+            if(this._holeG) {s.clearMask(true); this._holeG.destroy(); this._holeG = null;}
+            return;
+        }
+        if(!this._holeG)
+        {
+            this._holeG = this.scene.make.graphics({}, false);
+            s.setMask(this._holeG.createGeometryMask().setInvertAlpha(true));
+        }
+        const g = this._holeG.clear().fillStyle(0xffffff);
+        holes.forEach(h=>h.rx>0 && h.ry>0 && g.fillEllipse(h.x, h.y, h.rx*2, h.ry*2));
     }
+
+    _inHole(x, y) {return !!this._holes?.some(h=>h.rx>0 && h.ry>0 && ((x-h.x)/h.rx)**2 + ((y-h.y)/h.ry)**2 <= 1);}
 
     _getShapeRect()
     {
@@ -468,12 +489,21 @@ class View extends Phaser.GameObjects.Container
                 if(DEBUG.enable){debugDraw.bind(this)(0);}
             })
             .on('pointerdown',(pointer)=>{
-                if (pointer.rightButtonDown()) 
+                if (pointer.rightButtonDown())
                 {
                     emit('down');
                     // this._rightButtonDown();
                 }
             })
+
+        // 洞裡點不到(讓給後面的角色)：hitArea 座標＝zone 本地＋displayOrigin，換回世界座標比洞
+        const hit = this._zone.input.hitAreaCallback;
+        this._zone.input.hitAreaCallback = (area, x, y, go)=>{
+            if(!hit(area, x, y, go)) {return false;}
+            if(!this._holes) {return true;}
+            const p = go.getWorldTransformMatrix().transformPoint(x - go.displayOriginX, y - go.displayOriginY);
+            return !this._inHole(p.x, p.y);
+        };
 
         return this;
     }
@@ -526,6 +556,7 @@ class View extends Phaser.GameObjects.Container
         // }
 
         if(this._rect?.destroy) {this._rect.destroy(); this._rect=null;}
+        if(this._holeG) {this._shape?.clearMask(true); this._holeG.destroy(); this._holeG=null; this._holes=null;}
         if(this._dbgGraphics) {this._dbgGraphics.destroy();this._dbgGraphics=null;}
         if(this._dbgText) {this._dbgText.destroy();this._dbgText=null;}
         if(this._dbgPos) {this._dbgPos.destroy();this._dbgPos=null;}
@@ -609,7 +640,8 @@ class View extends Phaser.GameObjects.Container
         root.updatePos = this._updatePos.bind(this);
         root.setZone = this._setZone.bind(this);
         // 給外部使用
-        root.setOcclude = this._setOcclude.bind(this);
+        root.setHoles = this._setHoles.bind(this);
+        root.occSprites = this._occSprites.bind(this);
         root.getShapeRect = this._getShapeRect.bind(this);
         root.dbg = debugDraw.bind(this);
 
@@ -950,6 +982,12 @@ export class ItemView extends View
         this._unders = this._unders?.filter(u=>u.obj!==obj);
         const c = obj.parentContainer;
         if(c===this._shape || c===this.root) {c.remove(obj);}
+    }
+
+    _occSprites()
+    {
+        if(!this._pf) {return super._occSprites();}
+        return (this._parts ?? []).filter(e=>e.holder?.visible).map(e=>e.holder.list[0]);
     }
 
     // 建好的 png 零件裡 prefab 條目符合 fn 的 holder(照 depth 順序)
