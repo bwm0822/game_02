@@ -166,6 +166,7 @@
   },
   "inn-01": {
     "usage": "port",
+    "isBlock": true,
     "grid": {
       "x": -96,
       "y": -64,
@@ -231,6 +232,7 @@
   },
   "house-01": {
     "usage": "port",
+    "isBlock": true,
     "saveLook": false,
     "parts": [
       {
@@ -291,6 +293,7 @@
   },
   "house-02": {
     "usage": "port",
+    "isBlock": true,
     "parts": [
       {
         "img": "house-02",
@@ -427,6 +430,7 @@
   },
   "appletree": {
     "usage": "harvest",
+    "isBlock": true,
     "yield": {
       "id": "apple",
       "count": 1

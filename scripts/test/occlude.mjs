@@ -267,6 +267,50 @@ run('遮擋挖洞', async t => {
     await t.eval(d => {window.__pot._remove(); window.__fw._remove();});
     await t.eval(d => {d.game.scene.getScene('GameScene').map.los = window.__los;});
 
+    // 房子(isBlock)後面的掉落物：真的 los，正前方被房子擋＝不挖，側面看得到＝挖
+    const house = await t.eval(async d => {
+        const Map = (await import('/src/manager/map.js')).default;
+        const {coverRatio} = await import('/src/core/occlusion.js');
+        const gs = d.game.scene.getScene('GameScene'), map = gs.map, p = d.GM.player;
+        const o = Object.values(gs.gos).find(g => ['house-01', 'house-02', 'inn-01'].includes(g.bb?.prefab));
+        if (!o) return null;
+        for (const r of gs.roles) if (r !== p) r.updatePos({x: o.x, y: o.y + 8 * d.GM.TILE_H});
+        const ts = o.tiles(), xs = ts.map(t => t[0]), ys = ts.map(t => t[1]);
+        const cx = Math.round((Math.min(...xs) + Math.max(...xs)) / 2), top = Math.min(...ys), bot = Math.max(...ys), right = Math.max(...xs);
+        const pk = new (Map.classOf('pickup'))(gs, 0, 0).init_runtime({id: 'helmet_01', count: 1});
+        const r0 = pk.getShapeRect(), ox = r0.x - pk.x, oy = r0.y - pk.y;
+        let best = null;
+        for (let ty = top - 1; ty >= top - 3; ty--)
+        {
+            const w = map.tileToWorld(cx, ty);
+            const ratio = coverRatio(new Phaser.Geom.Rectangle(w.x + ox, w.y + oy, r0.width, r0.height), o.occSprites());
+            if (!best || ratio > best.ratio) best = {ty, ratio, w};
+        }
+        pk.updatePos(best.w);
+        window.__pk = pk; window.__house = o;
+        const front = map.tileToWorld(cx, bot + 1), side = map.tileToWorld(right + 1, best.ty);
+        return {prefab: o.bb.prefab, ratio: best.ratio, front, side, block: map.isBlocked(cx, bot),
+                losFront: map.los(front, best.w, {roles: false}), losSide: map.los(side, best.w, {roles: false})};
+    });
+    if (!house) t.fail('地圖上找不到房子 prefab');
+    else if (house.ratio < 0.6) t.fail(`${house.prefab} 後面找不到能蓋住掉落物的格子 ${JSON.stringify(house)}`);
+    else
+    {
+        t.check(`${house.prefab} 擋視線(isBlock)：正前方 los 斷、側面 los 通`, house.block && !house.losFront && house.losSide, JSON.stringify(house));
+        const hk = () => t.eval(d => {
+            const m = d.game.scene.getScene('GameScene').occlusion._occ.get(window.__house);
+            return {k: m?.get(window.__pk)?.k ?? 0};
+        });
+        await t.eval((d, p) => d.GM.player.updatePos(p), house.front);
+        await wait(500);
+        const sf = await hk();
+        t.check('正前方(被房子擋)：房子後的掉落物不挖洞', sf.k === 0, JSON.stringify(sf));
+        await t.eval((d, p) => d.GM.player.updatePos(p), house.side);
+        const ss = await until(async () => {const s = await hk(); return {...s, ok: s.k === 1};});
+        t.check('側面(看得到)：房子後的掉落物挖洞', ss.ok, JSON.stringify(ss));
+        await t.eval(d => window.__pk._remove());
+    }
+
     // 睡在床上(被裝進床的 _shape)：被子蓋住也不挖床
     await t.gotoMap('m_04x05/karen-home');
     const bed = await t.eval(async d => {
