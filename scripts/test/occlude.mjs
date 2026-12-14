@@ -99,15 +99,31 @@ run('遮擋挖洞', async t => {
     // 鏡頭跟隨有 lerp、無頭時鐘慢：直接對準玩家，取樣點才在畫面裡
     await t.eval(d => {const cam = d.game.scene.getScene('GameScene').cameras.main; cam.stopFollow(); cam.centerOn(d.GM.player.x, d.GM.player.y);});
     const far = 4 + Math.ceil((await t.eval(d => d.GM.HOLE.PAD / 2 + d.GM.HOLE.SOFT)));
-    const withHole = await px(), farHole = await px(far);
+    const withHole = await px(), farHole = await px(far), soft = await px(4);
     const H1 = await t.eval(d => ({...d.GM.HOLE}));
     await t.eval(d => {d.GM.HOLE.ON = 2; d.GM.HOLE.OFF = 2;});
     await until(async () => {const s = await st(); return {ok: s.n === 0};});
-    const noHole = await px(), farNo = await px(far);
+    const noHole = await px(), farNo = await px(far), softNo = await px(4);
     await t.eval((d, h) => Object.assign(d.GM.HOLE, h), H1);
     await until(async () => {const s = await st(); return {ok: s.n === 1 && s.k === 1};});
     t.check('畫面上真的挖掉(外擴那圈像素跟沒洞時不同)', withHole.join() !== noHole.join(), `有洞 ${withHole} 沒洞 ${noHole}`);
     t.check('柔邊外：前景照舊(像素跟沒洞時一樣)', farHole.join() === farNo.join(), `有洞 ${farHole} 沒洞 ${farNo}`);
+
+    // hover 不吃掉洞：前景＝疊複本畫外圈(_shape 不掛 postPipeline)；洞裡的角色＝rexOutline，烤剪影時暫停
+    // (hoverPoly／fill 另有畫法，這裡拿掉只測描外圈)
+    await t.eval(d => {const v = window.__occ.view; if (v._pf) {window.__pf = v._pf; v._pf = {...v._pf, hoverPoly: null, hover: null};} v._setOutline(true);});
+    await wait(300);
+    const hv = await t.eval(d => {const v = window.__occ.view; return {ring: !!v._ring, post: !!v._shape.hasPostPipeline, mask: !!v._shape.mask};});
+    const hvPx = await px();
+    await t.eval(d => {const v = window.__occ.view; v._setOutline(false); if (window.__pf) v._pf = window.__pf;});
+    t.check('hover 前景：疊外圈、_shape 不掛 postPipeline、遮罩還在', hv.ring && !hv.post && hv.mask, JSON.stringify(hv));
+    t.check('hover 前景：洞照樣畫出來', hvPx.join() === withHole.join(), `hover ${hvPx} 有洞 ${withHole} 沒洞 ${noHole}`);
+    t.check('取樣點在柔邊上(有洞沒洞不同)', soft.join() !== softNo.join(), `有洞 ${soft} 沒洞 ${softNo}`);
+    await t.eval(d => d.GM.player.view._setOutline(true));
+    await wait(300);
+    const hpPx = await px(4);
+    await t.eval(d => d.GM.player.view._setOutline(false));
+    t.check('hover 洞裡的角色：洞照樣畫出來', hpPx.join() === soft.join(), `hover ${hpPx} 有洞 ${soft} 沒洞 ${softNo}`);
 
     // 遲滯：門檻夾住目前比例
     const ratio = await t.eval(async d => {

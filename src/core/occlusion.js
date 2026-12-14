@@ -87,19 +87,22 @@ function images(c, out=[])
     return out;
 }
 
-// 畫進 DynamicTexture 前：粒子藏起來、Light2D 換回預設 pipeline(Light2D 畫進去全透明)，回傳還原的函式
+// 畫進 DynamicTexture 前：粒子藏起來、Light2D 換回預設 pipeline(Light2D 畫進去全透明)、
+// postPipeline(hover 的 rexOutline)暫停(剪影會烤壞)，回傳還原的函式
 function prepDraw(c)
 {
-    const hid = [], pipes = [];
+    const hid = [], pipes = [], posts = [];
     const walk = e=>{
         if(e.type==='ParticleEmitter') {if(e.visible) {e.visible = false; hid.push(e);} return;}
         if(e.pipeline?.name==='Light2D') {pipes.push([e, e.pipeline]); e.resetPipeline();}
+        if(e.hasPostPipeline) {posts.push(e); e.hasPostPipeline = false;}
         e.list?.forEach(walk);
     };
     walk(c);
     return ()=>{
         hid.forEach(e=>e.visible = true);
         pipes.forEach(([e, p])=>e.pipeline = p);
+        posts.forEach(e=>e.hasPostPipeline = true);
     };
 }
 

@@ -846,40 +846,51 @@ export class ItemView extends View
         this._applyLook(false);
     }
 
-    // prefab：有 hoverPoly＝畫多邊形(_outline_poly，優先)；沒 png＝zone 方框；png 都沒標 outline＝整個 _shape；有標＝只描那幾片(_outline_ring)；
-    // hover:"fill"＝外框＋剪影半透明填色，一律走 _outline_ring（沒標＝所有 png）
+    // 物品的外框一律疊複本只畫外圈(_outline_ring)，_shape 本身不掛 rexOutline：postPipeline 會吃掉遮擋挖洞的 BitmapMask
+    // prefab：有 hoverPoly＝畫多邊形(_outline_poly，優先)；沒 png＝zone 方框；有標 outline＝只描那幾片、都沒標＝所有 png；
+    // hover:"fill"＝外框＋剪影半透明填色；單張圖＝描那張圖(文字照舊 rexOutline)
     _drawOutline(color)
     {
-        if(!this._pf) {return super._drawOutline(color);}
+        if(!this._pf)
+        {
+            if(this._shape instanceof Phaser.GameObjects.Image) {return this._outline_ring(color, [{src:this._shape, img:this._shape, flat:true}]);}
+            return super._drawOutline(color);
+        }
         const fill = this._pf.hover==='fill';
         if(this._pf.hoverPoly?.length >= 3) {return this._outline_poly(color, fill ? GM.HOVER_FILL : 0);}
         const imgs = (this._parts ?? []).filter(e=>e.holder);
         const marked = imgs.filter(e=>e.p.outline);
         if(!imgs.length) {this._outline_rect(color!==null);}
-        else if(!marked.length && !fill) {this._outline_shape(color);}
-        else {this._outline_ring(color, marked.length ? marked : imgs, fill ? GM.HOVER_FILL : 0);}
+        else {this._outline_ring(color, (marked.length ? marked : imgs).map(e=>({src:e.holder, img:e.holder.list[0]})), fill ? GM.HOVER_FILL : 0);}
     }
 
-    // 標了的 png 在 _shape 上面疊一層複本、只畫外圈(OutlineOnly)：框線不被 depth 高的 png 蓋掉，標了的幾片合成一圈；
-    // fill＞0＝剪影本身也塗外框色 × fill；複本每幀照 holder 的位置／大小／角度／透明度／顯示(fx tween、切 look)同步
-    _outline_ring(color, marked, fill = 0)
+    // 在 _shape 上面疊一層複本、只畫外圈(OutlineOnly)：框線不被 depth 高的 png 蓋掉，幾片合成一圈；
+    // fill＞0＝剪影本身也塗外框色 × fill；複本每幀照 src 的位置／大小／角度／透明度／顯示(fx tween、切 look、換圖)同步
+    // list：{src 同步的對象, img 抄圖的對象, flat＝src 就是圖本身(單張圖，不在 _shape 底下)}
+    _outline_ring(color, list, fill = 0)
     {
         if(color===null) {this._removeRing(); return;}
         if(!this._ring)
         {
             const scene = this.scene;
-            const pairs = marked.map(e=>{
-                const s = e.holder.list[0];
-                const img = scene.add.image(0, 0, s.texture.key, s.frame.name)
-                    .setOrigin(s.originX, s.originY).setScale(s.scaleX, s.scaleY).setFlipX(s.flipX).setAngle(s.angle);
-                return [e.holder, scene.add.container(0, 0, [img])];
+            const flat = list[0].flat;
+            const pairs = list.map(({src, img: s})=>{
+                const img = scene.add.image(0, 0, s.texture.key, s.frame.name).setOrigin(s.originX, s.originY);
+                if(!flat) {img.setScale(s.scaleX, s.scaleY).setFlipX(s.flipX).setAngle(s.angle);}
+                return [src, scene.add.container(0, 0, [img]), img];
             });
             const layer = scene.add.container(0, 0, pairs.map(([, c])=>c));
             this.add(layer);
             layer.setPostPipeline(OUTLINE_ONLY);
             const sync = ()=>{
-                layer.setPosition(this._shape.x, this._shape.y).setAlpha(this._shape.alpha);
-                for(const [s, c] of pairs) {c.setPosition(s.x, s.y).setScale(s.scaleX, s.scaleY).setAngle(s.angle).setAlpha(s.alpha).setVisible(s.visible);}
+                if(!flat) {layer.setPosition(this._shape.x, this._shape.y).setAlpha(this._shape.alpha);}
+                for(const [s, c, img] of pairs)
+                {
+                    c.setPosition(s.x, s.y).setScale(s.scaleX, s.scaleY).setAngle(s.angle).setAlpha(s.alpha).setVisible(s.visible);
+                    if(!flat) {continue;}
+                    if(img.frame!==s.frame) {img.setTexture(s.texture.key, s.frame.name);}
+                    img.setOrigin(s.originX, s.originY).setFlipX(s.flipX);
+                }
             };
             sync();
             scene.events.on('postupdate', sync);

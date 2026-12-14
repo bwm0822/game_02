@@ -229,7 +229,7 @@ run('prefab', async t => {
     t.eq('燈有 prefab：開關照 prefab 的 acts', a.lampActs0.turn_on !== undefined && a.lampActs0.turn_off !== undefined, true);
     t.eq('燈 turn_on → prefab on、只有一盞光', `${a.lampLook}/${a.lampLights1}`, 'on/1');
 
-    // hover／瞄準外框：沒 png＝zone 方框；png 都沒標 outline＝整個 _shape；有標＝只描標了的那幾片
+    // hover／瞄準外框：沒 png＝zone 方框；png 都沒標 outline＝所有 png 疊複本；有標＝只描標了的那幾片
     const o = await t.eval(async d => {
         const gs = d.game.scene.getScene('GameScene');
         const {default: Fixture} = await import('/src/items/fixture.js');
@@ -273,7 +273,7 @@ run('prefab', async t => {
     });
     const S = (shape, parts, rect, ring = null) => JSON.stringify({shape, parts, rect, ring});
     const ring = vis => ({has: true, vis, top: true});
-    t.eq('都沒標 outline：hover 描整個 _shape', JSON.stringify(o.t_ol_all.on), S(true, [false, false], false));
+    t.eq('都沒標 outline：原圖不掛(遮擋挖洞的遮罩會被吃掉)，疊所有 png 的複本', JSON.stringify(o.t_ol_all.on), S(false, [false, false], false, ring([true, true])));
     t.eq('有標 outline：原圖不掛，最上層疊標了的複本（藏著的狀態複本也藏）', JSON.stringify(o.t_ol_door.on), S(false, [false, false, false], false, ring([true, false])));
     t.eq('有標 outline：瞄準紅框同一套', JSON.stringify(o.t_ol_door.tg), S(false, [false, false, false], false, ring([true, false])));
     t.eq('hover 中切 look：複本跟著顯示／藏', JSON.stringify(o.t_ol_door.open), '[false,true]');

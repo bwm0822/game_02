@@ -28,7 +28,7 @@
 ## 怎麼顯示
 
 - **洞圖**（`occlusion.js` 的 `HoleTex`，每個被蓋者一份、這幀所有前景共用、每幀烤一次）：
-  1. `sil`（DynamicTexture）：把被蓋者的 `view.shape` 照世界位置整個畫進去＝剪影。包含所有看得到的圖（身體部位、裝備、武器、手持道具、prefab png 零件）；粒子先藏起來不畫；Light2D 的圖畫進 DynamicTexture 會全透明，畫的當下換回預設 pipeline；被蓋者自己若也是別人的前景，遮罩先拿掉再畫。
+  1. `sil`（DynamicTexture）：把被蓋者的 `view.shape` 照世界位置整個畫進去＝剪影。包含所有看得到的圖（身體部位、裝備、武器、手持道具、prefab png 零件）；粒子先藏起來不畫；Light2D 的圖畫進 DynamicTexture 會全透明，畫的當下換回預設 pipeline；postPipeline（被 hover 的角色身上的 rexOutline）會把剪影烤壞＝hover 洞裡的東西洞就不見，畫的當下 `hasPostPipeline=false` 暫停（`prepDraw()`）；被蓋者自己若也是別人的前景，遮罩先拿掉再畫。前景本身不能掛 postPipeline（會吃掉 BitmapMask），所以物品的 hover 外框一律疊複本只畫外圈（`_outline_ring()`，見 [prefab.md](prefab.md)「hover／瞄準外框」），框線穿過洞的那段照畫。
   2. `hole`：把 `sil` 往四周偏移蓋印——半徑 ≤ `PAD` 全不透明（外擴），再往外 `SOFT` 每 1.5px 一圈、alpha 遞減（柔邊）。
   3. 範圍＝角色框外擴「框長邊一半＋PAD＋SOFT」（武器揮出框外也畫得到）；框大小變了才重建 texture。這幀沒洞的被蓋者洞圖馬上銷毀，換地圖（scene `shutdown`）全清。
 - 前景 `_shape` 掛**反向 BitmapMask**，遮罩物件＝不進顯示清單的 Container，每個洞一張 Image（`hole` 圖、世界左上 `ox,oy`、alpha＝濃度 `k`）。
