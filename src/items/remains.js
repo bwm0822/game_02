@@ -11,6 +11,7 @@ const LIFE = 1440;  // 壽命(遊戲分鐘)，只在進場景重建時檢查
 export default class Remains extends GameObject
 {
     get occludeType() {return GM.OCCLUDE.DROP;}
+    get isDrop() {return true;}     // 遮擋：會被挖洞、不當前景
 
     //------------------------------------------------------
     //  Local

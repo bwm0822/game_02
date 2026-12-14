@@ -23,7 +23,7 @@ run('遮擋挖洞', async t => {
         let best = null;
         for (const o of Object.values(gs.gos))
         {
-            if (!o.occSprites || roles.has(o) || !o.visible) continue;
+            if (!o.occSprites || roles.has(o) || o.isDrop || !o.visible) continue;
             const imgs = o.occSprites();
             if (!imgs.length) continue;
             const r = o.getShapeRect();
@@ -142,4 +142,57 @@ run('遮擋挖洞', async t => {
         t.check('看不到(los 斷)：不挖洞', npc.blind === 0, JSON.stringify(npc));
         t.check('視線不算角色擋(roles:false)', npc.opts?.roles === false, JSON.stringify(npc.opts));
     }
+
+    // 掉落物(Pickup)躲前景後面：挖洞、洞裡點得到它；掉落物不當前景
+    const drop = await t.eval(async d => {
+        const Map = (await import('/src/manager/map.js')).default;
+        const {coverRatio} = await import('/src/core/occlusion.js');
+        const gs = d.game.scene.getScene('GameScene'), p = d.GM.player, o = window.__occ, T = d.GM.TILE_W;
+        for (const r of gs.roles) if (r !== p) r.updatePos({x: o.x, y: o.y + 6 * T});
+        const pk = new (Map.classOf('pickup'))(gs, 0, 0).init_runtime({id: 'helmet_01', count: 1});
+        const r0 = pk.getShapeRect(), ox = r0.x - pk.x, oy = r0.y - pk.y;
+        const imgs = o.occSprites(), or = o.getShapeRect();
+        let best = null;
+        for (let y = Math.floor(or.y / T) * T + T / 2; y < o.y; y += T)
+            for (let x = Math.floor(or.x / T) * T + T / 2; x < or.right; x += T)
+            {
+                const ratio = coverRatio(new Phaser.Geom.Rectangle(x + ox, y + oy, r0.width, r0.height), imgs);
+                if (!best || ratio > best.ratio) best = {x, y, ratio};
+            }
+        pk.updatePos({x: best.x, y: best.y});
+        p.updatePos({x: best.x, y: best.y + 4 * T});    // RANGE 內
+        window.__pk = pk;
+        window.__los = gs.map.los;
+        gs.map.los = () => true;     // 視線另外測過，這裡只看掉落物
+        return best;
+    });
+    t.ok(`掉落物放在前景後面 (${drop.x},${drop.y})，蓋住 ${Math.round(drop.ratio * 100)}%`);
+    if (drop.ratio < 0.6) t.fail('前景後面找不到能蓋住掉落物的格子');
+    else
+    {
+        const ds = () => t.eval(d => {
+            const h = window.__occ.view._holes ?? [], pk = window.__pk, r = pk.getShapeRect();
+            const mine = h.find(e => Math.abs(e.x - r.centerX) < 0.01 && Math.abs(e.y - r.centerY) < 0.01);
+            return {n: h.length, rx: mine?.rx ?? 0, full: r.width / 2 * d.GM.HOLE.SCALE};
+        });
+        const s1 = await until(async () => {const s = await ds(); return {...s, ok: Math.abs(s.rx - s.full) < 0.01};});
+        t.check('掉落物躲前景後面：挖洞(框 ×SCALE)', s1.ok, JSON.stringify(s1));
+        const hit = await t.eval(d => {
+            const z = window.__occ.view._zone, r = window.__pk.getShapeRect();
+            if (!z) return 'nozone';
+            const p = z.getWorldTransformMatrix().applyInverse(r.centerX, r.centerY);
+            const x = p.x + z.displayOriginX, y = p.y + z.displayOriginY;
+            return x >= 0 && y >= 0 && x < z.width && y < z.height ? z.input.hitAreaCallback(z.input.hitArea, x, y, z) : null;
+        });
+        t.check('洞裡：前景 zone 點不到(讓給掉落物)', hit === false || hit === null || hit === 'nozone', JSON.stringify(hit));
+        // 掉落物不當前景：玩家站到掉落物正後面也不挖它
+        const self = await t.eval(d => {
+            const pk = window.__pk;
+            d.GM.player.updatePos({x: pk.x, y: pk.y - d.GM.TILE_H / 2});
+            return new Promise(res => setTimeout(() => res({holes: (pk.view._holes ?? []).length, mask: !!pk.view._shape.mask}), 400));
+        });
+        t.check('掉落物不當前景(不被挖)', self.holes === 0 && !self.mask, JSON.stringify(self));
+        await t.eval(d => window.__pk.destroy());
+    }
+    await t.eval(d => {d.game.scene.getScene('GameScene').map.los = window.__los;});
 });

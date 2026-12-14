@@ -1,6 +1,6 @@
 # 遮擋（前景挖洞）
 
-角色被前景（樹、房子、櫃子…）蓋住時，在前景上挖一個橢圓洞，讓角色露出來。2026-12-14 定案，取代舊的「前景框完全包住後面的框＝整個前景 alpha 0.5」。
+角色或掉落物被前景（樹、房子、櫃子…）蓋住時，在前景上挖一個橢圓洞，讓角色露出來。2026-12-14 定案，取代舊的「前景框完全包住後面的框＝整個前景 alpha 0.5」。
 
 程式：`src/core/occlusion.js`（`Occlusion`，`GameScene.update()` 每幀呼叫）＋ `src/components/view.js`（`setHoles()`／`occSprites()`／zone 的 `hitAreaCallback`）。數字在 `GM.HOLE`（都是暫定值）。測試：`node scripts/test/occlude.mjs`。
 
@@ -8,11 +8,12 @@
 
 - **玩家**：永遠算。
 - **其他角色**：玩家周圍 `RANGE` 格內（快篩）＋ `map.los(玩家, 角色, {roles:false})` 通（牆擋、其他角色不擋）。
-- 掉落物、裝置躲在後面不挖洞（藏東西是探索的一部分）。
+- **掉落物**（`Pickup`、`Remains`，`isDrop`）：規則跟其他角色一樣（`RANGE`＋los），洞的大小／門檻共用 `GM.HOLE`（框一格 ×`SCALE`）；洞裡點得到它、撿得到。2026-12-14 推翻原本「掉落物躲後面不挖」（看不到就撿不到）。
+- 裝置（`Fixture`）躲在後面不挖洞。
 
 ## 誰當前景
 
-- `scene.gos` 裡有圖、depth（錨點 y）比角色大的物件；角色不當前景。
+- `scene.gos` 裡有圖、depth（錨點 y）比被蓋者大的物件；角色、掉落物不當前景（掉落物只是地上一格的小圖，挖它只會閃）。
 - **不看 `occlude`／`occludeType`**，交給像素：單張圖＝`_shape`（Image）；prefab＝顯示中的 png 零件（`look` 沒顯示、`off` 的不算；粒子、光源不算）。
 
 ## 怎麼算被蓋

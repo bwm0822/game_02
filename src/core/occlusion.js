@@ -1,8 +1,8 @@
 import {GM} from './setting.js'
 
-// 遮擋：前景(scene.gos 裡有圖的物件)蓋住角色時，在前景挖橢圓洞(docs/occlusion.md)。
-// 被蓋者＝玩家＋玩家周圍 RANGE 格內、玩家看得到(los，角色不擋)的角色；
-// 角色框上撒 COLS×ROWS 個點，前景 png 在那點實心的比例 ≥ ON 開洞、開著的 < OFF 才關，洞半徑 MS 內長大／縮回
+// 遮擋：前景(scene.gos 裡有圖、不是角色／掉落物的物件)蓋住角色或掉落物時，在前景挖橢圓洞(docs/occlusion.md)。
+// 被蓋者＝玩家＋玩家周圍 RANGE 格內、玩家看得到(los，角色不擋)的角色和掉落物(isDrop：Pickup、Remains)；
+// 被蓋者的框上撒 COLS×ROWS 個點，前景 png 在那點實心的比例 ≥ ON 開洞、開著的 < OFF 才關，洞半徑 MS 內長大／縮回
 
 const _alpha = new WeakMap();   // Frame → {w, h, a:Uint8ClampedArray}
 
@@ -67,14 +67,14 @@ export class Occlusion
     constructor(scene)
     {
         this.scene = scene;
-        this._occ = new Map();  // 前景 → Map(角色 → {k:0～1 洞的大小, on})
+        this._occ = new Map();  // 前景 → Map(被蓋者 → {k:0～1 洞的大小, on})
     }
 
-    // 這幀要檢查的角色：玩家永遠算，其他要在 RANGE 格內、看得到
-    _roles(player)
+    // 這幀要檢查的被蓋者(角色＋掉落物)：玩家永遠算，其他要在 RANGE 格內、看得到
+    _targets(player, drops)
     {
         const {scene} = this, R = GM.HOLE.RANGE, hw = GM.TILE_W*R, hh = GM.TILE_H*R;
-        return scene.roles.filter(r=>r.visible && r.getShapeRect && (r===player ||
+        return [...scene.roles, ...drops].filter(r=>r.visible && r.getShapeRect && (r===player ||
             Math.abs(r.x-player.x)<=hw && Math.abs(r.y-player.y)<=hh && scene.map.los(player.pos, r.pos, {roles:false})));
     }
 
@@ -83,10 +83,10 @@ export class Occlusion
         const player = GM.player;
         if(player?.scene===this.scene)
         {
-            const roles = this._roles(player);
-            const rset = new Set(this.scene.roles);
-            const occs = Object.values(this.scene.gos).filter(g=>g.occSprites && g.visible && !rset.has(g));
-            for(const r of roles)
+            const rset = new Set(this.scene.roles), gos = Object.values(this.scene.gos);
+            const drops = gos.filter(g=>g.isDrop);
+            const occs = gos.filter(g=>g.occSprites && g.visible && !rset.has(g) && !g.isDrop);
+            for(const r of this._targets(player, drops))
             {
                 const rect = r.getShapeRect();
                 for(const o of occs)

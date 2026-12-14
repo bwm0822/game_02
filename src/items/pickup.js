@@ -8,6 +8,7 @@ import {GameObject} from '../core/gameobject.js'
 export default class Pickup extends GameObject
 {
     get occludeType() {return GM.OCCLUDE.DROP;}
+    get isDrop() {return true;}     // 遮擋：會被挖洞、不當前景
     //------------------------------------------------------
     //  Public
     //------------------------------------------------------
