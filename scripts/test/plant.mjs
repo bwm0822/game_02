@@ -1,4 +1,4 @@
-// 植物（class chop／harvest，prefab 組）：地圖上的樹＝Fixture＋COM_Chop、look full／empty、要斧頭、砍 hits 下掉 drop、倒下 occlude none；
+// 植物（class chop／harvest，prefab 組）：地圖上的樹＝Fixture＋COM_Chop、look full／empty、要斧頭、砍 hits 下掉 drop、倒下還是站旁邊（grid 還在）；
 // 果樹摘 times 次每次得 yield、摘完 empty＋點不到、蘑菇摘完沒有圖；存檔記採集狀態、重生時間到＝長回來；node scripts/test/plant.mjs
 import {run} from './harness.mjs'
 
@@ -11,10 +11,10 @@ run('plant', async t => {
         const tree = d.objs().find(o => o instanceof Fixture && o.bb.prefab === 'tree-01');
         window.__pl = {tree};
         return tree && {p: tree.usage, caps: tree.caps.join(), coms: Object.keys(tree.coms).sort().join(), look: tree.getLook(), act: Object.keys(tree.acts).join(),
-                        i: !!tree.view.interactive, occ: tree.occludeType === d.GM.OCCLUDE.SOLID};
+                        i: !!tree.view.interactive, step: tree.stepOn};
     });
-    t.eq('地圖上的樹：prefab tree＝class chop、COM_Chop、full、可互動、solid', JSON.stringify(tree0),
-         JSON.stringify({p: 'chop', caps: 'chop', coms: 'harvest,view', look: 'full', act: 'chop', i: true, occ: true}));
+    t.eq('地圖上的樹：prefab tree＝class chop、COM_Chop、full、可互動、不踩上去', JSON.stringify(tree0),
+         JSON.stringify({p: 'chop', caps: 'chop', coms: 'harvest,view', look: 'full', act: 'chop', i: true, step: false}));
 
     const noAxe = await t.eval(async d => {
         const {tree} = window.__pl, p = d.GM.player;
@@ -34,23 +34,23 @@ run('plant', async t => {
         await h._onAct(p);
         const mid = [h._cur, tree.getLook(), woods() - w0];
         await h._onAct(p);
-        return {mid, after: [tree.harvest, tree.getLook(), woods() - w0, tree.occludeType === d.GM.OCCLUDE.NONE, 'chop' in tree.acts],
+        return {mid, after: [tree.harvest, tree.getLook(), woods() - w0, !tree.stepOn && !tree.getPts(p).some(q => q.x === tree.posG.x && q.y === tree.posG.y), 'chop' in tree.acts],
                 save: tree.coms.harvest.save()};
     });
     t.eq('砍兩下：還剩 1、還是 full、沒掉東西', JSON.stringify(chop.mid), JSON.stringify([1, 'full', 0]));
-    t.eq('第三下：倒下＝empty、掉一個木頭、occlude none、沒有砍的動作', JSON.stringify(chop.after), JSON.stringify([true, 'empty', 1, true, false]));
+    t.eq('第三下：倒下＝empty、掉一個木頭、還是站旁邊（不踩樹樁）、沒有砍的動作', JSON.stringify(chop.after), JSON.stringify([true, 'empty', 1, true, false]));
     t.check('存檔記 harvested＋respawnAt', chop.save.harvest?.harvested === true && !!chop.save.harvest.respawnAt);
 
     const re = await t.eval(d => {
         const {tree} = window.__pl, h = tree.coms.harvest;
         h._setHarvested(false);
-        const back = [tree.harvest, tree.getLook(), 'chop' in tree.acts, h._cur, tree.occludeType === d.GM.OCCLUDE.SOLID];
+        const back = [tree.harvest, tree.getLook(), 'chop' in tree.acts, h._cur, !tree.stepOn];
         h.load({harvest: {harvested: true, respawnAt: d.TimeSystem.timeAfter(-10)}});
         const past = [tree.harvest, tree.getLook()];
         h.load({harvest: {harvested: true, respawnAt: d.TimeSystem.timeAfter(30)}});
         return {back, past, future: [tree.harvest, tree.getLook()]};
     });
-    t.eq('長回來：full、可以再砍 3 下、solid', JSON.stringify(re.back), JSON.stringify([false, 'full', true, 3, true]));
+    t.eq('長回來：full、可以再砍 3 下、不踩上去', JSON.stringify(re.back), JSON.stringify([false, 'full', true, 3, true]));
     t.eq('讀檔：重生時間過了＝不算採完', JSON.stringify(re.past), JSON.stringify([false, 'full']));
     t.eq('讀檔：重生時間還沒到＝empty', JSON.stringify(re.future), JSON.stringify([true, 'empty']));
 

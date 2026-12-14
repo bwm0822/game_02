@@ -1,4 +1,3 @@
-import {GM} from '../core/setting.js'
 import {GameObject} from '../core/gameobject.js'
 import {ItemView} from '../components/view.js'
 import {COM_Read} from '../components/com_read.js'
@@ -32,9 +31,6 @@ export default class Fixture extends GameObject
     get usage() {return this._usage ?? this.objType;}
     get caps() {return this._caps ?? [];}
     hasCap(cap) {return this.caps.includes(cap);}
-
-    // prefab 的 occlude 由 ItemView 蓋掉這個；usage 沒寫＝solid
-    get occludeType() {return GM.OCCLUDE[DB.usage(this.usage)?.occlude?.toUpperCase()] ?? GM.OCCLUDE.SOLID;}
 
     // noCaps＝只建外觀(場景分頁的 prefab 實例)
     _build(viewCfg={}, noCaps=false)

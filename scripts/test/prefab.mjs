@@ -424,7 +424,7 @@ run('prefab', async t => {
     t.eq('路網／工具（navgrid.placeObject）的佔格中心跟大小＝遊戲', JSON.stringify([m.tool.posG, m.tool.grid]), JSON.stringify([[0, 0], m.pfGrid.slice(2)]));
     t.eq('佔的格子跟遊戲一樣', m.tool.tiles, m.tiles);
 
-    // forge.tj 是 Fixture＋prefab：kind／occlude／saveLook 都寫在 prefab.json；玩家不能操作（api 不進選單），開關走 op('use'/'unuse')，爐火不存檔
+    // forge.tj 是 Fixture＋prefab：kind／saveLook 都寫在 prefab.json；玩家不能操作（api 不進選單），開關走 op('use'/'unuse')，爐火不存檔
     const forge = 'd.objs().find(o => o.bb?.prefab === "forge")';
     const s = await t.eval(async (d, forge) => {
         const go = eval(forge);
@@ -433,7 +433,7 @@ run('prefab', async t => {
         const pngs = () => go.view._shape.list.filter(o => o.type !== 'ParticleEmitter' && o.visible).length;
         const out = {};
         out.cls = go instanceof Fixture;
-        out.kind = [go.kind, go.occludeType === d.GM.OCCLUDE.DEVICE];
+        out.kind = go.kind;
         out.isBlock = go.view.isBlock;
         out.acts = Object.keys(go.acts);
         out.interactive = [!!go.view.interactive, !!go.view._zone];
@@ -459,7 +459,7 @@ run('prefab', async t => {
         return out;
     }, forge);
     t.check('forge 建成 Fixture、isBlock', s.cls && s.isBlock, JSON.stringify(s));
-    t.eq('prefab 的 kind 掛到 root、occlude:"device" 蓋掉 Fixture 的 solid', JSON.stringify(s.kind), '["forge",true]');
+    t.eq('prefab 的 kind 掛到 root', s.kind, 'forge');
     t.eq('有 lab：不自動可 hover（Fixture 沒設 interactive）、右鍵只有觀察（api 不進選單）', JSON.stringify([s.acts, s.interactive]), '[["observe"],[false,false]]');
     t.eq('觀察：左鍵不預設觀察、名字／說明＝prefab 的 lab/des', JSON.stringify(s.observe), JSON.stringify([true, null, '鍛造爐', '燒得通紅的爐子，鐵匠用來加熱、鍛打金屬。']));
     t.eq('觀察面板：物件（沒有 total）只顯示名字＋說明、不噴錯', s.panel, true);

@@ -146,7 +146,7 @@ export default class DB
     // work.json 的一筆＝NPC 怎麼用這類 prefab(key＝作息 do＝prefab kind)；不是工作的 do(idle、patrol…)查不到是正常的
     static work(id) { return this._workDB?.[id]; }
 
-    // usage.json＝Fixture 的能力組合 {<usage>:{caps, occlude}}(prefab usage、Tiled type、item.json device.type、存檔 type 都查它)
+    // usage.json＝Fixture 的能力組合 {<usage>:{caps}}(prefab usage、Tiled type、item.json device.type、存檔 type 都查它)
     static usage(usage) { return this._usageDB?.[usage]; }
 
     static usages() { return this._usageDB ?? {}; }

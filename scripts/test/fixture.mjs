@@ -1,5 +1,5 @@
 // 物件能力（caps）：usage（有 prefab＝prefab 的 usage，沒有＝Tiled type）決定能力，Fixture 照能力掛元件、interactive 由能力決定、
-// occlude＝prefab＞usage＞solid；地圖上的門／床／爐子／箱子都建成 Fixture；node scripts/test/fixture.mjs
+// 出口（port／node 能力）踩上去、其他站佔格旁邊（stepOn）；地圖上的門／床／爐子／箱子都建成 Fixture；node scripts/test/fixture.mjs
 import fs from 'fs'
 import {run} from './harness.mjs'
 import {CAPS, capsOf, usageOf, objTypes, pfParams, pfDes} from '../../src/data/caps.js'
@@ -40,14 +40,13 @@ run('fixture', async t => {
         return t.eval(async d => {
             const {default: Fixture} = await import('/src/items/fixture.js');
             return d.objs().filter(o => o instanceof Fixture && o.uid !== -1)
-                .map(o => ({p: o.usage, caps: o.caps.join(), coms: Object.keys(o.coms).sort().join(), occ: o.occludeType, i: !!o.view?.interactive, pf: o.bb.prefab ?? null}));
+                .map(o => ({p: o.usage, caps: o.caps.join(), coms: Object.keys(o.coms).sort().join(), step: o.stepOn, i: !!o.view?.interactive, pf: o.bb.prefab ?? null}));
         });
     };
-    const OCC = await t.eval(d => d.GM.OCCLUDE);
     const f2 = await kinds('m_04x05/trump-inn-f2');
     const door = f2.find(o => o.p === 'door'), bed = f2.find(o => o.p === 'bed');
-    t.eq('門：能力 door、掛 COM_Door、solid、可互動', JSON.stringify(door), JSON.stringify({p: 'door', caps: 'door', coms: 'door,view', occ: OCC.SOLID, i: true, pf: 'door-01'}));
-    t.eq('床：能力 bed、device', JSON.stringify(bed), JSON.stringify({p: 'bed', caps: 'bed', coms: 'bed,view', occ: OCC.DEVICE, i: true, pf: 'bed-01'}));
+    t.eq('門：能力 door、掛 COM_Door、不踩上去、可互動', JSON.stringify(door), JSON.stringify({p: 'door', caps: 'door', coms: 'door,view', step: false, i: true, pf: 'door-01'}));
+    t.eq('床：能力 bed、不踩上去', JSON.stringify(bed), JSON.stringify({p: 'bed', caps: 'bed', coms: 'bed,view', step: false, i: true, pf: 'bed-01'}));
     const dr = await t.eval(async d => {
         const sleep = (ms) => new Promise(res => setTimeout(res, ms));
         const door = d.objs().find(o => o.usage === 'door'), bed = d.objs().find(o => o.usage === 'bed');
@@ -78,35 +77,35 @@ run('fixture', async t => {
     t.eq('箱子：storage＋lock', h1.find(o => o.p === 'case')?.coms, 'inv,lock,view');
     const m = await kinds('m/m_04x05');
     t.eq('井：well', m.find(o => o.p === 'well')?.coms, 'view,well');
-    t.eq('門口 port：none', JSON.stringify(m.filter(o => o.p === 'port' && !o.pf).map(o => [o.coms, o.occ])[0]), JSON.stringify(['port,view', OCC.NONE]));
+    t.eq('門口 port：踩上去', JSON.stringify(m.filter(o => o.p === 'port' && !o.pf).map(o => [o.coms, o.step])[0]), JSON.stringify(['port,view', true]));
+    const wp = await t.eval(d => {const w = d.objs().find(o => o.usage === 'well'), g = w.posG; const ps = w.getPts(d.GM.player);
+        return [w.stepOn, ps.length > 0, ps.every(p => Math.hypot(p.x - g.x, p.y - g.y) >= 32)];});
+    t.eq('井：沒互動點、有格子＝站旁邊（不踩上去）', JSON.stringify(wp), JSON.stringify([false, true, true]));
     t.check('純裝飾 deco（沒 text）：沒能力、不可互動', m.some(o => o.p === 'deco' && !o.caps && !o.i));
 
-    // ---- prefab caps／occlude ----
+    // ---- prefab caps ----
     const pf = await t.eval(async d => {
         const {default: Fixture} = await import('/src/items/fixture.js');
         const gs = d.game.scene.getScene('GameScene'), p = d.GM.player;
         d.DB._prefabDB.t_capbed = {usage: 'bed', zone: {x: -16, y: -32, w: 32, h: 32}, parts: [{img: 'Barrel'}]};
-        d.DB._prefabDB.t_occ = {occlude: 'none', parts: [{img: 'Barrel'}]};
+        d.DB._prefabDB.t_deco = {parts: [{img: 'Barrel'}]};
         const mk = (C, prefab, uid) => {const go = new C(gs, p.x + 96, p.y); go.uid = uid; go.bb.prefab = prefab; go.init_prefab(); return go;};
         const a = mk(Fixture, 't_capbed', 987701);
-        const b = mk(Fixture.of('bed'), 't_occ', 987702);
-        const c = mk(Fixture.of('bed'), 't_capbed', 987703);
+        const b = mk(Fixture.of('bed'), 't_deco', 987702);
         const out = {
-            a: [a.usage, a.caps.join(), !!a.coms.bed, !!a.view.interactive, a.occludeType === d.GM.OCCLUDE.DEVICE, a.hasCap('bed')],
-            b: [b.usage, b.caps.length, b.occludeType === d.GM.OCCLUDE.NONE],
-            c: c.occludeType === d.GM.OCCLUDE.DEVICE,
+            a: [a.usage, a.caps.join(), !!a.coms.bed, !!a.view.interactive, a.stepOn, a.hasCap('bed')],
+            b: [b.usage, b.caps.length],
             top: (() => {const u = gs.add.container(0, 0), s = a.view._shape; a.emit(d.GM.REST, u);
                 const r = u.parentContainer === s && s.getIndex(u) === s.list.length - 1; a.setEmpty(); u.destroy(); return r;})(),
-            exit: (() => {const e = new (Fixture.of('port'))(gs, p.x, p.y).init_exit({map: 'x', dest: {x: 0, y: 0}}); const r = [Object.keys(e.coms).sort().join(), !!e.view.interactive, e._gid == null]; e._remove(); return r;})(),
+            exit: (() => {const e = new (Fixture.of('port'))(gs, p.x, p.y).init_exit({map: 'x', dest: {x: 0, y: 0}}); const pt = e.getPts(p); const r = [Object.keys(e.coms).sort().join(), !!e.view.interactive, e._gid == null, pt.length === 1 && pt[0].x === e.posG.x && pt[0].y === e.posG.y]; e._remove(); return r;})(),
         };
-        [a, b, c].forEach(o => o._remove());
-        [987701, 987702, 987703].forEach(u => delete d.Record.game.scenes?.[gs._data.map]?.prefab?.[u]);
-        delete d.DB._prefabDB.t_capbed; delete d.DB._prefabDB.t_occ;
+        [a, b].forEach(o => o._remove());
+        [987701, 987702].forEach(u => delete d.Record.game.scenes?.[gs._data.map]?.prefab?.[u]);
+        delete d.DB._prefabDB.t_capbed; delete d.DB._prefabDB.t_deco;
         return out;
     });
-    t.eq('prefab usage：type deco＋usage bed＝照 prefab 掛床、可互動、occlude 照 usage（device）', JSON.stringify(pf.a), JSON.stringify(['bed', 'bed', true, true, true, true]));
-    t.eq('prefab 沒寫 usage＝deco（type bed 不算）、occlude 照 prefab', JSON.stringify(pf.b), JSON.stringify(['deco', 0, true]));
-    t.check('occlude：prefab 沒寫＝usage（bed＝device）', pf.c);
+    t.eq('prefab usage：type deco＋usage bed＝照 prefab 掛床、可互動、不踩上去', JSON.stringify(pf.a), JSON.stringify(['bed', 'bed', true, true, false, true]));
+    t.eq('prefab 沒寫 usage＝deco（type bed 不算）', JSON.stringify(pf.b), JSON.stringify(['deco', 0]));
     t.check('床沒被子：睡的人放在 _shape 最上面', pf.top);
-    t.eq('邊界出口：port 元件、可互動、不登記 gos', JSON.stringify(pf.exit), JSON.stringify(['port,view', true, true]));
+    t.eq('邊界出口：port 元件、可互動、不登記 gos、踩上去（getPts＝自己那格）', JSON.stringify(pf.exit), JSON.stringify(['port,view', true, true, true]));
 });

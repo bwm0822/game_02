@@ -13,8 +13,7 @@ import DB from '../data/db.js'
 
 export default class HazardZone extends GameObject
 {
-    // occludeType 要 GameObject 自己定義(getPts 用，參考 Pickup 的做法)
-    get occludeType() {return GM.OCCLUDE.NONE;}
+    get stepOn() {return true;}
 
     init_runtime(ability, caster)
     {

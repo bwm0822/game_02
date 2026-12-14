@@ -7,7 +7,6 @@ import {GameObject} from '../core/gameobject.js'
 
 export default class Pickup extends GameObject
 {
-    get occludeType() {return GM.OCCLUDE.DROP;}
     get isDrop() {return true;}     // 遮擋：會被挖洞、不當前景
     //------------------------------------------------------
     //  Public
@@ -37,7 +36,6 @@ export default class Pickup extends GameObject
         // console.log('uid:',this.uid,'qid:',this.qid)
         this.bb.content = content;
         this.bb.weight = 0;
-        this.bb.occludeType = GM.OCCLUDE.DROP;
 
         const dat = DB.item(content.id);
         this.bb.interactive = true;

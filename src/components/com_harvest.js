@@ -12,7 +12,7 @@ const _tag = 'harvest';
 //  外觀＝prefab 的 look：full(長滿)／empty(採完)；採集進度自己存，look 不存(root.saveLook=false)
 //  參數寫在 prefab(caps.js 的 CAPS[].pf)：
 //    harvest：yield {id,count}＝每摘一次得到、times＝能摘幾次(預設 1)、respawn＝幾分鐘長回來(預設 60)
-//    chop   ：tool＝要的工具 cat_sub、hits＝砍幾下(預設 1)、drop {id,count}＝倒下掉在地上、respawn；倒下後 occlude none
+//    chop   ：tool＝要的工具 cat_sub、hits＝砍幾下(預設 1)、drop {id,count}＝倒下掉在地上、respawn
 //--------------------------------------------------
 function _lab(id) {return DB.item(id)?.lab || id;}
 
@@ -152,13 +152,5 @@ export class COM_Chop extends COM_Harvest
             send('msg', '_harvest_drop'.lab({item:_lab(id), count}));
         }
         return true;
-    }
-
-    // 倒下＝不遮擋(樹樁)；ItemView 已經照 prefab／class 算好原本的
-    bind(root)
-    {
-        super.bind(root);
-        const base = root.occludeType;
-        Object.defineProperty(root, 'occludeType', {get: () => this._harvested ? GM.OCCLUDE.NONE : base, configurable: true});
     }
 }

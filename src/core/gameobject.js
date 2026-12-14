@@ -316,12 +316,16 @@ export class GameObject extends Phaser.GameObjects.Container
     emit(...args) {return this._evt?.emit(...args);}
     aEmit(...args) {return this._evt?.aEmit(...args);}
 
-    // 可互動的點(陣列)
+    // 要踩上去互動(point、出口…)：class 覆寫或能力元件在 bind() 設 root.stepOn
+    get stepOn() {return this._stepOn ?? false;}
+    set stepOn(v) {this._stepOn = v;}
+
+    // 可互動的點(陣列)：互動點＞踩上去＞站佔格旁邊
     getPts(mover)
     {
         if (this._pts) {return this._pts.map((p) => ({x: p.x + this.pos.x, y: p.y + this.pos.y}));}
-        if(this.occludeType!==GM.OCCLUDE.NONE) {return this.scene.map.getApproachEps(this.footprint(), mover?.bb.tile);}
-        return [this.posG];
+        if(this.stepOn) {return [this.posG];}
+        return this.scene.map.getApproachEps(this.footprint(), mover?.bb.tile);
     }
 
     // 從 from 瞄準這個物件：身體上離 from 最近那一格的格心(近戰前撲、轉向、遠程、擊退方向)；

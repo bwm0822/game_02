@@ -1147,17 +1147,6 @@ function dragLive(m)
     if (m.start) cells.find(([el, , live]) => el && live)?.[0].scrollIntoView({block: 'nearest'});}
 
 
-// prefab 的 occlude：沒寫＝照 usage（usage.json，deco＝solid）
-const OCCLUDE = [['', '預設（照物件種類）'], ['none', 'none：不遮也不被檢查'], ['drop', 'drop：掉落物'], ['device', 'device：只遮掉落物'], ['solid', 'solid：遮掉落物、裝置、角色']];
-function occSel(pf, set)
-{
-    const sel = h('select', {dataset: {k: 'occlude'}, onchange: () => set({occlude: sel.value || undefined})},
-        OCCLUDE.map(([v, n]) => h('option', {value: v}, n)),
-        pf.occlude && !OCCLUDE.some(([v]) => v === pf.occlude) && h('option', {value: pf.occlude}, `⚠ ${pf.occlude}`));
-    sel.value = pf.occlude ?? '';
-    return sel;
-}
-
 // prefab 的 hover 樣式：沒寫＝只有外框；fill＝外框＋剪影半透明填色（GM.HOVER_FILL，跟外框同色）
 const HOVER = [['', '外框'], ['fill', '外框＋填色']];
 // 遊戲只在有 lab 或 acts 時開互動（view.js 的 ItemView._setData）
@@ -1234,7 +1223,6 @@ function prefabPanel(id)
                 row(kd('存狀態', '狀態（look）要不要跟著存檔；沒勾＝每次進地圖都回到預設狀態'), h('label', {title: '沒勾＝寫 saveLook:false：狀態不存檔，進地圖一律是預設狀態（物件 class 有寫 saveLook 就照 class）'},
                     h('input', {type: 'checkbox', checked: pf.saveLook !== false, dataset: {k: 'saveLook'}, onchange: (e) => setPf1({saveLook: e.target.checked ? undefined : false})}),
                     ' 跟著存檔')),
-                row(kd('遮擋', '擺放時的遮擋規則（none／drop／device／solid），沒寫＝照用途（usage）的預設'), occSel(pf, setPf1)),
                 row(kd('weight', WEIGHT_DES), h('input', {type: 'number', step: 1, min: -1, class: 'n', value: pf.weight ?? '', dataset: {k: 'weight'}, placeholder: '1000',
                     title: WEIGHT_DES,
                     onchange: (e) => setPf1({weight: e.target.value === '' ? undefined : Math.max(-1, Math.round(+e.target.value))})}),

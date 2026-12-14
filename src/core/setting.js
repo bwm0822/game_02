@@ -444,15 +444,6 @@ export const GM =
         ONPICKUP:'onpickup',
     },
 
-    // 物件類型：遮擋判斷不看它(看像素)，只剩 getPts() 用來分 站旁邊(≠NONE)／踩上去(NONE)
-    OCCLUDE: {
-        NONE:   0b00_0000, 
-        DROP:   0b00_0001, 
-        DEVICE: 0b00_0010, 
-        ROLE:   0b00_0100, 
-        SOLID:  0b00_1000, 
-    },
-
 }
 
 export const UI =

@@ -58,6 +58,7 @@ export class COM_Port extends Com
         root._setAct(GM.ENTER, ()=>GM.EN);
 
         // 2.在上層(root)綁定API/Property，提供給其他元件或外部使用
+        root.stepOn = true;     // 出口／節點要踩上去(沒有互動點時)
 
         // 3.註冊(event)給其他元件或外部呼叫
         // 外部

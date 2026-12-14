@@ -17,7 +17,7 @@
 
 - `scene.gos` 裡有圖、depth（錨點 y）比被蓋者大的物件；角色（含佔多格的馬／狼）、掉落物不當前景（角色一直動洞會閃、部位多；掉落物只是地上一格的小圖）。
 - 沒有「不准被挖」的開關，全交給像素（2026-12-14 決定）。
-- **不看 `occlude`／`occludeType`**，交給像素：單張圖＝`_shape`（Image）；prefab＝顯示中的 png 零件（`look` 沒顯示、`off` 的不算；粒子、光源不算）。
+- 只看像素（舊的 `occlude`／`occludeType` 2026-12-14 已整個刪掉）：單張圖＝`_shape`（Image）；prefab＝顯示中的 png 零件（`look` 沒顯示、`off` 的不算；粒子、光源不算）。
 
 ## 怎麼算被蓋
 
@@ -43,5 +43,5 @@
 
 ## 沒做／待辦
 
-- `occlude` 欄位（usage.json、prefab、`GM.OCCLUDE`）遮擋不再讀，只剩 `GameObject.getPts()` 分「站旁邊（≠ none）／踩上去（none）」；之後改看 grid 再整個刪掉。`OCCLUDE_TBL` 已刪。
+- `occlude` 欄位（usage.json、prefab、`GM.OCCLUDE`、各 class 的 `occludeType`）2026-12-14 整個刪掉；原本兼管的「站旁邊／踩上去」改成 `GameObject.stepOn`（見 [prefab.md](prefab.md) 的 `pts`）。
 - sandbox（場景分頁）不算洞（沒有玩家，`update()` 空的）。

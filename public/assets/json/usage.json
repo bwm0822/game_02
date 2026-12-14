@@ -1,54 +1,41 @@
 {
   "node": {
-    "caps": ["node"],
-    "occlude": "none"
+    "caps": ["node"]
   },
   "port": {
-    "caps": ["port"],
-    "occlude": "none"
+    "caps": ["port"]
   },
   "case": {
-    "caps": ["storage", "lock"],
-    "occlude": "device"
+    "caps": ["storage", "lock"]
   },
   "stove": {
-    "caps": ["manu"],
-    "occlude": "device"
+    "caps": ["manu"]
   },
   "pot": {
-    "caps": ["manu", "lamp", "pickable"],
-    "occlude": "device"
+    "caps": ["manu", "lamp", "pickable"]
   },
   "well": {
-    "caps": ["well"],
-    "occlude": "device"
+    "caps": ["well"]
   },
   "door": {
-    "caps": ["door"],
-    "occlude": "solid"
+    "caps": ["door"]
   },
   "bed": {
-    "caps": ["bed"],
-    "occlude": "device"
+    "caps": ["bed"]
   },
   "lamp": {
-    "caps": ["lamp"],
-    "occlude": "device"
+    "caps": ["lamp"]
   },
   "sign": {
-    "caps": ["read"],
-    "occlude": "device"
+    "caps": ["read"]
   },
   "chop": {
-    "caps": ["chop"],
-    "occlude": "solid"
+    "caps": ["chop"]
   },
   "harvest": {
-    "caps": ["harvest"],
-    "occlude": "solid"
+    "caps": ["harvest"]
   },
   "deco": {
-    "caps": [],
-    "occlude": "solid"
+    "caps": []
   }
 }

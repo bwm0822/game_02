@@ -4,7 +4,6 @@
     "des": "燒得通紅的爐子，鐵匠用來加熱、鍛打金屬。",
     "kind": "forge",
     "saveLook": false,
-    "occlude": "device",
     "grid": {
       "x": -16,
       "y": 0,
@@ -115,8 +114,7 @@
     "lab": "椅子",
     "des": "餐廳的椅子",
     "kind": "chair",
-    "saveLook": false,
-    "occlude": "none"
+    "saveLook": false
   },
   "table-01": {
     "grid": {
@@ -227,8 +225,7 @@
         "x": 16,
         "y": 16
       }
-    ],
-    "occlude": "solid"
+    ]
   },
   "house-01": {
     "usage": "port",
@@ -288,8 +285,7 @@
       "h": 151
     },
     "hover": "fill",
-    "weight": -1,
-    "occlude": "solid"
+    "weight": -1
   },
   "house-02": {
     "usage": "port",
@@ -348,8 +344,7 @@
         "x": 32,
         "y": 16
       }
-    ],
-    "occlude": "solid"
+    ]
   },
   "sign-01": {
     "usage": "sign",
