@@ -547,7 +547,8 @@
       "sapling_01": "textures/maps/buildings/sapling_01.png",
       "shed_01": "textures/maps/buildings/shed_01.png",
       "sign_free_01": "textures/maps/buildings/sign_free_01.png",
-      "well_01": "textures/maps/buildings/well_01.png"
+      "well_01": "textures/maps/buildings/well_01.png",
+      "well_01-edit": "textures/maps/buildings/well_01-edit.png"
     },
     "sheet": {
       "32x32GridItemsAll": {

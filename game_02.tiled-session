@@ -5,15 +5,17 @@
     },
     "activeFile": "public/assets/maps/m/m_04x05.json",
     "expandedProjectPaths": [
-        "public/assets",
-        "public/assets/templates/roles",
-        "public/assets/maps/m_04x05",
-        ".",
-        "public/assets/templates",
-        "public/assets/maps/m/m_04x05",
-        "public/assets/tiles",
         "public/assets/maps/m",
-        "public"
+        "public/assets/maps/m_04x05",
+        "public/assets/templates/prefabs",
+        ".",
+        "public/assets",
+        "public/assets/templates/items",
+        "public/assets/tiles",
+        "public",
+        "public/assets/maps/m/m_04x05",
+        "public/assets/maps",
+        "public/assets/templates"
     ],
     "file.lastUsedOpenFilter": "全部檔案 (*)",
     "fileStates": {
@@ -385,11 +387,11 @@
                 5,
                 3
             ],
-            "scale": 1,
+            "scale": 0.75,
             "selectedLayer": 3,
             "viewCenter": {
-                "x": 2023,
-                "y": 2394
+                "x": 1429.3333333333333,
+                "y": 2049.333333333333
             }
         },
         "public/assets/maps/m00x00.json": {
@@ -524,22 +526,22 @@
             "expandedObjectLayers": [
                 2
             ],
-            "scale": 1.5,
+            "scale": 1,
             "selectedLayer": 2,
             "viewCenter": {
                 "x": 240,
-                "y": 240.33333333333331
+                "y": 239.5
             }
         },
         "public/assets/maps/m_04x05/trump-inn-f2.json": {
             "expandedObjectLayers": [
                 2
             ],
-            "scale": 1.1518749999999998,
+            "scale": 1,
             "selectedLayer": 2,
             "viewCenter": {
-                "x": 239.60933260987525,
-                "y": 240.04340748779168
+                "x": 240,
+                "y": 239.5
             }
         },
         "public/assets/maps/m_04x05/trump-inn-f2.json#tiles": {

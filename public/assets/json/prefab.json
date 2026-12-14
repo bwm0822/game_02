@@ -650,23 +650,23 @@
     "des": "可以打水的水井。",
     "parts": [
       {
-        "img": "well_01"
+        "img": "well_01-edit"
       }
     ],
     "thumb": {
-      "x": -24,
+      "x": -48,
       "y": -62,
-      "w": 48,
+      "w": 96,
       "h": 62
     },
     "grid": {
-      "x": -24,
+      "x": -16,
       "y": -32,
       "w": 32,
       "h": 32
     },
     "zone": {
-      "x": -24,
+      "x": -16,
       "y": -32,
       "w": 32,
       "h": 32
@@ -716,7 +716,8 @@
         "y": -48
       }
     ],
-    "saveLook": false
+    "saveLook": false,
+    "weight": -1
   },
   "stairup-01": {
     "usage": "port",

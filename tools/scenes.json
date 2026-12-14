@@ -13,33 +13,9 @@
     "prefabs": [
       {
         "key": "f1",
-        "prefab": "sign-01",
-        "x": 464,
-        "y": 128
-      },
-      {
-        "key": "f2",
-        "prefab": "mushtree",
-        "x": 624,
-        "y": 96
-      },
-      {
-        "key": "f3",
-        "prefab": "grapetree",
-        "x": 560,
-        "y": 128
-      },
-      {
-        "key": "f4",
-        "prefab": "case-01",
-        "x": 336,
-        "y": 224
-      },
-      {
-        "key": "f5",
-        "prefab": "chair-01",
-        "x": 210,
-        "y": 119
+        "prefab": "well-01",
+        "x": 496,
+        "y": 160
       }
     ]
   }
