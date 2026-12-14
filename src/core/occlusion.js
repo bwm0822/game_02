@@ -3,7 +3,8 @@ import {GM} from './setting.js'
 // 遮擋：前景(scene.gos 裡有圖、不是角色／掉落物的物件)蓋住角色、掉落物或裝置時，在前景挖洞(docs/occlusion.md)。
 // 被蓋者＝玩家＋玩家周圍 RANGE 格內、玩家看得到(los，角色不擋)的角色、掉落物(isDrop：Pickup、Remains)和有圖的裝置(isFixture)；
 // 被蓋者在前景的容器裡(睡在床上＝被子正下方)不挖；
-// 被蓋者的框上撒 COLS×ROWS 個點，前景 png 在那點實心的比例 ≥ ON 開洞、開著的 < OFF 才關；
+// 被蓋者的框上撒 COLS×ROWS 個點、只留剪影上的，被任一個前景 png 實心蓋住的比例(所有前景合起來)≥ ON 開洞、
+// 開著的 < OFF 才關(每個被蓋者一個狀態)，開著時有蓋到點的前景都挖；
 // 洞＝被蓋者剪影外擴 PAD＋柔邊 SOFT(每幀烤進 DynamicTexture)，MS 內淡入／淡出
 
 const _alpha = new WeakMap();   // Frame → {w, h, a:Uint8ClampedArray}
@@ -61,21 +62,26 @@ export function opaqueAt(img, wx, wy)
     return m.a[py*m.w + px] >= GM.HOLE.ALPHA;
 }
 
-// rect 上 COLS×ROWS 個取樣點，被 imgs 任一張蓋住(實心)的比例
-export function coverRatio(rect, imgs)
+// 被蓋者框上 COLS×ROWS 個點，只留落在自己剪影上的；一個都沒有＝退回全部
+export function samplePts(r)
 {
-    const {COLS, ROWS} = GM.HOLE;
-    let n = 0;
+    const {COLS, ROWS} = GM.HOLE, rect = r.getShapeRect(), all = [];
     for(let j=0; j<ROWS; j++)
     {
         const y = rect.y + (j+0.5)*rect.height/ROWS;
-        for(let i=0; i<COLS; i++)
-        {
-            const x = rect.x + (i+0.5)*rect.width/COLS;
-            if(imgs.some(img=>opaqueAt(img, x, y))) {n++;}
-        }
+        for(let i=0; i<COLS; i++) {all.push({x:rect.x + (i+0.5)*rect.width/COLS, y});}
     }
-    return n/(COLS*ROWS);
+    const sil = images(r.view?.shape);
+    const pts = all.filter(p=>sil.some(img=>opaqueAt(img, p.x, p.y)));
+    return pts.length ? pts : all;
+}
+
+// pts(挪 dx,dy)被 imgs 任一張蓋住(實心)的比例
+export function coverRatio(pts, imgs, dx=0, dy=0)
+{
+    let n = 0;
+    for(const p of pts) {if(imgs.some(img=>opaqueAt(img, p.x+dx, p.y+dy))) {n++;}}
+    return pts.length ? n/pts.length : 0;
 }
 
 // 容器裡看得到的圖(粒子、光源不算)
@@ -196,6 +202,7 @@ export class Occlusion
         this.scene = scene;
         this._occ = new Map();  // 前景 → Map(被蓋者 → {k:0～1 洞的濃度, on})
         this._tex = new Map();  // 被蓋者 → HoleTex
+        this._on = new Set();   // 上一幀判到被擋的被蓋者(遲滯)
         scene.events.once('shutdown', ()=>this.clear());   // 洞圖在全域 TextureManager，換地圖要清
     }
 
@@ -220,28 +227,42 @@ export class Occlusion
             const rset = new Set(this.scene.roles), gos = Object.values(this.scene.gos);
             const others = gos.filter(g=>g.isDrop || g.isFixture && g.occSprites?.().some(img=>img.visible));
             const occs = gos.filter(g=>g.occSprites && g.visible && !rset.has(g) && !g.isDrop);
+            const was = this._on;
+            this._on = new Set();
             for(const r of this._targets(player, others))
             {
                 const rect = r.getShapeRect(), depth = outer(r).depth;
+                const fronts = [];
                 for(const o of occs)
                 {
                     if(o===r || o.depth <= depth || inside(r, o) || !Phaser.Geom.Rectangle.Overlaps(rect, o.getShapeRect())) {continue;}
                     const imgs = o.occSprites();
-                    if(!imgs.length) {continue;}
-                    const holes = this._occ.get(o);
-                    const h = holes?.get(r);
-                    const ratio = coverRatio(rect, imgs);
-                    const on = h?.on ? ratio >= GM.HOLE.OFF : ratio >= GM.HOLE.ON;
-                    if(!on) {continue;}
+                    if(imgs.length) {fronts.push({o, imgs, n:0});}
+                }
+                if(!fronts.length) {continue;}
+                const pts = samplePts(r);
+                let n = 0;
+                for(const p of pts)
+                {
+                    let hit = false;
+                    for(const f of fronts) {if(f.imgs.some(img=>opaqueAt(img, p.x, p.y))) {f.n++; hit = true;}}
+                    if(hit) {n++;}
+                }
+                const ratio = n/pts.length;
+                if(!(was.has(r) ? ratio >= GM.HOLE.OFF : ratio >= GM.HOLE.ON)) {continue;}
+                this._on.add(r);
+                for(const f of fronts)
+                {
+                    if(!f.n) {continue;}
+                    let holes = this._occ.get(f.o);
+                    if(!holes) {this._occ.set(f.o, holes = new Map());}
+                    const h = holes.get(r);
                     if(h) {h.hit = true;}
-                    else
-                    {
-                        if(!holes) {this._occ.set(o, new Map());}
-                        this._occ.get(o).set(r, {k:0, on:false, hit:true});
-                    }
+                    else {holes.set(r, {k:0, on:false, hit:true});}
                 }
             }
         }
+        else {this._on.clear();}
         this._animate(delta);
     }
 
@@ -281,6 +302,7 @@ export class Occlusion
     {
         for(const o of this._occ.keys()) {o.scene && o.setHoles([]);}
         this._occ.clear();
+        this._on.clear();
         for(const t of this._tex.values()) {t.destroy();}
         this._tex.clear();
     }

@@ -1,4 +1,4 @@
-// 遮擋挖洞(docs/occlusion.md)：前景像素蓋住角色 ≥ ON 挖洞、遲滯、視線、洞裡點擊讓給角色；node scripts/test/occlude.mjs
+// 遮擋挖洞(docs/occlusion.md)：前景像素蓋住被蓋者剪影 ≥ ON 挖洞、遲滯、視線、洞裡點擊讓給角色；node scripts/test/occlude.mjs
 import {run} from './harness.mjs'
 
 const wait = ms => new Promise(r => setTimeout(r, ms));
@@ -16,9 +16,9 @@ run('遮擋挖洞', async t => {
 
     // 找一個前景＋站在它後面(錨點 y 比較小)被蓋最多的格子，把玩家搬過去
     const pick = await t.eval(async d => {
-        const {coverRatio} = await import('/src/core/occlusion.js');
+        const {coverRatio, samplePts} = await import('/src/core/occlusion.js');
         const gs = d.game.scene.getScene('GameScene'), p = d.GM.player, T = d.GM.TILE_W;
-        const pr = p.getShapeRect(), ox = pr.x - p.x, oy = pr.y - p.y;
+        const pts = samplePts(p);
         const roles = new Set(gs.roles);
         let best = null;
         for (const o of Object.values(gs.gos))
@@ -30,9 +30,9 @@ run('遮擋挖洞', async t => {
             for (let y = Math.floor(r.y / T) * T + T / 2; y < o.y; y += T)
                 for (let x = Math.floor(r.x / T) * T + T / 2; x < r.right; x += T)
                 {
-                    const ratio = coverRatio(new Phaser.Geom.Rectangle(x + ox, y + oy, pr.width, pr.height), imgs);
+                    const ratio = coverRatio(pts, imgs, x - p.x, y - p.y);
                     const score = ratio + (o.view._zone ? 1 : 0);   // 有 zone 的優先(測點擊)
-                    if (ratio >= 0.6 && (!best || score > best.score)) best = {o, x, y, ratio, score};
+                    if (ratio >= d.GM.HOLE.ON && (!best || score > best.score)) best = {o, x, y, ratio, score};
                 }
         }
         if (!best) return null;
@@ -42,6 +42,12 @@ run('遮擋挖洞', async t => {
     });
     if (!pick) return t.fail('起始地圖找不到可以躲的前景');
     t.ok(`玩家躲到 ${pick.pf} 後面 (${pick.x},${pick.y})，蓋住 ${Math.round(pick.ratio * 100)}%`);
+    const sil = await t.eval(async d => {
+        const {samplePts} = await import('/src/core/occlusion.js');
+        const {COLS, ROWS} = d.GM.HOLE;
+        return {n: samplePts(d.GM.player).length, all: COLS * ROWS};
+    });
+    t.check('取樣點只留剪影上的(比整個框少)', sil.n > 0 && sil.n < sil.all, JSON.stringify(sil));
     await wait(400);
 
     const st = () => t.eval(d => {
@@ -127,8 +133,8 @@ run('遮擋挖洞', async t => {
 
     // 遲滯：門檻夾住目前比例
     const ratio = await t.eval(async d => {
-        const {coverRatio} = await import('/src/core/occlusion.js');
-        return coverRatio(d.GM.player.getShapeRect(), window.__occ.occSprites());
+        const {coverRatio, samplePts} = await import('/src/core/occlusion.js');
+        return coverRatio(samplePts(d.GM.player), window.__occ.occSprites());
     });
     const H0 = await t.eval(d => ({...d.GM.HOLE}));
     await t.eval((d, r) => {d.GM.HOLE.ON = r + 0.01; d.GM.HOLE.OFF = r - 0.01;}, ratio);
@@ -178,17 +184,17 @@ run('遮擋挖洞', async t => {
     // 掉落物(Pickup)躲前景後面：挖洞、洞裡點得到它；掉落物不當前景
     const drop = await t.eval(async d => {
         const Map = (await import('/src/manager/map.js')).default;
-        const {coverRatio} = await import('/src/core/occlusion.js');
+        const {coverRatio, samplePts} = await import('/src/core/occlusion.js');
         const gs = d.game.scene.getScene('GameScene'), p = d.GM.player, o = window.__occ, T = d.GM.TILE_W;
         for (const r of gs.roles) if (r !== p) r.updatePos({x: o.x, y: o.y + 6 * T});
         const pk = new (Map.classOf('pickup'))(gs, 0, 0).init_runtime({id: 'helmet_01', count: 1});
-        const r0 = pk.getShapeRect(), ox = r0.x - pk.x, oy = r0.y - pk.y;
+        const pts = samplePts(pk);
         const imgs = o.occSprites(), or = o.getShapeRect();
         let best = null;
         for (let y = Math.floor(or.y / T) * T + T / 2; y < o.y; y += T)
             for (let x = Math.floor(or.x / T) * T + T / 2; x < or.right; x += T)
             {
-                const ratio = coverRatio(new Phaser.Geom.Rectangle(x + ox, y + oy, r0.width, r0.height), imgs);
+                const ratio = coverRatio(pts, imgs, x - pk.x, y - pk.y);
                 if (!best || ratio > best.ratio) best = {x, y, ratio};
             }
         pk.updatePos({x: best.x, y: best.y});
@@ -199,7 +205,7 @@ run('遮擋挖洞', async t => {
         return best;
     });
     t.ok(`掉落物放在前景後面 (${drop.x},${drop.y})，蓋住 ${Math.round(drop.ratio * 100)}%`);
-    if (drop.ratio < 0.6) t.fail('前景後面找不到能蓋住掉落物的格子');
+    if (drop.ratio < 0.8) t.fail('前景後面找不到能蓋住掉落物的格子');
     else
     {
         const ds = () => t.eval(d => {
@@ -234,16 +240,16 @@ run('遮擋挖洞', async t => {
     const dev = await t.eval(async d => {
         const Map = (await import('/src/manager/map.js')).default;
         const HazardZone = (await import('/src/items/hazardzone.js')).default;
-        const {coverRatio} = await import('/src/core/occlusion.js');
+        const {coverRatio, samplePts} = await import('/src/core/occlusion.js');
         const gs = d.game.scene.getScene('GameScene'), p = d.GM.player, o = window.__occ, T = d.GM.TILE_W;
         const pot = new (Map.classOf('pot'))(gs, 0, 0).init_runtime({id: 'pot'});
-        const r0 = pot.getShapeRect(), ox = r0.x - pot.x, oy = r0.y - pot.y;
+        const pts = samplePts(pot);
         const imgs = o.occSprites(), or = o.getShapeRect();
         let best = null;
         for (let y = Math.floor(or.y / T) * T + T / 2; y < o.y; y += T)
             for (let x = Math.floor(or.x / T) * T + T / 2; x < or.right; x += T)
             {
-                const ratio = coverRatio(new Phaser.Geom.Rectangle(x + ox, y + oy, r0.width, r0.height), imgs);
+                const ratio = coverRatio(pts, imgs, x - pot.x, y - pot.y);
                 if (!best || ratio > best.ratio) best = {x, y, ratio};
             }
         pot.updatePos({x: best.x, y: best.y});
@@ -253,7 +259,7 @@ run('遮擋挖洞', async t => {
         return {...best, isFixture: pot.isFixture === true};
     });
     t.ok(`裝置(鍋子)放在前景後面 (${dev.x},${dev.y})，蓋住 ${Math.round(dev.ratio * 100)}%`);
-    if (dev.ratio < 0.6) t.fail('前景後面找不到能蓋住裝置的格子');
+    if (dev.ratio < 0.8) t.fail('前景後面找不到能蓋住裝置的格子');
     else
     {
         const fs = () => t.eval(d => {
@@ -270,7 +276,7 @@ run('遮擋挖洞', async t => {
     // 房子(isBlock)後面的掉落物：真的 los，正前方被房子擋＝不挖，側面看得到＝挖
     const house = await t.eval(async d => {
         const Map = (await import('/src/manager/map.js')).default;
-        const {coverRatio} = await import('/src/core/occlusion.js');
+        const {coverRatio, samplePts} = await import('/src/core/occlusion.js');
         const gs = d.game.scene.getScene('GameScene'), map = gs.map, p = d.GM.player;
         const o = Object.values(gs.gos).find(g => ['house-01', 'house-02', 'inn-01'].includes(g.bb?.prefab));
         if (!o) return null;
@@ -278,12 +284,12 @@ run('遮擋挖洞', async t => {
         const ts = o.tiles(), xs = ts.map(t => t[0]), ys = ts.map(t => t[1]);
         const cx = Math.round((Math.min(...xs) + Math.max(...xs)) / 2), top = Math.min(...ys), bot = Math.max(...ys), right = Math.max(...xs);
         const pk = new (Map.classOf('pickup'))(gs, 0, 0).init_runtime({id: 'helmet_01', count: 1});
-        const r0 = pk.getShapeRect(), ox = r0.x - pk.x, oy = r0.y - pk.y;
+        const pts = samplePts(pk);
         let best = null;
         for (let ty = top - 1; ty >= top - 3; ty--)
         {
             const w = map.tileToWorld(cx, ty);
-            const ratio = coverRatio(new Phaser.Geom.Rectangle(w.x + ox, w.y + oy, r0.width, r0.height), o.occSprites());
+            const ratio = coverRatio(pts, o.occSprites(), w.x - pk.x, w.y - pk.y);
             if (!best || ratio > best.ratio) best = {ty, ratio, w};
         }
         pk.updatePos(best.w);
@@ -293,7 +299,7 @@ run('遮擋挖洞', async t => {
                 losFront: map.los(front, best.w, {roles: false}), losSide: map.los(side, best.w, {roles: false})};
     });
     if (!house) t.fail('地圖上找不到房子 prefab');
-    else if (house.ratio < 0.6) t.fail(`${house.prefab} 後面找不到能蓋住掉落物的格子 ${JSON.stringify(house)}`);
+    else if (house.ratio < 0.8) t.fail(`${house.prefab} 後面找不到能蓋住掉落物的格子 ${JSON.stringify(house)}`);
     else
     {
         t.check(`${house.prefab} 擋視線(isBlock)：正前方 los 斷、側面 los 通`, house.block && !house.losFront && house.losSide, JSON.stringify(house));
@@ -314,7 +320,7 @@ run('遮擋挖洞', async t => {
     // 睡在床上(被裝進床的 _shape)：被子蓋住也不挖床
     await t.gotoMap('m_04x05/karen-home');
     const bed = await t.eval(async d => {
-        const {coverRatio} = await import('/src/core/occlusion.js');
+        const {coverRatio, samplePts} = await import('/src/core/occlusion.js');
         const gs = d.game.scene.getScene('GameScene'), p = d.GM.player;
         const bed = Object.values(gs.gos).find(g => g.hasCap?.('bed'));
         if (!bed) return null;
@@ -322,7 +328,7 @@ run('遮擋挖洞', async t => {
         bed.emit(d.GM.REST, p);
         const r = p.getShapeRect();
         window.__bed = bed;
-        return {prefab: bed.bb.prefab, ratio: coverRatio(r, bed.occSprites()), inBed: p.parentContainer && Phaser.Geom.Rectangle.Overlaps(r, bed.getShapeRect())};
+        return {prefab: bed.bb.prefab, ratio: coverRatio(samplePts(p), bed.occSprites()), inBed: p.parentContainer && Phaser.Geom.Rectangle.Overlaps(r, bed.getShapeRect())};
     });
     if (!bed) t.fail('karen-home 找不到床');
     else
