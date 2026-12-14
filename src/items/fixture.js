@@ -27,6 +27,7 @@ export default class Fixture extends GameObject
 
     // 建它的 type（不能叫 type：Phaser 的 GameObject 自己有 type 欄位）
     get objType() {return 'deco';}
+    get isFixture() {return true;}  // 遮擋：躲前景後面會被挖洞(docs/occlusion.md)
     // 實際的 usage：有 prefab 照 prefab 的 usage，_build 前＝objType
     get usage() {return this._usage ?? this.objType;}
     get caps() {return this._caps ?? [];}

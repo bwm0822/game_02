@@ -1,7 +1,8 @@
 import {GM} from './setting.js'
 
-// 遮擋：前景(scene.gos 裡有圖、不是角色／掉落物的物件)蓋住角色或掉落物時，在前景挖橢圓洞(docs/occlusion.md)。
-// 被蓋者＝玩家＋玩家周圍 RANGE 格內、玩家看得到(los，角色不擋)的角色和掉落物(isDrop：Pickup、Remains)；
+// 遮擋：前景(scene.gos 裡有圖、不是角色／掉落物的物件)蓋住角色、掉落物或裝置時，在前景挖橢圓洞(docs/occlusion.md)。
+// 被蓋者＝玩家＋玩家周圍 RANGE 格內、玩家看得到(los，角色不擋)的角色、掉落物(isDrop：Pickup、Remains)和有圖的裝置(isFixture)；
+// 被蓋者在前景的容器裡(睡在床上＝被子正下方)不挖；
 // 被蓋者的框上撒 COLS×ROWS 個點，前景 png 在那點實心的比例 ≥ ON 開洞、開著的 < OFF 才關，洞半徑 MS 內長大／縮回
 
 const _alpha = new WeakMap();   // Frame → {w, h, a:Uint8ClampedArray}
@@ -25,6 +26,20 @@ function shown(o)
 {
     for(let c=o; c; c=c.parentContainer) {if(!c.visible || c.alpha===0) {return false;}}
     return true;
+}
+
+function inside(r, o)
+{
+    for(let c=r.parentContainer; c; c=c.parentContainer) {if(c===o) {return true;}}
+    return false;
+}
+
+// 被裝進別人容器的(睡在床上)depth 看最外層那個(pos／框本來就是世界座標)
+function outer(r)
+{
+    let c = r;
+    while(c.parentContainer) {c = c.parentContainer;}
+    return c;
 }
 
 const _pt = {x:0, y:0};
@@ -70,12 +85,17 @@ export class Occlusion
         this._occ = new Map();  // 前景 → Map(被蓋者 → {k:0～1 洞的大小, on})
     }
 
-    // 這幀要檢查的被蓋者(角色＋掉落物)：玩家永遠算，其他要在 RANGE 格內、看得到
-    _targets(player, drops)
+    // 這幀要檢查的被蓋者(角色＋掉落物＋有圖的裝置)：玩家永遠算，其他要在 RANGE 格內、看得到
+    _targets(player, others)
     {
         const {scene} = this, R = GM.HOLE.RANGE, hw = GM.TILE_W*R, hh = GM.TILE_H*R;
-        return [...scene.roles, ...drops].filter(r=>r.visible && r.getShapeRect && (r===player ||
-            Math.abs(r.x-player.x)<=hw && Math.abs(r.y-player.y)<=hh && scene.map.los(player.pos, r.pos, {roles:false})));
+        const pp = player.pos;
+        return [...scene.roles, ...others].filter(r=>{
+            if(!r.visible || !r.getShapeRect) {return false;}
+            if(r===player) {return true;}
+            const rp = r.pos;
+            return Math.abs(rp.x-pp.x)<=hw && Math.abs(rp.y-pp.y)<=hh && scene.map.los(pp, rp, {roles:false});
+        });
     }
 
     update(delta)
@@ -84,14 +104,14 @@ export class Occlusion
         if(player?.scene===this.scene)
         {
             const rset = new Set(this.scene.roles), gos = Object.values(this.scene.gos);
-            const drops = gos.filter(g=>g.isDrop);
+            const others = gos.filter(g=>g.isDrop || g.isFixture && g.occSprites?.().some(img=>img.visible));
             const occs = gos.filter(g=>g.occSprites && g.visible && !rset.has(g) && !g.isDrop);
-            for(const r of this._targets(player, drops))
+            for(const r of this._targets(player, others))
             {
-                const rect = r.getShapeRect();
+                const rect = r.getShapeRect(), depth = outer(r).depth;
                 for(const o of occs)
                 {
-                    if(o.depth <= r.depth || !Phaser.Geom.Rectangle.Overlaps(rect, o.getShapeRect())) {continue;}
+                    if(o===r || o.depth <= depth || inside(r, o) || !Phaser.Geom.Rectangle.Overlaps(rect, o.getShapeRect())) {continue;}
                     const imgs = o.occSprites();
                     if(!imgs.length) {continue;}
                     const holes = this._occ.get(o);

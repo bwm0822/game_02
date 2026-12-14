@@ -192,7 +192,65 @@ run('遮擋挖洞', async t => {
             return new Promise(res => setTimeout(() => res({holes: (pk.view._holes ?? []).length, mask: !!pk.view._shape.mask}), 400));
         });
         t.check('掉落物不當前景(不被挖)', self.holes === 0 && !self.mask, JSON.stringify(self));
-        await t.eval(d => window.__pk.destroy());
+        await t.eval(d => window.__pk._remove());
     }
+
+    // 裝置(Fixture)躲前景後面：挖洞；火牆(HazardZone)不挖
+    const dev = await t.eval(async d => {
+        const Map = (await import('/src/manager/map.js')).default;
+        const HazardZone = (await import('/src/items/hazardzone.js')).default;
+        const {coverRatio} = await import('/src/core/occlusion.js');
+        const gs = d.game.scene.getScene('GameScene'), p = d.GM.player, o = window.__occ, T = d.GM.TILE_W;
+        const pot = new (Map.classOf('pot'))(gs, 0, 0).init_runtime({id: 'pot'});
+        const r0 = pot.getShapeRect(), ox = r0.x - pot.x, oy = r0.y - pot.y;
+        const imgs = o.occSprites(), or = o.getShapeRect();
+        let best = null;
+        for (let y = Math.floor(or.y / T) * T + T / 2; y < o.y; y += T)
+            for (let x = Math.floor(or.x / T) * T + T / 2; x < or.right; x += T)
+            {
+                const ratio = coverRatio(new Phaser.Geom.Rectangle(x + ox, y + oy, r0.width, r0.height), imgs);
+                if (!best || ratio > best.ratio) best = {x, y, ratio};
+            }
+        pot.updatePos({x: best.x, y: best.y});
+        p.updatePos({x: best.x, y: best.y + 4 * T});
+        const fw = new HazardZone(gs, best.x, best.y).init_runtime({...d.DB.ability('firewall'), zoneW: 1, zoneH: 1, zoneDur: 99}, null);
+        window.__pot = pot; window.__fw = fw;
+        return {...best, isFixture: pot.isFixture === true};
+    });
+    t.ok(`裝置(鍋子)放在前景後面 (${dev.x},${dev.y})，蓋住 ${Math.round(dev.ratio * 100)}%`);
+    if (dev.ratio < 0.6) t.fail('前景後面找不到能蓋住裝置的格子');
+    else
+    {
+        const fs = () => t.eval(d => {
+            const m = d.game.scene.getScene('GameScene').occlusion._occ.get(window.__occ);
+            return {pot: m?.get(window.__pot)?.k ?? 0, fw: m?.has(window.__fw) ?? false};
+        });
+        const s1 = await until(async () => {const s = await fs(); return {...s, ok: s.pot === 1};});
+        t.check('裝置躲前景後面：挖洞', s1.ok, JSON.stringify(s1));
+        t.check('火牆躲前景後面：不挖', !s1.fw, JSON.stringify(s1));
+    }
+    await t.eval(d => {window.__pot._remove(); window.__fw._remove();});
     await t.eval(d => {d.game.scene.getScene('GameScene').map.los = window.__los;});
+
+    // 睡在床上(被裝進床的 _shape)：被子蓋住也不挖床
+    await t.gotoMap('m_04x05/karen-home');
+    const bed = await t.eval(async d => {
+        const {coverRatio} = await import('/src/core/occlusion.js');
+        const gs = d.game.scene.getScene('GameScene'), p = d.GM.player;
+        const bed = Object.values(gs.gos).find(g => g.hasCap?.('bed'));
+        if (!bed) return null;
+        p.sleepAt(bed);
+        bed.emit(d.GM.REST, p);
+        const r = p.getShapeRect();
+        window.__bed = bed;
+        return {prefab: bed.bb.prefab, ratio: coverRatio(r, bed.occSprites()), inBed: p.parentContainer && Phaser.Geom.Rectangle.Overlaps(r, bed.getShapeRect())};
+    });
+    if (!bed) t.fail('karen-home 找不到床');
+    else
+    {
+        t.check(`睡進 ${bed.prefab}：裝進床裡、框在床上`, bed.inBed, JSON.stringify(bed));
+        await wait(500);
+        const dug = await t.eval(d => d.game.scene.getScene('GameScene').occlusion._occ.has(window.__bed));
+        t.check(`被子蓋住 ${Math.round(bed.ratio * 100)}% 也不挖床(被蓋者在前景容器裡)`, !dug, JSON.stringify({dug}));
+    }
 });
