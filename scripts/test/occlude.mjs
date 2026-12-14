@@ -46,20 +46,32 @@ run('遮擋挖洞', async t => {
 
     const st = () => t.eval(d => {
         const v = window.__occ.view, h = v._holes;
-        return {n: h?.length ?? 0, rx: h?.[0]?.rx ?? 0, full: d.GM.player.getShapeRect().width / 2 * d.GM.HOLE.SCALE,
-                mask: !!v._shape.mask, inv: !!v._shape.mask?.invertAlpha};
+        return {n: h?.length ?? 0, k: h?.[0]?.k ?? 0, mask: !!v._shape.mask, inv: !!v._shape.mask?.invertAlpha,
+                bitmap: !!v._shape.mask?.bitmapMask};
     });
-    const full = await until(async () => {const s = await st(); return {...s, ok: s.n === 1 && Math.abs(s.rx - s.full) < 0.01};});
+    const full = await until(async () => {const s = await st(); return {...s, ok: s.n === 1 && s.k === 1};});
     let s = await st();
-    t.check('蓋住 ≥ ON：前景挖洞', s.n === 1 && s.rx > 0, JSON.stringify(s));
-    t.check('前景掛反向遮罩', s.mask && s.inv, JSON.stringify(s));
-    t.check('洞長到全大(角色框 ×SCALE)', full.ok, JSON.stringify(full));
+    t.check('蓋住 ≥ ON：前景挖洞', s.n === 1 && s.k > 0, JSON.stringify(s));
+    t.check('前景掛反向 BitmapMask', s.mask && s.inv && s.bitmap, JSON.stringify(s));
+    t.check('洞淡入到全開(k=1)', full.ok, JSON.stringify(full));
 
-    // 洞裡的點擊讓給角色：前景 zone 在洞中心點不到、洞外點得到
-    if (pick.zone)
+    // 剪影本身上的點(玩家框中間往下找)、剪影外 PAD/2 的點(往右走出剪影再 +PAD/2)
+    const spots = await t.eval(d => {
+        const h = window.__occ.view._holes[0], r = d.GM.player.getShapeRect();
+        let on = null;
+        for (let y = r.centerY; y < r.bottom && !on; y += 2) if (h.hit(r.centerX, y)) on = {x: r.centerX, y};
+        if (!on) return null;
+        let x = on.x;
+        while (h.hit(x, on.y) && x < r.right + 64) x++;
+        return {on, ring: {x: x + d.GM.HOLE.PAD / 2, y: on.y}};
+    });
+    if (!spots) t.fail('玩家框中線上找不到剪影像素');
+
+    // 洞裡的點擊讓給角色：剪影上點不到前景、洞外點得到；外擴那圈還是前景的
+    if (pick.zone && spots)
     {
-        const hit = await t.eval(d => {
-            const v = window.__occ.view, z = v._zone, h = v._holes[0];
+        const hit = await t.eval((d, sp) => {
+            const v = window.__occ.view, z = v._zone;
             const test = (wx, wy) => {
                 const p = z.getWorldTransformMatrix().applyInverse(wx, wy);
                 const x = p.x + z.displayOriginX, y = p.y + z.displayOriginY;
@@ -67,31 +79,35 @@ run('遮擋挖洞', async t => {
                 return inside ? z.input.hitAreaCallback(z.input.hitArea, x, y, z) : null;
             };
             const zr = z.getBounds();
-            // zone 裡離洞最遠的角
             const corners = [[zr.x + 1, zr.y + 1], [zr.right - 1, zr.y + 1], [zr.x + 1, zr.bottom - 1], [zr.right - 1, zr.bottom - 1]];
             const out = corners.find(([x, y]) => !v._inHole(x, y));
-            return {center: test(h.x, h.y), out: out ? test(...out) : 'none'};
-        });
-        t.check('洞中心：前景 zone 點不到', hit.center === false || hit.center === null, JSON.stringify(hit));
+            return {on: test(sp.on.x, sp.on.y), ring: test(sp.ring.x, sp.ring.y), ringIn: v._inHole(sp.ring.x, sp.ring.y),
+                    out: out ? test(...out) : 'none'};
+        }, spots);
+        t.check('剪影上：前景 zone 點不到', hit.on === false || hit.on === null, JSON.stringify(hit));
+        t.check('外擴那圈：不算洞裡(點前景)', hit.ringIn === false, JSON.stringify(hit));
         t.check('洞外：前景 zone 點得到', hit.out === true || hit.out === 'none', JSON.stringify(hit));
     }
     else t.ok('（這個前景沒有 zone，略過點擊）');
 
-    // 真的畫出洞(遮罩跟 Light2D 一起)：洞裡、角色框外的一點，有洞跟沒洞的顏色不一樣
-    const px = () => t.eval(d => new Promise(res => {
-        const gs = d.game.scene.getScene('GameScene'), cam = gs.cameras.main, r = d.GM.player.getShapeRect();
-        const h = {x: r.centerX + r.width / 2 * d.GM.HOLE.SCALE * 0.85, y: r.centerY};
-        const x = Math.round((h.x - cam.worldView.x) * cam.zoom), y = Math.round((h.y - cam.worldView.y) * cam.zoom);
+    // 真的畫出洞(遮罩跟 Light2D 一起)：剪影外 PAD/2(外擴那圈)，有洞跟沒洞的顏色不一樣；剪影外 PAD+SOFT+3 一樣
+    const px = (dx = 0) => t.eval((d, a) => new Promise(res => {
+        const cam = d.game.scene.getScene('GameScene').cameras.main;
+        const x = Math.round((a.x - cam.worldView.x) * cam.zoom), y = Math.round((a.y - cam.worldView.y) * cam.zoom);
         d.game.renderer.snapshotPixel(x, y, c => res([c.r, c.g, c.b]));
-    }));
-    const withHole = await px();
+    }), {x: spots.ring.x + dx, y: spots.ring.y});
+    // 鏡頭跟隨有 lerp、無頭時鐘慢：直接對準玩家，取樣點才在畫面裡
+    await t.eval(d => {const cam = d.game.scene.getScene('GameScene').cameras.main; cam.stopFollow(); cam.centerOn(d.GM.player.x, d.GM.player.y);});
+    const far = 4 + Math.ceil((await t.eval(d => d.GM.HOLE.PAD / 2 + d.GM.HOLE.SOFT)));
+    const withHole = await px(), farHole = await px(far);
     const H1 = await t.eval(d => ({...d.GM.HOLE}));
     await t.eval(d => {d.GM.HOLE.ON = 2; d.GM.HOLE.OFF = 2;});
     await until(async () => {const s = await st(); return {ok: s.n === 0};});
-    const noHole = await px();
+    const noHole = await px(), farNo = await px(far);
     await t.eval((d, h) => Object.assign(d.GM.HOLE, h), H1);
-    await until(async () => {const s = await st(); return {ok: s.n === 1 && Math.abs(s.rx - s.full) < 0.01};});
-    t.check('畫面上真的挖掉(洞裡像素跟沒洞時不同)', withHole.join() !== noHole.join(), `有洞 ${withHole} 沒洞 ${noHole}`);
+    await until(async () => {const s = await st(); return {ok: s.n === 1 && s.k === 1};});
+    t.check('畫面上真的挖掉(外擴那圈像素跟沒洞時不同)', withHole.join() !== noHole.join(), `有洞 ${withHole} 沒洞 ${noHole}`);
+    t.check('柔邊外：前景照舊(像素跟沒洞時一樣)', farHole.join() === farNo.join(), `有洞 ${farHole} 沒洞 ${farNo}`);
 
     // 遲滯：門檻夾住目前比例
     const ratio = await t.eval(async d => {
@@ -102,7 +118,7 @@ run('遮擋挖洞', async t => {
     await t.eval((d, r) => {d.GM.HOLE.ON = r + 0.01; d.GM.HOLE.OFF = r - 0.01;}, ratio);
     await wait(300);
     s = await st();
-    t.check('開著的洞：比例 < ON 但 ≥ OFF 不關', s.n === 1 && s.rx > 0, JSON.stringify(s));
+    t.check('開著的洞：比例 < ON 但 ≥ OFF 不關', s.n === 1 && s.k > 0, JSON.stringify(s));
     await t.eval((d, r) => {d.GM.HOLE.OFF = r + 0.01;}, ratio);
     s = await until(async () => {const s = await st(); return {...s, ok: s.n === 0};});
     t.check('掉到 < OFF：洞縮回拿掉、遮罩清掉', s.n === 0 && !s.mask, JSON.stringify(s));
@@ -171,16 +187,19 @@ run('遮擋挖洞', async t => {
     else
     {
         const ds = () => t.eval(d => {
-            const h = window.__occ.view._holes ?? [], pk = window.__pk, r = pk.getShapeRect();
-            const mine = h.find(e => Math.abs(e.x - r.centerX) < 0.01 && Math.abs(e.y - r.centerY) < 0.01);
-            return {n: h.length, rx: mine?.rx ?? 0, full: r.width / 2 * d.GM.HOLE.SCALE};
+            const m = d.game.scene.getScene('GameScene').occlusion._occ.get(window.__occ);
+            return {k: m?.get(window.__pk)?.k ?? 0};
         });
-        const s1 = await until(async () => {const s = await ds(); return {...s, ok: Math.abs(s.rx - s.full) < 0.01};});
-        t.check('掉落物躲前景後面：挖洞(框 ×SCALE)', s1.ok, JSON.stringify(s1));
-        const hit = await t.eval(d => {
-            const z = window.__occ.view._zone, r = window.__pk.getShapeRect();
+        const s1 = await until(async () => {const s = await ds(); return {...s, ok: s.k === 1};});
+        t.check('掉落物躲前景後面：挖洞', s1.ok, JSON.stringify(s1));
+        const hit = await t.eval(async d => {
+            const {opaqueAt} = await import('/src/core/occlusion.js');
+            const z = window.__occ.view._zone, pk = window.__pk, r = pk.getShapeRect(), img = pk.occSprites()[0];
             if (!z) return 'nozone';
-            const p = z.getWorldTransformMatrix().applyInverse(r.centerX, r.centerY);
+            let at = null;
+            for (let y = r.y; y < r.bottom && !at; y += 1) for (let x = r.x; x < r.right && !at; x += 1) if (opaqueAt(img, x, y)) at = {x, y};
+            if (!at) return 'noopaque';
+            const p = z.getWorldTransformMatrix().applyInverse(at.x, at.y);
             const x = p.x + z.displayOriginX, y = p.y + z.displayOriginY;
             return x >= 0 && y >= 0 && x < z.width && y < z.height ? z.input.hitAreaCallback(z.input.hitArea, x, y, z) : null;
         });

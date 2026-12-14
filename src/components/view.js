@@ -311,8 +311,8 @@ class View extends Phaser.GameObjects.Container
     }
 
     //--------------------------------------------------
-    // 遮擋(core/occlusion.js)：蓋住角色時 _shape 掛反向 GeometryMask 挖橢圓洞(世界座標 {x,y,rx,ry})，
-    // 洞裡的滑鼠讓給後面的角色(_addListener 的 hitAreaCallback)
+    // 遮擋(core/occlusion.js)：蓋住角色時 _shape 掛反向 BitmapMask，洞＝被蓋者的洞圖
+    // ({key, x, y 世界左上, k 濃度, hit(x,y) 點在剪影上})；洞裡剪影上的滑鼠讓給後面的角色(_addListener 的 hitAreaCallback)
     //--------------------------------------------------
     // 拿來算實心像素的圖：單張圖＝_shape；prefab(ItemView)＝顯示中的 png 零件；角色、區域沒有
     _occSprites() {return this._shape instanceof Phaser.GameObjects.Image ? [this._shape] : [];}
@@ -322,21 +322,31 @@ class View extends Phaser.GameObjects.Container
         const s = this._shape;
         this._holes = holes.length ? holes : null;
         if(!s) {return;}
-        if(!this._holes)
+        if(!this._holes) {this._clearHoles(); return;}
+        if(!this._holeC)
         {
-            if(this._holeG) {s.clearMask(true); this._holeG.destroy(); this._holeG = null;}
-            return;
+            this._holeC = this.scene.make.container({}, false);
+            const m = new Phaser.Display.Masks.BitmapMask(this.scene, this._holeC);
+            m.invertAlpha = true;
+            s.setMask(m);
         }
-        if(!this._holeG)
-        {
-            this._holeG = this.scene.make.graphics({}, false);
-            s.setMask(this._holeG.createGeometryMask().setInvertAlpha(true));
-        }
-        const g = this._holeG.clear().fillStyle(0xffffff);
-        holes.forEach(h=>h.rx>0 && h.ry>0 && g.fillEllipse(h.x, h.y, h.rx*2, h.ry*2));
+        const c = this._holeC;
+        while(c.list.length > holes.length) {c.list[c.list.length-1].destroy();}
+        holes.forEach((h, i)=>{
+            const img = c.list[i] ?? c.add(this.scene.make.image({}, false).setOrigin(0)).list[i];
+            img.setTexture(h.key).setPosition(h.x, h.y).setAlpha(h.k);
+        });
     }
 
-    _inHole(x, y) {return !!this._holes?.some(h=>h.rx>0 && h.ry>0 && ((x-h.x)/h.rx)**2 + ((y-h.y)/h.ry)**2 <= 1);}
+    _clearHoles()
+    {
+        if(!this._holeC) {return;}
+        this._shape?.clearMask(true);
+        this._holeC.destroy();
+        this._holeC = null;
+    }
+
+    _inHole(x, y) {return !!this._holes?.some(h=>h.k>=0.5 && h.hit(x, y));}
 
     _getShapeRect()
     {
@@ -556,7 +566,8 @@ class View extends Phaser.GameObjects.Container
         // }
 
         if(this._rect?.destroy) {this._rect.destroy(); this._rect=null;}
-        if(this._holeG) {this._shape?.clearMask(true); this._holeG.destroy(); this._holeG=null; this._holes=null;}
+        this._clearHoles();
+        this._holes = null;
         if(this._dbgGraphics) {this._dbgGraphics.destroy();this._dbgGraphics=null;}
         if(this._dbgText) {this._dbgText.destroy();this._dbgText=null;}
         if(this._dbgPos) {this._dbgPos.destroy();this._dbgPos=null;}

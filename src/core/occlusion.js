@@ -1,9 +1,10 @@
 import {GM} from './setting.js'
 
-// 遮擋：前景(scene.gos 裡有圖、不是角色／掉落物的物件)蓋住角色、掉落物或裝置時，在前景挖橢圓洞(docs/occlusion.md)。
+// 遮擋：前景(scene.gos 裡有圖、不是角色／掉落物的物件)蓋住角色、掉落物或裝置時，在前景挖洞(docs/occlusion.md)。
 // 被蓋者＝玩家＋玩家周圍 RANGE 格內、玩家看得到(los，角色不擋)的角色、掉落物(isDrop：Pickup、Remains)和有圖的裝置(isFixture)；
 // 被蓋者在前景的容器裡(睡在床上＝被子正下方)不挖；
-// 被蓋者的框上撒 COLS×ROWS 個點，前景 png 在那點實心的比例 ≥ ON 開洞、開著的 < OFF 才關，洞半徑 MS 內長大／縮回
+// 被蓋者的框上撒 COLS×ROWS 個點，前景 png 在那點實心的比例 ≥ ON 開洞、開著的 < OFF 才關；
+// 洞＝被蓋者剪影外擴 PAD＋柔邊 SOFT(每幀烤進 DynamicTexture)，MS 內淡入／淡出
 
 const _alpha = new WeakMap();   // Frame → {w, h, a:Uint8ClampedArray}
 
@@ -77,12 +78,122 @@ export function coverRatio(rect, imgs)
     return n/(COLS*ROWS);
 }
 
+// 容器裡看得到的圖(粒子、光源不算)
+function images(c, out=[])
+{
+    if(!c?.visible || c.alpha===0) {return out;}
+    if(c.list) {c.list.forEach(e=>images(e, out));}
+    else if(c.frame && c.type!=='ParticleEmitter') {out.push(c);}
+    return out;
+}
+
+// 畫進 DynamicTexture 前：粒子藏起來、Light2D 換回預設 pipeline(Light2D 畫進去全透明)，回傳還原的函式
+function prepDraw(c)
+{
+    const hid = [], pipes = [];
+    const walk = e=>{
+        if(e.type==='ParticleEmitter') {if(e.visible) {e.visible = false; hid.push(e);} return;}
+        if(e.pipeline?.name==='Light2D') {pipes.push([e, e.pipeline]); e.resetPipeline();}
+        e.list?.forEach(walk);
+    };
+    walk(c);
+    return ()=>{
+        hid.forEach(e=>e.visible = true);
+        pipes.forEach(([e, p])=>e.pipeline = p);
+    };
+}
+
+let _seq = 0;
+
+// 一個被蓋者的洞圖：sil＝剪影、hole＝剪影外擴 PAD＋柔邊 SOFT(世界座標左上 ox,oy)
+class HoleTex
+{
+    constructor(scene)
+    {
+        const n = ++_seq;
+        this.scene = scene;
+        this.silKey = `__occ_sil${n}`;
+        this.key = `__occ_hole${n}`;
+        this.w = this.h = 0;
+    }
+
+    _size(w, h)
+    {
+        if(w===this.w && h===this.h) {return;}
+        this.destroy();
+        const tm = this.scene.textures;
+        this.sil = tm.addDynamicTexture(this.silKey, w, h);
+        this.hole = tm.addDynamicTexture(this.key, w, h);
+        this.w = w; this.h = h;
+    }
+
+    bake(r)
+    {
+        const s = r.view?.shape, p = s?.parentContainer;
+        if(!s || !p) {return false;}
+        const {PAD, SOFT} = GM.HOLE, rect = r.getShapeRect();
+        const e = Math.ceil(Math.max(rect.width, rect.height)/2) + PAD + SOFT;
+        this._size(Math.ceil(rect.width) + e*2, Math.ceil(rect.height) + e*2);
+        this.ox = Math.floor(rect.x) - e;
+        this.oy = Math.floor(rect.y) - e;
+
+        // 照世界位置畫進 sil(遮罩先拿掉：被蓋者自己也可能是別人的前景)
+        const at = p.getWorldTransformMatrix().transformPoint(s.x, s.y);
+        const mask = s.mask, restore = prepDraw(s);
+        s.mask = null;
+        const sx = s.x, sy = s.y;
+        this.sil.clear().draw(s, at.x - this.ox, at.y - this.oy);
+        s.setPosition(sx, sy);
+        s.mask = mask;
+        restore();
+
+        // 外擴：圓周上蓋印；柔邊：再往外幾圈、每圈淡一點
+        const hole = this.hole.clear();
+        hole.beginDraw();
+        hole.batchDrawFrame(this.silKey, undefined, 0, 0, 1);
+        for(const [d, n, a] of rings(PAD, SOFT))
+        {
+            for(let i=0; i<n; i++)
+            {
+                const t = i/n*Math.PI*2;
+                hole.batchDrawFrame(this.silKey, undefined, Math.cos(t)*d, Math.sin(t)*d, a);
+            }
+        }
+        hole.endDraw();
+        return true;
+    }
+
+    // 世界座標 (x,y) 在剪影本身上
+    hit(r, x, y) {return images(r.view?.shape).some(img=>opaqueAt(img, x, y));}
+
+    destroy()
+    {
+        this.sil?.destroy();
+        this.hole?.destroy();
+        this.sil = this.hole = null;
+        this.w = this.h = 0;
+    }
+}
+
+// [半徑, 方向數, alpha]：PAD 內實心、往外 SOFT 每 1.5px 一圈淡出
+function rings(PAD, SOFT)
+{
+    const out = [];
+    for(let d=2; d<PAD; d+=2) {out.push([d, 8, 1]);}
+    if(PAD>0) {out.push([PAD, 16, 1]);}
+    const n = Math.max(1, Math.round(SOFT/1.5));
+    for(let i=1; i<=n; i++) {out.push([PAD + SOFT*i/n, 16, 0.35*(1 - (i-1)/n)]);}
+    return out;
+}
+
 export class Occlusion
 {
     constructor(scene)
     {
         this.scene = scene;
-        this._occ = new Map();  // 前景 → Map(被蓋者 → {k:0～1 洞的大小, on})
+        this._occ = new Map();  // 前景 → Map(被蓋者 → {k:0～1 洞的濃度, on})
+        this._tex = new Map();  // 被蓋者 → HoleTex
+        scene.events.once('shutdown', ()=>this.clear());   // 洞圖在全域 TextureManager，換地圖要清
     }
 
     // 這幀要檢查的被蓋者(角色＋掉落物＋有圖的裝置)：玩家永遠算，其他要在 RANGE 格內、看得到
@@ -131,10 +242,18 @@ export class Occlusion
         this._animate(delta);
     }
 
-    // 這幀有判到(hit)＝長大，沒有＝縮回，縮到 0 拿掉
+    // 這幀有判到(hit)＝淡入，沒有＝淡出，淡到 0 拿掉；每個被蓋者的洞圖一幀烤一次、前景共用
     _animate(delta)
     {
-        const step = delta / GM.HOLE.MS, {SCALE} = GM.HOLE;
+        const step = delta / GM.HOLE.MS, baked = new Map();
+        const texOf = r=>{
+            if(baked.has(r)) {return baked.get(r);}
+            let t = this._tex.get(r);
+            if(!t) {this._tex.set(r, t = new HoleTex(this.scene));}
+            const ok = t.bake(r) ? t : null;
+            baked.set(r, ok);
+            return ok;
+        };
         for(const [o, holes] of this._occ)
         {
             if(!o.scene) {this._occ.delete(o); continue;}
@@ -146,17 +265,20 @@ export class Occlusion
                 h.hit = false;
                 h.k = Math.min(1, Math.max(0, h.k + (h.on ? step : -step)));
                 if(!h.on && h.k<=0) {holes.delete(r); continue;}
-                const rect = r.getShapeRect();
-                list.push({x:rect.centerX, y:rect.centerY, rx:rect.width/2*SCALE*h.k, ry:rect.height/2*SCALE*h.k});
+                const t = texOf(r);
+                if(t) {list.push({key:t.key, x:t.ox, y:t.oy, k:h.k, hit:(x, y)=>t.hit(r, x, y)});}
             }
             o.setHoles(list);
             if(!holes.size) {this._occ.delete(o);}
         }
+        for(const [r, t] of this._tex) {if(!baked.has(r)) {t.destroy(); this._tex.delete(r);}}
     }
 
     clear()
     {
         for(const o of this._occ.keys()) {o.scene && o.setHoles([]);}
         this._occ.clear();
+        for(const t of this._tex.values()) {t.destroy();}
+        this._tex.clear();
     }
 }

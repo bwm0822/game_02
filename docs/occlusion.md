@@ -1,6 +1,6 @@
 # 遮擋（前景挖洞）
 
-角色、掉落物或裝置被前景（樹、房子、櫃子…）蓋住時，在前景上挖一個橢圓洞，讓角色露出來。2026-12-14 定案，取代舊的「前景框完全包住後面的框＝整個前景 alpha 0.5」。
+角色、掉落物或裝置被前景（樹、房子、櫃子…）蓋住時，在前景上挖一個照被蓋者剪影的洞（外擴＋柔邊），讓角色露出來。2026-12-14 定案，取代舊的「前景框完全包住後面的框＝整個前景 alpha 0.5」；同日洞從硬邊橢圓改成剪影。
 
 程式：`src/core/occlusion.js`（`Occlusion`，`GameScene.update()` 每幀呼叫）＋ `src/components/view.js`（`setHoles()`／`occSprites()`／zone 的 `hitAreaCallback`）。數字在 `GM.HOLE`（都是暫定值）。測試：`node scripts/test/occlude.mjs`。
 
@@ -8,8 +8,8 @@
 
 - **玩家**：永遠算。
 - **其他角色**：玩家周圍 `RANGE` 格內（快篩）＋ `map.los(玩家, 角色, {roles:false})` 通（牆擋、其他角色不擋）。
-- **掉落物**（`Pickup`、`Remains`，`isDrop`）：規則跟其他角色一樣（`RANGE`＋los），洞的大小／門檻共用 `GM.HOLE`（框一格 ×`SCALE`）；洞裡點得到它、撿得到。2026-12-14 推翻原本「掉落物躲後面不挖」（看不到就撿不到）。
-- **裝置**（`Fixture`，`isFixture`，連 `deco` 裝飾也算；要有顯示中的圖，沒圖的 point／port 不算）：規則跟其他角色一樣（`RANGE`＋los，靠近才開、走遠縮回，不快取），洞＝框 ×`SCALE`（大東西大洞、沒上限），裝置互疊也照像素挖（樹林醜就調地圖）。2026-12-14 推翻原本「裝置躲後面不挖」。
+- **掉落物**（`Pickup`、`Remains`，`isDrop`）：規則跟其他角色一樣（`RANGE`＋los），洞的形狀／門檻共用 `GM.HOLE`（照它的圖挖剪影）；點在它圖上點得到它、撿得到。2026-12-14 推翻原本「掉落物躲後面不挖」（看不到就撿不到）。
+- **裝置**（`Fixture`，`isFixture`，連 `deco` 裝飾也算；要有顯示中的圖，沒圖的 point／port 不算）：規則跟其他角色一樣（`RANGE`＋los，靠近才開、走遠縮回，不快取），洞＝它顯示中 png 的剪影（大東西大洞、沒上限），裝置互疊也照像素挖（樹林醜就調地圖）。2026-12-14 推翻原本「裝置躲後面不挖」。
 - **被裝進前景容器裡的不挖那個前景**：睡覺的人被 `putUnder()` 插進床的 `_shape`（被子正下方），被子蓋住也不挖床；被床以外的前景擋照常挖（`pos`／框本來就是世界座標，depth 看最外層容器）。
 - 火牆這類 `HazardZone` 不挖（不是 Fixture）。
 
@@ -27,18 +27,20 @@
 
 ## 怎麼顯示
 
-- 前景 `_shape` 掛**反向 GeometryMask**（`scene.make.graphics` 不進顯示清單，世界座標），每個洞＝以角色框中心、框 ×`SCALE` 的橢圓，**硬邊、中心全透明**。
-- 一個前景蓋住多個角色＝同一張遮罩畫多個橢圓。
-- 開／關時半徑在 `MS` 內從 0 長大／縮回 0，縮到 0 才清掉遮罩。
-- 之後要**柔邊**：只換 `View._setHoles()` 的遮罩實作（BitmapMask＋漸層圖），`Occlusion` 給的洞（`{x,y,rx,ry}` 世界座標）不變。
+- **洞圖**（`occlusion.js` 的 `HoleTex`，每個被蓋者一份、這幀所有前景共用、每幀烤一次）：
+  1. `sil`（DynamicTexture）：把被蓋者的 `view.shape` 照世界位置整個畫進去＝剪影。包含所有看得到的圖（身體部位、裝備、武器、手持道具、prefab png 零件）；粒子先藏起來不畫；Light2D 的圖畫進 DynamicTexture 會全透明，畫的當下換回預設 pipeline；被蓋者自己若也是別人的前景，遮罩先拿掉再畫。
+  2. `hole`：把 `sil` 往四周偏移蓋印——半徑 ≤ `PAD` 全不透明（外擴），再往外 `SOFT` 每 1.5px 一圈、alpha 遞減（柔邊）。
+  3. 範圍＝角色框外擴「框長邊一半＋PAD＋SOFT」（武器揮出框外也畫得到）；框大小變了才重建 texture。這幀沒洞的被蓋者洞圖馬上銷毀，換地圖（scene `shutdown`）全清。
+- 前景 `_shape` 掛**反向 BitmapMask**，遮罩物件＝不進顯示清單的 Container，每個洞一張 Image（`hole` 圖、世界左上 `ox,oy`、alpha＝濃度 `k`）。
+- 一個前景蓋住多個被蓋者＝同一個 Container 放多張圖。
+- 開／關時整個洞的濃度在 `MS` 內 0→1／1→0（淡入淡出，形狀不變），淡到 0 才清掉遮罩。2026-12-14 決定不做「外擴量跟著長」（外擴 0 時剪影還是整個露出，沒有過渡效果）。
 
 ## 點擊
 
-- 前景 zone 的 `hitAreaCallback` 包一層：滑鼠在洞裡＝前景點不到，讓給後面的角色（Phaser `topOnly` 自然往下找）；洞外照深度。
+- 前景 zone 的 `hitAreaCallback` 包一層：滑鼠點在**被蓋者剪影本身**上（被蓋者看得到的圖 `opaqueAt()`）＝前景點不到，讓給後面的角色（Phaser `topOnly` 自然往下找）；外擴、柔邊那圈露出的是背景，照樣點前景。洞濃度 < 0.5 當作沒洞。
 - Phaser 只在滑鼠移動時重算 over/out，洞剛出現時要動一下滑鼠才換 hover。
 
 ## 沒做／待辦
 
 - `occlude` 欄位（usage.json、prefab、`GM.OCCLUDE`）遮擋不再讀，只剩 `GameObject.getPts()` 分「站旁邊（≠ none）／踩上去（none）」；之後改看 grid 再整個刪掉。`OCCLUDE_TBL` 已刪。
 - sandbox（場景分頁）不算洞（沒有玩家，`update()` 空的）。
-- 柔邊。
