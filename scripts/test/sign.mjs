@@ -35,7 +35,7 @@ run('sign', async t => {
         const {default: Fixture} = await import('/src/items/fixture.js');
         const gs = d.game.scene.getScene('GameScene'), p = d.GM.player;
         const mk = (bb, prefab = 'sign-01') => {const go = new Fixture(gs, p.x + 64, p.y); Object.assign(go.bb, {prefab}, bb); go.init_prefab(); return go;};
-        const s1 = mk({text: '往北：鐵匠鋪'}), s2 = mk({text: '歡迎', title: '村口告示'}), s0 = mk({text: '寫了也不能讀'}, 'chair');
+        const s1 = mk({text: '往北：鐵匠鋪'}), s2 = mk({text: '歡迎', title: '村口告示'}), s0 = mk({text: '寫了也不能讀'}, 'chair-01');
         window.__sg = {s1, s2, s0};
         return {
             acts: Object.keys(s1.acts).sort().join(','), act: s1.act, inter: s1.view.interactive,
