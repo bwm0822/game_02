@@ -30,6 +30,7 @@
                 "sign-01",
                 "stairdn-01",
                 "stairup-01",
+                "stove-01",
                 "table-01",
                 "table-02",
                 "tree-01",
@@ -445,7 +446,14 @@
             "color": "#ffa0a0a4",
             "drawFill": true,
             "id": 9,
-            "members": [],
+            "members": [
+                {
+                    "name": "prefab",
+                    "propertyType": "PrefabId",
+                    "type": "string",
+                    "value": ""
+                }
+            ],
             "name": "stove",
             "type": "class",
             "useAs": [

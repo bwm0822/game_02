@@ -2184,6 +2184,16 @@
       "r": "mt"
     }
   },
+  "prefab.stove-01": {
+    "爐子": {
+      "t": "Stove",
+      "r": "mt"
+    },
+    "可以生火煮東西的爐子。": {
+      "t": "A stove for lighting a fire and cooking.",
+      "r": "mt"
+    }
+  },
   "role.wick": {
     "維克": {
       "t": "Wick",

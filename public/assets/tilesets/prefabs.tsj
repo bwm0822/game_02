@@ -8,7 +8,7 @@
  "margin":0,
  "name":"prefabs",
  "spacing":0,
- "tilecount":19,
+ "tilecount":20,
  "tiledversion":"1.11.0",
  "tileheight":245,
  "tiles":[
@@ -123,6 +123,12 @@
         {
          "id":18,
          "image":"..\/textures\/prefabs\/prefab-stairdn-01.png",
+         "imagewidth":64,
+         "imageheight":64
+        }, 
+        {
+         "id":19,
+         "image":"..\/textures\/prefabs\/prefab-stove-01.png",
          "imagewidth":64,
          "imageheight":64
         }],

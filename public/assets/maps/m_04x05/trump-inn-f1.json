@@ -121,14 +121,7 @@
                 }, 
                 {
                  "id":69,
-                 "properties":[
-                        {
-                         "name":"json_pts",
-                         "type":"string",
-                         "value":"[{\"x\":-16,\"y\":48},{\"x\":16,\"y\":48}]"
-                        }],
-                 "template":"..\/..\/templates\/items\/stove.tj",
-                 "type":"stove",
+                 "template":"..\/..\/templates\/prefabs\/stove-01.tj",
                  "x":224,
                  "y":64
                 }, 
