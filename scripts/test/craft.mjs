@@ -14,6 +14,18 @@ run('製作', async t => {
         t_if:   {grp:'food', in:{wood:1}, out:'torch', time:2, if:'item:apple'},
     }));
 
+    const bad = await t.eval(d => d.DB.itemIds().filter(id => (d.DB.item(id).effects ?? []).some(e => e.key === 'hunger' && (e.m ?? 0) > 0)));
+    t.eq('所有食物的 hunger 都是負的（吃了變飽）', bad.join(), '');
+    const h = await t.eval(d => {
+        const p = d.GM.player, st = p._coms.stats._states;
+        const use = id => p.use({id, content:{id, count:1}, dat:d.DB.item(id), empty() {}});
+        st.hunger = 50; st.thirst = 50;
+        use('cooked_meat');
+        use('mushroom_soup');
+        return [st.hunger, st.thirst];
+    });
+    t.eq('使用熟肉（-0.2）＋蘑菇湯（-0.25、口渴 -0.1）：飢餓 50→5、口渴 50→40', JSON.stringify(h), '[5,40]');
+
     const hand = await ids(t, null), stove = await ids(t, 'stove');
     t.check('隨手做看得到火把、看不到熟肉', hand.includes('torch') && !hand.includes('cooked_meat'), hand.join(','));
     t.check('灶看得到熟肉＋隨手做的火把', stove.includes('cooked_meat') && stove.includes('torch'), stove.join(','));

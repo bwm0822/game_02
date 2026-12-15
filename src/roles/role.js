@@ -65,7 +65,7 @@ export default class Role extends GameObject
         if(!key || ent.content[key]>0)
         {
             ent.dat.effects.forEach(eff=>{
-                switch(eff.stat)
+                switch(eff.key)
                 {
                     case GM.HP: root.heal?.(eff); break;
                     case GM.HUNGER: root.eat?.(eff); break;

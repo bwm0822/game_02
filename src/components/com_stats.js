@@ -484,7 +484,7 @@ export class COM_Stats extends Com
     {
         if(typeof amount!=='number')
         {
-            amount = (amount.a??0) + (amount.m??0)*100;
+            amount = Math.round((amount.a??0) + (amount.m??0)*100);
         }
         const {send}=this.ctx;
         this._states[GM.HUNGER] = Math.max(0, this._states[GM.HUNGER]+amount); 
@@ -495,7 +495,7 @@ export class COM_Stats extends Com
     {
         if(typeof amount!=='number')
         {
-            amount = (amount.a??0) + (amount.m??0)*100;
+            amount = Math.round((amount.a??0) + (amount.m??0)*100);
         }
         const {send}=this.ctx;
         this._states[GM.THIRST] = Math.max(0, this._states[GM.THIRST]+amount);
@@ -542,6 +542,7 @@ export class COM_Stats extends Com
         root.addEffs = this._addEffs.bind(this);
         root.takeDamage = this._takeDamage.bind(this);
         root.getTotalStats = this._getTotalStats.bind(this);
+        root.eat = this._eat.bind(this);
         root.drink = this._drink.bind(this);
         root.heal = this._heal.bind(this);
         root.clearEffs = this._clearEffs.bind(this);

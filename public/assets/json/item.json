@@ -1763,7 +1763,7 @@
       {
         "scope": "self",
         "key": "hunger",
-        "m": 0.1
+        "m": -0.1
       }
     ],
     "useable": true,
@@ -1778,7 +1778,7 @@
       {
         "scope": "self",
         "key": "hunger",
-        "m": 0.2
+        "m": -0.2
       }
     ],
     "useable": true,
@@ -1793,7 +1793,7 @@
       {
         "scope": "self",
         "key": "hunger",
-        "m": 0.1
+        "m": -0.1
       }
     ],
     "useable": true,
@@ -1813,7 +1813,7 @@
       {
         "scope": "self",
         "key": "hunger",
-        "m": 0.15
+        "m": -0.15
       }
     ],
     "useable": true,
@@ -1833,7 +1833,7 @@
       {
         "scope": "self",
         "key": "hunger",
-        "m": 0.2
+        "m": -0.2
       }
     ],
     "useable": true,
@@ -1853,7 +1853,7 @@
       {
         "scope": "self",
         "key": "hunger",
-        "m": 0.2
+        "m": -0.2
       }
     ],
     "useable": true,
@@ -1868,7 +1868,7 @@
       {
         "scope": "self",
         "key": "hunger",
-        "m": 0.3
+        "m": -0.3
       }
     ],
     "useable": true,
@@ -1883,7 +1883,7 @@
       {
         "scope": "self",
         "key": "hunger",
-        "m": 0.4
+        "m": -0.4
       }
     ],
     "useable": true,
@@ -1898,7 +1898,7 @@
       {
         "scope": "self",
         "key": "hunger",
-        "m": 0.15
+        "m": -0.15
       }
     ],
     "cps": 5,
@@ -1914,7 +1914,7 @@
       {
         "scope": "self",
         "key": "hunger",
-        "m": 0.25
+        "m": -0.25
       },
       {
         "scope": "self",
@@ -1942,7 +1942,7 @@
       {
         "scope": "self",
         "key": "hunger",
-        "m": 0.1
+        "m": -0.1
       }
     ],
     "cps": 5,
@@ -1958,7 +1958,7 @@
       {
         "scope": "self",
         "key": "hunger",
-        "m": 0.1
+        "m": -0.1
       }
     ],
     "cps": 5,
@@ -1974,7 +1974,7 @@
       {
         "scope": "self",
         "key": "hunger",
-        "m": 0.1
+        "m": -0.1
       }
     ],
     "cps": 10,
