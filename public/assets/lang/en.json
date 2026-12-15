@@ -3597,5 +3597,33 @@
       "t": "The water is clear; you can see fish swimming.",
       "r": "mt"
     }
+  },
+  "item.fishing_rod": {
+    "魚竿": {
+      "t": "Fishing rod",
+      "r": "mt"
+    },
+    "簡單的竹製魚竿。": {
+      "t": "A simple bamboo fishing rod.",
+      "r": "mt"
+    }
+  },
+  "ui.fish": {
+    "釣魚": {
+      "t": "Fish",
+      "r": "mt"
+    }
+  },
+  "ui._fish_need_rod": {
+    "需要魚竿才能釣魚": {
+      "t": "You need a fishing rod to fish",
+      "r": "mt"
+    }
+  },
+  "ui._fish_stop": {
+    "收竿了": {
+      "t": "Reeled in",
+      "r": "mt"
+    }
   }
 }

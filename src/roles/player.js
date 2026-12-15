@@ -13,6 +13,7 @@ import {COM_Trade} from '../components/com_trade.js'
 import {COM_Sleep} from '../components/com_sleep.js'
 import {COM_Cmd} from '../components/com_cmd.js'
 import {COM_Busy} from '../components/com_busy.js'
+import {COM_Aim} from '../components/com_aim.js'
 
 import DB from '../data/db.js'
 import {GM,GS} from '../core/setting.js'
@@ -130,6 +131,7 @@ export class Player extends Role
             .addCom(new COM_Sleep())
             .addCom(new COM_Cmd())
             .addCom(new COM_Busy())
+            .addCom(new COM_Aim())
 
         // 註冊 event
         this.on(GM.EVT.ONDEAD, this._ondead.bind(this));

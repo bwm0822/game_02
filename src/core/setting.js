@@ -185,6 +185,7 @@ export const GM =
     BUTCHER : 'butcher',
     CHOP : 'chop',
     HARVEST : 'harvest',
+    FISH : 'fish',
     RESTORE : 'restore',
     // for slot
     BUY : 'buy',
@@ -374,6 +375,7 @@ export const GM =
         UNDERATTACK : 'underattack',
         ACTION : 'action',
         BUSY : 'busy',          // 持續動作(com_busy.js)：不等輸入，回合自動跑
+        AIM : 'aim',            // 點一個位置(com_aim.js，拋竿瞄準)
     },
 
     // weight
@@ -662,6 +664,7 @@ export const ORDER = [
     GM.FILL,
     GM.CHOP,
     GM.HARVEST,
+    GM.FISH,
     GM.BUTCHER,
     GM.REST,
     GM.WAKE,

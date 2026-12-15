@@ -760,6 +760,10 @@
     "lab": "砍伐",
     "grp": "option"
   },
+  "fish": {
+    "lab": "釣魚",
+    "grp": "option"
+  },
   "turn_on": {
     "lab": "點燈",
     "grp": "option"
@@ -814,6 +818,14 @@
   },
   "_harvest_get": {
     "lab": "獲得 {#item}",
+    "grp": "msg"
+  },
+  "_fish_need_rod": {
+    "lab": "需要魚竿才能釣魚",
+    "grp": "msg"
+  },
+  "_fish_stop": {
+    "lab": "收竿了",
     "grp": "msg"
   },
   "_lock_no_skill": {

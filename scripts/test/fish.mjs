@@ -54,4 +54,39 @@ run('釣魚', async t => {
         const ids = new Set(Array.from({length: 300}, () => com._rollSpecies()));
         return ids.size === 3;
     }));
+
+    // ---- 第 3 步：拋竿瞄準 ----
+    const POND = `const p = d.objs().find(o => o.bb?.prefab === 'pond-01');
+                  const com = p.coms?.fish ?? Object.values(p._coms ?? {}).find(c => c.tag === 'fish');
+                  const pl = d.GM.player;`;
+    const AsyncFn = Object.getPrototypeOf(async () => {}).constructor;
+    const ev = (body, ...args) => t.eval(new AsyncFn('d', '...args', `${POND}\n${body}`), ...args);
+
+    await ev(`pl.removeWeight?.(); pl.pos = {x: p.x - 16, y: p.y + 112}; pl.addWeight?.();`);
+    t.eq('左鍵預設動作是釣魚', await ev(`return p.act;`), 'fish');
+    await ev(`await p.aEmit('fish', pl);`);
+    t.eq('沒有魚竿：不會進入瞄準', await ev(`return pl.sta;`), 'idle');
+
+    await t.give('fishing_rod');
+    await ev(`await p.aEmit('fish', pl);`);
+    t.eq('有魚竿：進入瞄準', await ev(`return pl.sta;`), 'aim');
+    t.check('瞄準範圍 4 格：遠的點不在範圍', await ev(`return pl.aimInRange({x: p.x, y: p.y + 48}) && !pl.aimInRange({x: pl.x + 200, y: pl.y});`));
+    t.eq('點岸上（不是水）拋不出去', await ev(`return pl.aimPick({x: p.x - 16, y: p.y + 140});`), false);
+    t.eq('右鍵取消：回到 idle', await ev(`pl.aimCancel(); return pl.sta;`), 'idle');
+
+    await ev(`await p.aEmit('fish', pl);`);
+    const t0 = await t.eval(d => d.TimeSystem.toTotalMinutes(d.TimeSystem.time));
+    t.eq('點水面＝拋竿', await ev(`return pl.aimPick({x: p.x, y: p.y + 48});`), true);
+    await t.waitFor(d => d.GM.player.sta === 'busy', {what: '拋竿後進入釣魚中'});
+    const cast = await ev(`return {bob: !!com._angler?.bob, x: com._angler?.x, y: com._angler?.y};`);
+    t.check('浮標落在點的位置', cast.bob && cast.x === 0 && cast.y === 48, JSON.stringify(cast));
+    await new Promise(r => setTimeout(r, 1500));
+    t.check('釣魚中回合自己在跑', (await t.eval(d => d.TimeSystem.toTotalMinutes(d.TimeSystem.time))) - t0 >= 3);
+    await ev(`pl.busyClick({x: 0, y: 0});`);
+    t.check('點畫面＝收竿：回到 idle、浮標拿掉', await ev(`return pl.sta === 'idle' && !com._angler;`));
+
+    await ev(`pl.removeWeight?.(); pl.pos = {x: p.x - 16 - 32*6, y: p.y + 112 + 32*3}; pl.addWeight?.(); pl.cmd({ent: p, pt: {x: p.x, y: p.y + 48}});`);
+    await t.waitFor(d => d.GM.player.sta === 'aim', {what: '走到岸邊進入瞄準'});
+    t.check('從遠處點池塘：走到岸邊的互動點才瞄準', await ev(`return (p._pts ?? []).some(q => Math.hypot(p.x + q.x - pl.x, p.y + q.y - pl.y) < 2);`));
+    await ev(`pl.aimCancel();`);
 });

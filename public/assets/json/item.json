@@ -1683,6 +1683,30 @@
       "scale": 0.25
     }
   },
+  "fishing_rod": {
+    "cat": "CAT_EQUIP",
+    "cat_sub": [
+      "rod"
+    ],
+    "icon": "staff-oak-icon",
+    "gold": 15,
+    "lab": "魚竿",
+    "des": "簡單的竹製魚竿。",
+    "equip": {
+      "sprite": "staff-oak",
+      "scale": 0.25,
+      "a": 90,
+      "oy": 0.75
+    },
+    "drop": {
+      "sprite": "staff-oak",
+      "scale": 0.25
+    },
+    "rod": {
+      "range": 4,
+      "speed": 150
+    }
+  },
   "bottle": {
     "cat": "CAT_ITEM",
     "icon": "icons:307",

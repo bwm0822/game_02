@@ -1,5 +1,6 @@
 import Com from './com.js'
 import DB from '../data/db.js'
+import {GM} from '../core/setting.js'
 import TimeSystem from '../systems/time.js'
 const _tag = 'fish';
 
@@ -11,6 +12,7 @@ const _tag = 'fish';
 //  魚種表＝prefab 最上層手寫的 fish:[{id, w, time?}]（item.json 的魚、權重、time 'day'/'night' 選填）；不在 CAPS.pf(場景分頁沒有這種表單)
 //  shadows＝同時幾條魚影(預設 3)；魚影大小看魚的 item.json fish.size(1～3)
 //  魚影照真實時間在水面裡慢慢游(純外觀，不跟回合)
+//  釣魚：包包或手上有魚竿(cat_sub rod，item.json rod:{range 格, speed ms/回合}) → 拿出來 → taker.aim() 點水面 → 揮竿、浮標 → taker.busy()
 //--------------------------------------------------
 const DAY = [6, 18];    // 白天的小時 [起, 迄)
 const SPEED = 18;       // 魚影游的速度 px/s
@@ -116,11 +118,82 @@ export class COM_Fish extends Com
     }
 
     //------------------------------------------------------
+    //  釣魚
+    //------------------------------------------------------
+    _onAct(taker)
+    {
+        if(!taker?.isPlayer || this._angler) {return;}
+        const {send} = this.ctx;
+        const isRod = (e)=>DB.item(e?.id)?.cat_sub?.includes('rod');
+        const eq = taker.findEquip?.(isRod);
+        const rod = eq ?? taker.findItem?.(isRod);
+        if(!rod) {send('msg', '_fish_need_rod'.lab()); return;}
+        const putDown = eq ? null : taker.hold?.(rod.id);
+        const spec = DB.item(rod.id)?.rod ?? {};
+        taker.aim({range: spec.range ?? 4,
+                   valid: (pt)=>this._inWater(pt),
+                   pick: (pt)=>this._cast(taker, pt, spec, putDown),
+                   cancel: ()=>putDown?.()});
+    }
+
+    async _cast(taker, pt, spec, putDown)
+    {
+        const {root} = this.ctx;
+        const f = this._angler = {taker, putDown, x:pt.x - root.x, y:pt.y - root.y};
+        taker.face?.(pt);
+        await taker.anim_melee?.({pos:pt});
+        if(this._angler !== f) {return;}
+        f.line = this.scene.add.graphics();
+        f.bob = this.scene.add.graphics().fillStyle(0xffffff, 1).fillCircle(0, 0, 3).fillStyle(0xe03030, 1).fillCircle(0, -2, 2.5)
+                    .setPosition(f.x, f.y);
+        this._layer.add([f.line, f.bob]);
+        f.tw = this.scene.tweens.add({targets:f.bob, y:f.y + 1.5, duration:700, yoyo:true, repeat:-1, ease:'Sine.easeInOut'});
+        this._drawLine();
+        taker.busy({
+            speed: spec.speed ?? 150,
+            step: ()=>this._fishStep(),
+            click: ()=>false,
+            stop: (why)=>this._reel(why),
+        });
+    }
+
+    // 釣線：從拿竿的人(約手的高度)到浮標，座標相對錨點
+    _drawLine()
+    {
+        const {root} = this.ctx, f = this._angler;
+        if(!f?.line) {return;}
+        const t = f.taker;
+        f.line.clear().lineStyle(1, 0xf0f0f0, 0.7).lineBetween(t.x - root.x, t.y - 24 - root.y, f.bob.x, f.bob.y);
+    }
+
+    // 每回合一次(步驟 4 才有咬鉤)
+    _fishStep()
+    {
+        this._drawLine();
+        return 'go';
+    }
+
+    // 收竿：浮標、釣線拿掉，暫拿的魚竿放回去
+    _reel(why)
+    {
+        const f = this._angler;
+        if(!f) {return;}
+        this._angler = null;
+        f.tw?.remove();
+        f.bob?.destroy();
+        f.line?.destroy();
+        f.putDown?.();
+        if(why==='cancel' || why==='hurt' || why==='threat') {this.ctx.send('msg', '_fish_stop'.lab());}
+    }
+
+    //------------------------------------------------------
     //  Public
     //------------------------------------------------------
     bind(root)
     {
         super.bind(root);
+        root._setAct(GM.FISH, ()=>GM.EN);
+        root.on(GM.FISH, this._onAct.bind(this));
 
         this._p = DB.prefab(this.ctx.bb.prefab) ?? {};
         this._geo = this._poly();

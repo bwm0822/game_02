@@ -172,7 +172,7 @@ export class GameScene extends Scene
         }
 
         if(this._atEdge) {return;}
-        if(GM.player?.sta === GM.ST.ABILITY) {this._lastAct = null; return;}   // 清掉，取消技能後才會恢復成物件的互動游標
+        if(this._aiming()) {this._lastAct = null; return;}   // 清掉，取消技能／瞄準後才會恢復成物件的互動游標
         if(!this._ent) {return;}
 
         const act = this._cursorAct(this._ent);
@@ -182,6 +182,9 @@ export class GameScene extends Scene
             UiCursor.set(act);
         }
     }
+
+    // 選了技能或在拋竿瞄準：游標由瞄準自己管
+    _aiming() {const s = GM.player?.sta; return s===GM.ST.ABILITY || s===GM.ST.AIM;}
 
     // 睡覺時只有自己(右鍵起床)可互動，其他物件維持預設游標
     _cursorAct(ent)
@@ -461,7 +464,10 @@ export class GameScene extends Scene
             // console.log('game move:',pointer.x,pointer.y,pointer.worldX,pointer.worldY)
         })
 
-        this.input.keyboard.on('keydown-ESC', ()=>{if(GM.player?.sta===GM.ST.BUSY) {GM.player.stopBusy('cancel');}});
+        this.input.keyboard.on('keydown-ESC', ()=>{
+            if(GM.player?.sta===GM.ST.BUSY) {GM.player.stopBusy('cancel');}
+            else if(GM.player?.sta===GM.ST.AIM) {GM.player.aimCancel(); UiCursor.set();}
+        });
 
         //this.keys = this.input.keyboard.createCursorKeys();
         //this.input.keyboard.on('keydown',()=>{this.keyin();})
@@ -479,6 +485,13 @@ export class GameScene extends Scene
         {
             if(pointer.leftButtonDown()) {GM.player.busyClick({x:pointer.worldX, y:pointer.worldY});}
             else {GM.player.stopBusy('cancel');}
+            return;
+        }
+
+        if(GM.player.sta===GM.ST.AIM)
+        {
+            if(pointer.leftButtonDown()) {GM.player.aimPick({x:pointer.worldX, y:pointer.worldY});}
+            else {GM.player.aimCancel(); UiCursor.set(this._ent ? this._cursorAct(this._ent) : undefined);}
             return;
         }
 
@@ -527,6 +540,11 @@ export class GameScene extends Scene
         if(Ui.mode===UI.MODE.PLACE)
         {
             this.previewPlace({x:pointer.worldX, y:pointer.worldY});
+            return;
+        }
+        if(GM.player.sta===GM.ST.AIM)
+        {
+            UiCursor.set(GM.player.aimHover({x:pointer.worldX, y:pointer.worldY}) ? 'aim' : 'none');
             return;
         }
         if(GM.player.sta===GM.ST.ABILITY)
@@ -620,6 +638,7 @@ export class GameScene extends Scene
     save()
     {
         GM.player?.stopBusy?.('save');
+        GM.player?.aimCancel?.();
         Record.game.pos = GM.player.pos;
         // 先清空 runtime，下面 go.save?.() 才會重新 push 目前場上還有的物件；不清的話同一次
         // 進地圖存檔存好幾次，每次都疊加一份，離開再回來 createRuntime() 就會重複生成掉落物
@@ -811,8 +830,8 @@ export class GameScene extends Scene
         {
             this._done = true;
             this.events
-                .on('over', (ent)=>{this._ent=ent;if(GM.player.sta!==GM.ST.ABILITY){UiCursor.set(this._cursorAct(ent));}UiMark.close();})
-                .on('out', (ent)=>{if(ent!==this._ent){return;}this._ent=null;this._lastAct=null;if(GM.player.sta!==GM.ST.ABILITY){UiCursor.set();}})
+                .on('over', (ent)=>{this._ent=ent;if(!this._aiming()){UiCursor.set(this._cursorAct(ent));}UiMark.close();})
+                .on('out', (ent)=>{if(ent!==this._ent){return;}this._ent=null;this._lastAct=null;if(!this._aiming()){UiCursor.set();}})
                 .on('storage', (owner)=>{Ui.on(UI.TAG.STORAGE,owner);})
                 .on('talk', (owner)=>{Ui.on(UI.TAG.DIALOG,owner);})
                 .on('read', (owner)=>{Ui.on(UI.TAG.OBSERVE,owner);})
