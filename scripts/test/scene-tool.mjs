@@ -234,7 +234,8 @@ run('scene-tool', async t => {
         sc.arm(true);
         out.arm = await until(() => sb()._arm?.kind === 'attack') && [sb()._arm.key, doc.querySelector('[data-k="arm"]').textContent];
         const cur = () => sb().game.canvas.style.cursor;
-        sb()._cursor({worldX: pup('r2').x, worldY: pup('r2').y - 8});
+        const cam0 = sb().cameras.main;
+        sb()._cursor({x: (pup('r2').x - cam0.worldView.x) * cam0.zoom + cam0.x, y: (pup('r2').y - 8 - cam0.worldView.y) * cam0.zoom + cam0.y});
         out.armCursor = cur();
         const tr2 = tileOf(pup('r2'));
         await sb()._do({...sb()._arm, tx: tr2[0], ty: tr2[1], tkey: 'r2'});
@@ -891,7 +892,12 @@ run('scene-tool', async t => {
         await sc.addEmitter(sid, 100, 100);
         out.emit = await until(() => em('e1')?.fx?.emitter?.active) && [(await scDisk()).particles, sc.S.pick, doc.querySelector('#right .sec').textContent, sb()._pickAt(100, 100)?.key];
         // 游標：點得到的＝✋、空地＝預設、拖曳中＝✊
-        const cursorAt = (x, y) => {sb()._cursor({worldX: x, worldY: y}); return sb().game.canvas.style.cursor;};
+        // _cursor 讀螢幕座標 p.x/p.y（經鏡頭換世界座標）：世界座標先換回螢幕座標
+        const cursorAt = (x, y) => {
+            const cam = sb().cameras.main;
+            sb()._cursor({x: (x - cam.worldView.x) * cam.zoom + cam.x, y: (y - cam.worldView.y) * cam.zoom + cam.y});
+            return sb().game.canvas.style.cursor;
+        };
         const rr = sb()._pickAt(pup('r1').x, pup('r1').y - 8)?.key;
         out.cursor = [cursorAt(100, 100), rr, cursorAt(pup('r1').x, pup('r1').y - 8), cursorAt(-200, -200)];
         sb()._drag = {emitter: em('e1'), key: 'e1', dx: 0, dy: 0, moved: false};

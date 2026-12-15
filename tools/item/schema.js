@@ -1,6 +1,6 @@
 // item.json 的欄位定義：表單、總覽表、檢查都看這份；沒列到的 key 不會被丟掉（道具層級進原始 JSON 區、effect 進額外欄位）
 // type：text / textarea / int / num / bool / enum（下拉，options 固定）/ list（自由輸入＋建議）/ tags（字串陣列）
-//       icon / sprite（選圖器）/ itemref（道具 id）/ color（0xRRGGBB 整數）/ obj（fields 子欄位）/ map（道具 id → 數量）/ effects
+//       icon / sprite（選圖器）/ itemref（道具 id）/ color（0xRRGGBB 整數）/ obj（fields 子欄位）/ effects
 //       nums（一排數字存成物件，keys 是哪幾格，如 {x, y, a}；types:{key: 型別} 那格改用別的型別、不掛小標籤）
 // obj 子欄位的 opt（選填）：沒值就不畫（key 還是算認得的，不會進「其他」），從框裡的「加欄位」叫出來，有值時列尾有「刪除」
 // obj 子欄位的 hint(o)：o 是整個 obj，回傳空格的灰字
@@ -64,8 +64,6 @@ export const FIELDS = {
         // 這裡只唯讀列出，到場景分頁編（「加欄位」不出）
         parts: {label: '手上零件', type: 'handParts', opt: true, offer: () => false}}},
     drop: {label: '掉落圖', type: 'obj', fields: SPRITE},
-    cook: {label: '烹煮成', type: 'obj', fields: {id: {label: 'id', type: 'itemref'}}},
-    make: {label: '製作材料', type: 'obj', fields: {items: {label: '材料', type: 'map'}}},
     device: {label: '裝置', type: 'obj', fields: {type: {label: 'type', type: 'list', suggest: ['pot', 'dummy']}}},
     // 放到地圖上的外觀（ItemView 讀的 bb）；prefab＝prefab.json 的 id（docs/prefab.md），其他 key（key/frame/wid/hei…）在「其他」
     bb: {label: '地圖上的外觀（bb）', type: 'obj', fields: {prefab: {label: 'prefab', type: 'list'}}},
@@ -81,7 +79,7 @@ export const CAT_FIELDS = {
     CAT_NECKLACE: ['def', 'effects'], CAT_RING: ['def', 'effects'],
     CAT_EQUIP: ['endurance', 'light', 'equip', 'drop'],
     CAT_BAG: ['storage'],
-    CAT_FOOD: ['useable', 'cps', 'effects', 'cook', 'make'],
+    CAT_FOOD: ['useable', 'cps', 'effects'],
     CAT_ITEM: ['cps', 'useable', 'effects', 'drop'],
     CAT_DEVICE: ['device', 'bb'],
 };
@@ -166,12 +164,7 @@ export const inTab = (tab, item) => !tab.cats || (tab.cats.length ? tab.cats.inc
 // ---------- 道具 id 的引用（改名時一起改、刪除時警告） ----------
 // 每個 ref 給 get(item) → 引用到的 id 陣列、set(item, from, to)
 export const ITEM_REFS = [
-    {path: 'cook.id', get: (it) => [it.cook?.id], set: (it, a, b) => {if (it.cook?.id === a) it.cook.id = b;}},
-    {path: 'bb.harvest.id', get: (it) => [it.bb?.harvest?.id], set: (it, a, b) => {if (it.bb?.harvest?.id === a) it.bb.harvest.id = b;}},
-    {path: 'make.items', get: (it) => Object.keys(it.make?.items ?? {}), set: (it, a, b) => {
-        const m = it.make?.items;
-        if (m && a in m) it.make.items = Object.fromEntries(Object.entries(m).map(([k, v]) => [k === a ? b : k, v]));
-    }},
+    {path: 'grow.out.id', get: (it) => [it.grow?.out?.id], set: (it, a, b) => {if (it.grow?.out?.id === a) it.grow.out.id = b;}},
 ];
 
 // 新道具的初始內容

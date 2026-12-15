@@ -63,15 +63,6 @@ function checkVal(def, v, where, out)
         }
     }
     else if (def.type === 'sprite') {const e = IC.check(v); if (e) out.push(`${where}：${e}`);}
-    else if (def.type === 'itemref' && !S.items[v]) out.push(`${where} 指到不存在的道具：${v}`);
-    else if (def.type === 'map' && isObj(v))
-    {
-        for (const [k, n] of Object.entries(v))
-        {
-            if (!S.items[k]) out.push(`${where} 指到不存在的道具：${k}`);
-            if (!Number.isInteger(n)) out.push(`${where}.${k} 數量應該是整數：${str(n)}`);
-        }
-    }
 }
 
 function validate(id)
@@ -99,7 +90,7 @@ function validate(id)
         }
         else if (k !== 'icon') checkVal(def, v, k, out);
     }
-    if (it.bb?.harvest?.id && !S.items[it.bb.harvest.id]) out.push(`bb.harvest.id 指到不存在的道具：${it.bb.harvest.id}`);
+    for (const r of SC.ITEM_REFS) for (const ref of r.get(it)) if (ref && !S.items[ref]) out.push(`${r.path} 指到不存在的道具：${ref}`);
     if (it.anim && S.anims && !S.anims.includes(it.anim)) out.push(`anim 指到 anim.json 沒有的動畫：${it.anim}`);
     if (it.sex && isObj(it.equip?.f)) out.push('有限定 sex，女版 equip.f 不會用到');
     const hps = it.equip?.parts;
@@ -145,21 +136,6 @@ async function askNew()
 }
 
 // ---------- 表單 ----------
-function mapEditor(id, path, val)
-{
-    val = isObj(val) ? val : {};
-    const k = path.join('.');
-    const rekey = (from, to) => set(id, path, Object.fromEntries(Object.entries(val).map(([a, b]) => [a === from ? to : a, b]).filter(([a]) => a)));
-    const blankId = h('input', {dataset: {k: `${k}.+`, combo: 'dl-items'}, placeholder: '加材料…',
-        onchange: e => {const v = e.target.value.trim(); if (v && !(v in val)) set(id, [...path, v], 1);}});
-    return h('div', {class: 'sub'},
-        Object.entries(val).map(([mid, n]) => h('label', null,
-            IC.iconEl(S.items[mid]?.icon, 20),
-            h('input', {size: 12, dataset: {k: `${k}.${mid}#id`, combo: 'dl-items'}, value: mid, onchange: e => rekey(mid, e.target.value.trim())}),
-            '×', h('input', {class: 'num', dataset: {k: `${k}.${mid}`}, value: n, onchange: e => set(id, [...path, mid], parseNum(e.target.value))}))),
-        blankId);
-}
-
 function effCard(id, effs, i)
 {
     const e = effs[i], path = ['effects', i];
@@ -226,7 +202,7 @@ function fieldRow(id, it, k)
             open && h('div', {class: 'fields'},
                 subs.filter(([, , on]) => on).map(([f, d]) => [
                     h('span', {class: 'k' + (o[f] === undefined ? ' unset' : ''), title: `${k}.${f}`}, d.label),
-                    d.type === 'handParts' ? handPartsView(id, o[f]) : d.type === 'map' ? mapEditor(id, [k, f], o[f]) : d.type === 'obj' ? subObj(d, o[f], `${k}.${f}`, val => put(f, val)) : F.withDrop(fieldInput(d.hint ? {...d, hint: d.hint(o)} : d, o[f], val => put(f, val), `${k}.${f}`), id, `${k}.${f}`, o[f],
+                    d.type === 'handParts' ? handPartsView(id, o[f]) : d.type === 'obj' ? subObj(d, o[f], `${k}.${f}`, val => put(f, val)) : F.withDrop(fieldInput(d.hint ? {...d, hint: d.hint(o)} : d, o[f], val => put(f, val), `${k}.${f}`), id, `${k}.${f}`, o[f],
                         d.opt && d.type !== 'nums' && (() => put(f, undefined))),
                 ]),
                 hidden.length && [h('span', {class: 'k unset'}, '加欄位'),

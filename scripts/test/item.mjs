@@ -40,7 +40,7 @@ run('item', async t => {
         const write = async (dir, name, text) => {const w = await (await dir.getFileHandle(name, {create: true})).createWritable(); await w.write(text); await w.close();};
         const disk = async () => (await (await json.getFileHandle('item.json')).getFile()).text();
         await write(json, 'item.json', orig);
-        await write(m, 'test.json', JSON.stringify({objs: [{loot: 'raw_fish'}, {loot: 'raw_fish_2'}]}));
+        await write(m, 'test.json', JSON.stringify({objs: [{loot: 'carrot'}, {loot: 'carrot_2'}]}));
 
         await ie.setAssets(assets);
         await ie.IC.ready;
@@ -62,11 +62,12 @@ run('item', async t => {
         out.clear = 'def' in S.items['sword-1'];
         ie.set('sword-1', ['equip', 'x'], 4);
         out.keepUnknown = [JSON.stringify([S.items['sword-1'].equip.oy, S.items['sword-1'].equip.a]), S.items['sword-1'].equip.x];
-        ie.set('raw_meat', ['cook', 'id'], undefined);
-        out.cleanup = 'cook' in S.items.raw_meat;
+        ie.set('raw_meat', ['grow', 'days'], 3);
+        ie.set('raw_meat', ['grow', 'days'], undefined);
+        out.cleanup = 'grow' in S.items.raw_meat;
         ie.undo();
-        out.undoCook = S.items.raw_meat.cook?.id;
-        ie.undo(); ie.undo(); ie.undo(); ie.undo();
+        out.undoCook = S.items.raw_meat.grow?.days;
+        ie.undo(); ie.undo(); ie.undo(); ie.undo(); ie.undo();
         out.undoAll = [S.items['sword-1'].atk, S.items['sword-1'].equip.x];
         ie.redo();
         out.redo = S.items['sword-1'].atk;
@@ -82,15 +83,15 @@ run('item', async t => {
         out.raw = JSON.stringify(S.items.pot.bb) === bb;
         ie.undo();
 
-        const idx = Object.keys(S.items).indexOf('raw_fish');
-        let p = ie.rename('raw_fish', 'fish_raw');
+        const idx = Object.keys(S.items).indexOf('carrot');
+        let p = ie.rename('carrot', 'carrot_x');
         const dlg = await answer('ok'); await p;
-        out.rename = [Object.keys(S.items).indexOf('fish_raw') === idx, 'raw_fish' in S.items, Object.keys(S.items.salt_baked_fish.make.items).join(), S.sel];
-        out.renameDlg = [dlg.includes('salt_baked_fish.make.items'), dlg.includes('m/test.json'), (dlg.match(/raw_fish_2/g) ?? []).length];
+        out.rename = [Object.keys(S.items).indexOf('carrot_x') === idx, 'carrot' in S.items, S.items.seed_carrot.grow.out.id, S.sel];
+        out.renameDlg = [dlg.includes('seed_carrot.grow.out.id'), dlg.includes('m/test.json'), (dlg.match(/carrot_2/g) ?? []).length];
 
-        p = ie.remove('salt');
+        p = ie.remove('potato');
         const del = await answer('cancel'); await p;
-        out.removeCancel = ['salt' in S.items, del.includes('salt_baked_fish.make.items')];
+        out.removeCancel = ['potato' in S.items, del.includes('seed_potato.grow.out.id')];
         p = ie.remove('mushroom');
         await answer('ok'); await p;
         out.remove = 'mushroom' in S.items;
@@ -107,7 +108,7 @@ run('item', async t => {
 
         ie.set('sword-2', ['gold'], 'abc');
         out.warn = ie.validate('sword-2').some(w => w.includes('不是數字'));
-        out.badRef = (ie.set('raw_meat', ['cook', 'id'], 'nope'), ie.validate('raw_meat').some(w => w.includes('不存在')));
+        out.badRef = (ie.set('seed_potato', ['grow', 'out', 'id'], 'nope'), ie.validate('seed_potato').some(w => w.includes('grow.out.id 指到不存在的道具')));
         const seen = await save('save');
         out.saveWarn = [seen[0]?.includes('個問題'), JSON.parse(await disk())['sword-2'].gold, $('dirty').hidden];
 
@@ -366,26 +367,31 @@ run('item', async t => {
         const box = (label) => [...document.querySelectorAll('#view .box')].find(b => b.querySelector('.bar').textContent.replace(/^[▶▼]/, '').startsWith(label));
         const st = (label) => {const b = box(label); return b && (b.querySelector('.bar .arrow')?.textContent ?? '-');};
         const go = (id) => {S.sel = id; S.view = 'form'; ie.render();};
+        go('pot');
+        const dev0 = st('裝置');
         go('raw_meat');
-        out.def = [st('烹煮成'), st('效果'), box('效果').querySelectorAll('.card').length, box('效果').querySelector('.bar').textContent.includes('效果（1）')];
+        out.def = [dev0, st('效果'), box('效果').querySelectorAll('.card').length, box('效果').querySelector('.bar').textContent.includes('效果（1）')];
         box('效果').querySelector('.bar').click();
         out.click = [st('效果'), box('效果').querySelectorAll('.card').length];
         ie.set('raw_meat', ['gold'], 7);
         out.keep = st('效果');
         ie.undo();
-        box('烹煮成').querySelector('.bar').click();
-        out.close = [st('烹煮成'), !!box('烹煮成').querySelector('.fields')];
-        go('sword-2'); go('raw_meat');
-        out.reset = [st('效果'), st('烹煮成')];
+        go('pot');
+        box('裝置').querySelector('.bar').click();
+        out.close = [st('裝置'), !!box('裝置').querySelector('.fields')];
+        go('sword-2'); go('pot');
+        const dev1 = st('裝置');
+        go('raw_meat');
+        out.reset = [st('效果'), dev1];
         go('sword-2');
         out.equip = [st('裝備圖'), box('裝備圖').querySelector('.bar').textContent.replace(/^[▶▼]/, '').startsWith('裝備圖（4）'), box('裝備圖').querySelector('.bar [title]')?.title, box('效果').querySelector('.bar [title]')?.title];
         ie.addEff('sword-2');
         out.addEff = [st('效果'), box('效果').querySelectorAll('.card').length];
         ie.undo();
-        go('raw_meat');
-        const make0 = st('製作材料');
-        box('製作材料').querySelector('button').click();
-        out.create = [make0, st('製作材料')];
+        go('wood');
+        const drop0 = st('掉落圖');
+        box('掉落圖').querySelector('button').click();
+        out.create = [drop0, st('掉落圖')];
         ie.undo();
         // 其他欄位先放一個 key（bb 是已知欄位了，pot 本身沒有不認識的 key），換道具再回來照規則展開
         ie.set('pot', ['zz0'], 0);
@@ -457,10 +463,6 @@ run('item', async t => {
     t.eq('上下鍵＋Enter 選了就套用', await t.page.evaluate(() => window.__ie.S.items.raw_meat.effects[0].key), p.all[0]);
     t.eq('選完關掉', (await pop()).shown, false);
     await t.page.evaluate(() => window.__ie.undo());
-    await t.page.evaluate(() => {const ie = window.__ie; ie.S.sel = 'salt_baked_fish'; ie.render();});
-    await t.page.click('#view input[data-combo="dl-items"][placeholder]');
-    t.check('選道具時附名稱', await t.page.evaluate(() => [...document.querySelectorAll('.combo .opt')].some(o => o.querySelector('.lab')?.textContent === '生肉')));
-    await t.page.keyboard.press('Escape');
 
     // equip 的手腕位移 wristF／wristB（nums、選填）：沒值不顯示（武器也是）、加欄位叫出來；只寫有填的、清空刪掉並藏回去、不進「其他」、亂填警告
     const wr = await t.page.evaluate(() => {
@@ -672,19 +674,19 @@ run('item', async t => {
     t.eq('新欄位接在最後', r.append, 'def');
     t.eq('清空欄位會刪 key', r.clear, false);
     t.eq('改 equip.x 不動其他 key', r.keepUnknown[0], JSON.stringify([0.85, 90]));
-    t.eq('清空 cook.id 連 cook 一起刪', r.cleanup, false);
-    t.eq('undo 一步', r.undoCook, 'cooked_meat');
+    t.eq('清空 grow.days 連 grow 一起刪', r.cleanup, false);
+    t.eq('undo 一步', r.undoCook, 3);
     t.eq('undo 到底', JSON.stringify(r.undoAll), JSON.stringify([6, null]));
     t.eq('redo', r.redo, 99);
     t.eq('新增效果', r.addEff, 1);
     t.eq('刪光效果連 effects 一起刪', r.delEff, false);
     t.check('不認識的 bb 原封不動', r.raw);
     t.eq('改名留在原位、舊 id 消失', JSON.stringify(r.rename.slice(0, 2)), JSON.stringify([true, false]));
-    t.eq('改名一起改 make.items', r.rename[2], 'fish_raw,salt');
-    t.eq('改名後選到新 id', r.rename[3], 'fish_raw');
+    t.eq('改名一起改種子的 grow.out.id', r.rename[2], 'carrot_x');
+    t.eq('改名後選到新 id', r.rename[3], 'carrot_x');
     t.check('改名對話框列出 item.json 裡的引用', r.renameDlg[0]);
     t.check('改名對話框列出其他檔案', r.renameDlg[1]);
-    t.eq('raw_fish_2 不算引用', r.renameDlg[2], 0);
+    t.eq('carrot_2 不算引用', r.renameDlg[2], 0);
     t.eq('刪除取消', r.removeCancel[0], true);
     t.check('刪除對話框列出引用', r.removeCancel[1]);
     t.eq('刪除', r.remove, false);
