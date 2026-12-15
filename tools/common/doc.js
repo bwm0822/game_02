@@ -197,7 +197,7 @@ export function createDoc(opt)
             if (r !== 'save') return status('取消存檔');
         }
         if (await opt.beforeSave?.() === false) return status('取消存檔');
-        const text = JSON.stringify(encode(S.data), null, 2);
+        const text = JSON.stringify(encode(S.data), null, 2) + (disk.endsWith('\n') ? '\n' : '');
         await FS.writeFile(S.assets.json, opt.file, new Blob([text]));
         S.diskText = text;
         S.saved = decode(JSON.parse(text));

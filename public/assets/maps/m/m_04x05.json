@@ -86,55 +86,55 @@
                  "template":"..\/..\/templates\/prefabs\/appletree.tj",
                  "x":1216,
                  "y":2144
-                },
+                }, 
                 {
                  "id":215,
                  "template":"..\/..\/templates\/prefabs\/field-01.tj",
                  "x":1184,
                  "y":1248
-                },
+                }, 
                 {
                  "id":216,
                  "template":"..\/..\/templates\/prefabs\/field-01.tj",
                  "x":1216,
                  "y":1248
-                },
+                }, 
                 {
                  "id":217,
                  "template":"..\/..\/templates\/prefabs\/field-01.tj",
                  "x":1248,
                  "y":1248
-                },
+                }, 
                 {
                  "id":218,
                  "template":"..\/..\/templates\/prefabs\/field-01.tj",
                  "x":1184,
                  "y":1280
-                },
+                }, 
                 {
                  "id":219,
                  "template":"..\/..\/templates\/prefabs\/field-01.tj",
                  "x":1216,
                  "y":1280
-                },
+                }, 
                 {
                  "id":220,
                  "template":"..\/..\/templates\/prefabs\/field-01.tj",
                  "x":1248,
                  "y":1280
-                },
+                }, 
                 {
                  "id":221,
                  "template":"..\/..\/templates\/prefabs\/ore-iron-01.tj",
                  "x":960,
                  "y":2304
-                },
+                }, 
                 {
                  "id":222,
                  "template":"..\/..\/templates\/prefabs\/ore-iron-01.tj",
                  "x":1024,
                  "y":2336
-                },
+                }, 
                 {
                  "id":223,
                  "template":"..\/..\/templates\/prefabs\/ore-iron-01.tj",

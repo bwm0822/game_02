@@ -7,6 +7,9 @@ import {roundtrip} from '../../tools/common/tiledjson.js'
 // 手改過排版的地圖（有 `},` 少空白、多空行），工具寫的時候會整理成 Tiled 的樣子
 const HAND_EDITED = ['house-08.json', 'trump-inn-f1.json'];
 
+// 斷言寫死 trump 的作息時間（06:20 到 1F、22:50 到 2F 床），不跟著 role.json 調時間走：遊戲端跟工具端都先換成這組
+const TRUMP_T = ['@06:20', '@22:50'];
+
 run('schedule-tool', async t => {
     const walk = (d) => fs.readdirSync(d, {withFileTypes: true}).flatMap(e => (e.isDirectory() ? walk(path.join(d, e.name)) : e.name.endsWith('.json') ? [path.join(d, e.name)] : []));
     const maps = walk('public/assets/maps'), bad = maps.filter(f => !roundtrip(fs.readFileSync(f, 'utf8'))).map(f => path.basename(f));
@@ -14,10 +17,13 @@ run('schedule-tool', async t => {
 
     // 遊戲端：ScheduleManager 改用 src/data/schedplan.js 之後照樣排出時刻表（等等跟工具算的比）
     await t.newGame();
-    const game = await t.page.evaluate(async () => {
-        const SM = (await import('/src/manager/schedule.js')).default;
+    const game = await t.page.evaluate(async (TRUMP_T) => {
+        const DB = (await import('/src/data/db.js')).default, SM = (await import('/src/manager/schedule.js')).default;
+        DB.role('trump').schedule.forEach((s, i) => {s.t = TRUMP_T[i];});
+        delete window.__dbg.Record.game.schedule.trump;
+        SM.init(SM.scene);
         return Object.fromEntries(Object.entries(SM.plans).map(([id, p]) => [id, p.map(x => [x.key, x.dep, x.arr])]));
-    });
+    }, TRUMP_T);
 
     // 遊戲端 at:[x,y]：trump 第 1 筆改成 trump-p1 那一格（路網補一個 "地圖:@x,y" 節點、邊抄 trump-p1 的），12:00 進 1F 站在那格
     const F1g = 'm_04x05/trump-inn-f1';
@@ -48,7 +54,7 @@ run('schedule-tool', async t => {
     await t.page.goto(new URL('tools/role/', t.page.url()).href);
     await t.page.waitForFunction(() => window.__re && Object.keys(window.__re.S.ext.maps).length);
 
-    const r = await t.page.evaluate(async () => {
+    const r = await t.page.evaluate(async (TRUMP_T) => {
         const re = window.__re, S = re.S, out = {};
         const sleep = (ms) => new Promise(res => setTimeout(res, ms));
         const until = async (fn) => {for (let i = 0; i < 300 && !fn(); i++) await sleep(20); return fn();};
@@ -61,7 +67,11 @@ run('schedule-tool', async t => {
         const dir = async (parent, ...names) => {let d = parent; for (const n of names) d = await d.getDirectoryHandle(n, {create: true}); return d;};
         const write = async (d, name, data) => {const w = await (await d.getFileHandle(name, {create: true})).createWritable(); await w.write(data); await w.close();};
         const assets = await dir(opfs, 'game', 'public', 'assets'), json = await dir(assets, 'json');
-        await write(json, 'role.json', await (await fetch('/assets/json/role.json')).text());
+        const roleText = await (await fetch('/assets/json/role.json')).text();
+        const ti = roleText.indexOf('"trump": {');
+        let trump = roleText.slice(ti);
+        for (const t of JSON.parse(roleText).trump.schedule.map((s, i) => [s.t, TRUMP_T[i]])) trump = trump.replace(`"t": "${t[0]}"`, `"t": "${t[1]}"`);
+        await write(json, 'role.json', roleText.slice(0, ti) + trump);
         await re.setAssets(assets);
         S.sel = 'trump'; S.view = 'form'; S.schSel = {id: 'trump', i: 0}; re.render();
 
@@ -91,8 +101,8 @@ run('schedule-tool', async t => {
         const tip = () => right().querySelector('.smap .smaptip');
         const tipText = () => (tip().hidden ? '' : [...tip().children].map(c => c.textContent).join('\n'));
         out.hover = tipText();
-        // 占用時間圖：每列 label（mine＝*）、選中那筆那段加白框、有刻度
-        const occLabs = () => [...tip().querySelectorAll('.occ .orow:not(.axis) .olab')].map(x => x.textContent + (x.closest('.mine') ? '*' : ''));
+        // 占用時間圖：每個角色一列 label（mine＝*；最上面的「撞了」摘要列不算）、選中那筆那段加白框、有刻度
+        const occLabs = () => [...tip().querySelectorAll('.occ .orow:not(.axis):not(.clash) .olab')].map(x => x.textContent + (x.closest('.mine') ? '*' : ''));
         out.hoverOcc = occLabs();
         out.hoverBold = [!!tip().querySelector('.occ .mine .oseg.sel'), !!tip().querySelector('.occ .oaxis'), !tip().querySelector('.occ .onow')];
         out.noInfo = [!right().querySelector('.smap .info'), !cv().hasAttribute('title'), !!right().querySelector('.smap .help[title]')];
@@ -914,6 +924,10 @@ run('schedule-tool', async t => {
         // 門改名：右鍵門有「改名 stair-up…」；trump-inn-f2 的 stair-dn（entry 指過來）一起改；改回去 f2 一字不差
         const origF2 = await (await fetch('/assets/maps/m_04x05/trump-inn-f2.json')).text();
         await write(mapsDir, 'trump-inn-f2.json', origF2);
+        // 樓梯是 prefab 的 template（usage port）：loadMap 要 template＋prefab.json＋usage.json 才認得出是門
+        for (const f of ['prefab.json', 'usage.json']) await write(json, f, await (await fetch(`/assets/json/${f}`)).text());
+        const tplDir = await dir(assets, 'templates', 'prefabs');
+        for (const f of ['stairup-01.tj', 'stairdn-01.tj']) await write(tplDir, f, await (await fetch(`/assets/templates/prefabs/${f}`)).text());
         const readF2 = async () => (await (await mapsDir.getFileHandle('trump-inn-f2.json')).getFile()).text();
         const portIn = (m, nm) => objs(m).find(o => o.name === nm)?.properties?.find(p => p.name === 'entry')?.value;
         await until(() => cv()?.st.data?.named.has('stair-up'));
@@ -1201,7 +1215,7 @@ run('schedule-tool', async t => {
         localStorage.removeItem('tools.role.sched.map');
         localStorage.removeItem('tools.role.rtab');
         return out;
-    });
+    }, TRUMP_T);
 
     t.eq('右欄有 外觀｜作息 兩個分頁、預設外觀', JSON.stringify([r.tabs, r.lookFirst]), JSON.stringify([['外觀*', '作息'], true]));
     t.eq('切到作息：記住、預設是作息第一筆的地圖、下拉列路網的地圖', JSON.stringify([r.remembered, r.mapSel, r.hasMaps]), JSON.stringify(['sched', 'm_04x05/trump-inn-f1', true]));

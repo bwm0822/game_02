@@ -53,7 +53,7 @@
                  "template":"..\/..\/templates\/exit_door.tj",
                  "x":128,
                  "y":320
-                },
+                }, 
                 {
                  "id":11,
                  "template":"..\/..\/templates\/prefabs\/bench-01.tj",
