@@ -3,14 +3,14 @@ import DB from '../data/db.js'
 import {GM} from '../core/setting.js'
 import Local from '../infra/local.js'
 import {evalCond} from '../systems/script.js'
-import {outOf} from '../data/recipecheck.js'
+import {outOf, placesOf, HAND} from '../data/recipecheck.js'
 const _tag = 'craft';
 
 //--------------------------------------------------
 // 類別 : 元件(component)
 // 標籤 : craft
 // 功能 : 玩家照 recipe.json 做東西(docs/crafting.md)：材料從包包扣、走持續動作(root.busy)，每做好一個扣一次材料
-//  station＝工作站名(usage.json 的 station)，null＝隨手做；工作站看得到 at 是它的＋隨手做的
+//  station＝工作站名(usage.json 的 station)，null＝隨手做(hand)；只看得到 at 有這個地點的配方
 //  中斷：已做好的留著，正在做的那個不扣材料
 //--------------------------------------------------
 const _lab = (id)=>DB.item(id)?.lab || id;
@@ -36,7 +36,7 @@ export class COM_Craft extends Com
 
     _usable(r, station)
     {
-        return r && (!r.at || r.at === station) && evalCond(r.if);
+        return r && placesOf(r).includes(station ?? HAND) && evalCond(r.if);
     }
 
     // 看得到的配方 [[id, recipe]]，照 recipe.json 的順序

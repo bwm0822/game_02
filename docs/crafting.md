@@ -5,8 +5,8 @@
 ## 1. 玩起來
 
 1. **打開製作面板**：
-   - **隨手做**：主畫面 ⚒️ 鈕或 `C` 鍵（閒著才開；焦點在輸入框時不算），列 `at` 沒寫的配方
-   - **工作站**：左鍵點灶／鍋子／工作台（act `craft`）＝走到互動點後打開，列**這個工作站的＋隨手做的**配方
+   - **隨手做**：主畫面 ⚒️ 鈕或 `C` 鍵（閒著才開；焦點在輸入框時不算），列 `at` 有 `hand` 的配方
+   - **工作站**：左鍵點灶／鍋子／工作台（act `craft`）＝走到互動點後打開，**只列 `at` 有這個工作站的**配方（2026-12-15 定案：灶＝只有料理，不混隨手做的）
 2. **左欄**：最上面是在哪（隨手做／工作站的 `lab`），「☐ 只顯示能做的」（記在面板上，同一次遊戲期間再打開還是一樣，不存檔），下面照 `grp` 分組列配方（順序照 recipe.json），**材料或工具不夠的也列、半透明**（一般配方都看得到）。
 3. **右欄**：成品圖示／名字／說明、每種材料「包包有幾個／要幾個」（不夠紅字）、工具（沒有紅字）、每個幾分鐘；底下 `－ 數量 ＋`（1～材料夠做的上限）、「製作」（做不了＝灰）。
 4. **按製作**：面板關掉，玩家進持續動作（頭上 ⚒，每回合 1 分鐘、停 `GM.CRAFT_SPEED` ms）。每 `time` 回合做好一個：**這時才從包包扣材料**、成品進包包（滿了掉腳邊）、訊息 `_craft_get`。做完 N 個自動結束。
@@ -17,7 +17,7 @@
 ```json
 {
   "plank": {"grp": "material", "at": "bench", "in": {"wood": 1}, "tool": "axe", "out": {"id": "plank", "n": 2}, "time": 20},
-  "torch": {"grp": "tool", "in": {"wood": 1}, "out": "torch", "time": 10}
+  "torch": {"grp": "tool", "at": "hand", "in": {"wood": 1}, "out": "torch", "time": 10}
 }
 ```
 
@@ -26,15 +26,15 @@
 | key | 配方 id（ASCII），通常＝成品 id；同一個成品兩種做法另取名 |
 | `out` | 成品 item id，或 `{id, n}`＝一次做出 n 個（`recipecheck.js` 的 `outOf()`） |
 | `in` | 材料 `{item id: 數量}`，做一個扣一次 |
-| `at` | 工作站名；沒寫＝隨手做 |
+| `at` | **必填**，在哪做：`hand`＝隨手做，或工作站名；可以寫陣列＝好幾個地方都能做（如 `["hand","stove"]`，`recipecheck.js` 的 `placesOf()`） |
 | `tool` | 選填，裝備或包包裡要有一樣 `cat_sub` 含它的道具（不消耗、不用拿出來） |
 | `time` | 做一個幾分鐘（遊戲時間） |
-| `grp` | 分類，面板分組，文字＝`local.json` 的 `craft.<grp>`（`food`／`tool`／`material`） |
+| `grp` | 分類，面板分組，文字＝`local.json` 的 `craft.<grp>`（`food` 料理／`tool` 工具／`material` 加工＝做別的東西用的半成品，如木板） |
 | `if` | 選填，條件式（`script.js` 的 `evalCond`，可用 `item:<id>`、quality）；不成立＝**看不到也做不了**。之後靈感筆記本＝寫 quality 讓它成立 |
 
 名字／說明用成品 item 的文字，配方本身沒有要翻的字。
 
-`scripts/recipe.js`（邏輯在 `src/data/recipecheck.js`）：成品／材料不在 item.json、數量不是正整數、`at` 不是工作站、`tool` 沒有道具的 `cat_sub` 對得到、`if` 用到沒宣告的 quality、`grp` 沒有 local → 錯誤；沒寫 grp、不認識的欄位 → 警告。
+`scripts/recipe.js`（邏輯在 `src/data/recipecheck.js`）：成品／材料不在 item.json、數量不是正整數、沒寫 `at`、`at` 不是 `hand` 也不是工作站、`tool` 沒有道具的 `cat_sub` 對得到、`if` 用到沒宣告的 quality、`grp` 沒有 local → 錯誤；沒寫 grp、不認識的欄位 → 警告。
 
 ## 3. 工作站
 
@@ -48,11 +48,11 @@
 
 | 檔案 | 內容 |
 |---|---|
-| `src/components/com_craft.js`（玩家） | `root.recipesAt(station)`＝看得到的 `[[id, recipe]]`（`station` null＝隨手做）、`root.craftable(rid)`＝材料／工具夠做幾個（不看工作站）、`root.craft(rid, n, station)`＝開始做（不在這個工作站／`if` 不成立／缺工具／材料不夠＝回 false＋訊息） |
+| `src/components/com_craft.js`（玩家） | `root.recipesAt(station)`＝看得到的 `[[id, recipe]]`（`station` null＝`hand`，只列 `at` 有它的）、`root.craftable(rid)`＝材料／工具夠做幾個（不看工作站）、`root.craft(rid, n, station)`＝開始做（不在這個工作站／`if` 不成立／缺工具／材料不夠＝回 false＋訊息） |
 | `src/ui/uicraft.js` | ui.json `panels.craft`（`where`／`only`／`list`／`detail`／`dec`／`num`／`inc`／`make`）；配方列自己組（`uButton` 的 ITEM 樣式把圖片 icon 當文字會壞），`show(owner)`／`toggle(owner)`，owner null＝隨手做 |
 | `src/data/db.js` | `DB.recipe(id)`／`DB.recipes()` |
 | `src/core/setting.js` | `GM.CRAFT`（act）、`GM.CRAFT_SPEED`（30 ms）、`UI.TAG.CRAFT` |
-| `src/ui/uidebuger.js` | 除錯指令 `craft <配方> [數量] [工作站]`（不用站在工作站旁，工作站沒給＝配方的 `at`） |
+| `src/ui/uidebuger.js` | 除錯指令 `craft <配方> [數量] [工作站]`（不用站在工作站旁，工作站沒給＝配方 `at` 的第一個） |
 
 拿掉的：`UiManufacture`／`panels.manufacture`、item.json 的 `make`／`cook`、`GM.COOK`、`UiInfo.addMake`。ui.json 的 `matgrid`／`output` 型別（`MatSlot`／`OutputSlot`）留著，目前沒人用。
 

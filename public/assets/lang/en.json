@@ -3657,8 +3657,8 @@
     }
   },
   "ui.craft.material": {
-    "材料": {
-      "t": "Materials",
+    "加工": {
+      "t": "Processed",
       "r": "mt"
     }
   },

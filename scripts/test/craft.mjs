@@ -8,10 +8,11 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
 
 run('製作', async t => {
     await t.newGame();
-    // 測試用配方：塞進 DB（tool＝要斧頭、if＝包包有蘋果才看得到）
+    // 測試用配方：塞進 DB（tool＝要斧頭、if＝包包有蘋果才看得到、both＝隨手做跟灶都能做）
     await t.eval(d => Object.assign(d.DB.recipes(), {
-        t_tool: {grp:'tool', in:{wood:1}, out:'torch', time:2, tool:'axe'},
-        t_if:   {grp:'food', in:{wood:1}, out:'torch', time:2, if:'item:apple'},
+        t_tool: {grp:'tool', at:'hand', in:{wood:1}, out:'torch', time:2, tool:'axe'},
+        t_if:   {grp:'food', at:'hand', in:{wood:1}, out:'torch', time:2, if:'item:apple'},
+        t_both: {grp:'food', at:['hand', 'stove'], in:{wood:1}, out:'torch', time:2},
     }));
 
     const bad = await t.eval(d => d.DB.itemIds().filter(id => (d.DB.item(id).effects ?? []).some(e => e.key === 'hunger' && (e.m ?? 0) > 0)));
@@ -28,7 +29,8 @@ run('製作', async t => {
 
     const hand = await ids(t, null), stove = await ids(t, 'stove');
     t.check('隨手做看得到火把、看不到熟肉', hand.includes('torch') && !hand.includes('cooked_meat'), hand.join(','));
-    t.check('灶看得到熟肉＋隨手做的火把', stove.includes('cooked_meat') && stove.includes('torch'), stove.join(','));
+    t.check('灶只看得到自己的（熟肉），看不到隨手做的火把', stove.includes('cooked_meat') && !stove.includes('torch'), stove.join(','));
+    t.check('at 寫陣列：隨手做跟灶都看得到', hand.includes('t_both') && stove.includes('t_both'));
 
     const w0 = await has(t, 'wood'), tc0 = await has(t, 'torch');
     t.eq('沒材料夠做 0 個', await t.eval((d, w) => d.GM.player.craftable('torch') - w, w0), 0);
@@ -109,7 +111,7 @@ run('製作', async t => {
     {
         t.eq('灶的面板工作站＝stove', st, 'stove');
         const r2 = await t.eval(d => d.Ui.get(d.UI.TAG.CRAFT)._rows.map(b => b.rid));
-        t.check('灶的面板有熟肉＋火把', r2.includes('cooked_meat') && r2.includes('torch'), r2.join(' '));
+        t.check('灶的面板只有料理（有熟肉、沒有火把）', r2.includes('cooked_meat') && !r2.includes('torch'), r2.join(' '));
         await t.eval(d => d.Ui.get(d.UI.TAG.CRAFT).close());
 
         // 舊存檔：灶的 manu.storage 裡有東西 → 玩家用灶時還回包包，之後不存
@@ -148,7 +150,7 @@ run('製作', async t => {
             return (b.pts ?? b._pts ?? []).map(p => ({x:b.x + p.x, y:b.y + p.y})).map(p => d.game.scene.getScene('GameScene').map.isStandable(p));
         });
         t.check('工作台的互動點都站得上去', pts.length === 2 && pts.every(Boolean), JSON.stringify(pts));
-        t.check('工作台：有木板、魚竿、火把，沒有熟肉', ['plank', 'fishing_rod', 'torch'].every(id => bench[2].includes(id)) && !bench[2].includes('cooked_meat'), bench[2].join(' '));
+        t.check('工作台：只有木板、魚竿（沒有火把、熟肉）', ['plank', 'fishing_rod'].every(id => bench[2].includes(id)) && !['torch', 'cooked_meat'].some(id => bench[2].includes(id)), bench[2].join(' '));
         await t.eval(d => d.Ui.get(d.UI.TAG.CRAFT).close());
         const p0 = await has(t, 'plank');
         await t.give('wood', 1);

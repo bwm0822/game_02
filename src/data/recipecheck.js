@@ -9,6 +9,12 @@ export function stationsOf(usages)
     return new Set(Object.keys(usages ?? {}).filter(u=>capsOf(u, usages).includes('manu')).map(u=>usages[u].station ?? u));
 }
 
+// 隨手做的地點名
+export const HAND = 'hand';
+
+// at 可以是一個地點或陣列；回傳陣列（沒寫＝[]）
+export const placesOf = (r)=>r?.at === undefined ? [] : [].concat(r.at);
+
 // out 可以是 id 或 {id, n}
 export const outOf = (r)=>typeof r?.out === 'string' ? {id:r.out, n:1} : {id:r?.out?.id, n:r?.out?.n ?? 1};
 
@@ -41,7 +47,13 @@ export function checkRecipes(recipes, {items={}, usages={}, local={}, qualities=
         }
 
         if(!posInt(r.time)) {report('error', where, `time 要是正整數分鐘（${r.time}）`);}
-        if(r.at !== undefined && !stations.has(r.at)) {report('error', where, `at:${r.at} 不是工作站（usage.json 有 manu 能力的 usage／station：${[...stations].join('、') || '沒有'}）`);}
+        const at = placesOf(r);
+        if(!at.length) {report('error', where, `缺 at（在哪做：${HAND}＝隨手做，或工作站名，可以寫陣列）`);}
+        for(const p of at)
+        {
+            if(p !== HAND && !stations.has(p)) {report('error', where, `at:${p} 不是 ${HAND} 也不是工作站（usage.json 有 manu 能力的 usage／station：${[...stations].join('、') || '沒有'}）`);}
+        }
+        if(new Set(at).size !== at.length) {report('warn', where, 'at 有重複的地點');}
         if(r.tool !== undefined && !toolCats.has(r.tool)) {report('error', where, `tool:${r.tool} 沒有道具的 cat_sub 是它`);}
 
         if(r.if !== undefined)

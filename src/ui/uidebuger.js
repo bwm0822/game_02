@@ -74,7 +74,7 @@ function cmd_craft(args)
     const [, rid, n='1', station] = args;
     if(!DB.recipe(rid)) {this.print('[color=yellow]用法: craft <配方 id> [數量] [工作站][/color]\n'); return;}
     this.print(`夠做 ${GM.player.craftable(rid)} 個\n`);
-    if(GM.player.craft(rid, Number(n), station ?? DB.recipe(rid).at ?? null)) {this.close();}
+    if(GM.player.craft(rid, Number(n), station ?? [].concat(DB.recipe(rid).at ?? [])[0])) {this.close();}
 }
 
 function cmd_q(args)
