@@ -469,6 +469,13 @@ export class GameScene extends Scene
             else if(GM.player?.sta===GM.ST.AIM) {GM.player.aimCancel(); UiCursor.set();}
         });
 
+        // C＝隨手做的製作面板（打字中不算）
+        this.input.keyboard.on('keydown-C', ()=>{
+            if(/^(INPUT|TEXTAREA)$/.test(document.activeElement?.tagName)) {return;}
+            if(GM.player?.sta!==GM.ST.IDLE && !Ui.get(UI.TAG.CRAFT)?.isOpen) {return;}
+            Ui.get(UI.TAG.CRAFT)?.toggle(null);
+        });
+
         //this.keys = this.input.keyboard.createCursorKeys();
         //this.input.keyboard.on('keydown',()=>{this.keyin();})
     }
@@ -848,7 +855,7 @@ export class GameScene extends Scene
                     Ui.get(UI.TAG.CHANGESCENE).start(()=>{this.gotoScene(config);})
                 })
                 .on('gameover',()=>{this.gameOver();})
-                .on('stove',(owner)=>{Ui.on(UI.TAG.MANUFACTURE,owner);})
+                .on('stove',(owner)=>{Ui.on(UI.TAG.CRAFT,owner);})
                 .on('clearpath',()=>{this.clearPath();})
                 .on('fill',()=>{this.fill();})
                 .on('place',(dat,ent)=>{this.enterPlaceMode(dat,ent);})

@@ -1056,6 +1056,34 @@
     "lab": "通勤",
     "grp": "sched"
   },
+  "craft": {
+    "lab": "製作",
+    "grp": "craft"
+  },
+  "craft_hand": {
+    "lab": "隨手做",
+    "grp": "craft"
+  },
+  "craft_only": {
+    "lab": "只顯示能做的",
+    "grp": "craft"
+  },
+  "craft_mats": {
+    "lab": "材料",
+    "grp": "craft"
+  },
+  "craft_tool": {
+    "lab": "工具",
+    "grp": "craft"
+  },
+  "craft_time": {
+    "lab": "時間",
+    "grp": "craft"
+  },
+  "craft_minutes": {
+    "lab": "每個 {#n} 分鐘",
+    "grp": "craft"
+  },
   "craft.food": {
     "lab": "料理",
     "grp": "craft"

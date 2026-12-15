@@ -6,6 +6,7 @@ import UiProfile from '../ui/uiprofile.js'
 import UiAbility from '../ui/uiability.js'
 import UiDebuger from '../ui/uidebuger.js'
 import UiMisc from '../ui/uimisc.js'
+import UiCraft from '../ui/uicraft.js'
 import Ui from './uicommon.js'
 
 // 版面在 ui.json 的 panels.main；按鈕的 click 呼叫下面的 _xxx()，技能格是 abslot
@@ -41,6 +42,7 @@ export default class UiMain extends UiFrame
     _profile() {UiProfile.toggle(this.player);}
     _misc() {UiMisc.toggle(this.player);}
     _ability() {UiAbility.toggle();}
+    _craft() {UiCraft.toggle(null);}
     _next() {this.player.next();}
     _step() {this.player.dbgStep();}
     _menu() {this.close(); this.send('menu');} 

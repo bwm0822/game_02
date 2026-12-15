@@ -64,4 +64,40 @@ run('製作', async t => {
     t.check('if 成立就看得到', (await ids(t, null)).includes('t_if'));
 
     t.eq('不在灶旁邊（station=null）做不了熟肉', await t.eval(d => d.GM.player.craft('cooked_meat', 1)), false);
+
+    // 製作面板
+    const rows = t2 => t2.eval(d => d.Ui.get(d.UI.TAG.CRAFT)._rows.map(b => `${b.rid}:${b.alpha}`));
+    await t.give('wood', 2 - await has(t, 'wood'));
+    await t.page.keyboard.press('KeyC');
+    await sleep(200);
+    t.eq('按 C 打開製作面板', await t.eval(d => d.Ui.get(d.UI.TAG.CRAFT).isOpen), true);
+    const r1 = await rows(t);
+    t.check('隨手做面板列出火把、沒有熟肉', r1.some(s => s.startsWith('torch:')) && !r1.some(s => s.startsWith('cooked_meat:')), r1.join(' '));
+    t.eq('選中第一筆，數量 1', await t.eval(d => {const p = d.Ui.get(d.UI.TAG.CRAFT); return `${p._rid}:${p._n}`;}), `${r1[0].split(':')[0]}:1`);
+    await t.eval(d => {const p = d.Ui.get(d.UI.TAG.CRAFT); p._select('torch'); p.inc(); p.inc(); p.inc();});
+    t.eq('＋ 不會超過材料夠做的數量（2 根木頭）', await t.eval(d => d.Ui.get(d.UI.TAG.CRAFT)._n), 2);
+    await t.eval(d => {const p = d.Ui.get(d.UI.TAG.CRAFT); p._onlyCan = true; p._fillList();});
+    t.check('只顯示能做的：全部都能做', (await rows(t)).every(s => s.endsWith(':1')), (await rows(t)).join(' '));
+    const tc1 = await has(t, 'torch');
+    await t.eval(d => d.Ui.get(d.UI.TAG.CRAFT).make());
+    t.eq('按製作：面板關起來', await t.eval(d => d.Ui.get(d.UI.TAG.CRAFT).isOpen), false);
+    await t.waitFor(d => d.GM.player.sta === 'idle', {what:'面板做的火把'});
+    t.eq('面板做了 2 把', await has(t, 'torch'), tc1 + 2);
+
+    await t.gotoMap('m_04x05/trump-inn-f1');
+    const st = await t.eval(d => {
+        const s = d.objs().find(g => g.usage === 'stove' || g.usage === 'pot');
+        if(!s) return null;
+        d.Ui.get(d.UI.TAG.CRAFT)._onlyCan = false;
+        d.Ui.get(d.UI.TAG.CRAFT).show(s);
+        return d.Ui.get(d.UI.TAG.CRAFT).station;
+    });
+    t.check('旅館有灶', st !== null);
+    if (st !== null)
+    {
+        t.eq('灶的面板工作站＝stove', st, 'stove');
+        const r2 = await t.eval(d => d.Ui.get(d.UI.TAG.CRAFT)._rows.map(b => b.rid));
+        t.check('灶的面板有熟肉＋火把', r2.includes('cooked_meat') && r2.includes('torch'), r2.join(' '));
+        await t.eval(d => d.Ui.get(d.UI.TAG.CRAFT).close());
+    }
 });

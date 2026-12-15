@@ -249,6 +249,7 @@
         {"type": "button", "icon": "👤", "click": "_profile", "align": "bottom"},
         {"type": "button", "icon": "📖", "click": "_misc", "align": "bottom"},
         {"type": "button", "icon": "🧠", "click": "_ability", "align": "bottom"},
+        {"type": "button", "icon": "⚒️", "click": "_craft", "align": "bottom"},
         {
           "type": "panel",
           "orientation": "y",
@@ -841,32 +842,52 @@
         }
       ]
     },
-    "manufacture": {
+    "craft": {
       "anchor": "left-top",
-      "width": 500,
-      "height": 500,
+      "width": 560,
+      "height": 460,
       "orientation": "y",
       "space": "FRAME",
       "bg": true,
       "children": [
-        {"type": "top", "lab": "manufacture"},
+        {"type": "top", "lab": "craft"},
         {
           "type": "panel",
           "space": {"item": 10},
           "expand": true,
           "proportion": 1,
           "children": [
-            {"type": "scroll", "id": "menu", "width": 100},
             {
               "type": "panel",
               "orientation": "y",
-              "space": {"left": 0, "bottom": 10, "top": 0, "right": 0, "item": 50},
+              "space": {"item": 5},
+              "expand": true,
+              "children": [
+                {"type": "text", "id": "where", "align": "left"},
+                {"type": "button", "id": "only", "style": "check", "lab": "craft_only", "click": "onOnly", "align": "left"},
+                {"type": "scroll", "id": "list", "width": 200, "proportion": 1}
+              ]
+            },
+            {
+              "type": "panel",
+              "orientation": "y",
+              "space": {"item": 10},
               "expand": true,
               "proportion": 1,
               "children": [
-                {"type": "matgrid", "id": "mats", "change": "check"},
-                {"type": "output", "id": "output", "change": "check"},
-                {"type": "button", "id": "make", "lab": "manufacture", "click": "make"}
+                {"type": "scroll", "id": "detail", "bg": "DARK", "space": 10, "expand": true, "proportion": 1},
+                {
+                  "type": "panel",
+                  "space": {"item": 10},
+                  "expand": true,
+                  "children": [
+                    {"type": "button", "id": "dec", "icon": "－", "click": "dec"},
+                    {"type": "text", "id": "num"},
+                    {"type": "button", "id": "inc", "icon": "＋", "click": "inc"},
+                    {"type": "spacer"},
+                    {"type": "button", "id": "make", "lab": "make", "click": "make"}
+                  ]
+                }
               ]
             }
           ]

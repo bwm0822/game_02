@@ -101,7 +101,7 @@ export default class UiInv extends UiFrame {
 
 > 全數 `extends UiFrame`，在 `ui.js` 的 `createUI()` 中 new 出來，除非特別註明。
 
-**物品/裝備/交易**：`uiinv.js`（背包+裝備）、`uistorage.js`（外部容器）、`uitrade.js`（NPC 交易）、`uisteal.js`（偷竊）、`uimanufacture.js`（製作台）、`uicount.js`（拆分數量 Promise 彈窗）
+**物品/裝備/交易**：`uiinv.js`（背包+裝備）、`uistorage.js`（外部容器）、`uitrade.js`（NPC 交易）、`uisteal.js`（偷竊）、`uicraft.js`（製作：隨手做／工作站，見 [crafting-plan.md](crafting-plan.md)）、`uicount.js`（拆分數量 Promise 彈窗）
 
 **角色/能力**：`uiprofile.js`（角色屬性）、`uiability.js`（技能樹）、`uieffect.js`（buff/debuff 常駐列）、`uiobserve.js`（觀察 NPC 資訊卡）
 

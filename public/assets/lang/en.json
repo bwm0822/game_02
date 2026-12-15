@@ -3685,5 +3685,47 @@
       "t": "Stopped. Made {#count}",
       "r": "mt"
     }
+  },
+  "ui.craft": {
+    "製作": {
+      "t": "Craft",
+      "r": "mt"
+    }
+  },
+  "ui.craft_hand": {
+    "隨手做": {
+      "t": "By hand",
+      "r": "mt"
+    }
+  },
+  "ui.craft_only": {
+    "只顯示能做的": {
+      "t": "Only craftable",
+      "r": "mt"
+    }
+  },
+  "ui.craft_mats": {
+    "材料": {
+      "t": "Materials",
+      "r": "mt"
+    }
+  },
+  "ui.craft_tool": {
+    "工具": {
+      "t": "Tool",
+      "r": "mt"
+    }
+  },
+  "ui.craft_time": {
+    "時間": {
+      "t": "Time",
+      "r": "mt"
+    }
+  },
+  "ui.craft_minutes": {
+    "每個 {#n} 分鐘": {
+      "t": "{#n} min each",
+      "r": "mt"
+    }
   }
 }

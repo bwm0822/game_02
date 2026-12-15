@@ -26,7 +26,7 @@ import UiMessage  from './uimessage.js'
 import UiPopup  from './uipopup.js'
 import UiChangeScene  from './uichangescene.js'
 import UiGameOver  from './uigameover.js'
-import UiManufacture  from './uimanufacture.js'
+import UiCraft  from './uicraft.js'
 import UiCover  from './uicover.js'
 import UiDragged  from './uidragged.js'
 import UiMisc  from './uimisc.js'
@@ -75,7 +75,7 @@ export default function createUI(scene)
     new UiMapLegend(scene);
 
     new UiTime(scene);              // 19
-    new UiManufacture(scene);       // 3
+    new UiCraft(scene);             // 3
     new UiProfile(scene);           // 4
     
     

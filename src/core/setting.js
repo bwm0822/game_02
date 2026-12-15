@@ -513,7 +513,7 @@ export const UI =
         GAMEOVER:'gameover',
         SETTING:'setting',
         SELECT:'select',
-        MANUFACTURE:'manufacture',
+        CRAFT:'craft',
         COVER:'cover',
         DRAGGED:'dragged',
         MISC:'misc',
