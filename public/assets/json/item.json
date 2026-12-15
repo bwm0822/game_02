@@ -3143,5 +3143,136 @@
       "sprite": "sword-bronze",
       "scale": 0.25
     }
+  },
+  "seed_carrot": {
+    "cat": "CAT_ITEM",
+    "cat_sub": [
+      "seed"
+    ],
+    "icon": "icons:198",
+    "gold": 5,
+    "cps": 20,
+    "lab": "蘿蔔種子",
+    "des": "種在田裡，每天澆水，三天收成",
+    "grow": {
+      "days": 3,
+      "out": {
+        "id": "carrot",
+        "n": 2
+      },
+      "fert": 1,
+      "img": [
+        "icons:196",
+        "icons:197",
+        "icons:230"
+      ]
+    }
+  },
+  "seed_potato": {
+    "cat": "CAT_ITEM",
+    "cat_sub": [
+      "seed"
+    ],
+    "icon": "icons:198",
+    "gold": 5,
+    "cps": 20,
+    "lab": "馬鈴薯種子",
+    "des": "種在田裡，每天澆水，四天收成",
+    "grow": {
+      "days": 4,
+      "out": {
+        "id": "potato",
+        "n": 3
+      },
+      "fert": 1,
+      "img": [
+        "icons:196",
+        "icons:197",
+        "icons:232"
+      ]
+    }
+  },
+  "seed_tomato": {
+    "cat": "CAT_ITEM",
+    "cat_sub": [
+      "seed"
+    ],
+    "icon": "icons:198",
+    "gold": 5,
+    "cps": 20,
+    "lab": "番茄種子",
+    "des": "種在田裡，每天澆水，五天收成",
+    "grow": {
+      "days": 5,
+      "out": {
+        "id": "tomato",
+        "n": 3
+      },
+      "fert": 1,
+      "img": [
+        "icons:196",
+        "icons:197",
+        "icons:233"
+      ]
+    }
+  },
+  "carrot": {
+    "cat": "CAT_FOOD",
+    "icon": "icons:230",
+    "gold": 8,
+    "effects": [
+      {
+        "scope": "self",
+        "key": "hunger",
+        "m": -0.05
+      }
+    ],
+    "cps": 20,
+    "useable": true,
+    "lab": "蘿蔔",
+    "des": "可以生吃，煮過更好"
+  },
+  "potato": {
+    "cat": "CAT_FOOD",
+    "icon": "icons:232",
+    "gold": 8,
+    "effects": [
+      {
+        "scope": "self",
+        "key": "hunger",
+        "m": -0.05
+      }
+    ],
+    "cps": 20,
+    "useable": true,
+    "lab": "馬鈴薯",
+    "des": "可以生吃，煮過更好"
+  },
+  "tomato": {
+    "cat": "CAT_FOOD",
+    "icon": "icons:233",
+    "gold": 8,
+    "effects": [
+      {
+        "scope": "self",
+        "key": "hunger",
+        "m": -0.05
+      }
+    ],
+    "cps": 20,
+    "useable": true,
+    "lab": "番茄",
+    "des": "可以生吃，煮過更好"
+  },
+  "fertilizer": {
+    "cat": "CAT_ITEM",
+    "cat_sub": [
+      "fertilizer"
+    ],
+    "icon": "icons:322",
+    "gold": 8,
+    "cps": 20,
+    "lab": "肥料",
+    "des": "施在作物上，收成會多一些"
   }
 }

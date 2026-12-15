@@ -3793,5 +3793,75 @@
       "t": "A wooden workbench for hammering things together.",
       "r": "mt"
     }
+  },
+  "item.seed_carrot": {
+    "蘿蔔種子": {
+      "t": "Carrot Seeds",
+      "r": "mt"
+    },
+    "種在田裡，每天澆水，三天收成": {
+      "t": "Plant in a field and water daily; ready in 3 days",
+      "r": "mt"
+    }
+  },
+  "item.seed_potato": {
+    "馬鈴薯種子": {
+      "t": "Potato Seeds",
+      "r": "mt"
+    },
+    "種在田裡，每天澆水，四天收成": {
+      "t": "Plant in a field and water daily; ready in 4 days",
+      "r": "mt"
+    }
+  },
+  "item.seed_tomato": {
+    "番茄種子": {
+      "t": "Tomato Seeds",
+      "r": "mt"
+    },
+    "種在田裡，每天澆水，五天收成": {
+      "t": "Plant in a field and water daily; ready in 5 days",
+      "r": "mt"
+    }
+  },
+  "item.carrot": {
+    "蘿蔔": {
+      "t": "Carrot",
+      "r": "mt"
+    },
+    "可以生吃，煮過更好": {
+      "t": "Edible raw, better cooked",
+      "r": "mt"
+    }
+  },
+  "item.potato": {
+    "馬鈴薯": {
+      "t": "Potato",
+      "r": "mt"
+    },
+    "可以生吃，煮過更好": {
+      "t": "Edible raw, better cooked",
+      "r": "mt"
+    }
+  },
+  "item.tomato": {
+    "番茄": {
+      "t": "Tomato",
+      "r": "mt"
+    },
+    "可以生吃，煮過更好": {
+      "t": "Edible raw, better cooked",
+      "r": "mt"
+    }
+  },
+  "item.fertilizer": {
+    "肥料": {
+      "t": "Fertilizer",
+      "r": "mt"
+    },
+    "施在作物上，收成會多一些": {
+      "t": "Apply to a crop for a bigger harvest",
+      "r": "mt"
+    }
   }
 }
