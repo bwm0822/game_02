@@ -80,6 +80,12 @@ run('釣魚', async t => {
     await t.waitFor(d => d.GM.player.sta === 'busy', {what: '拋竿後進入釣魚中'});
     const cast = await ev(`return {bob: !!com._angler?.bob, x: com._angler?.x, y: com._angler?.y};`);
     t.check('浮標落在點的位置', cast.bob && cast.x === 0 && cast.y === 48, JSON.stringify(cast));
+    const tip = await ev(`const a = com._angler, tp = pl.itemTip(a.rod, a.tip), sp = pl.view._held?.[0];
+        const b = sp?.getBounds();
+        return {tp, b: b && {l: b.left, r: b.right, t: b.top, bt: b.bottom}, line: a.line.active};`);
+    const onEdge = ({tp, b}) => tp && b && tp.x > b.l - 1 && tp.x < b.r + 1 && tp.y > b.t - 1 && tp.y < b.bt + 1
+        && Math.min(Math.abs(tp.x - b.l), Math.abs(tp.x - b.r), Math.abs(tp.y - b.t), Math.abs(tp.y - b.bt)) < 1.5;
+    t.check('釣線從竿頭開始（在竿圖外框的邊上）', tip.line && onEdge(tip), JSON.stringify(tip));
     await new Promise(r => setTimeout(r, 1500));
     t.check('釣魚中回合自己在跑', (await t.eval(d => d.TimeSystem.toTotalMinutes(d.TimeSystem.time))) - t0 >= 3);
     await ev(`pl.busyClick({x: 0, y: 0});`);

@@ -31,7 +31,7 @@
 **prefab.json `pond-01`**：4×3 格水（`terrain_tiles_v2:153`）、錨點在水面上緣中間、`hoverPoly` 切角八邊形、岸邊 14 個 `pts`；放在 `m_04x06` 的 `obj` 層（錨點格 (54, 6)）。
 
 **item.json**：
-- 魚竿 `fishing_rod`：`CAT_EQUIP`、`cat_sub:["rod"]`、`rod:{range, speed}`（拋竿範圍格數、釣魚中每回合 ms）
+- 魚竿 `fishing_rod`：`CAT_EQUIP`、`cat_sub:["rod"]`、`rod:{range, speed, tip?}`（拋竿範圍格數、釣魚中每回合 ms、竿頭＝魚竿圖上的比例 `[u,v]`，沒寫＝`[0.5,0]` 上緣中間）；釣線每幀從竿頭（`root.itemTip(id, tip)`＝手上那件道具圖上一點的世界座標）畫到浮標
 - 魚：`fish:{size, bite, window}`——`size` 1～3（魚影長＝8＋size×6 px）、`bite` 每回合咬鉤機率、`window` 反應窗 ms
 
 | 魚 | size | bite | window | 出現 |
@@ -77,7 +77,6 @@
 | 池塘水面 | `terrain_tiles_v2:153` 拼 4×3 | 畫一張池塘圖 |
 | 魚影 | Graphics 半透明深色橢圓 | 魚剪影圖 |
 | 浮標、釣線 | Graphics 紅白圓點、白線 | 浮標圖 |
-| 魚竿 | `staff-oak`／`staff-oak-icon` | 魚竿圖＋icon |
 | 鯉魚、鯰魚 icon | `icons:259`（同 raw_fish） | 每種魚一張 icon |
 | 揮竿動作 | `anim_melee`（武器揮擊） | `anim.json` 新增 `cast` |
 | 瞄準游標 | `fish` 借 `GM.ICON.TOOL` | 釣魚游標 |

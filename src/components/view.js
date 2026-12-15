@@ -1586,6 +1586,18 @@ export class RoleView extends View
         this._measure();
     }
 
+    // 手上那件道具圖上一點的世界座標：u/v＝圖片比例(0,0 左上)，沒寫＝上緣中間；道具不在手上＝null
+    _itemTip(id, [u, v]=[0.5, 0])
+    {
+        const key = DB.item(id)?.equip?.sprite?.split(':')[0];
+        if(!key) {return null;}
+        const sp = [...(this._held ?? []), ...(this._handSps ?? []), ...(this._weapon ?? [])]
+                    .find((s)=>s.visible && s.texture?.key === key);
+        if(!sp) {return null;}
+        const p = sp.getWorldTransformMatrix().transformPoint(u*sp.frame.width - sp.displayOriginX, v*sp.frame.height - sp.displayOriginY);
+        return {x:p.x, y:p.y};
+    }
+
     _isFaceRight() {return (this._shape.scaleX < 0) !== this._faceR;}
 
     // 往背對攻擊者的方向倒(+1:頭朝右)；沒有攻擊者時往面向的反方向倒
@@ -1681,6 +1693,7 @@ export class RoleView extends View
         root.fadout = this._fadout.bind(this);
         root.waitDying = ()=>this._dying ?? Promise.resolve();
         root.hold = this._hold.bind(this);
+        root.itemTip = this._itemTip.bind(this);
 
         // 3.註冊(event)給其他元件或外部呼叫
         root.on(GM.EVT.ONDEAD, this._ondead.bind(this));

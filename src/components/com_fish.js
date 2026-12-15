@@ -135,14 +135,14 @@ export class COM_Fish extends Com
         const spec = DB.item(rod.id)?.rod ?? {};
         taker.aim({range: spec.range ?? 4,
                    valid: (pt)=>this._inWater(pt),
-                   pick: (pt)=>this._cast(taker, pt, spec, putDown),
+                   pick: (pt)=>this._cast(taker, pt, {...spec, id:rod.id}, putDown),
                    cancel: ()=>putDown?.()});
     }
 
     async _cast(taker, pt, spec, putDown)
     {
         const {root} = this.ctx;
-        const f = this._angler = {taker, putDown, x:pt.x - root.x, y:pt.y - root.y};
+        const f = this._angler = {taker, putDown, rod:spec.id, tip:spec.tip, x:pt.x - root.x, y:pt.y - root.y};
         taker.face?.(pt);
         await taker.anim_melee?.({pos:pt});
         if(this._angler !== f) {return;}
@@ -152,6 +152,7 @@ export class COM_Fish extends Com
         this._layer.add([f.line, f.bob]);
         f.tw = this.scene.tweens.add({targets:f.bob, y:f.y + 1.5, duration:700, yoyo:true, repeat:-1, ease:'Sine.easeInOut'});
         this._drawLine();
+        this.scene.events.on('update', this._drawLine, this);
         taker.busy({
             speed: spec.speed ?? 150,
             step: ()=>this._fishStep(),
@@ -160,13 +161,14 @@ export class COM_Fish extends Com
         });
     }
 
-    // 釣線：從拿竿的人(約手的高度)到浮標，座標相對錨點
+    // 釣線：從竿頭(item.json rod.tip＝魚竿圖上的比例 [u,v]，沒寫＝上緣中間；拿不到＝約手的高度)到浮標，每幀畫，座標相對錨點
     _drawLine()
     {
         const {root} = this.ctx, f = this._angler;
-        if(!f?.line) {return;}
+        if(!f?.line?.active) {return;}
         const t = f.taker;
-        f.line.clear().lineStyle(1, 0xf0f0f0, 0.7).lineBetween(t.x - root.x, t.y - 24 - root.y, f.bob.x, f.bob.y);
+        const p = t.itemTip?.(f.rod, f.tip) ?? {x:t.x, y:t.y - 24};
+        f.line.clear().lineStyle(1, 0xf0f0f0, 0.7).lineBetween(p.x - root.x, p.y - root.y, f.bob.x, f.bob.y);
     }
 
     // 注意／咬鉤的擲骰(測試可以換掉 com._roll)
@@ -281,6 +283,7 @@ export class COM_Fish extends Com
         const f = this._angler;
         if(!f) {return;}
         this._angler = null;
+        this.scene.events.off('update', this._drawLine, this);
         if(f.biting) {clearTimeout(f.timer); f.biting(false); f.taker.pop?.();}
         if(f.fish?.s.g.active) {this.scene.tweens.killTweensOf(f.fish.s.g); this._wander(f.fish.s);}
         f.tw?.remove();
