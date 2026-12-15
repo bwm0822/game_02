@@ -5,8 +5,10 @@ import fs from 'fs'
 // 固定的 ui.json：斷言寫死 inv 的節點路徑，跟著真的版面走會一調就壞
 const UI_JSON = fs.readFileSync(process.env.UI_JSON ?? './scripts/test/fixtures/ui-tool.json', 'utf8');
 const LOCAL = fs.readFileSync('./public/assets/json/local.json', 'utf8');
-const UI_SRC = Object.fromEntries(fs.readdirSync('./src/ui').filter(f => /\{ui:'/.test(fs.readFileSync(`./src/ui/${f}`, 'utf8'))).map(f => [f, fs.readFileSync(`./src/ui/${f}`, 'utf8')]));
 const PANEL_IDS = [JSON.parse(UI_JSON).panels, JSON.parse(UI_JSON).templates].flatMap(Object.keys).join();
+// 只帶固定 ui.json 裡有面板的 class：之後新增的面板 class 不屬於這份固定版面，帶進來會變成「ui.json 沒有面板 X」
+const UI_SRC = Object.fromEntries(fs.readdirSync('./src/ui').map(f => [f, fs.readFileSync(`./src/ui/${f}`, 'utf8')])
+    .filter(([, s]) => (s.match(/\{ui:'([^']+)'/) ?? [])[1] in JSON.parse(UI_JSON).panels));
 const ROLE = fs.readFileSync('./public/assets/json/role.json', 'utf8');
 
 run('ui-tool', async t => {

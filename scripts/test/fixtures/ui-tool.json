@@ -331,7 +331,7 @@
         {
           "type": "tabs",
           "id": "tabs",
-          "tabs": [{"lab": "quest", "name": "quest"}, {"lab": "map", "name": "map"}],
+          "tabs": [{"lab": "quest", "name": "quest"}, {"lab": "map", "name": "map"}, {"lab": "org_title", "name": "title"}],
           "click": "onTab",
           "page": "sizer",
           "fill": "yes",
@@ -386,6 +386,18 @@
               "children": [
                 {"type": "scroll", "id": "mapList", "width": 200, "bg": "CLEAR"},
                 {"type": "scroll", "id": "mapView", "bg": "DARK", "scrollMode": "both", "content": "container", "expand": true, "proportion": 1}
+              ]
+            },
+            {
+              "type": "panel",
+              "id": "title",
+              "orientation": "y",
+              "space": "LRTBI_5",
+              "bg": "PRIMARY",
+              "expand": true,
+              "proportion": 1,
+              "children": [
+                {"type": "scroll", "id": "titleList", "bg": "DARK", "space": 10, "expand": true, "proportion": 1}
               ]
             }
           ]
@@ -523,38 +535,6 @@
           "expand": true,
           "proportion": 1,
           "children": [{"type": "pic", "id": "picB", "bg": "SLOT"}, {"type": "scroll", "id": "opts", "proportion": 1}]
-        }
-      ]
-    },
-    "manufacture": {
-      "anchor": "left-top",
-      "width": 500,
-      "height": 500,
-      "orientation": "y",
-      "space": "FRAME",
-      "bg": true,
-      "children": [
-        {"type": "top", "lab": "manufacture"},
-        {
-          "type": "panel",
-          "space": {"item": 10},
-          "expand": true,
-          "proportion": 1,
-          "children": [
-            {"type": "scroll", "id": "menu", "width": 100},
-            {
-              "type": "panel",
-              "orientation": "y",
-              "space": {"left": 0, "bottom": 10, "top": 0, "right": 0, "item": 50},
-              "expand": true,
-              "proportion": 1,
-              "children": [
-                {"type": "matgrid", "id": "mats", "change": "check"},
-                {"type": "output", "id": "output", "change": "check"},
-                {"type": "button", "id": "make", "lab": "manufacture", "click": "make"}
-              ]
-            }
-          ]
         }
       ]
     },

@@ -18,7 +18,17 @@ run('debuger', async t => {
         return {h: menu.height, gh: d.GM.h, scroll: !!menu.getChildren().find(c => c.type === 'rexScrollablePanel')};
     }, rowPath, i);
     // 用真的滑鼠點，才測得到點擊有沒有被其他物件擋住
+    // 選項在捲動清單下面（被遮住）就先捲過去，跟玩家用滾輪一樣
     const pick = async (value) => {
+        await t.eval((d, value) => {
+            const ui = d.game.scene.getScene('UI');
+            const all = ui.children.list.concat(...ui.children.list.filter(c => c.getAllChildren).map(c => c.getAllChildren()));
+            const btn = all.findLast(o => o.opt?.value === value);
+            if (!btn || btn.visible) return;
+            const menu = ui.children.list.findLast(o => o.repos);
+            menu?.getChildren().find(c => c.type === 'rexScrollablePanel')?.scrollToChild(btn, 'center');
+        }, value);
+        await frame();
         const p = await t.eval((d, value) => {
             const ui = d.game.scene.getScene('UI');
             const btn = ui.children.list.concat(...ui.children.list.filter(c => c.getAllChildren).map(c => c.getAllChildren()))
