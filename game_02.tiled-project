@@ -22,12 +22,14 @@
                 "case-01",
                 "chair-01",
                 "door-01",
+                "field-01",
                 "forge",
                 "grapetree",
                 "house-01",
                 "house-02",
                 "inn-01",
                 "mushtree",
+                "planter-01",
                 "pond-01",
                 "sign-01",
                 "stairdn-01",
@@ -112,6 +114,7 @@
                 "axe-5",
                 "bag",
                 "baked_apple",
+                "baked_potato",
                 "boots-clo-1",
                 "boots-clo-2",
                 "boots-clo-3",
@@ -197,6 +200,7 @@
                 "mushroom_soup",
                 "neck_01",
                 "plank",
+                "planter",
                 "plet",
                 "pot",
                 "potato",
@@ -220,6 +224,7 @@
                 "sword-5",
                 "tomato",
                 "torch",
+                "veggie_soup",
                 "wood"
             ],
             "valuesAsFlags": false
@@ -585,7 +590,14 @@
             "color": "#ffa0a0a4",
             "drawFill": true,
             "id": 13,
-            "members": [],
+            "members": [
+                {
+                    "name": "prefab",
+                    "propertyType": "PrefabId",
+                    "type": "string",
+                    "value": ""
+                }
+            ],
             "name": "plot",
             "type": "class",
             "useAs": [
@@ -598,13 +610,29 @@
             "id": 14,
             "members": [
                 {
+                    "name": "id",
+                    "propertyType": "ItemId",
+                    "type": "string",
+                    "value": ""
+                },
+                {
+                    "name": "count",
+                    "type": "int",
+                    "value": 1
+                },
+                {
+                    "name": "q",
+                    "type": "int",
+                    "value": 0
+                },
+                {
                     "name": "prefab",
                     "propertyType": "PrefabId",
                     "type": "string",
                     "value": ""
                 }
             ],
-            "name": "door",
+            "name": "planter",
             "type": "class",
             "useAs": [
                 "object"
@@ -622,7 +650,7 @@
                     "value": ""
                 }
             ],
-            "name": "bed",
+            "name": "door",
             "type": "class",
             "useAs": [
                 "object"
@@ -632,6 +660,24 @@
             "color": "#ffa0a0a4",
             "drawFill": true,
             "id": 16,
+            "members": [
+                {
+                    "name": "prefab",
+                    "propertyType": "PrefabId",
+                    "type": "string",
+                    "value": ""
+                }
+            ],
+            "name": "bed",
+            "type": "class",
+            "useAs": [
+                "object"
+            ]
+        },
+        {
+            "color": "#ffa0a0a4",
+            "drawFill": true,
+            "id": 17,
             "members": [
                 {
                     "name": "lit",
@@ -683,7 +729,7 @@
         {
             "color": "#ffa0a0a4",
             "drawFill": true,
-            "id": 17,
+            "id": 18,
             "members": [
                 {
                     "name": "text",
@@ -711,7 +757,7 @@
         {
             "color": "#ffa0a0a4",
             "drawFill": true,
-            "id": 18,
+            "id": 19,
             "members": [
                 {
                     "name": "prefab",
@@ -729,7 +775,7 @@
         {
             "color": "#ffa0a0a4",
             "drawFill": true,
-            "id": 19,
+            "id": 20,
             "members": [
                 {
                     "name": "prefab",
@@ -747,7 +793,7 @@
         {
             "color": "#ffa0a0a4",
             "drawFill": true,
-            "id": 20,
+            "id": 21,
             "members": [
                 {
                     "name": "prefab",
@@ -765,7 +811,7 @@
         {
             "color": "#ffa0a0a4",
             "drawFill": true,
-            "id": 21,
+            "id": 22,
             "members": [
                 {
                     "name": "prefab",
@@ -783,7 +829,7 @@
         {
             "color": "#ffa0a0a4",
             "drawFill": true,
-            "id": 22,
+            "id": 23,
             "members": [
                 {
                     "name": "id",
@@ -811,7 +857,7 @@
         {
             "color": "#ffa0a0a4",
             "drawFill": true,
-            "id": 23,
+            "id": 24,
             "members": [
                 {
                     "name": "id",
@@ -834,7 +880,7 @@
         {
             "color": "#ffa0a0a4",
             "drawFill": true,
-            "id": 24,
+            "id": 25,
             "members": [],
             "name": "point",
             "type": "class",

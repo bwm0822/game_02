@@ -24,6 +24,9 @@
   "plot": {
     "caps": ["farm"]
   },
+  "planter": {
+    "caps": ["farm", "pickable"]
+  },
   "door": {
     "caps": ["door"]
   },

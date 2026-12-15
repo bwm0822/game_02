@@ -127,4 +127,79 @@ run('種菜', async t => {
     t.eq('澆過：左鍵改成觀察（不會誤施肥）、選單剩施肥', await plot(t, (d, o) => `${o._defAct}|${Object.keys(o._acts).filter(k => o._acts[k] === d.GM.EN)}`), 'observe|fert');
     await plot(t, (d, o) => o.farmGrow(2));
     t.eq('長 2／3 天：作物圖＝第二張（小苗）', await plot(t, (d, o) => o._coms.farm._cropKey), 'icons:197');
+
+    // 村子的田（Tiled field-01）
+    const fields = await t.eval(d => d.objs().filter(g => g.bb?.prefab === 'field-01').map(g => `${g.x},${g.y}`));
+    t.eq('村子菜園有 6 格田', fields.length, 6);
+    const f0 = await t.eval(d => {
+        const f = d.objs().find(g => g.usage === 'plot' && g.x === 1200 && g.y === 1248);
+        window.__plot = f;
+        const m = d.game.scene.getScene('GameScene').map;
+        return [!!f, f?.caps.join(), Object.keys(f?._acts ?? {}).filter(k => f._acts[k] === d.GM.EN).sort().join(), m.getWeight({x:1200, y:1232}), f?.bb.prefab];
+    });
+    t.eq('田：錨點在格子底邊中間、能力 farm、可觀察／播種、不能撿', f0.slice(0, 3).join('|'), 'true|farm|observe,sow');
+    t.check('田可以走過去（weight 不是牆）', f0[3] > 0 && f0[3] < 1000, String(f0[3]));
+    const obs = await plot(t, (d, o) => {
+        const ui = d.Ui.get(d.UI.TAG.OBSERVE);
+        ui.show(o);
+        const texts = ui.getAllChildren().map(c => c.text).filter(Boolean).join('|');
+        ui.close();
+        return texts;
+    });
+    t.check('觀察田：名字＋說明＋狀態', obs.includes('田') && obs.includes('空的，可以播種'), obs);
+    await t.give('seed_potato', 1);
+    await plot(t, (d, o) => {o.sow(d.GM.player, 'seed_potato'); o.water(d.GM.player);});
+    t.check('澆過的田：土染暗（沒有 wet 零件的頂替）', await plot(t, (d, o) => o.partsWhere(() => true)[0].list[0].isTinted), '');
+    const before = await plot(t, (d, o) => JSON.stringify({seed:o.farm.seed, grow:o.farm.grow, water:o.farm.water}));
+    await t.gotoMap('m_04x05/house-02');
+    await t.gotoMap('m/m_04x05');
+    const after = await t.eval(d => {
+        const f = d.objs().find(g => g.usage === 'plot' && g.x === 1200 && g.y === 1248);
+        return f.farm && JSON.stringify({seed:f.farm.seed, grow:f.farm.grow, water:f.farm.water});
+    });
+    t.eq('離開地圖再回來：田的狀態還在', after, before);
+
+    // 種植箱：放置、空的可以撿、有作物不能撿
+    await t.give('planter', 1);
+    const placed = await t.eval(d => {
+        const gs = d.game.scene.getScene('GameScene'), p = d.GM.player;
+        const ent = {content:{id:'planter', count:1}, empty() {this.content = null;}};
+        gs.enterPlaceMode(d.DB.item('planter'), ent);
+        for(const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [-1, -1]])
+        {
+            const pt = {x:p.x + dx*32, y:p.y + dy*32};
+            if(gs.isPlaceable(pt)) {gs.doPlace(pt); break;}
+        }
+        gs.exitPlaceMode?.();
+        const b = d.objs().find(g => g.usage === 'planter');
+        window.__plot = b;
+        return b ? [b.objType, b.caps.join(), Object.keys(b._acts).filter(k => b._acts[k] === d.GM.EN).sort().join()] : null;
+    });
+    t.check('放下種植箱', !!placed, '');
+    if (placed)
+    {
+        t.eq('種植箱：type＝usage planter、能力 farm＋pickable', `${placed[0]}|${placed[1]}`, 'planter|farm,pickable');
+        t.eq('空的種植箱：可以撿、播種、觀察', placed[2], 'observe,pickup,sow');
+        await t.give('seed_carrot', 1);
+        t.eq('有作物：不能撿', await plot(t, (d, o) => {o.sow(d.GM.player, 'seed_carrot'); return o._acts[d.GM.PICKUP];}), 'hide');
+        t.eq('作物圖在 cropY', await plot(t, (d, o) => o._coms.farm._crop?.y), -14);
+        await t.gotoMap('m_04x05/house-02');
+        await t.gotoMap('m/m_04x05');
+        const back = await t.eval(d => {
+            const b = d.objs().find(g => g.usage === 'planter');
+            window.__plot = b;
+            return b ? `${b.farm?.seed}:${b._acts[d.GM.PICKUP]}:${b._coms.farm._cropKey}` : null;
+        });
+        t.eq('離開地圖再回來：種植箱＋作物都還在（runtime 存檔）', back, 'seed_carrot:hide:icons:196');
+        await plot(t, (d, o) => {o.farmGrow(9); o.reap(d.GM.player);});
+        const p0 = await has(t, 'planter');
+        await plot(t, async (d, o) => {await o.aEmit(d.GM.PICKUP, d.GM.player);});
+        t.eq('收完變空：撿回包包', await has(t, 'planter'), p0 + 1);
+    }
+
+    t.check('karen 賣種子／肥料／種植箱', await t.eval(d => ['seed_carrot', 'seed_potato', 'seed_tomato', 'fertilizer', 'planter'].every(id => d.DB.role('karen').inv.storage.items.some(i => (i.id ?? i) === id))));
+    const bench = await t.eval(d => d.GM.player.recipesAt('bench').map(([id]) => id).join());
+    t.check('工作台可以做種植箱', bench.includes('planter'), bench);
+    const stove = await t.eval(d => d.GM.player.recipesAt('stove').map(([id]) => id).join());
+    t.check('灶可以做烤馬鈴薯、番茄蔬菜湯', stove.includes('baked_potato') && stove.includes('veggie_soup'), stove);
 });

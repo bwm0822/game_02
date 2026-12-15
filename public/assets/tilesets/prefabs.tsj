@@ -8,7 +8,7 @@
  "margin":0,
  "name":"prefabs",
  "spacing":0,
- "tilecount":22,
+ "tilecount":24,
  "tiledversion":"1.11.0",
  "tileheight":245,
  "tiles":[
@@ -143,6 +143,18 @@
          "image":"..\/textures\/prefabs\/prefab-bench-01.png",
          "imagewidth":96,
          "imageheight":49
+        },
+        {
+         "id":22,
+         "image":"..\/textures\/prefabs\/prefab-field-01.png",
+         "imagewidth":32,
+         "imageheight":32
+        },
+        {
+         "id":23,
+         "image":"..\/textures\/prefabs\/prefab-planter-01.png",
+         "imagewidth":32,
+         "imageheight":35
         }],
  "tilewidth":256,
  "type":"tileset",

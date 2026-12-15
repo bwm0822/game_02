@@ -14,9 +14,10 @@ const ROUND = 24*60;     // 一輪＝種下起每 24 小時(遊戲分鐘)
 //  一輪結束時這輪有澆水(water＝這輪)就長一天(grow+1)，沒澆不長、不會死；grow≥種子的 grow.days＝成熟
 //  不靠背景管理員：進地圖／時間前進時 _catchUp() 補算到目前這輪
 //  動作：空＝sow(開包包選種子)、成熟＝reap、這輪沒澆＝water、沒施肥＝fert；左鍵＝收成＞播種＞澆水＞觀察(不會誤施肥)
-//  外觀：土 look dry／wet；作物＝種子 grow.img 照進度挑一張，疊在 prefab 最上面(root.putUnder)
+//  外觀：土 look dry／wet(prefab 沒有寫 wet 的零件＝png 染暗頂替)；作物＝種子 grow.img 照進度挑一張，
+//  疊在 prefab 最上面(root.putUnder)，底邊在 prefab 的 cropY
 //--------------------------------------------------
-const CROP_Y = -8;      // 作物圖底邊離錨點(格子底邊)多高
+const WET_TINT = 0x9c8c7c;
 const _lab = (id)=>DB.item(id)?.lab || id;
 const _now = ()=>TimeSystem.toTotalMinutes(TimeSystem.time);
 
@@ -48,7 +49,12 @@ export class COM_Farm extends Com
     _refresh()
     {
         const {root} = this.ctx;
-        root.setLook?.(this._wet ? 'wet' : 'dry');
+        const wet = this._wet;
+        root.setLook?.(wet ? 'wet' : 'dry');
+        if(!this._pf.parts?.some(p=>p.look === 'wet'))
+        {
+            root.partsWhere?.(()=>true).forEach(h=>h.list[0]?.[wet ? 'setTint' : 'clearTint'](WET_TINT));
+        }
         root._defAct = this._ripe ? GM.REAP : !this._s ? GM.SOW : !this._wet ? GM.WATER : GM.OBSERVE;
         this._showCrop();
     }
@@ -73,7 +79,7 @@ export class COM_Farm extends Com
         if(!img) {return;}
         const [key, frame] = img.split(':');
         if(!root.scene.textures.exists(key)) {return;}
-        this._crop = root.scene.add.image(0, CROP_Y, key, frame).setOrigin(0.5, 1).setPipeline('Light2D');
+        this._crop = root.scene.add.image(0, this._pf.cropY ?? -8, key, frame).setOrigin(0.5, 1).setPipeline('Light2D');
         root.putUnder?.(this._crop);
     }
 
@@ -196,7 +202,9 @@ export class COM_Farm extends Com
     {
         super.bind(root);
         this._s = null;
+        this._pf = DB.prefab(this.ctx.bb.prefab) ?? {};
         root.saveLook = false;
+        root.canPickup = ()=>!this._s;      // 種植箱：有作物撿不起來(COM_Pickable 看它)
 
         // 時間前進就補算；場景關掉時 Phaser 直接 destroy、不會走 unbind，要自己取消
         const tick = ()=>this._catchUp();

@@ -71,7 +71,7 @@ export class COM_Pickable extends Com
         this._dat = DB.item(this._content.id);
 
         // 1.提供 [外部操作的指令]
-        root._setAct(GM.PICKUP, ()=>GM.EN);
+        root._setAct(GM.PICKUP, ()=>root.canPickup?.()===false ? GM.HIDE : GM.EN);   // canPickup：其他元件可以擋(種植箱有作物)
 
         // 2.在上層(root)綁定API/Property，提供給其他元件或外部使用
         this.addRt('content');

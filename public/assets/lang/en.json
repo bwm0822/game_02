@@ -3983,5 +3983,55 @@
       "t": "Harvest",
       "r": "mt"
     }
+  },
+  "item.baked_potato": {
+    "烤馬鈴薯": {
+      "t": "Baked Potato",
+      "r": "mt"
+    },
+    "鬆鬆軟軟的烤馬鈴薯": {
+      "t": "A soft, fluffy baked potato",
+      "r": "mt"
+    }
+  },
+  "item.veggie_soup": {
+    "番茄蔬菜湯": {
+      "t": "Tomato Veggie Soup",
+      "r": "mt"
+    },
+    "蘿蔔、馬鈴薯、番茄一起燉的湯，又飽又解渴": {
+      "t": "Carrot, potato and tomato stewed together; filling and refreshing",
+      "r": "mt"
+    }
+  },
+  "item.planter": {
+    "種植箱": {
+      "t": "Planter Box",
+      "r": "mt"
+    },
+    "放在地上就能種菜，空的時候可以收回來": {
+      "t": "Place it on the ground to grow crops; pick it back up when empty",
+      "r": "mt"
+    }
+  },
+  "prefab.field-01": {
+    "田": {
+      "t": "Field",
+      "r": "mt"
+    },
+    "翻鬆的泥土，可以種東西。": {
+      "t": "Tilled soil, ready for planting.",
+      "r": "mt"
+    }
+  },
+  "prefab.planter-01": {
+    "種植箱": {
+      "t": "Planter Box",
+      "r": "mt"
+    },
+    "裝了土的木箱，可以種東西。": {
+      "t": "A wooden box filled with soil, ready for planting.",
+      "r": "mt"
+    }
   }
 }

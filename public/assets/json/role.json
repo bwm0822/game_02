@@ -365,7 +365,32 @@
     "inv": {
       "storage": {
         "capacity": -1,
-        "items": []
+        "items": [
+          {
+            "id": "seed_carrot",
+            "count": 10
+          },
+          {
+            "id": "seed_potato",
+            "count": 10
+          },
+          {
+            "id": "seed_tomato",
+            "count": 10
+          },
+          {
+            "id": "fertilizer",
+            "count": 10
+          },
+          {
+            "id": "planter",
+            "count": 2
+          },
+          {
+            "id": "bottle",
+            "count": 2
+          }
+        ]
       },
       "equips": []
     },

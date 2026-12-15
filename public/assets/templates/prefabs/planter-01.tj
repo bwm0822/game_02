@@ -1,0 +1,25 @@
+{ "object":
+    {
+     "gid":24,
+     "height":35,
+     "id":1,
+     "name":"",
+     "properties":[
+            {
+             "name":"prefab",
+             "propertytype":"PrefabId",
+             "type":"string",
+             "value":"planter-01"
+            }],
+     "rotation":0,
+     "type":"planter",
+     "visible":true,
+     "width":32
+    },
+ "tileset":
+    {
+     "firstgid":1,
+     "source":"..\/..\/tilesets\/prefabs.tsj"
+    },
+ "type":"template"
+}

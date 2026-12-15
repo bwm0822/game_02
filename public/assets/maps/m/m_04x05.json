@@ -86,6 +86,42 @@
                  "template":"..\/..\/templates\/prefabs\/appletree.tj",
                  "x":1216,
                  "y":2144
+                },
+                {
+                 "id":215,
+                 "template":"..\/..\/templates\/prefabs\/field-01.tj",
+                 "x":1184,
+                 "y":1248
+                },
+                {
+                 "id":216,
+                 "template":"..\/..\/templates\/prefabs\/field-01.tj",
+                 "x":1216,
+                 "y":1248
+                },
+                {
+                 "id":217,
+                 "template":"..\/..\/templates\/prefabs\/field-01.tj",
+                 "x":1248,
+                 "y":1248
+                },
+                {
+                 "id":218,
+                 "template":"..\/..\/templates\/prefabs\/field-01.tj",
+                 "x":1184,
+                 "y":1280
+                },
+                {
+                 "id":219,
+                 "template":"..\/..\/templates\/prefabs\/field-01.tj",
+                 "x":1216,
+                 "y":1280
+                },
+                {
+                 "id":220,
+                 "template":"..\/..\/templates\/prefabs\/field-01.tj",
+                 "x":1248,
+                 "y":1280
                 }],
          "opacity":1,
          "properties":[
@@ -643,7 +679,7 @@
          "y":0
         }],
  "nextlayerid":6,
- "nextobjectid":215,
+ "nextobjectid":221,
  "orientation":"orthogonal",
  "renderorder":"right-down",
  "tiledversion":"1.11.0",

@@ -3274,5 +3274,53 @@
     "cps": 20,
     "lab": "肥料",
     "des": "施在作物上，收成會多一些"
+  },
+  "baked_potato": {
+    "cat": "CAT_FOOD",
+    "icon": "icons:192",
+    "gold": 15,
+    "effects": [
+      {
+        "scope": "self",
+        "key": "hunger",
+        "m": -0.2
+      }
+    ],
+    "useable": true,
+    "lab": "烤馬鈴薯",
+    "des": "鬆鬆軟軟的烤馬鈴薯"
+  },
+  "veggie_soup": {
+    "cat": "CAT_FOOD",
+    "icon": "icons:249",
+    "gold": 30,
+    "effects": [
+      {
+        "scope": "self",
+        "key": "hunger",
+        "m": -0.35
+      },
+      {
+        "scope": "self",
+        "key": "thirst",
+        "m": -0.15
+      }
+    ],
+    "useable": true,
+    "lab": "番茄蔬菜湯",
+    "des": "蘿蔔、馬鈴薯、番茄一起燉的湯，又飽又解渴"
+  },
+  "planter": {
+    "cat": "CAT_DEVICE",
+    "icon": "icons:195",
+    "gold": 30,
+    "bb": {
+      "prefab": "planter-01"
+    },
+    "device": {
+      "type": "planter"
+    },
+    "lab": "種植箱",
+    "des": "放在地上就能種菜，空的時候可以收回來"
   }
 }
