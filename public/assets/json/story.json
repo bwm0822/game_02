@@ -530,6 +530,64 @@
         }
       },
       "spawns": {}
+    },
+    "guild": {
+      "title": "冒險者公會",
+      "storylets": [
+        {
+          "id": "guild_join",
+          "who": "kidman",
+          "requires": "!guild.rank && map==m_04x05/house-03",
+          "tease": "!guild.rank",
+          "hint": "到公會櫃台找我登記",
+          "label": "登記成冒險者",
+          "text": "@n_guild_join"
+        },
+        {
+          "id": "guild_report",
+          "who": "kidman",
+          "requires": "guild.rank>=1 && map==m_04x05/house-03",
+          "tease": "guild.rank>=1",
+          "hint": "櫃台 08:00～20:00",
+          "label": "回報委託",
+          "effects": [
+            "board guild"
+          ]
+        }
+      ],
+      "nodes": {
+        "kidman": {
+          "n_guild_join": {
+            "texts": {
+              "true": "歡迎來到冒險者公會！登記不用錢。委託貼在那邊的板子上，接了做完記得回來跟我回報喔。"
+            },
+            "choices": [
+              {
+                "label": "登記",
+                "actions": [
+                  "join guild"
+                ],
+                "next": "n_guild_joined"
+              },
+              {
+                "label": "再想想",
+                "next": "n_default"
+              }
+            ]
+          },
+          "n_guild_joined": {
+            "texts": {
+              "true": "好了，你現在是 F 級冒險者。累積公會點數就能升級，接到更難的委託。"
+            },
+            "choices": [
+              {
+                "label": "好",
+                "next": "n_default"
+              }
+            ]
+          }
+        }
+      }
     }
   }
 }

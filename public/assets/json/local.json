@@ -1056,6 +1056,30 @@
     "lab": "沒有委託",
     "grp": "ui"
   },
+  "org_title": {
+    "lab": "職銜",
+    "grp": "ui"
+  },
+  "org_pts": {
+    "lab": "點數",
+    "grp": "ui"
+  },
+  "org_next": {
+    "lab": "下一級還差 {#n} 點",
+    "grp": "ui"
+  },
+  "org_max": {
+    "lab": "已是最高級",
+    "grp": "ui"
+  },
+  "org_none": {
+    "lab": "尚未加入任何組織",
+    "grp": "ui"
+  },
+  "quest_request": {
+    "lab": "委託",
+    "grp": "ui"
+  },
   "board_abandon_confirm": {
     "lab": "放棄「{#req}」？會扣 {#n} 點",
     "grp": "ui"

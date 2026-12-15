@@ -2,12 +2,13 @@ import UiFrame from './uiframe.js'
 import {GM,UI} from '../core/setting.js'
 import {PQuest} from './pquest.js'
 import {PMap} from './pmap.js'
+import {PTitle} from './ptitle.js'
 
-// 版面在 ui.json 的 panels.misc：tabs 的兩頁 quest／map（切分頁 tabs 自己換顯示，再呼叫 onTab(btn)），內容由 PQuest／PMap 填
+// 版面在 ui.json 的 panels.misc：tabs 的三頁 quest／map／title（切分頁 tabs 自己換顯示，再呼叫 onTab(btn)），內容由 PQuest／PMap／PTitle 填
 export default class UiMisc extends UiFrame
 {
     static instance = null;
-    static need = ['tabs', 'quest', 'questList', 'questTitle', 'questBody', 'mapBtn', 'map', 'mapList', 'mapView'];
+    static need = ['tabs', 'quest', 'questList', 'questTitle', 'questBody', 'mapBtn', 'map', 'mapList', 'mapView', 'title', 'titleList'];
 
     constructor(scene)
     {
@@ -17,6 +18,7 @@ export default class UiMisc extends UiFrame
         this._tabs = this.$('tabs');
         this._quest = new PQuest(this);
         this._map = new PMap(this);
+        this._title = new PTitle(this);
         this.layout().hide();
     }
 
@@ -42,6 +44,7 @@ export default class UiMisc extends UiFrame
         {
             case 'quest': this._page=this._quest; break;
             case 'map': this._page=this._map; break;
+            case 'title': this._page=this._title; break;
         }
 
         // 先 layout 撐開到正確大小，update() 內（例如 PMap 一進來對玩家 focus）

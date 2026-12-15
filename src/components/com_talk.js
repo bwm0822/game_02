@@ -3,6 +3,8 @@ import DB from '../data/db.js'
 import {GM} from '../core/setting.js'
 import Story from '../systems/story.js'
 import Line from '../systems/line.js'
+import Org from '../systems/org.js'
+import Guild from '../systems/guild.js'
 import {exec, evalCond} from '../systems/script.js'
 import {tr} from '../infra/lang.js'
 const _tag = 'talk';
@@ -86,13 +88,15 @@ export class COM_Talk extends Com
     // 執行對話指令；對話控制類(trade/close…)在這裡處理，其餘交給共用指令模組
     _exec(actions, cb)
     {
-        exec(actions, {...this._sctx, cb:(op)=>{
-            if(op === 'trade')
+        exec(actions, {...this._sctx, cb:(op, args)=>{
+            switch(op)
             {
-                this.ctx.emit('trade', GM.player);
-                cb?.('exit');
+                case 'trade': this.ctx.emit('trade', GM.player); cb?.('exit'); break;
+                case 'board': this.ctx.send('board', args[0], 'counter'); cb?.('exit'); break;
+                case 'join': Org.join(args[0]); break;
+                case 'deliver': Guild.deliverable(this._npc).forEach(id=>Guild.deliver(id)); break;
+                default: cb?.(op);
             }
-            else {cb?.(op);}
         }});
     }
 

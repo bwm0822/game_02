@@ -2772,6 +2772,10 @@
     "離開": {
       "t": "Leave",
       "r": "mt"
+    },
+    "送委託的東西": {
+      "t": "Hand over the delivery",
+      "r": "mt"
     }
   },
   "dlg._common.n_default": {
@@ -2785,6 +2789,10 @@
     },
     "離開": {
       "t": "Leave",
+      "r": "mt"
+    },
+    "送委託的東西": {
+      "t": "Hand over the delivery",
       "r": "mt"
     }
   },
@@ -4311,6 +4319,92 @@
   "ui._guild_rank_up": {
     "升級為 {#title}！": {
       "t": "Promoted to {#title}!",
+      "r": "mt"
+    }
+  },
+  "ui.org_title": {
+    "職銜": {
+      "t": "Titles",
+      "r": "mt"
+    }
+  },
+  "ui.org_pts": {
+    "點數": {
+      "t": "Points",
+      "r": "mt"
+    }
+  },
+  "ui.org_next": {
+    "下一級還差 {#n} 點": {
+      "t": "{#n} more to next rank",
+      "r": "mt"
+    }
+  },
+  "ui.org_max": {
+    "已是最高級": {
+      "t": "Highest rank",
+      "r": "mt"
+    }
+  },
+  "ui.org_none": {
+    "尚未加入任何組織": {
+      "t": "Not a member of any organization",
+      "r": "mt"
+    }
+  },
+  "ui.quest_request": {
+    "委託": {
+      "t": "Requests",
+      "r": "mt"
+    }
+  },
+  "dlg._common.n_deliver": {
+    "公會託你送來的？收到了，辛苦你跑這一趟。": {
+      "t": "From the guild? Got it — thanks for making the trip.",
+      "r": "mt"
+    }
+  },
+  "story.node.n_guild_join": {
+    "歡迎來到冒險者公會！登記不用錢。委託貼在那邊的板子上，接了做完記得回來跟我回報喔。": {
+      "t": "Welcome to the Adventurers' Guild! Registration is free. Requests are posted on that board — once you finish one, come back and report to me.",
+      "r": "mt"
+    },
+    "登記": {
+      "t": "Register",
+      "r": "mt"
+    },
+    "再想想": {
+      "t": "Maybe later",
+      "r": "mt"
+    }
+  },
+  "story.node.n_guild_joined": {
+    "好了，你現在是 F 級冒險者。累積公會點數就能升級，接到更難的委託。": {
+      "t": "Done — you're now an F-rank adventurer. Earn guild points to rank up and take on harder requests.",
+      "r": "mt"
+    },
+    "好": {
+      "t": "OK",
+      "r": "mt"
+    }
+  },
+  "story.let.guild_join": {
+    "登記成冒險者": {
+      "t": "Register as an adventurer",
+      "r": "mt"
+    },
+    "到公會櫃台找我登記": {
+      "t": "Find me at the guild counter to register",
+      "r": "mt"
+    }
+  },
+  "story.let.guild_report": {
+    "回報委託": {
+      "t": "Report requests",
+      "r": "mt"
+    },
+    "櫃台 08:00～20:00": {
+      "t": "Counter open 08:00–20:00",
       "r": "mt"
     }
   }

@@ -1,6 +1,9 @@
 ﻿import * as ui from './uicomponents.js'
 import {GM,UI} from '../core/setting.js'
 import Story from '../systems/story.js'
+import Guild from '../systems/guild.js'
+import DB from '../data/db.js'
+import {roleName, needText, rewardText, timeText} from './reqtext.js'
 
 
 // UiMisc 的任務頁：版面在 ui.json 的 panels.misc（tabs 的頁 quest），這裡只填任務清單跟內容
@@ -159,8 +162,29 @@ export class PQuest
             }
         }
 
+        const reqs = Guild.active().filter(a=>DB.request(a.id)).map(a=>this._request(a.id));
+        if(reqs.length > 0)
+        {
+            const group = ui.uGroup(scene, {title:'quest_request'.lab(), fontSize:GM.FONT_SIZE+4});
+            this._scroll.addItem(group);
+            for(const q of reqs) {group.addItem(this._createQuestItem(scene, q, onclick), {align:'left', padding:{left:10}});}
+        }
+
         this.layout();
 
+    }
+
+    // 公會委託當成一筆任務顯示：說明＝委託人的話、進度＝需要什麼＋剩多久
+    _request(id)
+    {
+        const r = DB.request(id);
+        return {
+            id: `req:${id}`,
+            title: r.lab,
+            desc: `${DB.org(r.org)?.lab ?? r.org}　${roleName(r.who)}：${r.des ?? ''}`,
+            reward: rewardText(id),
+            lines: [{cur: true, text: `${needText(id, false)}\n${'board_deadline'.lab()}：${timeText(id, false)}`}],
+        };
     }
 
     mouseWheel(on)

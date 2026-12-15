@@ -43,6 +43,15 @@
         },
         "choices": [
           {
+            "label": "送委託的東西",
+            "priority": 15,
+            "condition": "deliver",
+            "actions": [
+              "deliver"
+            ],
+            "next": "n_deliver"
+          },
+          {
             "label": "離開",
             "priority": 99,
             "actions": [
@@ -62,6 +71,15 @@
             "actions": [
               "trade"
             ]
+          },
+          {
+            "label": "送委託的東西",
+            "priority": 15,
+            "condition": "deliver",
+            "actions": [
+              "deliver"
+            ],
+            "next": "n_deliver"
           },
           {
             "label": "聊天",
@@ -146,6 +164,12 @@
           "_where=1"
         ],
         "next": "n_chat"
+      },
+      "n_deliver": {
+        "texts": {
+          "true": "公會託你送來的？收到了，辛苦你跑這一趟。"
+        },
+        "next": "n_default"
       }
     }
   },

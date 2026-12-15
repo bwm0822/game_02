@@ -4,10 +4,10 @@
 import {flattenStory, mergeDialog, COMMON} from './storydata.js'
 
 // 條件裡由查詢方提供的情境事實，不是 quality
-const FACTS = ['time', 'hour', 'map', 'hp', 'job', 'style', 'trade', 'dead', 'group', 'true', 'false'];
+const FACTS = ['time', 'hour', 'map', 'hp', 'job', 'style', 'trade', 'dead', 'group', 'deliver', 'true', 'false'];
 export const EVENTS = ['kill', 'item', 'enter', 'time', 'quality', 'see'];
 // script.js 自己處理的＋交給呼叫方（COM_Talk／uidialog／Story）的
-export const OPS = ['give', 'take', 'count', 'stop', 'trade', 'close', 'goto', 'approach'];
+export const OPS = ['give', 'take', 'count', 'stop', 'trade', 'close', 'goto', 'approach', 'join', 'board', 'deliver'];
 
 export function condNames(expr)
 {

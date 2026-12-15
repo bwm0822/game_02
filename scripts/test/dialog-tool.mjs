@@ -79,9 +79,9 @@ run('dialog-tool', async t => {
     t.check('清單有「只用 _common」組', r.commonOnly > 0 && r.groups.some(g => g.includes(`只用 _common（${r.commonOnly}）`)), r.groups.join(' '));
     t.eq('現有資料沒有錯誤', r.clean.join('；'), '');
     t.check('沒改就存檔，內容一字不差', r.roundtrip);
-    t.eq('_common：入口／台詞／節點數、沒有 [object', JSON.stringify(r.common), JSON.stringify([2, 4, 7, false]));
+    t.eq('_common：入口／台詞／節點數、沒有 [object', JSON.stringify(r.common), JSON.stringify([2, 4, 8, false]));
     t.check('入口指到不存在的節點：標紅、面板列出', r.bad[0] && r.bad[1], JSON.stringify(r.bad));
-    t.check('karen：沿用 _common 的入口與節點、列出劇情卡', r.karen[0] === 2 && r.karen[1] === 7 && r.karen[2], JSON.stringify(r.karen));
+    t.check('karen：沿用 _common 的入口與節點、列出劇情卡', r.karen[0] === 2 && r.karen[1] === 8 && r.karen[2], JSON.stringify(r.karen));
     t.check('覆寫 _common 的節點', r.override);
     t.eq('沿用的節點連結跳到 _common', JSON.stringify(r.jumpCommon), JSON.stringify(['_common', true]));
     t.check('節點改名確認框列出一起改的', r.renameDlg);

@@ -217,4 +217,60 @@ run('guild', async t => {
          JSON.stringify([true, [true, 'guild', 'board', 'carp_for_inn:go,wood_for_smith:go']]));
     t.eq('委託板接受：進行中多一筆、只有放棄鈕', JSON.stringify(ui.acc), JSON.stringify(['carp_for_inn', 'wood_for_smith:go', 'carp_for_inn:+drop']));
     t.eq('櫃台模式：進行中有回報＋放棄、回報完清掉＋點數 10', JSON.stringify([ui.cnt, ui.rep]), JSON.stringify(['carp_for_inn:go+drop', [0, 10]]));
+
+    // 對話：入會、回報開櫃台、不在公會＝反灰、跑腿送達（_common）
+    const opts = () => t.eval(d => {
+        const k = d.objs().find(o => o.id === 'kidman');
+        k.talk();
+        const dlg = d.Ui.get(d.UI.TAG.DIALOG);
+        const out = dlg.dialog.B.map(b => `${b.text}${b.enabled === false ? '(x)' : ''}`);
+        dlg.close();
+        return out;
+    });
+    const lv = await t.eval(d => {const v = d.Quality.get('guild.rank'); d.Quality.set('guild.rank', 0); return v;});
+    const o0 = await opts();
+    const said = await t.talk('kidman', '登記成冒險者', '登記');
+    const joined = await t.eval(d => [d.Quality.get('guild.rank'), d.Org.title('guild')]);
+    t.eq('沒入會：妮可基嫚有「登記成冒險者」、沒有「回報委託」', JSON.stringify([o0.includes('登記成冒險者'), o0.includes('回報委託')]), JSON.stringify([true, false]));
+    t.eq('登記：rank 1、F 級冒險者、她說你現在是 F 級', JSON.stringify([...joined, said[2].includes('F 級')]), JSON.stringify([1, 'F 級冒險者', true]));
+    await t.eval((d, lv) => d.Quality.set('guild.rank', lv), lv);
+
+    const o1 = await opts();
+    await t.talk('kidman', '回報委託');
+    const counter = await t.eval(d => {const p = d.Ui.get(d.UI.TAG.BOARD); const r = [p.isOpen, p._mode, d.Ui.get(d.UI.TAG.DIALOG).isOpen]; p.close(); return r;});
+    t.eq('會員：有「回報委託」、沒有「登記」；選了開櫃台模式、對話框關掉', JSON.stringify([o1.includes('回報委託'), o1.includes('登記成冒險者'), counter]),
+         JSON.stringify([true, false, [true, 'counter', false]]));
+    const off = await t.eval(d => {const m = d.Record.game.map; d.Record.game.map = 'm_04x05/house-10'; return m;});
+    const o2 = await opts();
+    await t.eval((d, m) => {d.Record.game.map = m;}, off);
+    t.eq('不在公會（下班在家）：「回報委託」反灰', o2.includes('回報委託(x)'), true);
+
+    const dv = await t.eval(d => {
+        const {Guild, DB, GM} = d;
+        DB._requestDB.to_kidman = {org: 'guild', who: 'xi', rank: 'F', days: 1, lab: 'x', need: {deliver: {to: 'kidman', items: {salt: 1}}}, reward: {}};
+        Guild.state.board.guild = ['to_kidman'];
+        Guild.state.active = [];
+        Guild.accept('to_kidman');
+        return GM.player.queryItem(i => i.id === 'salt').reduce((s, i) => s + i.count, 0);
+    });
+    const o3 = await opts();
+    const said2 = await t.talk('kidman', '送委託的東西');
+    const after = await t.eval(d => [d.Guild.active()[0]?.sent, d.GM.player.queryItem(i => i.id === 'salt').reduce((s, i) => s + i.count, 0)]);
+    const o4 = await opts();
+    t.eq('跑腿送達：收件人多「送委託的東西」、送了扣鹽標已送達、選項消失', JSON.stringify([o3.includes('送委託的東西'), said2[1].includes('收到了'), after, dv - after[1], o4.includes('送委託的東西')]),
+         JSON.stringify([true, true, [true, dv - 1], 1, false]));
+
+    const pages = await t.eval(d => {
+        const misc = d.Ui.get(d.UI.TAG.MISC);
+        misc.show();
+        misc._tabs.pickPage('quest');
+        const q = misc._quest._request('to_kidman');
+        misc._tabs.pickPage('title');
+        const title = misc._title._list.getElement('panel').getElement('items')[0]?.text ?? '';
+        misc.close();
+        d.Guild.abandon('to_kidman');
+        delete d.DB._requestDB.to_kidman;
+        return {q: [q.title, q.lines[0].text.includes('已送達')], title: title.includes('冒險者公會') && title.includes(d.Org.title('guild'))};
+    });
+    t.eq('任務頁有委託（進度已送達）、職銜頁列冒險者公會＋職銜', JSON.stringify(pages), JSON.stringify({q: ['x', true], title: true}));
 });

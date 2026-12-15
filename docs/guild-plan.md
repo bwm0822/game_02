@@ -95,11 +95,12 @@
 - `src/systems/org.js`（`Org`，系統不是元件）：`join(org)`／`isMember(org)`／`rank(org)`／`addPts(org, n)`（回傳升級了沒）／`title(org)`／`members()`（職銜分頁用）
 - `src/systems/guild.js`（`Guild`）：`refresh()`（照時間補算換布告）、`board(org)`／`active(org)`、`accept(id)`／`abandon(id)`、`canSubmit(id)`／`submit(id)`、`deliver(id)`（跑腿送達）、`onKill(role)`、`progress(id)`
 - 委託板＝`Fixture` 能力 `board`（`COM_Board`，act `GM.BOARD`）→ `send('board', org)` → `UiBoard`（ui.json `panels.board`）
-- 櫃台：妮可基嫚的對話（story.json 劇情線 `guild`）：入會、回報委託（開 `UiBoard` 櫃台模式）、升級台詞；跑腿送達是 dialog.json `_common` 的條件節點
+- 櫃台：妮可基嫚的對話卡（story.json 劇情線 `guild`）：「登記成冒險者」（`join guild`）、「回報委託」（`board guild`＝開 `UiBoard` 櫃台模式＋關對話框），條件 `map==m_04x05/house-03`，不在公會時 tease 反灰；升級在 UiBoard 回報時跳訊息；跑腿送達是 dialog.json `_common` 的 `n_default`／`n_cold` 選項（條件 fact `deliver`＝`Guild.deliverable(npc)` 幾筆，`Line.facts()` 給）→ 指令 `deliver` → `n_deliver`；三個指令在 `COM_Talk._exec` 處理、`storycheck.js` 的 `OPS` 認得
+- 任務頁「委託」段：`PQuest` 把 `Guild.active()` 當成一筆任務列（文字跟 UiBoard 共用 `src/ui/reqtext.js`）
 - 存檔：組織狀態全在 quality `<org>.rank`（第幾級，0＝沒入會）／`<org>.pts`（要在 story.json `qualities` 宣告，劇情條件直接用）；委託 `Record.game.guild = {day, board:{<org>:[id]}, active:[{id, at, kills, sent}], done:{id:n}}`
 - 討伐：`npc._ondead(attacker)` → `Guild.onKill(id, qid, attacker)`，attacker 不是玩家不算
 - 錯誤回傳 local key（`_guild_not_member`／`_guild_full`／`_guild_not_on_board`／`_guild_not_ready`），過期跳 `_guild_expired`
-- `UiMisc` 多一頁「職銜」（讀 `Org.members()`）
+- `UiMisc` 多一頁「職銜」（`PTitle`，ui.json tabs 頁 `title`，讀 `Org.members()`）
 - 除錯指令：`guild refresh`、`org pts <org> <n>`
 
 ## 4. 擺進遊戲

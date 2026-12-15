@@ -5,14 +5,11 @@ import {GM,UI} from '../core/setting.js'
 import DB from '../data/db.js'
 import Guild from '../systems/guild.js'
 import Org from '../systems/org.js'
-import TimeSystem from '../systems/time.js'
+import {roleName, needText, rewardText, timeText} from './reqtext.js'
 
 // 委託面板(docs/guild-plan.md)：版面在 ui.json 的 panels.board，每張委託＝templates.reqCard
 //  show(org, mode)：mode＝'board'(委託板：接、放棄)／'counter'(櫃台人員：多了回報)
 //  上半＝今天的布告(接受)，下半＝進行中(進度、期限、放棄、櫃台模式能回報)
-const _lab = (id)=>DB.item(id)?.lab || id;
-const _role = (id)=>DB.role(id)?.lab || id;
-const _items = (m)=>Object.entries(m).map(([id, n])=>`${_lab(id)} x${n}`).join('、');
 
 export default class UiBoard extends UiFrame
 {
@@ -66,45 +63,6 @@ export default class UiBoard extends UiFrame
     //------------------------------------------------------
     _msg(text) {this.send('msg', text);}
 
-    _need(id, posted)
-    {
-        const r = DB.request(id);
-        if(posted)
-        {
-            if(r.need.item) {return _items(r.need.item);}
-            if(r.need.kill) {return Object.entries(r.need.kill).map(([t, n])=>`${'board_kill'.lab()} ${t.startsWith('@') ? t.slice(1) : _role(t)} x${n}`).join('、');}
-            return `${'board_deliver_to'.lab({who:_role(r.need.deliver.to)})}：${_items(r.need.deliver.items)}`;
-        }
-        const p = Guild.progress(id);
-        const color = (e)=>e.have >= e.n ? '#80ff80' : '#ffffff';
-        if(p.kind === 'deliver')
-        {
-            const a = Guild.active().find(e=>e.id === id);
-            return `${'board_deliver_to'.lab({who:_role(r.need.deliver.to)})}：${_items(r.need.deliver.items)}`
-                 + (a.sent ? `  [color=#80ff80]${'board_delivered'.lab()}[/color]` : '');
-        }
-        const name = (e)=>p.kind === 'kill' ? `${'board_kill'.lab()} ${e.id.startsWith('@') ? e.id.slice(1) : _role(e.id)}` : _lab(e.id);
-        return p.list.map(e=>`${name(e)} [color=${color(e)}]${e.have}/${e.n}[/color]`).join('、');
-    }
-
-    _reward(r)
-    {
-        const rw = r.reward ?? {}, out = [];
-        if(rw.gold) {out.push(`${rw.gold} ${'gold'.lab()}`);}
-        if(rw.pts) {out.push(`${'board_pts'.lab()} ${rw.pts}`);}
-        if(rw.favor) {out.push(`${_role(r.need.deliver?.to ?? r.who)} ${'board_favor'.lab()} +${rw.favor}`);}
-        if(rw.items) {out.push(_items(rw.items));}
-        return out.join('、');
-    }
-
-    _time(id, posted)
-    {
-        const r = DB.request(id);
-        if(posted) {return 'board_days'.lab({n:r.days});}
-        const left = Math.max(0, Guild.deadline(id) - TimeSystem.toTotalMinutes(TimeSystem.time));
-        return 'board_left'.lab({d:Math.floor(left / 1440), h:Math.floor(left % 1440 / 60)});
-    }
-
     _card(list, id, posted)
     {
         const r = DB.request(id);
@@ -113,10 +71,10 @@ export default class UiBoard extends UiFrame
         const rank = r.rank && r.rank !== Org.ranks(r.org)[0]?.id ? `  [color=#aaaaaa]${'board_rank'.lab({r:r.rank})}[/color]` : '';
         row.$('info').setText([
             `[color=yellow]${r.lab}[/color]${rank}`,
-            `${_role(r.who)}：${r.des ?? ''}`,
-            `${'board_need'.lab()}：${this._need(id, posted)}`,
-            `${'board_reward'.lab()}：${this._reward(r)}`,
-            `${'board_deadline'.lab()}：${this._time(id, posted)}`,
+            `${roleName(r.who)}：${r.des ?? ''}`,
+            `${'board_need'.lab()}：${needText(id, posted)}`,
+            `${'board_reward'.lab()}：${rewardText(id)}`,
+            `${'board_deadline'.lab()}：${timeText(id, posted)}`,
         ].join('\n'));
         const go = row.$('go'), drop = row.$('drop');
         go.rid = drop.rid = id;

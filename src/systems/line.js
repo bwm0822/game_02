@@ -1,6 +1,7 @@
 import DB from '../data/db.js'
 import {evalCond} from './script.js'
 import {worldFacts} from './story.js'
+import Guild from './guild.js'
 import {tr} from '../infra/lang.js'
 
 //--------------------------------------------------
@@ -21,7 +22,7 @@ export default class Line
     static facts(npc, root)
     {
         const meta = DB.role(npc);
-        const f = {...worldFacts(), job:meta?.job, style:meta?.style, trade:meta?.trade ? 1 : 0};
+        const f = {...worldFacts(), job:meta?.job, style:meta?.style, trade:meta?.trade ? 1 : 0, deliver:Guild.deliverable(npc).length};
         const t = root?.total;
         if(t?.hpMax) {f.hp = t.states.hp / t.hpMax;}
         return f;
