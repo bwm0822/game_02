@@ -17,6 +17,7 @@
                 "",
                 "appletree",
                 "bed-01",
+                "bench-01",
                 "cabinet-01",
                 "case-01",
                 "chair-01",
@@ -110,6 +111,7 @@
                 "axe-4",
                 "axe-5",
                 "bag",
+                "baked_apple",
                 "boots-clo-1",
                 "boots-clo-2",
                 "boots-clo-3",
@@ -158,6 +160,8 @@
                 "gloves_02",
                 "gold",
                 "grapes",
+                "grilled_carp",
+                "grilled_catfish",
                 "hammer-1",
                 "hammer-2",
                 "hammer-3",
@@ -188,7 +192,9 @@
                 "key_0000",
                 "lockpick",
                 "mushroom",
+                "mushroom_soup",
                 "neck_01",
+                "plank",
                 "plet",
                 "pot",
                 "raw_fish",
@@ -544,7 +550,7 @@
                     "value": ""
                 }
             ],
-            "name": "well",
+            "name": "bench",
             "type": "class",
             "useAs": [
                 "object"
@@ -562,7 +568,7 @@
                     "value": ""
                 }
             ],
-            "name": "door",
+            "name": "well",
             "type": "class",
             "useAs": [
                 "object"
@@ -580,7 +586,7 @@
                     "value": ""
                 }
             ],
-            "name": "bed",
+            "name": "door",
             "type": "class",
             "useAs": [
                 "object"
@@ -590,6 +596,24 @@
             "color": "#ffa0a0a4",
             "drawFill": true,
             "id": 14,
+            "members": [
+                {
+                    "name": "prefab",
+                    "propertyType": "PrefabId",
+                    "type": "string",
+                    "value": ""
+                }
+            ],
+            "name": "bed",
+            "type": "class",
+            "useAs": [
+                "object"
+            ]
+        },
+        {
+            "color": "#ffa0a0a4",
+            "drawFill": true,
+            "id": 15,
             "members": [
                 {
                     "name": "lit",
@@ -641,7 +665,7 @@
         {
             "color": "#ffa0a0a4",
             "drawFill": true,
-            "id": 15,
+            "id": 16,
             "members": [
                 {
                     "name": "text",
@@ -669,7 +693,7 @@
         {
             "color": "#ffa0a0a4",
             "drawFill": true,
-            "id": 16,
+            "id": 17,
             "members": [
                 {
                     "name": "prefab",
@@ -687,7 +711,7 @@
         {
             "color": "#ffa0a0a4",
             "drawFill": true,
-            "id": 17,
+            "id": 18,
             "members": [
                 {
                     "name": "prefab",
@@ -705,7 +729,7 @@
         {
             "color": "#ffa0a0a4",
             "drawFill": true,
-            "id": 18,
+            "id": 19,
             "members": [
                 {
                     "name": "prefab",
@@ -723,7 +747,7 @@
         {
             "color": "#ffa0a0a4",
             "drawFill": true,
-            "id": 19,
+            "id": 20,
             "members": [
                 {
                     "name": "prefab",
@@ -741,7 +765,7 @@
         {
             "color": "#ffa0a0a4",
             "drawFill": true,
-            "id": 20,
+            "id": 21,
             "members": [
                 {
                     "name": "id",
@@ -769,7 +793,7 @@
         {
             "color": "#ffa0a0a4",
             "drawFill": true,
-            "id": 21,
+            "id": 22,
             "members": [
                 {
                     "name": "id",
@@ -792,7 +816,7 @@
         {
             "color": "#ffa0a0a4",
             "drawFill": true,
-            "id": 22,
+            "id": 23,
             "members": [],
             "name": "point",
             "type": "class",
