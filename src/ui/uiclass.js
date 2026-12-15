@@ -349,7 +349,16 @@ export class Slot extends Icon
     {
         if(this.mode_Steal) {this.stolen();}
         else if(Ui.mode===UI.MODE.FILL) {this.fill();}
+        else if(Ui.mode===UI.MODE.SOW) {this.sow();}
         else {DragService.onSlotDown(this, x, y);}
+    }
+
+    // 播種模式：點一包種子＝種進模式帶的種植格，種好就關包包
+    sow()
+    {
+        if(this.isEmpty || !this.enabled) {return;}
+        if(Ui.modeData?.sow?.(this.owner, this.id)) {Ui.off(UI.TAG.INV);}
+        else {this.update();}
     }
 
     async stolen()

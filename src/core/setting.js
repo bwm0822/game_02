@@ -188,6 +188,10 @@ export const GM =
     CHOP : 'chop',
     HARVEST : 'harvest',
     FISH : 'fish',
+    REAP : 'reap',      // 種植格：收成
+    SOW : 'sow',        // 種植格：播種(開包包選種子)
+    WATER : 'water',    // 種植格：澆水
+    FERT : 'fert',      // 種植格：施肥
     RESTORE : 'restore',
     // for slot
     BUY : 'buy',
@@ -453,7 +457,7 @@ export const GM =
 
 export const UI =
 {
-    MODE:{NORMAL:0,FILL:1,PLACE:2},
+    MODE:{NORMAL:0,FILL:1,PLACE:2,SOW:3},
     BG:{
         BORDER:{strokeColor:GM.COLOR.GRAY,strokeWidth:2},
         BORDER_DARK:{strokeColor:GM.COLOR.DARK,strokeWidth:2},
@@ -667,6 +671,10 @@ export const ORDER = [
     GM.CHOP,
     GM.HARVEST,
     GM.FISH,
+    GM.REAP,
+    GM.SOW,
+    GM.WATER,
+    GM.FERT,
     GM.BUTCHER,
     GM.REST,
     GM.WAKE,

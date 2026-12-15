@@ -1163,5 +1163,21 @@
   "farm_ripe": {
     "lab": "{#crop} 成熟了，可以收成",
     "grp": "farm"
+  },
+  "sow": {
+    "lab": "播種",
+    "grp": "option"
+  },
+  "water": {
+    "lab": "澆水",
+    "grp": "option"
+  },
+  "fert": {
+    "lab": "施肥",
+    "grp": "option"
+  },
+  "reap": {
+    "lab": "收成",
+    "grp": "option"
   }
 }

@@ -28,6 +28,9 @@ export default class UiCursor extends Phaser.GameObjects.Container
         chop:   {sprite:GM.ICON.AXE,    origin:{x:0.5,y:0.5}, scale:1},
         harvest:{sprite:GM.ICON.PICKUP, origin:{x:0.5,y:0.5}, scale:1},
         fish:   {sprite:GM.ICON.TOOL, origin:{x:0.5,y:0.5}, scale:1},
+        reap:   {sprite:GM.ICON.PICKUP, origin:{x:0.5,y:0.5}, scale:1},
+        sow:    {sprite:GM.ICON.TOOL, origin:{x:0.5,y:0.5}, scale:1},
+        water:  {sprite:GM.ICON.TOOL, origin:{x:0.5,y:0.5}, scale:1},
         butcher:{sprite:GM.ICON.BUTCHER, origin:{x:0.5,y:0.5}, scale:1},
         close:  {sprite:GM.ICON.CLOSE, origin:{x:0.5,y:0.5}, scale:1},
     }
@@ -110,7 +113,7 @@ export default class UiCursor extends Phaser.GameObjects.Container
 
     set(key='none',text='')
     {
-        if(Ui.mode===UI.MODE.FILL||Ui.mode===UI.MODE.PLACE){return;}
+        if(Ui.mode===UI.MODE.FILL||Ui.mode===UI.MODE.PLACE||Ui.mode===UI.MODE.SOW){return;}
         this._pic?.setVisible(true);
         this.setIcon(key);
         this.setText(text);

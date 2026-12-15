@@ -1007,7 +1007,9 @@ export class ItemView extends View
     _occSprites()
     {
         if(!this._pf) {return super._occSprites();}
-        return (this._parts ?? []).filter(e=>e.holder?.visible).map(e=>e.holder.list[0]);
+        // 夾進來的單張圖(種植格的作物)也算；睡覺的人是 container，不算
+        const extra = (this._unders ?? []).map(u=>u.obj).filter(o=>o instanceof Phaser.GameObjects.Image && o.visible);
+        return [...(this._parts ?? []).filter(e=>e.holder?.visible).map(e=>e.holder.list[0]), ...extra];
     }
 
     // 建好的 png 零件裡 prefab 條目符合 fn 的 holder(照 depth 順序)

@@ -1,6 +1,8 @@
 import Com from './com.js'
 import DB from '../data/db.js'
 import TimeSystem from '../systems/time.js'
+import AudioManager from '../manager/audio.js'
+import {GM} from '../core/setting.js'
 const _tag = 'farm';
 const ROUND = 24*60;     // 一輪＝種下起每 24 小時(遊戲分鐘)
 
@@ -11,7 +13,10 @@ const ROUND = 24*60;     // 一輪＝種下起每 24 小時(遊戲分鐘)
 //  狀態 {seed, at, grow, water, fert, round}：at＝種下的時間(總分鐘)，第 n 輪＝floor((現在−at)/ROUND)
 //  一輪結束時這輪有澆水(water＝這輪)就長一天(grow+1)，沒澆不長、不會死；grow≥種子的 grow.days＝成熟
 //  不靠背景管理員：進地圖／時間前進時 _catchUp() 補算到目前這輪
+//  動作：空＝sow(開包包選種子)、成熟＝reap、這輪沒澆＝water、沒施肥＝fert；左鍵＝收成＞播種＞澆水＞觀察(不會誤施肥)
+//  外觀：土 look dry／wet；作物＝種子 grow.img 照進度挑一張，疊在 prefab 最上面(root.putUnder)
 //--------------------------------------------------
+const CROP_Y = -8;      // 作物圖底邊離錨點(格子底邊)多高
 const _lab = (id)=>DB.item(id)?.lab || id;
 const _now = ()=>TimeSystem.toTotalMinutes(TimeSystem.time);
 
@@ -42,8 +47,47 @@ export class COM_Farm extends Com
 
     _refresh()
     {
-        this.ctx.root.setLook?.(this._wet ? 'wet' : 'dry');
+        const {root} = this.ctx;
+        root.setLook?.(this._wet ? 'wet' : 'dry');
+        root._defAct = this._ripe ? GM.REAP : !this._s ? GM.SOW : !this._wet ? GM.WATER : GM.OBSERVE;
+        this._showCrop();
     }
+
+    // 作物圖：最後一張＝成熟，前面的照 grow/days 平均分
+    _cropImg()
+    {
+        if(!this._s) {return null;}
+        const imgs = this._g.img ?? [];
+        if(!imgs.length) {return null;}
+        if(this._ripe) {return imgs[imgs.length - 1];}
+        return imgs[Math.min(imgs.length - 2, Math.floor(this._s.grow * (imgs.length - 1) / this._g.days))];
+    }
+
+    _showCrop()
+    {
+        const {root} = this.ctx;
+        const img = this._cropImg();
+        if(img === this._cropKey) {return;}
+        this._cropKey = img;
+        if(this._crop) {root.unputUnder?.(this._crop); this._crop.destroy(); this._crop = null;}
+        if(!img) {return;}
+        const [key, frame] = img.split(':');
+        if(!root.scene.textures.exists(key)) {return;}
+        this._crop = root.scene.add.image(0, CROP_Y, key, frame).setOrigin(0.5, 1).setPipeline('Light2D');
+        root.putUnder?.(this._crop);
+    }
+
+    // 做完一個動作：換外觀／左鍵動作、存檔、包包畫面更新(扣了種子／水／肥料)
+    _done()
+    {
+        this._refresh();
+        this.ctx.root.save();
+        this.ctx.send(GM.EVT.REFRESH);
+    }
+
+    // 走過去之後(com_cmd 的 _interact)：播種開包包選種子，其他直接做
+    _onSow() {this.ctx.send('sow', this.ctx.root);}
+    _onReap(taker) {if(this._reap(taker)) {AudioManager.harvest();}}
 
     _count(taker, id) {return taker.queryItem?.(itm=>itm.id===id).reduce((s, itm)=>s+itm.count, 0) ?? 0;}
 
@@ -65,8 +109,7 @@ export class COM_Farm extends Com
         const at = _now();
         this._s = {seed, at, grow:0, water:-1, fert:false, round:0};
         send('msg', '_farm_sow'.lab({item:_lab(seed)}));
-        this._refresh();
-        this.ctx.root.save();
+        this._done();
         return true;
     }
 
@@ -82,8 +125,7 @@ export class COM_Farm extends Com
         bottle.capacity = water(bottle) - 1;
         this._s.water = this._cur;
         send('msg', '_farm_water'.lab());
-        this._refresh();
-        this.ctx.root.save();
+        this._done();
         return true;
     }
 
@@ -97,7 +139,7 @@ export class COM_Farm extends Com
         taker.consumeItem({id:f.id, count:1});
         this._s.fert = true;
         send('msg', '_farm_fert'.lab());
-        this.ctx.root.save();
+        this._done();
         return true;
     }
 
@@ -114,8 +156,7 @@ export class COM_Farm extends Com
         if(remain > 0) {dropItem?.({id, count:remain});}
         send('msg', '_farm_reap'.lab({item:_lab(id), count:n}));
         this._s = null;
-        this._refresh();
-        this.ctx.root.save();
+        this._done();
         return true;
     }
 
@@ -144,8 +185,7 @@ export class COM_Farm extends Com
         if(!this._s) {return false;}
         this._catchUp();
         this._s.grow = Math.min(this._g.days, this._s.grow + n);
-        this._refresh();
-        this.ctx.root.save();
+        this._done();
         return true;
     }
 
@@ -164,6 +204,13 @@ export class COM_Farm extends Com
         root.scene.events.once('shutdown', ()=>TimeSystem.unregister(tick));
 
         // 2.在上層(root)綁定API/Property，提供給其他元件或外部使用
+        // 1.提供 [外部操作的指令]：照狀態出現
+        const act = (key, on)=>root._setAct(key, ()=>on() ? GM.EN : GM.HIDE);
+        act(GM.REAP, ()=>this._ripe);
+        act(GM.SOW, ()=>!this._s);
+        act(GM.WATER, ()=>!!this._s && !this._ripe && !this._wet);
+        act(GM.FERT, ()=>!!this._s && !this._ripe && !this._s.fert);
+
         this.addRt('farm', {get: ()=>this._s && {...this._s, ripe:this._ripe, wet:this._wet}});
         root.sow = this._sow.bind(this);
         root.water = this._water.bind(this);
@@ -171,6 +218,12 @@ export class COM_Farm extends Com
         root.reap = this._reap.bind(this);
         root.farmStatus = this._status.bind(this);
         root.farmGrow = this._grow.bind(this);
+
+        // 3.註冊(event)給其他元件或外部呼叫
+        root.on(GM.SOW, this._onSow.bind(this));
+        root.on(GM.WATER, this._water.bind(this));
+        root.on(GM.FERT, this._fert.bind(this));
+        root.on(GM.REAP, this._onReap.bind(this));
         this._refresh();
     }
 

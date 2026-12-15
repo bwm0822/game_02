@@ -3959,5 +3959,29 @@
       "t": "{#crop} is ripe, ready to harvest",
       "r": "mt"
     }
+  },
+  "ui.sow": {
+    "播種": {
+      "t": "Sow",
+      "r": "mt"
+    }
+  },
+  "ui.water": {
+    "澆水": {
+      "t": "Water",
+      "r": "mt"
+    }
+  },
+  "ui.fert": {
+    "施肥": {
+      "t": "Fertilize",
+      "r": "mt"
+    }
+  },
+  "ui.reap": {
+    "收成": {
+      "t": "Harvest",
+      "r": "mt"
+    }
   }
 }

@@ -744,6 +744,15 @@ export class GameScene extends Scene
         Ui.setMode(UI.MODE.FILL)
     }
 
+    // 播種：開包包、只亮種子(item.json 有 grow)，點一包＝種進 plot(uiclass 的 sow())
+    sow(plot)
+    {
+        Ui.on(UI.TAG.INV,GM.player,[{p:'grow'}]);
+        UiCursor.set('aim');
+        Ui.on(UI.TAG.COVER)
+        Ui.setMode(UI.MODE.SOW, plot)
+    }
+
     enterPlaceMode(dat, ent)
     {
         GM.player.wake?.();
@@ -858,6 +867,7 @@ export class GameScene extends Scene
                 .on('craft',(owner)=>{Ui.on(UI.TAG.CRAFT,owner);})
                 .on('clearpath',()=>{this.clearPath();})
                 .on('fill',()=>{this.fill();})
+                .on('sow',(plot)=>{this.sow(plot);})
                 .on('place',(dat,ent)=>{this.enterPlaceMode(dat,ent);})
         }
 
