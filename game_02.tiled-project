@@ -27,6 +27,7 @@
                 "house-02",
                 "inn-01",
                 "mushtree",
+                "pond-01",
                 "sign-01",
                 "stairdn-01",
                 "stairup-01",
@@ -149,6 +150,8 @@
                 "dagger-5",
                 "debug-sword",
                 "dummy",
+                "fish_carp",
+                "fish_catfish",
                 "gloves-guard-chain",
                 "gloves_01",
                 "gloves_02",
@@ -710,7 +713,7 @@
                     "value": ""
                 }
             ],
-            "name": "deco",
+            "name": "pond",
             "type": "class",
             "useAs": [
                 "object"
@@ -720,6 +723,24 @@
             "color": "#ffa0a0a4",
             "drawFill": true,
             "id": 19,
+            "members": [
+                {
+                    "name": "prefab",
+                    "propertyType": "PrefabId",
+                    "type": "string",
+                    "value": ""
+                }
+            ],
+            "name": "deco",
+            "type": "class",
+            "useAs": [
+                "object"
+            ]
+        },
+        {
+            "color": "#ffa0a0a4",
+            "drawFill": true,
+            "id": 20,
             "members": [
                 {
                     "name": "id",
@@ -747,7 +768,7 @@
         {
             "color": "#ffa0a0a4",
             "drawFill": true,
-            "id": 20,
+            "id": 21,
             "members": [
                 {
                     "name": "id",
@@ -770,7 +791,7 @@
         {
             "color": "#ffa0a0a4",
             "drawFill": true,
-            "id": 21,
+            "id": 22,
             "members": [],
             "name": "point",
             "type": "class",

@@ -1777,7 +1777,46 @@
     ],
     "useable": true,
     "lab": "生魚",
-    "des": "可烹煮"
+    "des": "可烹煮",
+    "fish": {
+      "size": 1
+    }
+  },
+  "fish_carp": {
+    "cat": "CAT_FOOD",
+    "icon": "icons:259",
+    "gold": 20,
+    "effects": [
+      {
+        "scope": "self",
+        "key": "hunger",
+        "m": 0.15
+      }
+    ],
+    "useable": true,
+    "lab": "鯉魚",
+    "des": "池塘裡常見的魚，可烹煮",
+    "fish": {
+      "size": 2
+    }
+  },
+  "fish_catfish": {
+    "cat": "CAT_FOOD",
+    "icon": "icons:259",
+    "gold": 35,
+    "effects": [
+      {
+        "scope": "self",
+        "key": "hunger",
+        "m": 0.2
+      }
+    ],
+    "useable": true,
+    "lab": "鯰魚",
+    "des": "只在晚上出來覓食的大魚，可烹煮",
+    "fish": {
+      "size": 3
+    }
   },
   "salt_baked_fish": {
     "cat": "CAT_FOOD",

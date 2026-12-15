@@ -3567,5 +3567,35 @@
       "t": "Game Over",
       "r": "mt"
     }
+  },
+  "item.fish_carp": {
+    "鯉魚": {
+      "t": "Carp",
+      "r": "mt"
+    },
+    "池塘裡常見的魚，可烹煮": {
+      "t": "A common pond fish. Can be cooked",
+      "r": "mt"
+    }
+  },
+  "item.fish_catfish": {
+    "鯰魚": {
+      "t": "Catfish",
+      "r": "mt"
+    },
+    "只在晚上出來覓食的大魚，可烹煮": {
+      "t": "A big fish that only feeds at night. Can be cooked",
+      "r": "mt"
+    }
+  },
+  "prefab.pond-01": {
+    "池塘": {
+      "t": "Pond",
+      "r": "mt"
+    },
+    "水很清，看得到魚在游。": {
+      "t": "The water is clear; you can see fish swimming.",
+      "r": "mt"
+    }
   }
 }

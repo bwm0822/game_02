@@ -1,0 +1,25 @@
+{ "object":
+    {
+     "gid":21,
+     "height":96,
+     "id":1,
+     "name":"",
+     "properties":[
+            {
+             "name":"prefab",
+             "propertytype":"PrefabId",
+             "type":"string",
+             "value":"pond-01"
+            }],
+     "rotation":0,
+     "type":"pond",
+     "visible":true,
+     "width":128
+    },
+ "tileset":
+    {
+     "firstgid":1,
+     "source":"..\/..\/tilesets\/prefabs.tsj"
+    },
+ "type":"template"
+}

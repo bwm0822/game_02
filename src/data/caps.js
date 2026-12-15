@@ -24,6 +24,9 @@ export const CAPS = {
     lamp:     {act:true, lab:'燈', props:{lit:'bool', color:['int', 0xffaa00], radius:['int', 200], lamp_on:'string', lamp_off:'string',
                dir:'float', arc:['float', 360], soft:['float', 0.2]}},   // flicker_i/r/xy/hz 不列（光源零件在 prefab 設，要用手動加）
     well:     {act:true, lab:'水井'},
+    // 魚種表 fish:[{id, w, time?}] 也寫在 prefab 最上層，但不列在 pf(場景分頁沒有這種表單，手寫 prefab.json)；水面＝hoverPoly
+    fish:     {act:true, lab:'釣魚', pf:{shadows:['int', 3], respawn:['int', 120]},
+               pfDes:{shadows:'同時有幾條魚影（預設 3）', respawn:'釣走一條後過幾分鐘（遊戲時間）補回來（預設 120）'}},
     manu:     {act:true, lab:'製作'},
     pickable: {act:true, lab:'可拿取', props:{id:ENUM.item, count:['int', 1], q:'int'}},
     port:     {act:true, lab:'傳送', props:PORT_PROPS},
