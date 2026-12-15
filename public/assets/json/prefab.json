@@ -1151,5 +1151,49 @@
       "w": 32,
       "h": 35
     }
+  },
+  "ore-iron-01": {
+    "usage": "mine",
+    "lab": "鐵礦石",
+    "des": "一塊夾著暗紅礦脈的大石頭，用十字鎬敲得開。",
+    "tool": "pickaxe",
+    "hits": 3,
+    "drop": {
+      "id": "iron",
+      "count": 1
+    },
+    "respawn": 1440,
+    "look": "full",
+    "weight": -1,
+    "parts": [
+      {
+        "img": "tiles:378",
+        "look": "full"
+      },
+      {
+        "img": "tiles:379",
+        "sx": 0.75,
+        "sy": 0.75,
+        "look": "empty"
+      }
+    ],
+    "thumb": {
+      "x": -16,
+      "y": -32,
+      "w": 32,
+      "h": 32
+    },
+    "grid": {
+      "x": -16,
+      "y": -32,
+      "w": 32,
+      "h": 32
+    },
+    "zone": {
+      "x": -16,
+      "y": -32,
+      "w": 32,
+      "h": 32
+    }
   }
 }

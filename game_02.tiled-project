@@ -29,6 +29,7 @@
                 "house-02",
                 "inn-01",
                 "mushtree",
+                "ore-iron-01",
                 "planter-01",
                 "pond-01",
                 "sign-01",
@@ -199,6 +200,7 @@
                 "mushroom",
                 "mushroom_soup",
                 "neck_01",
+                "pickaxe",
                 "plank",
                 "planter",
                 "plet",
@@ -784,7 +786,7 @@
                     "value": ""
                 }
             ],
-            "name": "harvest",
+            "name": "mine",
             "type": "class",
             "useAs": [
                 "object"
@@ -802,7 +804,7 @@
                     "value": ""
                 }
             ],
-            "name": "pond",
+            "name": "harvest",
             "type": "class",
             "useAs": [
                 "object"
@@ -820,7 +822,7 @@
                     "value": ""
                 }
             ],
-            "name": "deco",
+            "name": "pond",
             "type": "class",
             "useAs": [
                 "object"
@@ -830,6 +832,24 @@
             "color": "#ffa0a0a4",
             "drawFill": true,
             "id": 23,
+            "members": [
+                {
+                    "name": "prefab",
+                    "propertyType": "PrefabId",
+                    "type": "string",
+                    "value": ""
+                }
+            ],
+            "name": "deco",
+            "type": "class",
+            "useAs": [
+                "object"
+            ]
+        },
+        {
+            "color": "#ffa0a0a4",
+            "drawFill": true,
+            "id": 24,
             "members": [
                 {
                     "name": "id",
@@ -857,7 +877,7 @@
         {
             "color": "#ffa0a0a4",
             "drawFill": true,
-            "id": 24,
+            "id": 25,
             "members": [
                 {
                     "name": "id",
@@ -880,7 +900,7 @@
         {
             "color": "#ffa0a0a4",
             "drawFill": true,
-            "id": 25,
+            "id": 26,
             "members": [],
             "name": "point",
             "type": "class",

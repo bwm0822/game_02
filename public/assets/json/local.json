@@ -688,6 +688,14 @@
     "lab": "劍",
     "grp": "other"
   },
+  "axe": {
+    "lab": "斧頭",
+    "grp": "other"
+  },
+  "pickaxe": {
+    "lab": "十字鎬",
+    "grp": "other"
+  },
   "bow": {
     "lab": "弓",
     "grp": "other"
@@ -760,6 +768,10 @@
     "lab": "砍伐",
     "grp": "option"
   },
+  "mine": {
+    "lab": "挖礦",
+    "grp": "option"
+  },
   "fish": {
     "lab": "釣魚",
     "grp": "option"
@@ -810,6 +822,10 @@
   },
   "_harvest_chop": {
     "lab": "砍了 {#cur}/{#max} 下",
+    "grp": "msg"
+  },
+  "_harvest_mine": {
+    "lab": "敲了 {#cur}/{#max} 下",
     "grp": "msg"
   },
   "_harvest_drop": {

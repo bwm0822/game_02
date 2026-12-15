@@ -8,7 +8,7 @@ const _tag = 'harvest';
 
 //--------------------------------------------------
 // 類別 : 元件(component)
-// 功能 : 可採集的 prefab 物件(class harvest／chop，docs/prefab.md「植物」)，採完進入耗盡狀態，定時重生
+// 功能 : 可採集的 prefab 物件(usage harvest／chop／mine，docs/prefab.md「植物」)，採完進入耗盡狀態，定時重生
 //  外觀＝prefab 的 look：full(長滿)／empty(採完)；採集進度自己存，look 不存(root.saveLook=false)
 //  參數寫在 prefab(caps.js 的 CAPS[].pf)：
 //    harvest：yield {id,count}＝每摘一次得到、times＝能摘幾次(預設 1)、respawn＝幾分鐘長回來(預設 60)
@@ -116,6 +116,7 @@ export class COM_Chop extends COM_Harvest
 {
     get act() {return GM.CHOP;}
     get _max() {return this._p.hits ?? 1;}
+    get _hitMsg() {return '_harvest_chop';}
 
     async _take(taker)
     {
@@ -142,7 +143,7 @@ export class COM_Chop extends COM_Harvest
         putDown?.();
         if(this._cur > 0)
         {
-            send('msg', '_harvest_chop'.lab({cur:this._max - this._cur, max:this._max}));
+            send('msg', this._hitMsg.lab({cur:this._max - this._cur, max:this._max}));
             return false;
         }
         if(p.drop)
@@ -153,4 +154,11 @@ export class COM_Chop extends COM_Harvest
         }
         return true;
     }
+}
+
+// 挖礦(usage mine，docs/mining.md)：同砍樹，敲 hits 下碎掉、drop 掉在地上
+export class COM_Mine extends COM_Chop
+{
+    get act() {return GM.MINE;}
+    get _hitMsg() {return '_harvest_mine';}
 }

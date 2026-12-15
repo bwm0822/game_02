@@ -42,6 +42,9 @@
   "chop": {
     "caps": ["chop"]
   },
+  "mine": {
+    "caps": ["mine"]
+  },
   "harvest": {
     "caps": ["harvest"]
   },

@@ -8,7 +8,7 @@
  "margin":0,
  "name":"prefabs",
  "spacing":0,
- "tilecount":24,
+ "tilecount":25,
  "tiledversion":"1.11.0",
  "tileheight":245,
  "tiles":[
@@ -155,6 +155,12 @@
          "image":"..\/textures\/prefabs\/prefab-planter-01.png",
          "imagewidth":32,
          "imageheight":35
+        },
+        {
+         "id":24,
+         "image":"..\/textures\/prefabs\/prefab-ore-iron-01.png",
+         "imagewidth":32,
+         "imageheight":32
         }],
  "tilewidth":256,
  "type":"tileset",

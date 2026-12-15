@@ -122,6 +122,24 @@
                  "template":"..\/..\/templates\/prefabs\/field-01.tj",
                  "x":1248,
                  "y":1280
+                },
+                {
+                 "id":221,
+                 "template":"..\/..\/templates\/prefabs\/ore-iron-01.tj",
+                 "x":960,
+                 "y":2304
+                },
+                {
+                 "id":222,
+                 "template":"..\/..\/templates\/prefabs\/ore-iron-01.tj",
+                 "x":1024,
+                 "y":2336
+                },
+                {
+                 "id":223,
+                 "template":"..\/..\/templates\/prefabs\/ore-iron-01.tj",
+                 "x":928,
+                 "y":2368
                 }],
          "opacity":1,
          "properties":[
@@ -679,7 +697,7 @@
          "y":0
         }],
  "nextlayerid":6,
- "nextobjectid":221,
+ "nextobjectid":224,
  "orientation":"orthogonal",
  "renderorder":"right-down",
  "tiledversion":"1.11.0",

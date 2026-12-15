@@ -4033,5 +4033,49 @@
       "t": "A wooden box filled with soil, ready for planting.",
       "r": "mt"
     }
+  },
+  "ui.mine": {
+    "挖礦": {
+      "t": "Mine",
+      "r": "mt"
+    }
+  },
+  "ui._harvest_mine": {
+    "敲了 {#cur}/{#max} 下": {
+      "t": "Struck {#cur}/{#max}",
+      "r": "mt"
+    }
+  },
+  "ui.axe": {
+    "斧頭": {
+      "t": "Axe",
+      "r": "mt"
+    }
+  },
+  "ui.pickaxe": {
+    "十字鎬": {
+      "t": "Pickaxe",
+      "r": "mt"
+    }
+  },
+  "item.pickaxe": {
+    "十字鎬": {
+      "t": "Pickaxe",
+      "r": "mt"
+    },
+    "挖礦用的十字鎬，放在包包裡就好，敲礦石時會自動拿出來。": {
+      "t": "A pickaxe for mining. Just keep it in your bag; you will take it out automatically when striking ore.",
+      "r": "mt"
+    }
+  },
+  "prefab.ore-iron-01": {
+    "鐵礦石": {
+      "t": "Iron ore rock",
+      "r": "mt"
+    },
+    "一塊夾著暗紅礦脈的大石頭，用十字鎬敲得開。": {
+      "t": "A large rock streaked with dark red ore. A pickaxe can break it.",
+      "r": "mt"
+    }
   }
 }

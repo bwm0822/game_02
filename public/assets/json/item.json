@@ -1707,6 +1707,27 @@
       "speed": 150
     }
   },
+  "pickaxe": {
+    "cat": "CAT_EQUIP",
+    "cat_sub": [
+      "pickaxe"
+    ],
+    "icon": "axe-bronze-icon",
+    "gold": 25,
+    "lab": "十字鎬",
+    "des": "挖礦用的十字鎬，放在包包裡就好，敲礦石時會自動拿出來。",
+    "equip": {
+      "sprite": "axe-bronze",
+      "scale": 0.25,
+      "a": 90,
+      "ox": 0.3,
+      "oy": 0.85
+    },
+    "drop": {
+      "sprite": "axe-bronze",
+      "scale": 0.25
+    }
+  },
   "bottle": {
     "cat": "CAT_ITEM",
     "icon": "icons:307",

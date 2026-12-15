@@ -186,6 +186,7 @@ export const GM =
     UNLOCK : 'unlock',
     BUTCHER : 'butcher',
     CHOP : 'chop',
+    MINE : 'mine',
     HARVEST : 'harvest',
     FISH : 'fish',
     REAP : 'reap',      // 種植格：收成
@@ -669,6 +670,7 @@ export const ORDER = [
     GM.DRINK,
     GM.FILL,
     GM.CHOP,
+    GM.MINE,
     GM.HARVEST,
     GM.FISH,
     GM.REAP,
