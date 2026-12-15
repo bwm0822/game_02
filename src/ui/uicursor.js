@@ -16,7 +16,7 @@ export default class UiCursor extends Phaser.GameObjects.Container
         enter :  {sprite:GM.ICON.ENTER, origin:{x:0.5,y:0.5}, scale:1},
         exit :  {sprite:GM.ICON.EXIT, origin:{x:0.5,y:0.5}, scale:1},
         open :  {sprite:GM.ICON.OPEN, origin:{x:0.5,y:0.5}, scale:1},
-        cook :  {sprite:GM.ICON.TOOL, origin:{x:0.5,y:0.5}, scale:1},
+        craft : {sprite:GM.ICON.TOOL, origin:{x:0.5,y:0.5}, scale:1},
         drink :  {sprite:GM.ICON.TOOL, origin:{x:0.5,y:0.5}, scale:1},
         open_door :  {sprite:GM.ICON.DOOR, origin:{x:0.5,y:0.5}, scale:1},
         close_door :  {sprite:GM.ICON.DOOR, origin:{x:0.5,y:0.5}, scale:1},

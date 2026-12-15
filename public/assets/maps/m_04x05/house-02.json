@@ -53,6 +53,12 @@
                  "template":"..\/..\/templates\/exit_door.tj",
                  "x":128,
                  "y":320
+                },
+                {
+                 "id":11,
+                 "template":"..\/..\/templates\/prefabs\/bench-01.tj",
+                 "x":128,
+                 "y":160
                 }],
          "opacity":1,
          "type":"objectgroup",
@@ -61,7 +67,7 @@
          "y":0
         }],
  "nextlayerid":4,
- "nextobjectid":11,
+ "nextobjectid":12,
  "orientation":"orthogonal",
  "properties":[
         {

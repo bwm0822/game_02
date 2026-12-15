@@ -15,6 +15,9 @@
     "caps": ["manu", "lamp", "pickable"],
     "station": "stove"
   },
+  "bench": {
+    "caps": ["manu"]
+  },
   "well": {
     "caps": ["well"]
   },

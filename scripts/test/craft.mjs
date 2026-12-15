@@ -99,5 +99,49 @@ run('製作', async t => {
         const r2 = await t.eval(d => d.Ui.get(d.UI.TAG.CRAFT)._rows.map(b => b.rid));
         t.check('灶的面板有熟肉＋火把', r2.includes('cooked_meat') && r2.includes('torch'), r2.join(' '));
         await t.eval(d => d.Ui.get(d.UI.TAG.CRAFT).close());
+
+        // 舊存檔：灶的 manu.storage 裡有東西 → 玩家用灶時還回包包，之後不存
+        const salt0 = await has(t, 'salt');
+        const back = await t.eval(d => {
+            const s = d.objs().find(g => g.usage === 'stove');
+            const com = s._coms.manu;
+            com.load({manu:{storage:{capacity:-1, items:[{id:'salt', count:3}, null]}}});
+            const before = JSON.stringify(com.save());
+            s.emit(d.GM.CRAFT, d.GM.player);
+            return [before, JSON.stringify(com.save()), d.Ui.get(d.UI.TAG.CRAFT).isOpen];
+        });
+        t.eq('舊存檔的東西先留著（存檔照存）', back[0], '{"manu":{"storage":{"items":[{"id":"salt","count":3}]}}}');
+        t.eq('用灶：東西還完就不存了', back[1], '{}');
+        t.eq('用灶：打開製作面板', back[2], true);
+        t.eq('用灶：鹽回到包包', await has(t, 'salt'), salt0 + 3);
+        await t.eval(d => d.Ui.get(d.UI.TAG.CRAFT).close());
+    }
+
+    // 工作台
+    await t.gotoMap('m_04x05/house-02');
+    const bench = await t.eval(d => {
+        const b = d.objs().find(g => g.usage === 'bench');
+        if (!b) return null;
+        const p = d.Ui.get(d.UI.TAG.CRAFT);
+        p._onlyCan = false;
+        b.emit(d.GM.CRAFT, d.GM.player);
+        return [p.isOpen, p.station, p._rows.map(r => r.rid)];
+    });
+    t.check('house-02 有工作台', bench !== null);
+    if (bench)
+    {
+        t.eq('用工作台：打開面板、工作站＝bench', `${bench[0]}:${bench[1]}`, 'true:bench');
+        const pts = await t.eval(d => {
+            const b = d.objs().find(g => g.usage === 'bench');
+            return (b.pts ?? b._pts ?? []).map(p => ({x:b.x + p.x, y:b.y + p.y})).map(p => d.game.scene.getScene('GameScene').map.isStandable(p));
+        });
+        t.check('工作台的互動點都站得上去', pts.length === 2 && pts.every(Boolean), JSON.stringify(pts));
+        t.check('工作台：有木板、魚竿、火把，沒有熟肉', ['plank', 'fishing_rod', 'torch'].every(id => bench[2].includes(id)) && !bench[2].includes('cooked_meat'), bench[2].join(' '));
+        await t.eval(d => d.Ui.get(d.UI.TAG.CRAFT).close());
+        const p0 = await has(t, 'plank');
+        await t.give('wood', 1);
+        t.eq('木板一次做 2 片', await t.eval(d => d.GM.player.craft('plank', 1, 'bench')), true);
+        await t.waitFor(d => d.GM.player.sta === 'idle', {what:'等木板'});
+        t.eq('木板 +2', await has(t, 'plank'), p0 + 2);
     }
 });

@@ -137,18 +137,6 @@ export default class UiInfo extends UiFrame
         return this;
     }
 
-    addMake(elm)
-    {
-        if(!elm.dat.make) {return this;}
-        ui.uDiv.call(this, this.scene);
-        let text = `[color=yellow]${'required'.lab()}[/color]\n`;
-        Object.entries(elm.dat.make.items).forEach(([key,value])=>{
-            text+=`- ${key.lab()} (${value})\n`;
-        });
-        ui.uBbc.call(this,this.scene,{text:text});
-        return this;
-    }
-
     addGold(elm)
     {
         if(elm.dat.gold)
@@ -226,7 +214,6 @@ export default class UiInfo extends UiFrame
             .addMods(elm)
             .addStats(GM.ITEMS, elm)
             .addEffs(elm)
-            .addMake(elm)
             .addDes(elm)
             .addGold(elm)
             .setW(WIDTH)

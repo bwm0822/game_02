@@ -852,6 +852,10 @@
     "lab": "需要 {#tool} 才能做",
     "grp": "msg"
   },
+  "_craft_return": {
+    "lab": "之前放在這裡的東西拿回來了",
+    "grp": "msg"
+  },
   "_craft_stop": {
     "lab": "停下來了，做好 {#count} 個",
     "grp": "msg"

@@ -855,7 +855,7 @@ export class GameScene extends Scene
                     Ui.get(UI.TAG.CHANGESCENE).start(()=>{this.gotoScene(config);})
                 })
                 .on('gameover',()=>{this.gameOver();})
-                .on('stove',(owner)=>{Ui.on(UI.TAG.CRAFT,owner);})
+                .on('craft',(owner)=>{Ui.on(UI.TAG.CRAFT,owner);})
                 .on('clearpath',()=>{this.clearPath();})
                 .on('fill',()=>{this.fill();})
                 .on('place',(dat,ent)=>{this.enterPlaceMode(dat,ent);})

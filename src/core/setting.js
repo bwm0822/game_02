@@ -172,7 +172,7 @@ export const GM =
     ENTER : 'enter',
     INV : 'inv',
     PROFILE : 'profile',
-    COOK : 'cook',
+    CRAFT : 'craft',    // 工作站：開製作面板
     DRINK : 'drink',
     FILL : 'fill',      // 裝滿水
     OPEN_DOOR: 'open_door',
@@ -661,7 +661,7 @@ export const ORDER = [
     GM.CLOSE_DOOR,
     GM.INV,
     GM.PROFILE,
-    GM.COOK,
+    GM.CRAFT,
     GM.DRINK,
     GM.FILL,
     GM.CHOP,

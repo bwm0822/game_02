@@ -836,6 +836,49 @@
     "isBlock": true,
     "saveLook": false
   },
+  "bench-01": {
+    "usage": "bench",
+    "lab": "工作台",
+    "des": "敲敲打打做東西的木頭工作台。",
+    "parts": [
+      {
+        "img": "Table",
+        "sx": 2.5263,
+        "sy": 1.6552,
+        "y": 16
+      }
+    ],
+    "thumb": {
+      "x": -48,
+      "y": -33,
+      "w": 96,
+      "h": 49
+    },
+    "grid": {
+      "x": -48,
+      "y": -16,
+      "w": 96,
+      "h": 32
+    },
+    "zone": {
+      "x": -48,
+      "y": -33,
+      "w": 96,
+      "h": 49
+    },
+    "pts": [
+      {
+        "x": -32,
+        "y": 32
+      },
+      {
+        "x": 32,
+        "y": 32
+      }
+    ],
+    "isBlock": true,
+    "saveLook": false
+  },
   "pond-01": {
     "usage": "pond",
     "lab": "池塘",

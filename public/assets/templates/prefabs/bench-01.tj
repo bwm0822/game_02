@@ -1,0 +1,25 @@
+{ "object":
+    {
+     "gid":22,
+     "height":49,
+     "id":1,
+     "name":"",
+     "properties":[
+            {
+             "name":"prefab",
+             "propertytype":"PrefabId",
+             "type":"string",
+             "value":"bench-01"
+            }],
+     "rotation":0,
+     "type":"bench",
+     "visible":true,
+     "width":96
+    },
+ "tileset":
+    {
+     "firstgid":1,
+     "source":"..\/..\/tilesets\/prefabs.tsj"
+    },
+ "type":"template"
+}

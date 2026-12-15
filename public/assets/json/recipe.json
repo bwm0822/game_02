@@ -1,5 +1,11 @@
 {
   "cooked_meat": {"grp": "food", "at": "stove", "in": {"raw_meat": 1}, "out": "cooked_meat", "time": 20},
   "salt_baked_fish": {"grp": "food", "at": "stove", "in": {"raw_fish": 1, "salt": 2}, "out": "salt_baked_fish", "time": 30},
-  "torch": {"grp": "tool", "in": {"wood": 1}, "out": "torch", "time": 10}
+  "grilled_carp": {"grp": "food", "at": "stove", "in": {"fish_carp": 1}, "out": "grilled_carp", "time": 30},
+  "grilled_catfish": {"grp": "food", "at": "stove", "in": {"fish_catfish": 1}, "out": "grilled_catfish", "time": 40},
+  "baked_apple": {"grp": "food", "at": "stove", "in": {"apple": 1}, "out": "baked_apple", "time": 15},
+  "mushroom_soup": {"grp": "food", "at": "stove", "in": {"mushroom": 2}, "out": "mushroom_soup", "time": 30},
+  "torch": {"grp": "tool", "in": {"wood": 1}, "out": "torch", "time": 10},
+  "fishing_rod": {"grp": "tool", "at": "bench", "in": {"plank": 2}, "tool": "axe", "out": "fishing_rod", "time": 60},
+  "plank": {"grp": "material", "at": "bench", "in": {"wood": 1}, "tool": "axe", "out": {"id": "plank", "n": 2}, "time": 20}
 }

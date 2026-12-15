@@ -1,126 +1,39 @@
 import Com from './com.js'
-import DB from '../data/db.js'
 import {GM} from '../core/setting.js'
 const _tag = 'manu';
 
 
 //--------------------------------------------------
-// 類別 : 元件(component) 
+// 類別 : 元件(component)
 // 標籤 : manu
-// 功能 : 提供製造物品的功能
+// 功能 : 工作站(docs/crafting-plan.md)：act craft＝通知 scene 開製作面板，配方看 recipe.json 的 at＝工作站名(usage.json 的 station)
+//  工作站不存東西；舊存檔(manu.storage)放在裡面的材料，玩家下次用它時還回包包(滿了掉在地上)
 //--------------------------------------------------
 export class COM_Manu extends Com
 {
-    constructor()
-    {
-        super();
-        this._menu=['cook','salt_baked_fish'];
-        this._storage = {capacity:-1,items:[]}; 
-        this._output = {};
-        this._cat = GM.CAT.FOOD;
-    }
-
-    get tag() {return _tag;}   // 回傳元件的標籤
-    get scene() {return this._root.scene;}
-    get pos() {return this._root.pos;}
-    //
-    get isFull() {return this._output?.count>0;}
-    get sel() {return this._sel;}
-    set sel(id) {
-        this._sel = id;
-        this._make = DB.item(id)?.make;
-        if(!this.isFull)
-        {
-            this._output = {id:id,count:0};
-        }
-    }
+    get tag() {return _tag;}
 
     //------------------------------------------------------
     //  Local
     //------------------------------------------------------
-    cook()
+    _giveBack(taker)
     {
-        const {send}=this.ctx;
-        send('stove', this.root); 
+        const {send, dropItem} = this.ctx;
+        for(const it of this._legacy ?? [])
+        {
+            const remain = taker?.receive?.({...it}) ?? it.count;
+            if(remain > 0) {dropItem({...it, count:remain});}
+        }
+        if(this._legacy?.length) {send('msg', '_craft_return'.lab());}
+        this._legacy = null;
     }
 
-    check()
+    _craft(taker)
     {
-        if(this.isFull) {return false;}
-        if(this.sel==='cook') 
-        {
-            this._output={};
-            const found = this._storage.items.find(slot=>{
-                return DB.item(slot?.id)?.cook;
-            })
-            return found;
-        }
-        else if(this.sel)
-        {
-            this._output = {id:this.sel,count:0};
-            for(let [id,count] of Object.entries(this._make.items))
-            {
-                if(this.count(id)<count) {return false;}
-            }
-            return true;
-        }
-        else
-        {
-            this._output={};
-        }
-        
-    }
-
-    count(id)
-    {
-        let count = 0;
-        this._storage.items.forEach(slot=>{
-            if(slot?.id==id) {count+=slot.count;}
-        })
-        return count;
-    }
-
-    make()
-    {
-        if(this._sel==='cook') 
-        {
-            this._storage.items.forEach(slot=>{
-                let cook = DB.item(slot?.id)?.cook;
-                if(cook) {slot.id = cook.id;}
-            })
-        }
-        else
-        {
-            for(let [id,count] of Object.entries(this._make.items))
-            {
-                for(let i=0;i<this._storage.items.length;i++)
-                {
-                    if(this._storage.items[i]?.id==id)
-                    {
-                        if(this._storage.items[i].count >= count)
-                        {
-                            this._storage.items[i].count -= count;
-                            if(this._storage.items[i].count==0) {this._storage.items[i]=null;}
-                            break;
-                        }
-                        else
-                        {
-                            count -= this._storage.items[i].count;
-                            this._storage.items[i]=null;
-                        }
-                    }
-                }
-            }
-
-            this._output.count++;
-        }
-    }
-
-    // 拾取前將製造狀態寫入 record，
-    // 放置時 init_runtime 會透過 load() 還原
-    onpickup(record)
-    {
-        record && Object.assign(record, this.save());
+        const {send, root} = this.ctx;
+        if(!taker?.isPlayer) {return;}
+        this._giveBack(taker);
+        send('craft', root);
     }
 
     //------------------------------------------------------
@@ -131,21 +44,10 @@ export class COM_Manu extends Com
         super.bind(root);
 
         // 1.提供 [外部操作的指令]
-        root._setAct(GM.COOK, ()=>GM.EN);
-
-        // 2.在上層(root)綁定API/Property，提供給其他元件或外部使用
-        this.addRt('menu',{ro:true});
-        this.addRt('storage',{ro:true});
-        this.addRt('output');
-        this.addRt('sel',{get:()=>this.sel, set:(v)=>this.sel=v});
-        this.addRt('cat',{ro:true})
-        root.check=this.check.bind(this);
-        root.make=this.make.bind(this);
-        root.receive=(content,i)=>{this._storage.items[i]=content; return 0;};
+        root._setAct(GM.CRAFT, ()=>GM.EN);
 
         // 3.註冊(event)給其他元件或外部呼叫
-        root.on(GM.COOK, this.cook.bind(this));
-        root.on(GM.EVT.ONPICKUP, this.onpickup.bind(this));
+        root.on(GM.CRAFT, this._craft.bind(this));
     }
 
     //------------------------------------------------------
@@ -153,15 +55,9 @@ export class COM_Manu extends Com
     //------------------------------------------------------
     load(data)
     {
-        const d = data?.[_tag];
-        if(d)
-        {
-            // Object.assign(obj, val) => obj, val 不可為 null 或 undefined，
-            // 否則會error
-            Object.assign(this._storage, d.storage||{});
-            Object.assign(this._output, d.output||{});
-        }
+        const items = data?.[_tag]?.storage?.items?.filter(it=>it?.id && it.count > 0);
+        if(items?.length) {this._legacy = items;}
     }
 
-    save() {return {[_tag]:{storage:this._storage, output:this._output}};}
+    save() {return this._legacy?.length ? {[_tag]:{storage:{items:this._legacy}}} : {};}
 }

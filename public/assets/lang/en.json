@@ -3727,5 +3727,71 @@
       "t": "{#n} min each",
       "r": "mt"
     }
+  },
+  "ui._craft_return": {
+    "之前放在這裡的東西拿回來了": {
+      "t": "You took back what you had left here",
+      "r": "mt"
+    }
+  },
+  "item.grilled_carp": {
+    "烤鯉魚": {
+      "t": "Grilled carp",
+      "r": "mt"
+    },
+    "外皮烤得酥酥的鯉魚": {
+      "t": "Carp grilled until the skin is crispy",
+      "r": "mt"
+    }
+  },
+  "item.grilled_catfish": {
+    "烤鯰魚": {
+      "t": "Grilled catfish",
+      "r": "mt"
+    },
+    "肉多又肥的烤鯰魚": {
+      "t": "A big, juicy grilled catfish",
+      "r": "mt"
+    }
+  },
+  "item.baked_apple": {
+    "烤蘋果": {
+      "t": "Baked apple",
+      "r": "mt"
+    },
+    "熱呼呼、甜甜的烤蘋果": {
+      "t": "A warm, sweet baked apple",
+      "r": "mt"
+    }
+  },
+  "item.mushroom_soup": {
+    "蘑菇湯": {
+      "t": "Mushroom soup",
+      "r": "mt"
+    },
+    "又能吃又能解渴的蘑菇湯": {
+      "t": "Mushroom soup that fills you up and quenches your thirst",
+      "r": "mt"
+    }
+  },
+  "item.plank": {
+    "木板": {
+      "t": "Plank",
+      "r": "mt"
+    },
+    "刨平的木板，做東西用": {
+      "t": "A planed board for making things",
+      "r": "mt"
+    }
+  },
+  "prefab.bench-01": {
+    "工作台": {
+      "t": "Workbench",
+      "r": "mt"
+    },
+    "敲敲打打做東西的木頭工作台。": {
+      "t": "A wooden workbench for hammering things together.",
+      "r": "mt"
+    }
   }
 }
