@@ -36,13 +36,6 @@
          "name":"map-2",
          "objects":[
                 {
-                 "id":1,
-                 "template":"..\/..\/templates\/buildings\/inn-1.tj",
-                 "type":"deco",
-                 "x":1568,
-                 "y":768
-                }, 
-                {
                  "id":51,
                  "template":"..\/..\/templates\/prefabs\/well-01.tj",
                  "type":"well",
@@ -321,37 +314,6 @@
                  "template":"..\/..\/templates\/prefabs\/house-01.tj",
                  "x":1120,
                  "y":1696
-                }, 
-                {
-                 "height":32,
-                 "id":15,
-                 "name":"trump-inn",
-                 "properties":[
-                        {
-                         "name":"entry",
-                         "type":"string",
-                         "value":"door"
-                        }, 
-                        {
-                         "name":"map",
-                         "propertytype":"MapName",
-                         "type":"string",
-                         "value":"m_04x05\/trump-inn-f1"
-                        }, 
-                        {
-                         "name":"offsetY",
-                         "type":"int",
-                         "value":32
-                        }, 
-                        {
-                         "name":"weight",
-                         "type":"int",
-                         "value":0
-                        }],
-                 "template":"..\/..\/templates\/port.tj",
-                 "width":32,
-                 "x":1664,
-                 "y":720
                 }, 
                 {
                  "id":137,

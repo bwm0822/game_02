@@ -124,7 +124,7 @@ run('schedule-tool', async t => {
         await until(() => cv().st.data);
         const d2 = cv().st.data;
         out.big = [d2.W, d2.H, d2.named.has('musk-p1'), d2.named.has('trump-inn')];
-        const inn = d2.objs.find(o => o.raw.template?.endsWith('inn-1.tj'));
+        const inn = d2.objs.find(o => o.raw.template?.endsWith('inn-01.tj'));
         out.innPx = d2.bake.getContext('2d').getImageData(inn.x + inn.width / 2, inn.y - inn.height / 2, 1, 1).data[3] > 0;
 
         // ---- 第 3 步：選卡片 → 路線、麵包屑、時刻表 ----
