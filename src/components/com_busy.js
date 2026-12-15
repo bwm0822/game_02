@@ -6,7 +6,7 @@ const _tag = 'busy';
 //--------------------------------------------------
 // 類別 : 元件(component)
 // 標籤 : busy
-// 功能 : 持續動作(docs/fishing-plan.md §4)：bb.sta=BUSY 期間玩家不等輸入，每回合呼叫 action.step()、再停 action.speed ms，回合照常往下走
+// 功能 : 持續動作(docs/fishing.md §3)：bb.sta=BUSY 期間玩家不等輸入，每回合呼叫 action.step()、再停 action.speed ms，回合照常往下走
 //  action 由發起的一方提供：
 //    speed      每回合停幾 ms(真實時間)
 //    step()     每回合一次，回傳 'done' 結束、其他＝繼續；可以是 async(例如在裡面等玩家反應)

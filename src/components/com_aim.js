@@ -5,7 +5,7 @@ const _tag = 'aim';
 //--------------------------------------------------
 // 類別 : 元件(component)
 // 標籤 : aim
-// 功能 : 點一個位置(拋竿瞄準，docs/fishing-plan.md)：bb.sta=AIM 期間畫範圍圓＋落點，點範圍內 valid 的點＝pick，右鍵／Esc＝cancel
+// 功能 : 點一個位置(拋竿瞄準，docs/fishing.md)：bb.sta=AIM 期間畫範圍圓＋落點，點範圍內 valid 的點＝pick，右鍵／Esc＝cancel
 //  opt：range(格，從自己的中心量)、valid(pt)、pick(pt)、cancel()；等待輸入時回合不走(同技能瞄準)
 //--------------------------------------------------
 const OK = 0xffffff, NG = 0xff5050;

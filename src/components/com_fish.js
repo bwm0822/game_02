@@ -7,7 +7,7 @@ const _tag = 'fish';
 //--------------------------------------------------
 // 類別 : 元件(component)
 // 標籤 : fish
-// 功能 : 水域(usage pond，docs/fishing-plan.md)：水面範圍、魚影
+// 功能 : 水域(usage pond，docs/fishing.md)：水面範圍、魚影
 //  水面＝prefab 的 hoverPoly(相對錨點)，沒有＝zone 方框
 //  魚種表＝prefab 最上層手寫的 fish:[{id, w, time?}]（item.json 的魚、權重、time 'day'/'night' 選填）；不在 CAPS.pf(場景分頁沒有這種表單)
 //  shadows＝同時幾條魚影(預設 3)；魚影大小看魚的 item.json fish.size(1～3)

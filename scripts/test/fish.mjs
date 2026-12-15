@@ -1,4 +1,4 @@
-// 釣魚（docs/fishing-plan.md）：池塘 prefab、水面範圍、魚影；node scripts/test/fish.mjs
+// 釣魚（docs/fishing.md）：池塘 prefab、水面範圍、魚影；node scripts/test/fish.mjs
 import {run} from './harness.mjs'
 
 run('釣魚', async t => {
