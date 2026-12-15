@@ -12,6 +12,7 @@ import {COM_AbilitySlots} from '../components/com_abilityslots.js'
 import {COM_Trade} from '../components/com_trade.js'
 import {COM_Sleep} from '../components/com_sleep.js'
 import {COM_Cmd} from '../components/com_cmd.js'
+import {COM_Busy} from '../components/com_busy.js'
 
 import DB from '../data/db.js'
 import {GM,GS} from '../core/setting.js'
@@ -128,7 +129,8 @@ export class Player extends Role
             .addCom(new COM_Trade(false))
             .addCom(new COM_Sleep())
             .addCom(new COM_Cmd())
- 
+            .addCom(new COM_Busy())
+
         // 註冊 event
         this.on(GM.EVT.ONDEAD, this._ondead.bind(this));
         this.on(GM.EVT.DAMAGE, this._damage.bind(this));
@@ -188,6 +190,7 @@ export class Player extends Role
         const ctrl = this.total.states.ctrl;
         if(ctrl)
         {
+            this.stopBusy?.('hurt');
             this.stop();
             this._pending = null;
             bb.ent = null;
@@ -202,13 +205,15 @@ export class Player extends Role
             if(ent.scene && this.isAt(ent)) {await this.interact?.(ent,act);}
         }
 
-        if(!ctrl && bb.sta!==GM.ST.MOVING)
+        if(!ctrl && bb.sta!==GM.ST.MOVING && bb.sta!==GM.ST.BUSY)
         {
             dlog(T.PLAYER)('-------------------- pause 0')
             await this._pause();
             dlog(T.PLAYER)('-------------------- pause 1')
         }
-        
+
+        if(bb.sta===GM.ST.BUSY) {await this.busyStep?.();}
+
         if(bb.sta===GM.ST.MOVING)
         {
             await this.dbgWait();

@@ -59,6 +59,15 @@ function cmd_t(args)
     }
 }
 
+function cmd_wait(args)
+{
+    // wait <分鐘>：持續動作原地等(左鍵／右鍵／Esc 中斷)
+    const m = Number(args[1]);
+    if(!(m > 0)) {this.print('[color=yellow]用法: wait <分鐘>[/color]\n'); return;}
+    this.close();
+    GM.player.idleFor(m);
+}
+
 function cmd_q(args)
 {
     // q                 列出所有存著的 quality
@@ -156,6 +165,10 @@ const CMDS =
                     {key:'h', lab:'時', fresh:true, def:()=>String(TimeSystem.time.h), if:(v)=>v.mode==='set'},
                     {key:'m', lab:'分', fresh:true, def:()=>String(TimeSystem.time.m), if:(v)=>v.mode==='set'}],
             build:(v)=>v.mode==='set'?`t d:${v.d} h:${v.h} m:${v.m}`:'t'},
+
+    wait:   {usage:'原地等（持續動作，點畫面或 Esc 中斷）',
+            fields:[{key:'m', lab:'分鐘', def:'30'}],
+            build:(v)=>`wait ${v.m}`},
 
     q:      {usage:'查詢／設定 quality',
             fields:[{key:'name', dd:qOpts, w:180},

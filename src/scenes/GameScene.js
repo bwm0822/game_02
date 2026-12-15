@@ -461,6 +461,8 @@ export class GameScene extends Scene
             // console.log('game move:',pointer.x,pointer.y,pointer.worldX,pointer.worldY)
         })
 
+        this.input.keyboard.on('keydown-ESC', ()=>{if(GM.player?.sta===GM.ST.BUSY) {GM.player.stopBusy('cancel');}});
+
         //this.keys = this.input.keyboard.createCursorKeys();
         //this.input.keyboard.on('keydown',()=>{this.keyin();})
     }
@@ -470,6 +472,13 @@ export class GameScene extends Scene
         if(GM.player.sta===GM.ST.SLEEP)
         {
             if(pointer.leftButtonDown() && this._ent===GM.player) {GM.player.wake();}
+            return;
+        }
+
+        if(GM.player.sta===GM.ST.BUSY)
+        {
+            if(pointer.leftButtonDown()) {GM.player.busyClick({x:pointer.worldX, y:pointer.worldY});}
+            else {GM.player.stopBusy('cancel');}
             return;
         }
 
@@ -610,6 +619,7 @@ export class GameScene extends Scene
 
     save()
     {
+        GM.player?.stopBusy?.('save');
         Record.game.pos = GM.player.pos;
         // 先清空 runtime，下面 go.save?.() 才會重新 push 目前場上還有的物件；不清的話同一次
         // 進地圖存檔存好幾次，每次都疊加一份，離開再回來 createRuntime() 就會重複生成掉落物

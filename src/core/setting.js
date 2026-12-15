@@ -372,7 +372,8 @@ export const GM =
         DEATH : 'death',
         ABILITY : 'ability',
         UNDERATTACK : 'underattack',
-        ACTION : 'action', 
+        ACTION : 'action',
+        BUSY : 'busy',          // 持續動作(com_busy.js)：不等輸入，回合自動跑
     },
 
     // weight
