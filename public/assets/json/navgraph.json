@@ -31,7 +31,6 @@
     "m/m_04x05:guard-p8": {},
     "m/m_04x05:guard-p9": {},
     "m/m_04x05:house-03": {},
-    "m/m_04x05:@46,42": {},
     "m_04x05/house-09:door": {},
     "m_04x05/karen-home:door": {},
     "m_04x05/karen-home:bed": {},
@@ -69,6 +68,7 @@
     "m_04x05/house-10:door": {},
     "m_04x05/house-10:@6,5": {},
     "m_04x05/house-03:door": {},
+    "m_04x05/house-03:@4,2": {},
     "m_04x05/trump-inn-f2:stair-dn": {},
     "m_04x05/trump-inn-f2:bed": {}
   },
@@ -228,11 +228,6 @@
         "to": "m/m_04x05:house-03",
         "cost": 28,
         "type": "walk"
-      },
-      {
-        "to": "m/m_04x05:@46,42",
-        "cost": 17,
-        "type": "walk"
       }
     ],
     "m/m_04x05:karen-home": [
@@ -389,11 +384,6 @@
       {
         "to": "m/m_04x05:house-03",
         "cost": 18,
-        "type": "walk"
-      },
-      {
-        "to": "m/m_04x05:@46,42",
-        "cost": 17,
         "type": "walk"
       }
     ],
@@ -552,11 +542,6 @@
         "to": "m/m_04x05:house-03",
         "cost": 10,
         "type": "walk"
-      },
-      {
-        "to": "m/m_04x05:@46,42",
-        "cost": 13,
-        "type": "walk"
       }
     ],
     "m/m_04x05:musk-home": [
@@ -713,11 +698,6 @@
       {
         "to": "m/m_04x05:house-03",
         "cost": 22,
-        "type": "walk"
-      },
-      {
-        "to": "m/m_04x05:@46,42",
-        "cost": 20,
         "type": "walk"
       }
     ],
@@ -876,11 +856,6 @@
         "to": "m/m_04x05:house-03",
         "cost": 19,
         "type": "walk"
-      },
-      {
-        "to": "m/m_04x05:@46,42",
-        "cost": 10,
-        "type": "walk"
       }
     ],
     "m/m_04x05:trump-inn": [
@@ -1037,11 +1012,6 @@
       {
         "to": "m/m_04x05:house-03",
         "cost": 6,
-        "type": "walk"
-      },
-      {
-        "to": "m/m_04x05:@46,42",
-        "cost": 4,
         "type": "walk"
       }
     ],
@@ -1200,11 +1170,6 @@
         "to": "m/m_04x05:house-03",
         "cost": 10,
         "type": "walk"
-      },
-      {
-        "to": "m/m_04x05:@46,42",
-        "cost": 11,
-        "type": "walk"
       }
     ],
     "m/m_04x05:house-02": [
@@ -1361,11 +1326,6 @@
       {
         "to": "m/m_04x05:house-03",
         "cost": 10,
-        "type": "walk"
-      },
-      {
-        "to": "m/m_04x05:@46,42",
-        "cost": 17,
         "type": "walk"
       }
     ],
@@ -1524,11 +1484,6 @@
         "to": "m/m_04x05:house-03",
         "cost": 9,
         "type": "walk"
-      },
-      {
-        "to": "m/m_04x05:@46,42",
-        "cost": 21,
-        "type": "walk"
       }
     ],
     "m/m_04x05:house-05": [
@@ -1685,11 +1640,6 @@
       {
         "to": "m/m_04x05:house-03",
         "cost": 17,
-        "type": "walk"
-      },
-      {
-        "to": "m/m_04x05:@46,42",
-        "cost": 20,
         "type": "walk"
       }
     ],
@@ -1848,11 +1798,6 @@
         "to": "m/m_04x05:house-03",
         "cost": 19,
         "type": "walk"
-      },
-      {
-        "to": "m/m_04x05:@46,42",
-        "cost": 18,
-        "type": "walk"
       }
     ],
     "m/m_04x05:house-07": [
@@ -2009,11 +1954,6 @@
       {
         "to": "m/m_04x05:house-03",
         "cost": 20,
-        "type": "walk"
-      },
-      {
-        "to": "m/m_04x05:@46,42",
-        "cost": 23,
         "type": "walk"
       }
     ],
@@ -2172,11 +2112,6 @@
         "to": "m/m_04x05:house-03",
         "cost": 25,
         "type": "walk"
-      },
-      {
-        "to": "m/m_04x05:@46,42",
-        "cost": 24,
-        "type": "walk"
       }
     ],
     "m/m_04x05:house-12": [
@@ -2333,11 +2268,6 @@
       {
         "to": "m/m_04x05:house-03",
         "cost": 22,
-        "type": "walk"
-      },
-      {
-        "to": "m/m_04x05:@46,42",
-        "cost": 20,
         "type": "walk"
       }
     ],
@@ -2496,11 +2426,6 @@
         "to": "m/m_04x05:house-03",
         "cost": 26,
         "type": "walk"
-      },
-      {
-        "to": "m/m_04x05:@46,42",
-        "cost": 19,
-        "type": "walk"
       }
     ],
     "m/m_04x05:house-10": [
@@ -2657,11 +2582,6 @@
       {
         "to": "m/m_04x05:house-03",
         "cost": 25,
-        "type": "walk"
-      },
-      {
-        "to": "m/m_04x05:@46,42",
-        "cost": 14,
         "type": "walk"
       }
     ],
@@ -2820,11 +2740,6 @@
         "to": "m/m_04x05:guard-p9",
         "cost": 27,
         "type": "walk"
-      },
-      {
-        "to": "m/m_04x05:@46,42",
-        "cost": 11,
-        "type": "walk"
       }
     ],
     "m/m_04x05:karen-p1": [
@@ -2976,11 +2891,6 @@
       {
         "to": "m/m_04x05:house-03",
         "cost": 15,
-        "type": "walk"
-      },
-      {
-        "to": "m/m_04x05:@46,42",
-        "cost": 13,
         "type": "walk"
       }
     ],
@@ -3134,11 +3044,6 @@
         "to": "m/m_04x05:house-03",
         "cost": 7,
         "type": "walk"
-      },
-      {
-        "to": "m/m_04x05:@46,42",
-        "cost": 8,
-        "type": "walk"
       }
     ],
     "m/m_04x05:macron-p1": [
@@ -3290,11 +3195,6 @@
       {
         "to": "m/m_04x05:house-03",
         "cost": 12,
-        "type": "walk"
-      },
-      {
-        "to": "m/m_04x05:@46,42",
-        "cost": 6,
         "type": "walk"
       }
     ],
@@ -3448,11 +3348,6 @@
         "to": "m/m_04x05:house-03",
         "cost": 21,
         "type": "walk"
-      },
-      {
-        "to": "m/m_04x05:@46,42",
-        "cost": 19,
-        "type": "walk"
       }
     ],
     "m/m_04x05:guard-p1": [
@@ -3604,11 +3499,6 @@
       {
         "to": "m/m_04x05:house-03",
         "cost": 26,
-        "type": "walk"
-      },
-      {
-        "to": "m/m_04x05:@46,42",
-        "cost": 24,
         "type": "walk"
       }
     ],
@@ -3762,11 +3652,6 @@
         "to": "m/m_04x05:house-03",
         "cost": 29,
         "type": "walk"
-      },
-      {
-        "to": "m/m_04x05:@46,42",
-        "cost": 23,
-        "type": "walk"
       }
     ],
     "m/m_04x05:guard-p3": [
@@ -3918,11 +3803,6 @@
       {
         "to": "m/m_04x05:house-03",
         "cost": 30,
-        "type": "walk"
-      },
-      {
-        "to": "m/m_04x05:@46,42",
-        "cost": 19,
         "type": "walk"
       }
     ],
@@ -4076,11 +3956,6 @@
         "to": "m/m_04x05:house-03",
         "cost": 13,
         "type": "walk"
-      },
-      {
-        "to": "m/m_04x05:@46,42",
-        "cost": 10,
-        "type": "walk"
       }
     ],
     "m/m_04x05:jobs-p1": [
@@ -4232,11 +4107,6 @@
       {
         "to": "m/m_04x05:house-03",
         "cost": 3,
-        "type": "walk"
-      },
-      {
-        "to": "m/m_04x05:@46,42",
-        "cost": 8,
         "type": "walk"
       }
     ],
@@ -4390,11 +4260,6 @@
         "to": "m/m_04x05:house-03",
         "cost": 14,
         "type": "walk"
-      },
-      {
-        "to": "m/m_04x05:@46,42",
-        "cost": 26,
-        "type": "walk"
       }
     ],
     "m/m_04x05:guard-p6": [
@@ -4546,11 +4411,6 @@
       {
         "to": "m/m_04x05:house-03",
         "cost": 13,
-        "type": "walk"
-      },
-      {
-        "to": "m/m_04x05:@46,42",
-        "cost": 25,
         "type": "walk"
       }
     ],
@@ -4704,11 +4564,6 @@
         "to": "m/m_04x05:house-03",
         "cost": 7,
         "type": "walk"
-      },
-      {
-        "to": "m/m_04x05:@46,42",
-        "cost": 4,
-        "type": "walk"
       }
     ],
     "m/m_04x05:guard-p8": [
@@ -4861,11 +4716,6 @@
         "to": "m/m_04x05:house-03",
         "cost": 23,
         "type": "walk"
-      },
-      {
-        "to": "m/m_04x05:@46,42",
-        "cost": 26,
-        "type": "walk"
       }
     ],
     "m/m_04x05:guard-p9": [
@@ -5017,168 +4867,6 @@
       {
         "to": "m/m_04x05:house-03",
         "cost": 27,
-        "type": "walk"
-      },
-      {
-        "to": "m/m_04x05:@46,42",
-        "cost": 26,
-        "type": "walk"
-      }
-    ],
-    "m/m_04x05:@46,42": [
-      {
-        "to": "m/m_04x05:house-09",
-        "cost": 17,
-        "type": "walk"
-      },
-      {
-        "to": "m/m_04x05:karen-p1",
-        "cost": 13,
-        "type": "walk"
-      },
-      {
-        "to": "m/m_04x05:xi-p1",
-        "cost": 8,
-        "type": "walk"
-      },
-      {
-        "to": "m/m_04x05:karen-home",
-        "cost": 17,
-        "type": "walk"
-      },
-      {
-        "to": "m/m_04x05:xi-home",
-        "cost": 13,
-        "type": "walk"
-      },
-      {
-        "to": "m/m_04x05:macron-p1",
-        "cost": 6,
-        "type": "walk"
-      },
-      {
-        "to": "m/m_04x05:musk-p1",
-        "cost": 19,
-        "type": "walk"
-      },
-      {
-        "to": "m/m_04x05:guard-p1",
-        "cost": 24,
-        "type": "walk"
-      },
-      {
-        "to": "m/m_04x05:guard-p2",
-        "cost": 23,
-        "type": "walk"
-      },
-      {
-        "to": "m/m_04x05:guard-p3",
-        "cost": 19,
-        "type": "walk"
-      },
-      {
-        "to": "m/m_04x05:guard-p4",
-        "cost": 10,
-        "type": "walk"
-      },
-      {
-        "to": "m/m_04x05:musk-home",
-        "cost": 20,
-        "type": "walk"
-      },
-      {
-        "to": "m/m_04x05:macron-home",
-        "cost": 10,
-        "type": "walk"
-      },
-      {
-        "to": "m/m_04x05:trump-inn",
-        "cost": 4,
-        "type": "walk"
-      },
-      {
-        "to": "m/m_04x05:house-01",
-        "cost": 11,
-        "type": "walk"
-      },
-      {
-        "to": "m/m_04x05:house-02",
-        "cost": 17,
-        "type": "walk"
-      },
-      {
-        "to": "m/m_04x05:house-04",
-        "cost": 21,
-        "type": "walk"
-      },
-      {
-        "to": "m/m_04x05:house-05",
-        "cost": 20,
-        "type": "walk"
-      },
-      {
-        "to": "m/m_04x05:house-06",
-        "cost": 18,
-        "type": "walk"
-      },
-      {
-        "to": "m/m_04x05:house-07",
-        "cost": 23,
-        "type": "walk"
-      },
-      {
-        "to": "m/m_04x05:guard-room",
-        "cost": 24,
-        "type": "walk"
-      },
-      {
-        "to": "m/m_04x05:house-12",
-        "cost": 20,
-        "type": "walk"
-      },
-      {
-        "to": "m/m_04x05:house-11",
-        "cost": 19,
-        "type": "walk"
-      },
-      {
-        "to": "m/m_04x05:house-10",
-        "cost": 14,
-        "type": "walk"
-      },
-      {
-        "to": "m/m_04x05:jobs-p1",
-        "cost": 8,
-        "type": "walk"
-      },
-      {
-        "to": "m/m_04x05:guard-p5",
-        "cost": 26,
-        "type": "walk"
-      },
-      {
-        "to": "m/m_04x05:guard-p6",
-        "cost": 25,
-        "type": "walk"
-      },
-      {
-        "to": "m/m_04x05:guard-p7",
-        "cost": 4,
-        "type": "walk"
-      },
-      {
-        "to": "m/m_04x05:guard-p8",
-        "cost": 26,
-        "type": "walk"
-      },
-      {
-        "to": "m/m_04x05:guard-p9",
-        "cost": 26,
-        "type": "walk"
-      },
-      {
-        "to": "m/m_04x05:house-03",
-        "cost": 11,
         "type": "walk"
       }
     ],
@@ -6134,6 +5822,18 @@
         "to": "m/m_04x05:house-03",
         "cost": 1,
         "type": "port"
+      },
+      {
+        "to": "m_04x05/house-03:@4,2",
+        "cost": 7,
+        "type": "walk"
+      }
+    ],
+    "m_04x05/house-03:@4,2": [
+      {
+        "to": "m_04x05/house-03:door",
+        "cost": 7,
+        "type": "walk"
       }
     ],
     "m_04x05/trump-inn-f2:stair-dn": [

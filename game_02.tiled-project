@@ -18,9 +18,11 @@
                 "appletree",
                 "bed-01",
                 "bench-01",
+                "board-01",
                 "cabinet-01",
                 "case-01",
                 "chair-01",
+                "counter-01",
                 "door-01",
                 "field-01",
                 "forge",
@@ -804,7 +806,7 @@
                     "value": ""
                 }
             ],
-            "name": "harvest",
+            "name": "board",
             "type": "class",
             "useAs": [
                 "object"
@@ -822,7 +824,7 @@
                     "value": ""
                 }
             ],
-            "name": "pond",
+            "name": "harvest",
             "type": "class",
             "useAs": [
                 "object"
@@ -840,7 +842,7 @@
                     "value": ""
                 }
             ],
-            "name": "deco",
+            "name": "pond",
             "type": "class",
             "useAs": [
                 "object"
@@ -850,6 +852,24 @@
             "color": "#ffa0a0a4",
             "drawFill": true,
             "id": 24,
+            "members": [
+                {
+                    "name": "prefab",
+                    "propertyType": "PrefabId",
+                    "type": "string",
+                    "value": ""
+                }
+            ],
+            "name": "deco",
+            "type": "class",
+            "useAs": [
+                "object"
+            ]
+        },
+        {
+            "color": "#ffa0a0a4",
+            "drawFill": true,
+            "id": 25,
             "members": [
                 {
                     "name": "id",
@@ -877,7 +897,7 @@
         {
             "color": "#ffa0a0a4",
             "drawFill": true,
-            "id": 25,
+            "id": 26,
             "members": [
                 {
                     "name": "id",
@@ -900,7 +920,7 @@
         {
             "color": "#ffa0a0a4",
             "drawFill": true,
-            "id": 26,
+            "id": 27,
             "members": [],
             "name": "point",
             "type": "class",

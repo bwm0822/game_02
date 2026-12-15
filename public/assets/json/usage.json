@@ -45,6 +45,9 @@
   "mine": {
     "caps": ["mine"]
   },
+  "board": {
+    "caps": []
+  },
   "harvest": {
     "caps": ["harvest"]
   },

@@ -53,6 +53,18 @@
                  "template":"..\/..\/templates\/exit_door.tj",
                  "x":128,
                  "y":320
+                },
+                {
+                 "id":11,
+                 "template":"..\/..\/templates\/prefabs\/counter-01.tj",
+                 "x":96,
+                 "y":128
+                },
+                {
+                 "id":12,
+                 "template":"..\/..\/templates\/prefabs\/board-01.tj",
+                 "x":223,
+                 "y":32
                 }],
          "opacity":1,
          "type":"objectgroup",
@@ -61,7 +73,7 @@
          "y":0
         }],
  "nextlayerid":4,
- "nextobjectid":11,
+ "nextobjectid":13,
  "orientation":"orthogonal",
  "properties":[
         {

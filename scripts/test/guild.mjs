@@ -165,4 +165,24 @@ run('guild', async t => {
         return out;
     });
     t.eq('request.json 拿掉的 id（mod）：布告／進行中當作沒有、不會當掉', JSON.stringify(gone), JSON.stringify([false, 0]));
+
+    // 公會 house-03：櫃台擋路、委托板掛牆上（usage board、站點在它正下方）、妮可基嫚 08:00～20:00 站在櫃台後面 (4,2)
+    await t.eval(d => {d.TimeSystem.time = {...d.TimeSystem.time, h: 10, m: 0};});
+    await t.gotoMap('m_04x05/house-03');
+    await t.waitFor(d => {
+        const k = d.objs().find(o => o.id === 'kidman');
+        const [tx, ty] = k ? d.game.scene.getScene('GameScene').map.worldToTile(k.x, k.y) : [];
+        return tx === 4 && ty === 2;
+    }, {what: '妮可基嫚走到櫃台後面 (4,2)'});
+    const hall = await t.eval(async d => {
+        const {default: Fixture} = await import('/src/items/fixture.js');
+        const map = d.game.scene.getScene('GameScene').map;
+        const fx = d.objs().filter(o => o instanceof Fixture);
+        const counter = fx.find(o => o.bb.prefab === 'counter-01'), board = fx.find(o => o.bb.prefab === 'board-01');
+        const pt = board?.getPts(d.GM.player)?.[0];
+        return {counter: !!counter, blocked: [3, 4, 5, 6].map(x => map.getWeightByTile(x, 3)).every(w => w === 0 || w >= 1000),
+                board: board?.usage, label: board?.label, pt: pt && map.worldToTile(pt.x, pt.y).join(), walk: pt && map.getWeightByTile(...map.worldToTile(pt.x, pt.y)) > 0};
+    });
+    t.eq('house-03：櫃台擋住第 3 列 3～6、委託板 usage board、站點 (7,1) 走得到', JSON.stringify(hall),
+         JSON.stringify({counter: true, blocked: true, board: 'board', label: '委託板', pt: '7,1', walk: true}));
 });
