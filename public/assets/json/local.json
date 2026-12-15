@@ -828,6 +828,18 @@
     "lab": "收竿了",
     "grp": "msg"
   },
+  "_fish_bite": {
+    "lab": "咬鉤了！快點一下！",
+    "grp": "msg"
+  },
+  "_fish_get": {
+    "lab": "釣到了 {#item}",
+    "grp": "msg"
+  },
+  "_fish_escape": {
+    "lab": "魚跑掉了……",
+    "grp": "msg"
+  },
   "_lock_no_skill": {
     "lab": "缺少開鎖技能",
     "grp": "msg"

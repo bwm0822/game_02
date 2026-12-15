@@ -3625,5 +3625,23 @@
       "t": "Reeled in",
       "r": "mt"
     }
+  },
+  "ui._fish_bite": {
+    "咬鉤了！快點一下！": {
+      "t": "A bite! Click now!",
+      "r": "mt"
+    }
+  },
+  "ui._fish_get": {
+    "釣到了 {#item}": {
+      "t": "Caught {#item}",
+      "r": "mt"
+    }
+  },
+  "ui._fish_escape": {
+    "魚跑掉了……": {
+      "t": "It got away...",
+      "r": "mt"
+    }
   }
 }

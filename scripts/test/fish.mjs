@@ -89,4 +89,40 @@ run('釣魚', async t => {
     await t.waitFor(d => d.GM.player.sta === 'aim', {what: '走到岸邊進入瞄準'});
     t.check('從遠處點池塘：走到岸邊的互動點才瞄準', await ev(`return (p._pts ?? []).some(q => Math.hypot(p.x + q.x - pl.x, p.y + q.y - pl.y) < 2);`));
     await ev(`pl.aimCancel();`);
+
+    // ---- 第 4 步：咬鉤＋拉竿（亂數固定成 0＝一定注意、一定咬）----
+    const castForce = async () => {
+        await ev(`pl.removeWeight?.(); pl.pos = {x: p.x - 16, y: p.y + 112}; pl.addWeight?.(); await p.aEmit('fish', pl); pl.aimPick({x: p.x, y: p.y + 48});`);
+        await t.waitFor(d => d.GM.player.sta === 'busy', {what: '拋竿'});
+        await ev(`com._roll = () => 0;
+                  const f = com._angler; com._shadows[0].g.setPosition(f.x + 20, f.y);`);
+        await t.waitFor(new Function('d', `${POND} return !!com._angler?.biting;`), {what: '咬鉤'});
+    };
+    const have = (id) => t.eval((d, id) => d.GM.player.queryItem(i => i.id === id).reduce((s, i) => s + (i.count ?? 1), 0), id);
+
+    await castForce();
+    const fishId = await ev(`return com._angler.fish.s.id;`);
+    t.check('咬鉤：回合停住', await (async () => {
+        const a = await t.eval(d => d.TimeSystem.toTotalMinutes(d.TimeSystem.time));
+        await new Promise(r => setTimeout(r, 400));
+        return a === await t.eval(d => d.TimeSystem.toTotalMinutes(d.TimeSystem.time));
+    })());
+    const n0 = await have(fishId);
+    t.eq('反應窗內點一下＝拉竿成功', await ev(`return pl.busyClick({x: 0, y: 0}) ?? true;`), true);
+    await t.waitFor(d => d.GM.player.sta === 'idle', {what: '釣完回到 idle'});
+    t.eq(`包包多一條 ${fishId}`, (await have(fishId)) - n0, 1);
+    t.check('那條魚影消失、排了一筆重生', await ev(`return com._shadows.length === 2 && com._respawns.length === 1 && !com._angler;`));
+
+    await castForce();
+    const n1 = await t.eval(d => d.GM.player.queryItem(() => true).length);
+    await new Promise(r => setTimeout(r, 2000));
+    t.check('沒點：魚跑掉、釣魚結束、沒拿到東西', await ev(`return pl.sta === 'idle' && com._shadows.length === 2;`)
+        && n1 === await t.eval(d => d.GM.player.queryItem(() => true).length));
+    await ev(`delete com._roll;`);
+
+    await t.eval(d => d.game.scene.getScene('GameScene').save());
+    await t.gotoMap('m/m_04x06');
+    t.check('存讀檔：還是 2 條、重生排程留著', await ev(`return com._shadows.length === 2 && com._respawns.length === 1;`));
+    await t.eval(d => d.TimeSystem.inc(121));
+    t.check('過了重生時間：補回 3 條', await ev(`return com._shadows.length === 3 && com._respawns.length === 0;`));
 });

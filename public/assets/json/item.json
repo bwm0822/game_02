@@ -1803,7 +1803,9 @@
     "lab": "生魚",
     "des": "可烹煮",
     "fish": {
-      "size": 1
+      "size": 1,
+      "bite": 0.5,
+      "window": 1600
     }
   },
   "fish_carp": {
@@ -1821,7 +1823,9 @@
     "lab": "鯉魚",
     "des": "池塘裡常見的魚，可烹煮",
     "fish": {
-      "size": 2
+      "size": 2,
+      "bite": 0.35,
+      "window": 1200
     }
   },
   "fish_catfish": {
@@ -1839,7 +1843,9 @@
     "lab": "鯰魚",
     "des": "只在晚上出來覓食的大魚，可烹煮",
     "fish": {
-      "size": 3
+      "size": 3,
+      "bite": 0.25,
+      "window": 900
     }
   },
   "salt_baked_fish": {
