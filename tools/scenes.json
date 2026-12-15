@@ -13,9 +13,21 @@
     "prefabs": [
       {
         "key": "f1",
-        "prefab": "well-01",
-        "x": 496,
+        "prefab": "pond-01",
+        "x": 224,
         "y": 160
+      },
+      {
+        "key": "f2",
+        "prefab": "stove-01",
+        "x": 514,
+        "y": 123
+      },
+      {
+        "key": "f3",
+        "prefab": "field-01",
+        "x": 496,
+        "y": 256
       }
     ]
   }

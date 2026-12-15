@@ -3,19 +3,19 @@
         "height": 4300,
         "width": 2
     },
-    "activeFile": "public/assets/maps/m/m_04x05.json",
+    "activeFile": "public/assets/maps/m/m_04x06.json",
     "expandedProjectPaths": [
+        ".",
+        "public/assets/templates/items",
         "public/assets/maps/m",
         "public/assets/maps/m_04x05",
-        "public/assets/templates/prefabs",
-        ".",
-        "public/assets",
-        "public/assets/templates/items",
         "public/assets/tiles",
-        "public",
         "public/assets/maps/m/m_04x05",
         "public/assets/maps",
-        "public/assets/templates"
+        "public/assets/templates/prefabs",
+        "public/assets",
+        "public/assets/templates",
+        "public"
     ],
     "file.lastUsedOpenFilter": "全部檔案 (*)",
     "fileStates": {
@@ -378,7 +378,7 @@
             "scale": 0.25,
             "selectedLayer": 3,
             "viewCenter": {
-                "x": 1674,
+                "x": 1664,
                 "y": 1598
             }
         },
@@ -387,11 +387,19 @@
                 5,
                 3
             ],
-            "scale": 0.75,
-            "selectedLayer": 3,
+            "scale": 0.03125,
+            "selectedLayer": 2,
             "viewCenter": {
-                "x": 1429.3333333333333,
-                "y": 2049.333333333333
+                "x": 1600,
+                "y": 1584
+            }
+        },
+        "public/assets/maps/m/m_04x06.json": {
+            "scale": 0.33,
+            "selectedLayer": 0,
+            "viewCenter": {
+                "x": 1321.2121212121212,
+                "y": -1696.969696969697
             }
         },
         "public/assets/maps/m00x00.json": {
@@ -540,7 +548,7 @@
             "scale": 1,
             "selectedLayer": 2,
             "viewCenter": {
-                "x": 240,
+                "x": 222,
                 "y": 239.5
             }
         },
@@ -902,7 +910,7 @@
         },
         "public/assets/tilesets/terrain_tiles_v2.tsj": {
             "dynamicWrapping": false,
-            "scaleInDock": 1
+            "scaleInDock": 2
         },
         "public/assets/tilesets/tiles.tsj": {
             "scaleInDock": 1
@@ -987,7 +995,8 @@
         "public/assets/maps/m/m_03x05.json",
         "public/assets/maps/m_04x05/trump-inn-f2.json",
         "public/assets/maps/m_04x05/trump-inn-f1.json",
-        "public/assets/maps/m/m_04x05.json"
+        "public/assets/maps/m/m_04x05.json",
+        "public/assets/maps/m/m_04x06.json"
     ],
     "project": "game_02.tiled-project",
     "property.type": "PrefabId",
@@ -996,14 +1005,14 @@
         "public/assets/maps/m_04x05/trump-inn-f2.json",
         "public/assets/maps/m_04x05/trump-inn-f1.json",
         "public/assets/maps/m/m_04x05.json",
+        "public/assets/maps/m/m_04x06.json",
         "public/assets/maps/m/m_00x09.json",
         "public/assets/maps/m_04x05/house-01.json",
         "public/assets/maps/village-01.json",
         "public/assets/maps/m_04x05/karen-home.json",
         "public/assets/maps/forest-01.json",
         "public/assets/maps/_m_00x00.json",
-        "public/assets/maps/m_04x05/home.json",
-        "public/assets/maps/m_04x05/macron-home.json"
+        "public/assets/maps/m_04x05/home.json"
     ],
     "resizeMap.removeObjects": false,
     "tileset.embedInMap": false,

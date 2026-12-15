@@ -137,19 +137,19 @@
          "image":"..\/textures\/prefabs\/prefab-pond-01.png",
          "imagewidth":128,
          "imageheight":96
-        },
+        }, 
         {
          "id":21,
          "image":"..\/textures\/prefabs\/prefab-bench-01.png",
          "imagewidth":96,
          "imageheight":49
-        },
+        }, 
         {
          "id":22,
          "image":"..\/textures\/prefabs\/prefab-field-01.png",
          "imagewidth":32,
          "imageheight":32
-        },
+        }, 
         {
          "id":23,
          "image":"..\/textures\/prefabs\/prefab-planter-01.png",
