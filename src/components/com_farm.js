@@ -9,7 +9,7 @@ const ROUND = 24*60;     // 一輪＝種下起每 24 小時(遊戲分鐘)
 //--------------------------------------------------
 // 類別 : 元件(component)
 // 標籤 : farm
-// 功能 : 種植格(usage plot：田／種植箱，docs/farming-plan.md)
+// 功能 : 種植格(usage plot＝田／planter＝種植箱，docs/farming.md)
 //  狀態 {seed, at, grow, water, fert, round}：at＝種下的時間(總分鐘)，第 n 輪＝floor((現在−at)/ROUND)
 //  一輪結束時這輪有澆水(water＝這輪)就長一天(grow+1)，沒澆不長、不會死；grow≥種子的 grow.days＝成熟
 //  不靠背景管理員：進地圖／時間前進時 _catchUp() 補算到目前這輪

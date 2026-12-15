@@ -1,0 +1,138 @@
+# 種菜
+
+地圖上的田＋可以放的種植箱（同一種種植格）；每一格自己的鐘，種下起每 24 小時一輪，這輪有澆水就長一天，沒澆不長、不會死；肥料讓收成多幾個。2026-12-15 提案定案＋5 步完成（原 `farming-plan.md`）。
+
+---
+
+## 1. 玩法
+
+1. 跟 karen 買種子（蘿蔔／馬鈴薯／番茄）、肥料、種植箱、水壺。
+2. 種植格有兩種：
+   - **田** `field-01`：Tiled 一格一個擺好的（村子 m_04x05 圍籬菜園 3×2，tile x37–39、y38–39），可以走上去（`weight:4`）、撿不走。
+   - **種植箱** `planter-01`：包包裡的裝置（item `planter`），放法同鍋子（放置模式、玩家附近空地）；空的時候右鍵撿回來，有作物撿不起來；跟著 runtime 存檔。
+3. 空格左鍵＝**播種**：走過去開包包（`UI.MODE.SOW`），只有種子（item 有 `grow`）亮，點一包種下（扣 1），包包關掉。
+4. 每一輪左鍵＝**澆水**：包包裡第一個有水的水壺（有 `capacity` 的道具）扣 1 格；同一輪澆過不扣；沒水壺／水壺空的各有訊息。澆過的土變暗。
+5. 一輪結束（種下後滿 24 小時的倍數）：這輪有澆＝長一天、土變乾；沒澆＝停著。
+6. 右鍵＝**施肥**（扣 1 個 `cat_sub` 有 `fertilizer` 的道具，一格一次，成熟前）：收成多 `fert` 個。
+7. 成熟左鍵＝**收成**：作物進包包（滿了掉地上），格子變空。成熟的放著不會爛。
+8. 右鍵＝**觀察**：名字＋說明下面多一段狀態（`root.farmStatus()`）：空的可以播種／作物 生長 n／m 天／需要澆水 或 已澆水（還有 N 小時長大）／可以施肥 或 已施肥／成熟了可以收成。
+
+左鍵順序＝收成＞播種＞澆水＞觀察（澆過水左鍵是觀察，不會一不小心施肥）。
+
+## 2. 資料
+
+### item.json：種子的 `grow`
+
+```json
+"seed_carrot": {
+  "cat": "CAT_ITEM", "cat_sub": ["seed"], "icon": "icons:198", "gold": 5, "cps": 20,
+  "lab": "蘿蔔種子", "des": "種在田裡，每天澆水，三天收成",
+  "grow": {"days": 3, "out": {"id": "carrot", "n": 2}, "fert": 1, "img": ["icons:196", "icons:197", "icons:230"]}
+}
+```
+
+| 欄位 | 意思 |
+|---|---|
+| `days` | 要澆幾輪水才成熟（正整數） |
+| `out` | 收成 `{id, n}`（`n` 沒寫＝1） |
+| `fert` | 施過肥多收幾個（沒寫＝1，0 以上整數） |
+| `img` | 生長階段的圖（texture key，可寫 `key:frame`），最後一張＝成熟，前面的照 `grow/days` 平均分；至少兩張，**不能用 maps 的圖**（Preloader 不先載） |
+
+`cat_sub` 要有 `seed`（沒有＝警告），有 `seed` 沒 `grow`＝錯誤。檢查 `src/data/farmcheck.js`（`node scripts/farm.js`，run_all 會跑）。
+
+道具：`seed_carrot`（3 天收 2）、`seed_potato`（4 天收 3）、`seed_tomato`（5 天收 3）、作物 `carrot`／`potato`／`tomato`（生吃 hunger −0.05）、`fertilizer`、`planter`（`CAT_DEVICE`、`bb.prefab:"planter-01"`、`device.type:"planter"`）、`baked_potato`、`veggie_soup`。karen 的初始貨架（role.json `inv`）有種子／肥料 各 10、種植箱 2、水壺 2。
+
+配方（recipe.json）：烤馬鈴薯、番茄蔬菜湯（灶）、種植箱（工作台，木板 4）。
+
+### usage.json
+
+```json
+"plot":    {"caps": ["farm"]},
+"planter": {"caps": ["farm", "pickable"]}
+```
+
+田只有 `farm`＝撿不走；種植箱多 `pickable`，`COM_Pickable` 的 pickup 看 `root.canPickup()`（`COM_Farm` 掛：沒作物才 true）。
+
+### prefab.json
+
+| 欄位 | 意思 |
+|---|---|
+| `cropY` | 作物圖底邊的 y（相對錨點，預設 −8）；`caps.js` 的 farm `pf`，場景分頁屬性區看得到 |
+| look `wet`／`dry` | 有零件寫 `look:"wet"`＝澆過換那張；**都沒有＝所有 png 染暗**（`WET_TINT`，頂替） |
+| `hoverPoly` | 田一格緊貼一格：描 png 的外框跟著物件 depth，會被隔壁的田蓋住，所以 `field-01` 用方框多邊形（最上層） |
+
+錨點在格子底邊中間（放置模式放 prefab 的位置），`thumb`／`grid`／`zone` 一格 `{x:-16, y:-32, w:32, h:32}`（種植箱高 35）。
+
+## 3. 程式
+
+| 檔案 | 內容 |
+|---|---|
+| `src/components/com_farm.js` | `COM_Farm`：狀態 `{seed, at, grow, water, fert, round}`、補算、動作、作物圖、觀察狀態、存讀 |
+| `src/data/caps.js` | `CAPS.farm`（`act`、`pf.cropY`） |
+| `src/items/fixture.js` | `COMS.farm` |
+| `src/components/com_pickable.js` | pickup 看 `root.canPickup?.()` |
+| `src/scenes/GameScene.js` | `sow(plot)`（同 `fill()`：開包包＋只亮 `grow`＋`Ui.setMode(UI.MODE.SOW, plot)`）、聽 `send('sow')` |
+| `src/ui/uicommon.js` | `Ui.setMode(mode, data)`＋`Ui.modeData` |
+| `src/ui/uiclass.js` | SOW 模式點格子＝`sow()`：`Ui.modeData.sow(owner, id)`，種好關包包 |
+| `src/ui/uiobserve.js` | 物件有 `farmStatus` 就在說明下面畫 |
+| `src/components/view.js` | `ItemView._occSprites()` 也算 `putUnder` 夾進來的單張圖（作物） |
+| `src/core/setting.js` | `GM.REAP/SOW/WATER/FERT`（ORDER 在 FISH 後面）、`UI.MODE.SOW` |
+| `src/ui/uicursor.js` | `reap`／`sow`／`water` 游標 |
+| `src/ui/uidebuger.js` | `grow [天數]`：玩家 2 格內有作物的直接長 n 天 |
+
+### 生長（照種植時間，不靠背景管理員）
+
+```
+at    ＝種下的時間（TimeSystem 總分鐘）
+輪    ＝floor((現在 − at) / 1440)，種下那一刻＝第 0 輪
+round ＝補算到哪一輪；water ＝最後澆水那一輪（沒澆過 −1）
+_catchUp(): while(round < 目前輪){ if(water===round && grow<days) grow++; round++; }
+濕＝沒成熟且 water===目前輪；成熟＝grow≥days
+```
+
+`TimeSystem.register` 每次時間前進補算（場景 shutdown 取消）、`load()` 也補，所以離開地圖再回來照算，只補到最後澆水那一輪。
+
+### root 上的 API
+
+| | |
+|---|---|
+| `farm` | 狀態副本＋`ripe`／`wet`，空＝null |
+| `sow(taker, seedId)`／`water(taker)`／`fert(taker)`／`reap(taker)` | 成功回傳 true；失敗發訊息 |
+| `farmStatus()` | 觀察的字（陣列一行一筆） |
+| `farmGrow(n)` | 除錯：直接長 n 天 |
+| `canPickup()` | 沒作物＝true |
+
+動作 act 照狀態 `EN`／`HIDE`；`root._defAct`＝目前的主要動作（收成／播種／澆水／觀察）。
+
+### 存檔
+
+`{farm:{seed, at, grow, water, fert, round}}`，空格存 `{farm:null}`（什麼都不回 `GameObject.save()` 不寫，舊狀態會留著）。田照 uid（prefab），種植箱走 runtime（`init_runtime` 帶回，`objType`＝`planter`）。種子 id 不見了（mod 拿掉）＝空格。
+
+## 4. 頂替圖
+
+| 用在 | 現在用 | 之後要畫 |
+|---|---|---|
+| 田 | `terrain_tiles_v2:15`（泥土格） | 翻過的田土 |
+| 濕土 | 同一張染暗（`WET_TINT`） | 濕土（寫 `look:"wet"` 零件就不染） |
+| 種植箱 | `crate_open_01` ×0.82 | 木框種植箱 |
+| 芽／小苗 | `icons:196`／`icons:197`（盆栽 icon，看起來像種了一盆盆的花） | 土裡的芽、各作物小苗 |
+| 成熟作物 | `icons:230` 蘿蔔、`icons:232` 大蒜（頂替馬鈴薯）、`icons:233` 番茄 | 長在土裡的蘿蔔／馬鈴薯／番茄 |
+| 種子 icon | `icons:198`（三種共用） | 各一張 |
+| 馬鈴薯 icon | `icons:232` 大蒜 | 馬鈴薯 |
+| 肥料 icon | `icons:322` | 肥料袋 |
+| 種植箱 icon | `icons:195`（空盆） | 種植箱 |
+| 烤馬鈴薯／番茄蔬菜湯 icon | `icons:192`／`icons:249` | 各一張 |
+
+## 5. 測試
+
+`node scripts/test/farm.mjs`：播種／澆水／換輪（23:59 不算、滿 24 小時才長）／沒澆不長／離開三輪只補一輪／施肥／收成數量／觀察字／存讀 null／種子不見＝空格／左鍵動作／SOW 模式（種子亮、其他不亮、種好關包包）／作物圖階段／村子 6 格田（可走、不能撿、觀察、染暗、離開再回來狀態還在）／種植箱（放置、能力、有作物不能撿、cropY、離開再回來還在、收完撿回）／karen 貨架／配方。
+
+## 6. 還沒做
+
+- 鋤頭開墾一般地面（主人 2026-12-15 決定維持田＋種植箱）。
+- 澆水壺、一次澆一排、灑水器。
+- 季節、天氣（下雨自動澆）、枯萎、爛掉、蟲害。
+- 多次收成的作物。
+- 收成給種子／種子製作。
+- NPC 幫忙種、村子田地的劇情。
+- 種子 `grow` 的工具分頁（現在手寫 item.json）。

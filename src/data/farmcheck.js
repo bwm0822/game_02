@@ -1,5 +1,5 @@
 // item.json 種子 grow 欄位的靜態檢查（scripts/farm.js 用，純函式）；回傳 [{level:'error'|'warn', where, msg}]
-// 格式見 docs/farming-plan.md §2
+// 格式見 docs/farming.md §2
 
 const posInt = (v)=>Number.isInteger(v) && v > 0;
 
