@@ -12,7 +12,8 @@
     "caps": ["manu"]
   },
   "pot": {
-    "caps": ["manu", "lamp", "pickable"]
+    "caps": ["manu", "lamp", "pickable"],
+    "station": "stove"
   },
   "well": {
     "caps": ["well"]

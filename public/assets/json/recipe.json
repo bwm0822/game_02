@@ -1,0 +1,5 @@
+{
+  "cooked_meat": {"grp": "food", "at": "stove", "in": {"raw_meat": 1}, "out": "cooked_meat", "time": 20},
+  "salt_baked_fish": {"grp": "food", "at": "stove", "in": {"raw_fish": 1, "salt": 2}, "out": "salt_baked_fish", "time": 30},
+  "torch": {"grp": "tool", "in": {"wood": 1}, "out": "torch", "time": 10}
+}

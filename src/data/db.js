@@ -57,6 +57,8 @@ export default class DB
 
         this._usageDB = scene.cache.json.get('usage') ?? {};
 
+        this._recipeDB = scene.cache.json.get('recipe') ?? {};
+
         this._navDB = scene.cache.json.get('navgraph');
 
         this._storyDB = flattenStory(scene.cache.json.get('story'));
@@ -150,6 +152,11 @@ export default class DB
     static usage(usage) { return this._usageDB?.[usage]; }
 
     static usages() { return this._usageDB ?? {}; }
+
+    // recipe.json＝製作配方 {<id>:{grp, at?, in, out, time, tool?, if?}}(docs/crafting-plan.md §3)
+    static recipe(id) { return this._recipeDB?.[id]; }
+
+    static recipes() { return this._recipeDB ?? {}; }
 
     static navgraph() { return this._navDB; }
 

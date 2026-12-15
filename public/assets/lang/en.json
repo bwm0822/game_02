@@ -3643,5 +3643,23 @@
       "t": "It got away...",
       "r": "mt"
     }
+  },
+  "ui.craft.food": {
+    "料理": {
+      "t": "Food",
+      "r": "mt"
+    }
+  },
+  "ui.craft.tool": {
+    "工具": {
+      "t": "Tools",
+      "r": "mt"
+    }
+  },
+  "ui.craft.material": {
+    "材料": {
+      "t": "Materials",
+      "r": "mt"
+    }
   }
 }

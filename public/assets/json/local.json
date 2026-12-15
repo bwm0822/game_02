@@ -1039,5 +1039,17 @@
   "sch.commute": {
     "lab": "通勤",
     "grp": "sched"
+  },
+  "craft.food": {
+    "lab": "料理",
+    "grp": "craft"
+  },
+  "craft.tool": {
+    "lab": "工具",
+    "grp": "craft"
+  },
+  "craft.material": {
+    "lab": "材料",
+    "grp": "craft"
   }
 }
