@@ -153,6 +153,8 @@
     "free_046": "textures/items/assets_spritesheet_v2_free/free_046.png",
     "free_047": "textures/items/assets_spritesheet_v2_free/free_047.png",
     "free_048": "textures/items/assets_spritesheet_v2_free/free_048.png",
+    "fishing-rod-icon": "textures/items/fishing-rod-icon.png",
+    "fishing-rod": "textures/items/fishing-rod.png",
     "torch-icon": "textures/items/torch-icon.png",
     "torch": "textures/items/torch.png",
     "arrow": "textures/others/arrow.png",

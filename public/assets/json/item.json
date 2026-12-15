@@ -1688,15 +1688,15 @@
     "cat_sub": [
       "rod"
     ],
-    "icon": "staff-oak-icon",
+    "icon": "fishing-rod-icon",
     "gold": 15,
     "lab": "魚竿",
     "des": "簡單的竹製魚竿。",
     "equip": {
-      "sprite": "staff-oak",
+      "sprite": "fishing-rod",
       "scale": 0.25,
       "a": 90,
-      "oy": 0.75
+      "oy": 0.9
     },
     "drop": {
       "sprite": "staff-oak",
