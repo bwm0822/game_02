@@ -1699,7 +1699,7 @@
       "oy": 0.9
     },
     "drop": {
-      "sprite": "staff-oak",
+      "sprite": "fishing-rod",
       "scale": 0.25
     },
     "rod": {
