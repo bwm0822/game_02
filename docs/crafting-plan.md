@@ -1,6 +1,6 @@
 # 製作提案
 
-狀態：2026-12-15 定案（第 8 節全部照推薦），**第 1 步完成**。設計定案的來源是 2026-12-15 的遊戲設計拷問：一般配方直接看得到、現代發明靠靈感筆記本；簡單的東西隨手做、其他的到工作站做，之後加 NPC 代工；配方放在新檔 `recipe.json`。這次只做「配方＋隨手做＋工作站」，靈感筆記本跟 NPC 代工排在種菜之後（見第 7 節）。
+狀態：2026-12-15 定案（第 8 節全部照推薦），**第 1、2 步完成**。設計定案的來源是 2026-12-15 的遊戲設計拷問：一般配方直接看得到、現代發明靠靈感筆記本；簡單的東西隨手做、其他的到工作站做，之後加 NPC 代工；配方放在新檔 `recipe.json`。這次只做「配方＋隨手做＋工作站」，靈感筆記本跟 NPC 代工排在種菜之後（見第 7 節）。
 
 ## 1. 現況（要換掉的東西）
 
@@ -121,7 +121,7 @@
 ## 9. 實作步驟（每步一個 commit，做完就停下來給主人玩）
 
 1. ✅ **配方資料**：recipe.json（先抄 `make`／`cook`＋火把；item.json 的 `make`／`cook` 等第 4 步 `COM_Manu` 改掉再刪）、`DB.recipe`／`DB.recipes()`、`recipecheck.js`＋`scripts/recipe.js`（run_all 自動跑）、local `craft.food/tool/material`＋英文
-2. **玩家會做**：`COM_Craft`（`recipesAt`／`craftable`／`craft` 走 busy）、除錯面板指令 `craft <id> [n]`、`craft.mjs` 前半
+2. ✅ **玩家會做**：`COM_Craft`（`recipesAt(station)`／`craftable(rid)`／`craft(rid, n, station)` 走 busy，每回合 `GM.CRAFT_SPEED` ms）、除錯面板指令 `craft <id> [n] [工作站]`、訊息 `_craft_get/lack/no_tool/stop`、`craft.mjs`（不含面板跟舊存檔）。fish.mjs 偶爾 3 項失敗（拿掉 COM_Craft 一樣），是原本就有的時間敏感問題
 3. **製作面板**：`UiCraft`＋ui.json `panels.craft`、主畫面鈕＋`C` 鍵、刪 `UiManufacture`
 4. **工作站**：`manu` 的 `station` 參數、`COM_Manu` 改小＋舊存檔還東西、灶／鍋子接面板、`bench` usage＋`bench-01` 放進地圖、新料理／木板
 5. **收尾**：`craft.mjs` 補齊、`docs/crafting.md`、CLAUDE.md、翻譯、頂替清單確認

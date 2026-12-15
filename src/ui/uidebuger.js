@@ -68,6 +68,15 @@ function cmd_wait(args)
     GM.player.idleFor(m);
 }
 
+function cmd_craft(args)
+{
+    // craft <配方 id> [數量] [工作站]：直接開始做(持續動作，點畫面或 Esc 中斷)
+    const [, rid, n='1', station] = args;
+    if(!DB.recipe(rid)) {this.print('[color=yellow]用法: craft <配方 id> [數量] [工作站][/color]\n'); return;}
+    this.print(`夠做 ${GM.player.craftable(rid)} 個\n`);
+    if(GM.player.craft(rid, Number(n), station ?? DB.recipe(rid).at ?? null)) {this.close();}
+}
+
 function cmd_q(args)
 {
     // q                 列出所有存著的 quality
@@ -169,6 +178,11 @@ const CMDS =
     wait:   {usage:'原地等（持續動作，點畫面或 Esc 中斷）',
             fields:[{key:'m', lab:'分鐘', def:'30'}],
             build:(v)=>`wait ${v.m}`},
+
+    craft:  {usage:'照配方做東西（不用站在工作站旁；持續動作，點畫面或 Esc 中斷）',
+            fields:[{key:'id', dd:()=>Object.keys(DB.recipes()).map((id)=>({text:DB.item(id)?.lab ?? id,value:id})), w:160},
+                    {key:'n', lab:'數量', def:'1'}],
+            build:(v)=>`craft ${v.id} ${v.n}`},
 
     q:      {usage:'查詢／設定 quality',
             fields:[{key:'name', dd:qOpts, w:180},

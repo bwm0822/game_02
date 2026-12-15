@@ -3661,5 +3661,29 @@
       "t": "Materials",
       "r": "mt"
     }
+  },
+  "ui._craft_get": {
+    "做好了 {#item} x{#count}": {
+      "t": "Made {#item} x{#count}",
+      "r": "mt"
+    }
+  },
+  "ui._craft_lack": {
+    "材料不夠": {
+      "t": "Not enough materials",
+      "r": "mt"
+    }
+  },
+  "ui._craft_no_tool": {
+    "需要 {#tool} 才能做": {
+      "t": "Requires {#tool} to make",
+      "r": "mt"
+    }
+  },
+  "ui._craft_stop": {
+    "停下來了，做好 {#count} 個": {
+      "t": "Stopped. Made {#count}",
+      "r": "mt"
+    }
   }
 }

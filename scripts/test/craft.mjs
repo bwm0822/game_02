@@ -1,0 +1,67 @@
+// 製作（com_craft.js、recipe.json）：配方看得到、材料夠做幾個、走持續動作扣材料給成品、中斷、工具、if；node scripts/test/craft.mjs
+import {run} from './harness.mjs'
+
+const now = d => d.TimeSystem.toTotalMinutes(d.TimeSystem.time);
+const has = (t, id) => t.eval((d, id) => d.GM.player.queryItem(i => i.id === id).reduce((s, i) => s + i.count, 0), id);
+const ids = (t, station) => t.eval((d, st) => d.GM.player.recipesAt(st).map(([id]) => id), station);
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+
+run('製作', async t => {
+    await t.newGame();
+    // 測試用配方：塞進 DB（tool＝要斧頭、if＝包包有蘋果才看得到）
+    await t.eval(d => Object.assign(d.DB.recipes(), {
+        t_tool: {grp:'tool', in:{wood:1}, out:'torch', time:2, tool:'axe'},
+        t_if:   {grp:'food', in:{wood:1}, out:'torch', time:2, if:'item:apple'},
+    }));
+
+    const hand = await ids(t, null), stove = await ids(t, 'stove');
+    t.check('隨手做看得到火把、看不到熟肉', hand.includes('torch') && !hand.includes('cooked_meat'), hand.join(','));
+    t.check('灶看得到熟肉＋隨手做的火把', stove.includes('cooked_meat') && stove.includes('torch'), stove.join(','));
+
+    const w0 = await has(t, 'wood'), tc0 = await has(t, 'torch');
+    t.eq('沒材料夠做 0 個', await t.eval((d, w) => d.GM.player.craftable('torch') - w, w0), 0);
+    t.eq('沒材料按不下去', await t.eval(d => d.GM.player.craft('torch', 1)), false);
+    t.eq('狀態還是 idle', await t.eval(d => d.GM.player.sta), 'idle');
+
+    await t.give('wood', 3);
+    t.eq('3 個木頭夠做 3 把', await t.eval(d => d.GM.player.craftable('torch')), w0 + 3);
+
+    const t0 = await t.eval(now);
+    t.eq('開始做 1 把', await t.eval(d => d.GM.player.craft('torch', 1)), true);
+    t.eq('做的時候是 busy', await t.eval(d => d.GM.player.sta), 'busy');
+    await t.waitFor(d => d.GM.player.sta === 'idle', {what:'等火把做好'});
+    const dt = (await t.eval(now)) - t0;
+    t.check('花了約 10 分鐘', dt >= 10 && dt <= 12, `走了 ${dt}`);
+    t.eq('火把 +1', await has(t, 'torch'), tc0 + 1);
+    t.eq('木頭 -1', await has(t, 'wood'), w0 + 2);
+
+    t.eq('數量超過材料＝做到夠的為止', await t.eval(d => d.GM.player.craft('torch', 99)), true);
+    await t.waitFor(d => d.GM.player.sta === 'idle', {what:'等兩把做好'});
+    t.eq('又多 2 把', await has(t, 'torch'), tc0 + 3);
+    t.eq('木頭用完', await has(t, 'wood'), w0);
+
+    await t.give('wood', 3);
+    await t.eval(d => {d.GM.CRAFT_SPEED = 100; d.GM.player.craft('torch', 3);});
+    await t.waitFor((d, n) => d.GM.player.queryItem(i => i.id === 'torch').reduce((s, i) => s + i.count, 0) >= n, {what:'做好第 1 把'}, tc0 + 4);
+    await sleep(150);
+    await t.eval(d => {d.GM.player.busyClick({x:0, y:0}); d.GM.CRAFT_SPEED = 30;});
+    t.eq('點畫面＝中斷', await t.eval(d => d.GM.player.sta), 'idle');
+    t.eq('中斷：已做好的 1 把留著', await has(t, 'torch'), tc0 + 4);
+    t.eq('中斷：正在做的那把不扣材料', await has(t, 'wood'), w0 + 2);
+
+    t.check('要斧頭的配方看得到', (await ids(t, null)).includes('t_tool'));
+    t.eq('沒斧頭夠做 0 個', await t.eval(d => d.GM.player.craftable('t_tool')), 0);
+    t.eq('沒斧頭按不下去', await t.eval(d => d.GM.player.craft('t_tool', 1)), false);
+    await t.give('axe-1', 1);
+    t.check('有斧頭（包包裡）就能做', (await t.eval(d => d.GM.player.craftable('t_tool'))) > 0);
+    await t.eval(d => d.GM.player.craft('t_tool', 1));
+    await t.waitFor(d => d.GM.player.sta === 'idle', {what:'等 t_tool'});
+    t.eq('斧頭沒被吃掉', await has(t, 'axe-1'), 1);
+
+    t.check('if 不成立看不到', !(await ids(t, null)).includes('t_if'));
+    t.eq('if 不成立做不了', await t.eval(d => d.GM.player.craft('t_if', 1)), false);
+    await t.give('apple', 1);
+    t.check('if 成立就看得到', (await ids(t, null)).includes('t_if'));
+
+    t.eq('不在灶旁邊（station=null）做不了熟肉', await t.eval(d => d.GM.player.craft('cooked_meat', 1)), false);
+});

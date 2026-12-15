@@ -156,6 +156,8 @@ export const GM =
     HUNGER_INC : 0.1, // 飢餓每分鐘增加量
     THIRST_INC : 0.1, // 口渴每分鐘增加量
 
+    CRAFT_SPEED : 30, // 製作中每回合(1 分鐘)停幾 ms
+
     UI_MODE_NORMAL : 0, //
     UI_MODE_FILL : 1, //  
 

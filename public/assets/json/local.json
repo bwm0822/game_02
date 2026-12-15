@@ -840,6 +840,22 @@
     "lab": "魚跑掉了……",
     "grp": "msg"
   },
+  "_craft_get": {
+    "lab": "做好了 {#item} x{#count}",
+    "grp": "msg"
+  },
+  "_craft_lack": {
+    "lab": "材料不夠",
+    "grp": "msg"
+  },
+  "_craft_no_tool": {
+    "lab": "需要 {#tool} 才能做",
+    "grp": "msg"
+  },
+  "_craft_stop": {
+    "lab": "停下來了，做好 {#count} 個",
+    "grp": "msg"
+  },
   "_lock_no_skill": {
     "lab": "缺少開鎖技能",
     "grp": "msg"
