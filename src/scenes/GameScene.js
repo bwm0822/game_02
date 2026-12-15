@@ -14,6 +14,7 @@ import {GameObject} from '../core/gameobject.js'
 import {MiniMap} from '../manager/minimap.js'
 import ScheduleManager from '../manager/schedule.js'
 import Story from '../systems/story.js'
+import Guild from '../systems/guild.js'
 import {Player} from '../roles/player.js'
 import Fixture from '../items/fixture.js'
 import Utility from '../core/utility.js'
@@ -227,6 +228,7 @@ export class GameScene extends Scene
         this.setPosition(Player);
         this.initSchedule();
         TimeSystem.register(Story.onTime.bind(Story));
+        TimeSystem.register(Guild.onTime.bind(Guild));
         Story.onEnter();
         this.dbgRect();
         this.processInput();

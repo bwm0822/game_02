@@ -38,7 +38,7 @@ export function uiTexts(ui)
     return out;
 }
 
-// data = {local, item, role, ability, prefab, dialog(mergeDialog 後), story(flattenStory 後), maps?:{地圖名: Tiled json}, ui?}；回傳 [{ctx, src}]，依出現順序不重複
+// data = {local, item, role, ability, prefab, request?, org?, dialog(mergeDialog 後), story(flattenStory 後), maps?:{地圖名: Tiled json}, ui?}；回傳 [{ctx, src}]，依出現順序不重複
 export function extract(data)
 {
     const out = new Map();
@@ -48,8 +48,13 @@ export function extract(data)
     };
     for (const [id, v] of Object.entries(data.local)) {add(`ui.${id}`, v.lab); add(`ui.${id}`, v.des);}
     for (const {ctx, src} of uiTexts(data.ui)) add(ctx, src);
-    for (const dom of ['item', 'role', 'ability', 'prefab'])
+    for (const dom of ['item', 'role', 'ability', 'prefab', 'request'])
         for (const [id, v] of Object.entries(data[dom] ?? {})) {add(`${dom}.${id}`, v.lab); add(`${dom}.${id}`, v.des);}
+    for (const [id, v] of Object.entries(data.org ?? {}))
+    {
+        add(`org.${id}`, v.lab);
+        for (const r of v.ranks ?? []) add(`org.${id}`, r.lab);
+    }
 
     const nodes = list => {
         for (const n of list)

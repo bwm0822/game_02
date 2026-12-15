@@ -28,6 +28,7 @@ function readMaps(dir = MAP_DIR, pre = '', out = {})
 
 const entries = extract({
     local: data('local'), item: data('item'), role: data('role'), ability: data('ability'), prefab: data('prefab'),
+    request: data('request'), org: data('org'),
     dialog: mergeDialog(data('dialog'), data('role')),
     story: flattenStory(data('story')),
     maps: readMaps(),

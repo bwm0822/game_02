@@ -956,6 +956,26 @@
     "lab": "更新任務",
     "grp": "msg"
   },
+  "_guild_expired": {
+    "lab": "委託「{#req}」過期了",
+    "grp": "msg"
+  },
+  "_guild_not_member": {
+    "lab": "先到櫃台登記才能接委託",
+    "grp": "msg"
+  },
+  "_guild_full": {
+    "lab": "進行中的委託已經滿了",
+    "grp": "msg"
+  },
+  "_guild_not_on_board": {
+    "lab": "布告上沒有這個委託",
+    "grp": "msg"
+  },
+  "_guild_not_ready": {
+    "lab": "委託還沒完成",
+    "grp": "msg"
+  },
   "_dlg_hint": {
     "lab": "（{#hint}）",
     "grp": "msg"

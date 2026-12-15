@@ -21,6 +21,7 @@ import {GM} from '../core/setting.js'
 import Role from './role.js'
 import Remains from '../items/remains.js'
 import Story from '../systems/story.js'
+import Guild from '../systems/guild.js'
 import {T,dlog} from '../core/debug.js'
 
 export class Npc extends Role
@@ -65,12 +66,13 @@ export class Npc extends Role
         new Remains(this.scene,p.x,p.y).init_runtime({inv:{storage:{capacity:-1,items}}});
     }
 
-    _ondead()
+    _ondead(attacker)
     {
         this.strip?.();
         this.ctx.bb.sta=GM.ST.DEATH;
         this._latency = 5;
         Story.onKill(this.id, this.qid);
+        Guild.onKill(this.id, this.qid, attacker);
         // option
         this._delAct(GM.OBSERVE);
         this._delAct(GM.ATTACK);

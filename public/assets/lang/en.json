@@ -4077,5 +4077,97 @@
       "t": "A large rock streaked with dark red ore. A pickaxe can break it.",
       "r": "mt"
     }
+  },
+  "ui._guild_expired": {
+    "委託「{#req}」過期了": {
+      "t": "Request \"{#req}\" has expired",
+      "r": "mt"
+    }
+  },
+  "ui._guild_not_member": {
+    "先到櫃台登記才能接委託": {
+      "t": "Register at the counter before taking requests",
+      "r": "mt"
+    }
+  },
+  "ui._guild_full": {
+    "進行中的委託已經滿了": {
+      "t": "You have too many active requests",
+      "r": "mt"
+    }
+  },
+  "ui._guild_not_on_board": {
+    "布告上沒有這個委託": {
+      "t": "That request is not on the board",
+      "r": "mt"
+    }
+  },
+  "ui._guild_not_ready": {
+    "委託還沒完成": {
+      "t": "The request is not complete yet",
+      "r": "mt"
+    }
+  },
+  "org.guild": {
+    "冒險者公會": {
+      "t": "Adventurers' Guild",
+      "r": "mt"
+    },
+    "F 級冒險者": {
+      "t": "F-Rank Adventurer",
+      "r": "mt"
+    },
+    "E 級冒險者": {
+      "t": "E-Rank Adventurer",
+      "r": "mt"
+    },
+    "D 級冒險者": {
+      "t": "D-Rank Adventurer",
+      "r": "mt"
+    },
+    "C 級冒險者": {
+      "t": "C-Rank Adventurer",
+      "r": "mt"
+    }
+  },
+  "request.carp_for_inn": {
+    "旅館要鯉魚": {
+      "t": "Carp for the Inn",
+      "r": "mt"
+    },
+    "今晚的客人點了烤鯉魚，幫我釣幾條回來吧！": {
+      "t": "Tonight's guests ordered grilled carp. Please catch a few for me!",
+      "r": "mt"
+    }
+  },
+  "request.wood_for_smith": {
+    "鍛爐要柴火": {
+      "t": "Firewood for the Forge",
+      "r": "mt"
+    },
+    "爐子的柴快燒完了，砍幾根木頭來。": {
+      "t": "The forge is running out of fuel. Chop some wood for me.",
+      "r": "mt"
+    }
+  },
+  "request.parcel_to_karen": {
+    "送貨給 karen": {
+      "t": "Delivery for Karen",
+      "r": "mt"
+    },
+    "這包鹽是 karen 訂的，幫我送過去。": {
+      "t": "Karen ordered this salt. Please take it to her.",
+      "r": "mt"
+    }
+  },
+  "request.wolf_cull": {
+    "狼又來了": {
+      "t": "The Wolves Are Back",
+      "r": "mt"
+    },
+    "黑森林的狼又多起來了，去清幾隻。": {
+      "t": "The wolves in the Black Forest are multiplying again. Thin them out.",
+      "r": "mt"
+    }
   }
 }

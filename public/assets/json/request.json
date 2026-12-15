@@ -1,0 +1,26 @@
+{
+  "carp_for_inn": {
+    "org": "guild", "who": "melanie", "rank": "F", "w": 3, "days": 3,
+    "lab": "旅館要鯉魚", "des": "今晚的客人點了烤鯉魚，幫我釣幾條回來吧！",
+    "need": {"item": {"fish_carp": 3}},
+    "reward": {"gold": 60, "pts": 10, "favor": 5}
+  },
+  "wood_for_smith": {
+    "org": "guild", "who": "musk", "rank": "F", "w": 3, "days": 2,
+    "lab": "鍛爐要柴火", "des": "爐子的柴快燒完了，砍幾根木頭來。",
+    "need": {"item": {"wood": 5}},
+    "reward": {"gold": 40, "pts": 8, "favor": 3}
+  },
+  "parcel_to_karen": {
+    "org": "guild", "who": "trump", "rank": "F", "w": 2, "days": 2,
+    "lab": "送貨給 karen", "des": "這包鹽是 karen 訂的，幫我送過去。",
+    "need": {"deliver": {"to": "karen", "items": {"salt": 2}}},
+    "reward": {"gold": 30, "pts": 5, "favor": 5}
+  },
+  "wolf_cull": {
+    "org": "guild", "who": "xi", "rank": "E", "w": 2, "days": 4,
+    "lab": "狼又來了", "des": "黑森林的狼又多起來了，去清幾隻。",
+    "need": {"kill": {"wolf": 3}},
+    "reward": {"gold": 150, "pts": 25, "items": {"plet": 1}}
+  }
+}

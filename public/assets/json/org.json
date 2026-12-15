@@ -1,0 +1,15 @@
+{
+  "guild": {
+    "lab": "冒險者公會",
+    "staff": "kidman",
+    "board": 3,
+    "active": 3,
+    "fail": 5,
+    "ranks": [
+      {"id": "F", "lab": "F 級冒險者", "pts": 0},
+      {"id": "E", "lab": "E 級冒險者", "pts": 50, "gift": {"cooked_meat": 2}},
+      {"id": "D", "lab": "D 級冒險者", "pts": 150, "gift": {"gold": 100}, "board": 1, "active": 1},
+      {"id": "C", "lab": "C 級冒險者", "pts": 400, "gift": {"gold": 300}}
+    ]
+  }
+}

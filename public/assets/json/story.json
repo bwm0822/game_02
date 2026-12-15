@@ -47,6 +47,18 @@
       "default": 0,
       "show": false,
       "label": "pc.*"
+    },
+    "guild.rank": {
+      "scope": "global",
+      "default": 0,
+      "show": false,
+      "label": "冒險者公會等級（0＝沒入會）"
+    },
+    "guild.pts": {
+      "scope": "global",
+      "default": 0,
+      "show": false,
+      "label": "冒險者公會點數"
     }
   },
   "lines": {

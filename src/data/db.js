@@ -59,6 +59,12 @@ export default class DB
 
         this._recipeDB = scene.cache.json.get('recipe') ?? {};
 
+        this._orgDB = scene.cache.json.get('org') ?? {};
+        this._localize(this._orgDB, 'org');
+
+        this._requestDB = scene.cache.json.get('request') ?? {};
+        this._localize(this._requestDB, 'request');
+
         this._navDB = scene.cache.json.get('navgraph');
 
         this._storyDB = flattenStory(scene.cache.json.get('story'));
@@ -157,6 +163,16 @@ export default class DB
     static recipe(id) { return this._recipeDB?.[id]; }
 
     static recipes() { return this._recipeDB ?? {}; }
+
+    // org.json＝可加入的組織 {<id>:{lab, staff, board, active, fail, ranks:[{id, lab, pts, gift, board, active}]}}(docs/guild-plan.md §2)
+    static org(id) { return this._orgDB?.[id]; }
+
+    static orgs() { return this._orgDB ?? {}; }
+
+    // request.json＝組織的委託 {<id>:{org, who, rank, w, days, if, repeat, lab, des, need, reward}}
+    static request(id) { return this._requestDB?.[id]; }
+
+    static requests() { return this._requestDB ?? {}; }
 
     static navgraph() { return this._navDB; }
 
