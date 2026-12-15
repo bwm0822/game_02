@@ -21,6 +21,9 @@
   "well": {
     "caps": ["well"]
   },
+  "plot": {
+    "caps": ["farm"]
+  },
   "door": {
     "caps": ["door"]
   },

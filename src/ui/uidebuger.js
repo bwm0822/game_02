@@ -77,6 +77,17 @@ function cmd_craft(args)
     if(GM.player.craft(rid, Number(n), station ?? [].concat(DB.recipe(rid).at ?? [])[0])) {this.close();}
 }
 
+function cmd_grow(args)
+{
+    // grow [天數]：玩家附近 2 格內有種東西的種植格直接長 n 天(不用澆水)
+    const n = Number(args[1] ?? 1);
+    if(!(n > 0)) {this.print('[color=yellow]用法: grow [天數][/color]\n'); return;}
+    const p = GM.player;
+    const near = p.scene.gos.filter(o=>o.farm && Math.hypot(o.x - p.x, o.y - p.y) <= GM.TILE_W*2.5);
+    near.forEach(o=>o.farmGrow(n));
+    this.print(`長了 ${near.length} 格\n`);
+}
+
 function cmd_q(args)
 {
     // q                 列出所有存著的 quality
@@ -183,6 +194,10 @@ const CMDS =
             fields:[{key:'id', dd:()=>Object.keys(DB.recipes()).map((id)=>({text:DB.item(id)?.lab ?? id,value:id})), w:160},
                     {key:'n', lab:'數量', def:'1'}],
             build:(v)=>`craft ${v.id} ${v.n}`},
+
+    grow:   {usage:'附近 2 格內的種植格直接長幾天（不用澆水）',
+            fields:[{key:'n', lab:'天數', def:'1'}],
+            build:(v)=>`grow ${v.n}`},
 
     q:      {usage:'查詢／設定 quality',
             fields:[{key:'name', dd:qOpts, w:180},

@@ -1099,5 +1099,69 @@
   "craft.material": {
     "lab": "加工",
     "grp": "craft"
+  },
+  "_farm_sow": {
+    "lab": "種下了 {#item}",
+    "grp": "msg"
+  },
+  "_farm_no_seed": {
+    "lab": "沒有這種種子",
+    "grp": "msg"
+  },
+  "_farm_water": {
+    "lab": "澆了水",
+    "grp": "msg"
+  },
+  "_farm_watered": {
+    "lab": "已經澆過水了",
+    "grp": "msg"
+  },
+  "_farm_no_water": {
+    "lab": "水壺是空的",
+    "grp": "msg"
+  },
+  "_farm_no_bottle": {
+    "lab": "要有水壺才能澆水",
+    "grp": "msg"
+  },
+  "_farm_fert": {
+    "lab": "施了肥",
+    "grp": "msg"
+  },
+  "_farm_no_fert": {
+    "lab": "沒有肥料",
+    "grp": "msg"
+  },
+  "_farm_reap": {
+    "lab": "收成了 {#item} x{#count}",
+    "grp": "msg"
+  },
+  "farm_empty": {
+    "lab": "空的，可以播種",
+    "grp": "farm"
+  },
+  "farm_grow": {
+    "lab": "{#crop}：生長 {#cur}／{#max} 天",
+    "grp": "farm"
+  },
+  "farm_need_water": {
+    "lab": "需要澆水",
+    "grp": "farm"
+  },
+  "farm_watered": {
+    "lab": "已澆水（還有 {#h} 小時長大）",
+    "grp": "farm"
+  },
+  "farm_can_fert": {
+    "lab": "可以施肥",
+    "grp": "farm"
+  },
+  "farm_ferted": {
+    "lab": "已施肥",
+    "grp": "farm"
+  },
+  "farm_ripe": {
+    "lab": "{#crop} 成熟了，可以收成",
+    "grp": "farm"
   }
 }

@@ -3863,5 +3863,101 @@
       "t": "Apply to a crop for a bigger harvest",
       "r": "mt"
     }
+  },
+  "ui._farm_sow": {
+    "種下了 {#item}": {
+      "t": "Planted {#item}",
+      "r": "mt"
+    }
+  },
+  "ui._farm_no_seed": {
+    "沒有這種種子": {
+      "t": "You have no such seeds",
+      "r": "mt"
+    }
+  },
+  "ui._farm_water": {
+    "澆了水": {
+      "t": "Watered",
+      "r": "mt"
+    }
+  },
+  "ui._farm_watered": {
+    "已經澆過水了": {
+      "t": "Already watered",
+      "r": "mt"
+    }
+  },
+  "ui._farm_no_water": {
+    "水壺是空的": {
+      "t": "The water bottle is empty",
+      "r": "mt"
+    }
+  },
+  "ui._farm_no_bottle": {
+    "要有水壺才能澆水": {
+      "t": "You need a water bottle to water",
+      "r": "mt"
+    }
+  },
+  "ui._farm_fert": {
+    "施了肥": {
+      "t": "Fertilized",
+      "r": "mt"
+    }
+  },
+  "ui._farm_no_fert": {
+    "沒有肥料": {
+      "t": "You have no fertilizer",
+      "r": "mt"
+    }
+  },
+  "ui._farm_reap": {
+    "收成了 {#item} x{#count}": {
+      "t": "Harvested {#item} x{#count}",
+      "r": "mt"
+    }
+  },
+  "ui.farm_empty": {
+    "空的，可以播種": {
+      "t": "Empty, ready for planting",
+      "r": "mt"
+    }
+  },
+  "ui.farm_grow": {
+    "{#crop}：生長 {#cur}／{#max} 天": {
+      "t": "{#crop}: day {#cur}/{#max}",
+      "r": "mt"
+    }
+  },
+  "ui.farm_need_water": {
+    "需要澆水": {
+      "t": "Needs water",
+      "r": "mt"
+    }
+  },
+  "ui.farm_watered": {
+    "已澆水（還有 {#h} 小時長大）": {
+      "t": "Watered (grows in {#h} h)",
+      "r": "mt"
+    }
+  },
+  "ui.farm_can_fert": {
+    "可以施肥": {
+      "t": "Can be fertilized",
+      "r": "mt"
+    }
+  },
+  "ui.farm_ferted": {
+    "已施肥": {
+      "t": "Fertilized",
+      "r": "mt"
+    }
+  },
+  "ui.farm_ripe": {
+    "{#crop} 成熟了，可以收成": {
+      "t": "{#crop} is ripe, ready to harvest",
+      "r": "mt"
+    }
   }
 }

@@ -12,11 +12,12 @@ import {COM_Pickable} from '../components/com_pickable.js'
 import {COM_Port, COM_Node} from '../components/com_port.js'
 import {COM_Chop, COM_Harvest} from '../components/com_harvest.js'
 import {COM_Fish} from '../components/com_fish.js'
+import {COM_Farm} from '../components/com_farm.js'
 import {CAPS, capsOf, usageOf} from '../data/caps.js'
 import DB from '../data/db.js'
 
 const COMS = {chop:COM_Chop, harvest:COM_Harvest, read:COM_Read, bed:COM_Bed, storage:COM_Storage, lock:COM_Lock, door:COM_Door, lamp:COM_Lamp,
-              well:COM_Well, manu:COM_Manu, pickable:COM_Pickable, port:COM_Port, node:COM_Node, fish:COM_Fish};
+              well:COM_Well, manu:COM_Manu, pickable:COM_Pickable, port:COM_Port, node:COM_Node, fish:COM_Fish, farm:COM_Farm};
 
 // 地圖物件的通用組裝者：usage(usage.json 的 key；有 prefab＝prefab 的 usage)決定能力(caps)，照能力掛元件(docs/prefab.md)
 export default class Fixture extends GameObject
