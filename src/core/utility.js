@@ -669,10 +669,9 @@ export default class Utility
         return null;
     }
 
-    static findFreeByRings(start, isFreeCell, maxRadius=1) 
+    // 只找 start 周圍的圈(r≥1)，start 本身要不要算由呼叫端決定(getValidPoint 的 includeP)
+    static findFreeByRings(start, isFreeCell, maxRadius=1)
     {
-        if (isFreeCell(start)) return start;
-
         for (let r = 1; r <= maxRadius; r++) 
         {
             const x0 = start.x, y0 = start.y;
@@ -709,9 +708,9 @@ export default class Utility
         }
     }
 
-    static findRandomFreeCellByRings(start, isFreeCell, maxRadius=1) 
+    static findRandomFreeCellByRings(start, isFreeCell, maxRadius=1)
     {
-        for (let r = 0; r <= maxRadius; r++) 
+        for (let r = 1; r <= maxRadius; r++)
         {
             const cells = [];
 

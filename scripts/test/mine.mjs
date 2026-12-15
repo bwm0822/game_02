@@ -47,6 +47,24 @@ run('mine', async t => {
     t.eq('第三下：整個不見、掉一個鐵礦在地上、那格可以走、十字鎬還在包包', JSON.stringify(mine.after), JSON.stringify([true, false, 1, 1, true]));
     t.eq('存檔記 removed＋respawnAt（1 天後）', JSON.stringify(mine.rec), JSON.stringify([true, true, 1440]));
 
+    const drops = await t.eval(async d => {
+        const {default: Fixture} = await import('/src/items/fixture.js');
+        const map = d.game.scene.getScene('GameScene').map;
+        const ore = d.objs().find(o => o instanceof Fixture && o.bb.prefab === 'ore-iron-01');
+        const {x0, y0, x1, y1} = ore.footprint();
+        const before = new Set(d.objs());
+        for(let i = 0; i < 6; i++) {map.dropItem(ore, {id: 'iron', count: 1});}
+        const ps = d.objs().filter(o => !before.has(o));
+        await new Promise(r => setTimeout(r, 1000));
+        const ts = ps.map(p => map.worldToTile(p.x, p.y));
+        ps.forEach(p => p._remove());
+        const inBody = ts.some(([x, y]) => x >= x0 && x <= x1 && y >= y0 && y <= y1);
+        const inRing = ts.every(([x, y]) => x >= x0-1 && x <= x1+1 && y >= y0-1 && y <= y1+1);
+        return {n: ps.length, inBody, inRing, kinds: new Set(ts.map(t => t.join())).size, below: ts.every(([x, y]) => y === y1+1 && x === x0)};
+    });
+    t.eq('掉落 6 次：都在礦石外面那一圈、不在佔格裡、不全是正下方', JSON.stringify([drops.n, drops.inBody, drops.inRing, drops.kinds > 1, drops.below]),
+         JSON.stringify([6, false, true, true, false]));
+
     const count = () => t.eval(async d => {
         const {default: Fixture} = await import('/src/items/fixture.js');
         return d.objs().filter(o => o instanceof Fixture && o.bb.prefab === 'ore-iron-01').length;

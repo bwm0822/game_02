@@ -410,10 +410,15 @@ class Map
         return returnnull ? null : p;
     }
 
-    // 在 from 旁邊空地掉一個地上的道具(content＝{id,count,...})；com 不直接 new 地圖物件，走 ctx.dropItem()
-    dropItem(from, content)
+    // 在 go 佔格外面那一圈(含斜角)隨機一格空地掉一個地上的道具(content＝{id,count,...})，都不能放＝掉在原位；
+    // 不能拿錨點換格子：錨點在底邊的物件(礦石、樹)會換到下面那格。com 不直接 new 地圖物件，走 ctx.dropItem()
+    dropItem(go, content)
     {
-        const at = this.getValidPoint(from, {th:GM.W.EMPTY, random:true, includeP:false});
+        const from = go.pos;
+        const isFree = ([tx,ty])=>{const w = this.getWeightByTile(tx, ty); return w>0 && w<=GM.W.EMPTY;};
+        const cells = this.ringEps(go.footprint(), null, {diag:true}).filter(isFree);
+        const c = cells[Math.floor(Math.random()*cells.length)];
+        const at = c ? this.tileToWorld(c[0], c[1]) : from;
         const cls = Map.classOf('pickup');
         return new cls(this.scene, from.x, from.y-32).init_runtime(content).falling(at);
     }
