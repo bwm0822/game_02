@@ -1,5 +1,5 @@
-// 挖礦（usage mine，docs/mining.md）：地圖上的礦石＝Fixture＋COM_Mine、要十字鎬（包包裡有就自動拿）、敲 3 下碎掉＝empty、鐵礦掉在地上、
-// 存檔記採集狀態、重生時間到長回來、musk 賣十字鎬；node scripts/test/mine.mjs
+// 挖礦（usage mine，docs/mining.md）：地圖上的礦石＝Fixture＋COM_Mine、要十字鎬（包包裡有就自動拿）、敲 3 下碎掉＝整個移除（不佔格）、鐵礦掉在地上、
+// 存檔記 removed＋respawnAt、重進地圖時重生時間到了長回來、musk 賣十字鎬；node scripts/test/mine.mjs
 import {run} from './harness.mjs'
 
 run('mine', async t => {
@@ -29,30 +29,38 @@ run('mine', async t => {
     const mine = await t.eval(async d => {
         const {default: Pickup} = await import('/src/items/pickup.js');
         const {ore} = window.__mn, p = d.GM.player, h = ore.coms.harvest;
+        const gs = d.game.scene.getScene('GameScene'), map = gs.map, mapName = gs._data.map;
+        const pos = {...ore.posG}, uid = ore.uid;
         const irons = () => d.objs().filter(o => o instanceof Pickup && o.bb.content?.id === 'iron').length;
-        const n0 = irons();
+        const n0 = irons(), w0 = map.getWeight(pos);
         await h._onAct(p);
         await h._onAct(p);
-        const mid = [h._cur, ore.getLook(), irons() - n0];
+        const mid = [h._cur, ore.getLook(), irons() - n0, !!ore.scene];
         await h._onAct(p);
-        const imgs = ore.view._parts.filter(e => e.holder?.visible).map(e => e.p.img).join();
-        return {mid, after: [ore.harvest, ore.getLook(), irons() - n0, 'mine' in ore.acts, imgs, !!p.findItem?.(e => e.id === 'pickaxe')],
-                save: h.save()};
+        const rec = d.Record.game.scenes?.[mapName]?.prefab?.[uid];
+        return {w0, mid, after: [!ore.scene, d.objs().includes(ore), irons() - n0, map.getWeight(pos), !!p.findItem?.(e => e.id === 'pickaxe')],
+                rec: rec && [rec.removed, !!rec.respawnAt,
+                             d.TimeSystem.toTotalMinutes(rec.respawnAt) - d.TimeSystem.toTotalMinutes(d.TimeSystem.time)]};
     });
-    t.eq('敲兩下：還剩 1、還是 full、沒掉東西', JSON.stringify(mine.mid), JSON.stringify([1, 'full', 0]));
-    t.eq('第三下：碎掉＝empty、掉一個鐵礦在地上、沒有挖的動作、換成碎石圖、十字鎬還在包包', JSON.stringify(mine.after),
-         JSON.stringify([true, 'empty', 1, false, 'tiles:379', true]));
-    t.check('存檔記 harvested＋respawnAt', mine.save.harvest?.harvested === true && !!mine.save.harvest.respawnAt);
+    t.check(`礦石佔格（${mine.w0}）`, mine.w0 === 0 || mine.w0 >= 1000);
+    t.eq('敲兩下：還剩 1、還是 full、沒掉東西、還在', JSON.stringify(mine.mid), JSON.stringify([1, 'full', 0, true]));
+    t.eq('第三下：整個不見、掉一個鐵礦在地上、那格可以走、十字鎬還在包包', JSON.stringify(mine.after), JSON.stringify([true, false, 1, 1, true]));
+    t.eq('存檔記 removed＋respawnAt（1 天後）', JSON.stringify(mine.rec), JSON.stringify([true, true, 1440]));
 
-    const re = await t.eval(d => {
-        const {ore} = window.__mn, h = ore.coms.harvest;
-        h._setHarvested(false);
-        const back = [ore.harvest, ore.getLook(), 'mine' in ore.acts, h._cur];
-        h.load({harvest: {harvested: true, respawnAt: d.TimeSystem.timeAfter(30)}});
-        return {back, future: [ore.harvest, ore.getLook()]};
+    const count = () => t.eval(async d => {
+        const {default: Fixture} = await import('/src/items/fixture.js');
+        return d.objs().filter(o => o instanceof Fixture && o.bb.prefab === 'ore-iron-01').length;
     });
-    t.eq('長回來：full、可以再敲 3 下', JSON.stringify(re.back), JSON.stringify([false, 'full', true, 3]));
-    t.eq('讀檔：重生時間還沒到＝碎石', JSON.stringify(re.future), JSON.stringify([true, 'empty']));
+    await t.gotoMap('m/m_04x00');
+    await t.gotoMap('m/m_04x05');
+    const notYet = await count();
+    await t.eval(d => {
+        const recs = d.Record.game.scenes['m/m_04x05'].prefab;
+        Object.values(recs).filter(r => r.removed).forEach(r => {r.respawnAt = d.TimeSystem.timeAfter(-10);});
+    });
+    await t.gotoMap('m/m_04x00');
+    await t.gotoMap('m/m_04x05');
+    t.eq('重進地圖：還沒到＝2 個、重生時間過了＝長回 3 個', JSON.stringify([notYet, await count()]), JSON.stringify([2, 3]));
 
     const shop = await t.eval(d => {
         const musk = d.objs().find(o => o.id === 'musk');

@@ -1169,12 +1169,6 @@
       {
         "img": "tiles:378",
         "look": "full"
-      },
-      {
-        "img": "tiles:379",
-        "sx": 0.75,
-        "sy": 0.75,
-        "look": "empty"
       }
     ],
     "thumb": {

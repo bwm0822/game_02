@@ -156,9 +156,18 @@ export class COM_Chop extends COM_Harvest
     }
 }
 
-// 挖礦(usage mine，docs/mining.md)：同砍樹，敲 hits 下碎掉、drop 掉在地上
+// 挖礦(usage mine，docs/mining.md)：同砍樹，敲 hits 下碎掉、drop 掉在地上；碎掉＝整個物件移除(不佔格)，
+// 走 GameObject._remove() 的 removed＋respawnAt，重生時間到了下次進地圖再長回來
 export class COM_Mine extends COM_Chop
 {
     get act() {return GM.MINE;}
     get _hitMsg() {return '_harvest_mine';}
+
+    async _onAct(taker)
+    {
+        if(!await this._take(taker)) {return;}
+        const {root} = this.ctx;
+        root.bb.respawn = this._p.respawn ?? 60;
+        root._remove();
+    }
 }
