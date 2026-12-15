@@ -138,8 +138,7 @@ export class COM_Chop extends COM_Harvest
             }
         }
         this._cur--;
-        AudioManager.chop();
-        await taker.anim_melee?.(root);
+        await taker.anim_melee?.(root, () => AudioManager.chop());
         putDown?.();
         if(this._cur > 0)
         {

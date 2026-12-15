@@ -463,7 +463,7 @@ export class COM_Action extends Com
         root.dashAttack = this._dashAttack.bind(this);
         root.sweepAttack = this._sweepAttack.bind(this);
         root.castFx = this._castFx.bind(this);
-        root.anim_melee = (target) => this._attack_Melee(target, null, root.total?.anim);
+        root.anim_melee = (target, onHit) => this._attack_Melee(target, onHit, root.total?.anim);
         root.checkBlock = this._checkBlock.bind(this);
         root.closeDoorIfNeed = this._closeDoorIfNeed.bind(this);
         root.flee = this._flee.bind(this);
