@@ -976,6 +976,102 @@
     "lab": "委託還沒完成",
     "grp": "msg"
   },
+  "board": {
+    "lab": "委託板",
+    "grp": "ui"
+  },
+  "board_counter": {
+    "lab": "公會櫃台",
+    "grp": "ui"
+  },
+  "board_posted": {
+    "lab": "布告",
+    "grp": "ui"
+  },
+  "board_active": {
+    "lab": "進行中",
+    "grp": "ui"
+  },
+  "board_accept": {
+    "lab": "接受",
+    "grp": "ui"
+  },
+  "board_abandon": {
+    "lab": "放棄",
+    "grp": "ui"
+  },
+  "board_report": {
+    "lab": "回報",
+    "grp": "ui"
+  },
+  "board_need": {
+    "lab": "需要",
+    "grp": "ui"
+  },
+  "board_reward": {
+    "lab": "報酬",
+    "grp": "ui"
+  },
+  "board_deadline": {
+    "lab": "期限",
+    "grp": "ui"
+  },
+  "board_days": {
+    "lab": "{#n} 天內",
+    "grp": "ui"
+  },
+  "board_left": {
+    "lab": "剩 {#d} 天 {#h} 時",
+    "grp": "ui"
+  },
+  "board_delivered": {
+    "lab": "已送達",
+    "grp": "ui"
+  },
+  "board_deliver_to": {
+    "lab": "送給 {#who}",
+    "grp": "ui"
+  },
+  "board_kill": {
+    "lab": "討伐",
+    "grp": "ui"
+  },
+  "board_pts": {
+    "lab": "公會點數",
+    "grp": "ui"
+  },
+  "board_favor": {
+    "lab": "好感",
+    "grp": "ui"
+  },
+  "board_rank": {
+    "lab": "{#r} 級以上",
+    "grp": "ui"
+  },
+  "board_not_member": {
+    "lab": "尚未登記",
+    "grp": "ui"
+  },
+  "board_none": {
+    "lab": "沒有委託",
+    "grp": "ui"
+  },
+  "board_abandon_confirm": {
+    "lab": "放棄「{#req}」？會扣 {#n} 點",
+    "grp": "ui"
+  },
+  "_guild_accepted": {
+    "lab": "接下委託「{#req}」",
+    "grp": "msg"
+  },
+  "_guild_done": {
+    "lab": "委託「{#req}」完成",
+    "grp": "msg"
+  },
+  "_guild_rank_up": {
+    "lab": "升級為 {#title}！",
+    "grp": "msg"
+  },
   "_dlg_hint": {
     "lab": "（{#hint}）",
     "grp": "msg"

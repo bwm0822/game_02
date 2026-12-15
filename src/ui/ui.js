@@ -27,6 +27,7 @@ import UiPopup  from './uipopup.js'
 import UiChangeScene  from './uichangescene.js'
 import UiGameOver  from './uigameover.js'
 import UiCraft  from './uicraft.js'
+import UiBoard  from './uiboard.js'
 import UiCover  from './uicover.js'
 import UiDragged  from './uidragged.js'
 import UiMisc  from './uimisc.js'
@@ -76,6 +77,7 @@ export default function createUI(scene)
 
     new UiTime(scene);              // 19
     new UiCraft(scene);             // 3
+    new UiBoard(scene);
     new UiProfile(scene);           // 4
     
     

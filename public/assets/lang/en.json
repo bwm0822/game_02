@@ -4169,5 +4169,149 @@
       "t": "The wolves in the Black Forest are multiplying again. Thin them out.",
       "r": "mt"
     }
+  },
+  "ui.board": {
+    "委託板": {
+      "t": "Request Board",
+      "r": "mt"
+    }
+  },
+  "ui.board_counter": {
+    "公會櫃台": {
+      "t": "Guild Counter",
+      "r": "mt"
+    }
+  },
+  "ui.board_posted": {
+    "布告": {
+      "t": "Posted",
+      "r": "mt"
+    }
+  },
+  "ui.board_active": {
+    "進行中": {
+      "t": "In Progress",
+      "r": "mt"
+    }
+  },
+  "ui.board_accept": {
+    "接受": {
+      "t": "Accept",
+      "r": "mt"
+    }
+  },
+  "ui.board_abandon": {
+    "放棄": {
+      "t": "Abandon",
+      "r": "mt"
+    }
+  },
+  "ui.board_report": {
+    "回報": {
+      "t": "Report",
+      "r": "mt"
+    }
+  },
+  "ui.board_need": {
+    "需要": {
+      "t": "Needs",
+      "r": "mt"
+    }
+  },
+  "ui.board_reward": {
+    "報酬": {
+      "t": "Reward",
+      "r": "mt"
+    }
+  },
+  "ui.board_deadline": {
+    "期限": {
+      "t": "Deadline",
+      "r": "mt"
+    }
+  },
+  "ui.board_days": {
+    "{#n} 天內": {
+      "t": "Within {#n} days",
+      "r": "mt"
+    }
+  },
+  "ui.board_left": {
+    "剩 {#d} 天 {#h} 時": {
+      "t": "{#d}d {#h}h left",
+      "r": "mt"
+    }
+  },
+  "ui.board_delivered": {
+    "已送達": {
+      "t": "Delivered",
+      "r": "mt"
+    }
+  },
+  "ui.board_deliver_to": {
+    "送給 {#who}": {
+      "t": "Deliver to {#who}",
+      "r": "mt"
+    }
+  },
+  "ui.board_kill": {
+    "討伐": {
+      "t": "Slay",
+      "r": "mt"
+    }
+  },
+  "ui.board_pts": {
+    "公會點數": {
+      "t": "Guild points",
+      "r": "mt"
+    }
+  },
+  "ui.board_favor": {
+    "好感": {
+      "t": "favor",
+      "r": "mt"
+    }
+  },
+  "ui.board_rank": {
+    "{#r} 級以上": {
+      "t": "Rank {#r}+",
+      "r": "mt"
+    }
+  },
+  "ui.board_not_member": {
+    "尚未登記": {
+      "t": "Not registered",
+      "r": "mt"
+    }
+  },
+  "ui.board_none": {
+    "沒有委託": {
+      "t": "No requests",
+      "r": "mt"
+    }
+  },
+  "ui.board_abandon_confirm": {
+    "放棄「{#req}」？會扣 {#n} 點": {
+      "t": "Abandon \"{#req}\"? You will lose {#n} points",
+      "r": "mt"
+    }
+  },
+  "ui._guild_accepted": {
+    "接下委託「{#req}」": {
+      "t": "Accepted request \"{#req}\"",
+      "r": "mt"
+    }
+  },
+  "ui._guild_done": {
+    "委託「{#req}」完成": {
+      "t": "Request \"{#req}\" complete",
+      "r": "mt"
+    }
+  },
+  "ui._guild_rank_up": {
+    "升級為 {#title}！": {
+      "t": "Promoted to {#title}!",
+      "r": "mt"
+    }
   }
 }

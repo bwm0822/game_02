@@ -894,6 +894,22 @@
         }
       ]
     },
+    "board": {
+      "width": 640,
+      "height": 560,
+      "orientation": "y",
+      "space": "FRAME",
+      "bg": true,
+      "cover": {"alpha": 0.5},
+      "children": [
+        {"type": "top", "id": "title", "lab": "board"},
+        {"type": "text", "id": "org", "align": "left"},
+        {"type": "text", "lab": "board_posted", "align": "left"},
+        {"type": "scroll", "id": "posted", "bg": "DARK", "space": "LRTBI_5", "expand": true, "proportion": 1},
+        {"type": "text", "id": "activeHead", "align": "left"},
+        {"type": "scroll", "id": "active", "bg": "DARK", "space": "LRTBI_5", "expand": true, "proportion": 1}
+      ]
+    },
     "ability": {
       "width": 250,
       "orientation": "y",
@@ -957,6 +973,26 @@
     "msgLine": {"type": "text", "id": "text", "wrapWidth": 300, "align": "left"},
     "roleBtn": {"type": "button", "style": "itm", "click": "onRole", "expand": true},
     "optBtn": {"type": "button", "style": "option", "click": "onOpt", "expand": true},
-    "optItem": {"type": "button", "style": "option", "on": "down", "click": "act", "expand": true}
+    "optItem": {"type": "button", "style": "option", "on": "down", "click": "act", "expand": true},
+    "reqCard": {
+      "type": "panel",
+      "bg": "BORDER",
+      "space": "LRTBI_5",
+      "expand": true,
+      "children": [
+        {"type": "pic", "id": "who", "width": 48, "height": 48, "align": "top"},
+        {"type": "text", "id": "info", "wrapWidth": 440, "align": "left", "proportion": 1},
+        {
+          "type": "panel",
+          "orientation": "y",
+          "space": {"item": 5},
+          "align": "top",
+          "children": [
+            {"type": "button", "id": "go", "lab": "board_accept", "click": "onGo"},
+            {"type": "button", "id": "drop", "lab": "board_abandon", "click": "onDrop"}
+          ]
+        }
+      ]
+    }
   }
 }

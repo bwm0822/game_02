@@ -867,6 +867,7 @@ export class GameScene extends Scene
                 })
                 .on('gameover',()=>{this.gameOver();})
                 .on('craft',(owner)=>{Ui.on(UI.TAG.CRAFT,owner);})
+                .on('board',(org,mode)=>{Ui.on(UI.TAG.BOARD,org,mode);})
                 .on('clearpath',()=>{this.clearPath();})
                 .on('fill',()=>{this.fill();})
                 .on('sow',(plot)=>{this.sow(plot);})

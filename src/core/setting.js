@@ -173,6 +173,7 @@ export const GM =
     INV : 'inv',
     PROFILE : 'profile',
     CRAFT : 'craft',    // 工作站：開製作面板
+    BOARD : 'board',    // 委託板：開委託面板
     DRINK : 'drink',
     FILL : 'fill',      // 裝滿水
     OPEN_DOOR: 'open_door',
@@ -519,6 +520,7 @@ export const UI =
         SETTING:'setting',
         SELECT:'select',
         CRAFT:'craft',
+        BOARD:'board',
         COVER:'cover',
         DRAGGED:'dragged',
         MISC:'misc',
@@ -667,6 +669,7 @@ export const ORDER = [
     GM.INV,
     GM.PROFILE,
     GM.CRAFT,
+    GM.BOARD,
     GM.DRINK,
     GM.FILL,
     GM.CHOP,

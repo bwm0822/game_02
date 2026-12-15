@@ -185,4 +185,36 @@ run('guild', async t => {
     });
     t.eq('house-03：櫃台擋住第 3 列 3～6、委託板 usage board、站點 (7,1) 走得到', JSON.stringify(hall),
          JSON.stringify({counter: true, blocked: true, board: 'board', label: '委託板', pt: '7,1', walk: true}));
+
+    // UiBoard：委託板模式只能接／放棄，櫃台模式才有回報
+    const ui = await t.eval(d => {
+        const {Guild, GM, Ui, UI} = d;
+        Guild.state.board.guild = ['carp_for_inn', 'wood_for_smith'];
+        Guild.state.active = [];
+        const board = d.objs().find(o => o.bb?.prefab === 'board-01');
+        const acts = Object.keys(board.acts ?? {});
+        board.emit(GM.BOARD, GM.player);
+        const p = Ui.get(UI.TAG.BOARD);
+        const items = l => p.$(l).getElement('panel').getElement('items').filter(c => c.$).map(c => {
+            const go = c.$('go'), drop = c.$('drop');
+            return `${go.rid}:${go.rexSizer.hidden ? '' : 'go'}${drop.rexSizer.hidden ? '' : '+drop'}`;
+        });
+        const open = [p.isOpen, p._org, p._mode, items('posted').join()];        const btn = p.$('posted').getElement('panel').getElement('items').find(c => c.$?.('go')?.rid === 'carp_for_inn').$('go');
+        p.onGo(btn);
+        const acc = [Guild.active().map(a => a.id).join(), items('posted').join(), items('active').join()];
+        p.close();
+        GM.player.reward([{type: 'item', id: 'fish_carp', count: 3}]);
+        Ui.on(UI.TAG.BOARD, 'guild', 'counter');
+        const cnt = items('active').join();
+        const rb = p.$('active').getElement('panel').getElement('items').find(c => c.$?.('go')?.rid === 'carp_for_inn').$('go');
+        const pts0 = d.Org.pts('guild');
+        p.onGo(rb);
+        const rep = [Guild.active().length, d.Org.pts('guild') - pts0];
+        p.close();
+        return {acts, open, acc, cnt, rep};
+    });
+    t.eq('委託板：有 board 動作、點了開委託板模式、布告只有接受鈕', JSON.stringify([ui.acts.includes('board'), ui.open]),
+         JSON.stringify([true, [true, 'guild', 'board', 'carp_for_inn:go,wood_for_smith:go']]));
+    t.eq('委託板接受：進行中多一筆、只有放棄鈕', JSON.stringify(ui.acc), JSON.stringify(['carp_for_inn', 'wood_for_smith:go', 'carp_for_inn:+drop']));
+    t.eq('櫃台模式：進行中有回報＋放棄、回報完清掉＋點數 10', JSON.stringify([ui.cnt, ui.rep]), JSON.stringify(['carp_for_inn:go+drop', [0, 10]]));
 });
