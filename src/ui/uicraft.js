@@ -5,7 +5,7 @@ import DB from '../data/db.js'
 import Local from '../infra/local.js'
 import {outOf} from '../data/recipecheck.js'
 
-// 製作面板(docs/crafting-plan.md §2)：版面在 ui.json 的 panels.craft
+// 製作面板(docs/crafting.md §1)：版面在 ui.json 的 panels.craft
 //  左＝配方清單(照 grp 分組、材料不夠變灰、☐ 只顯示能做的)，右＝選中配方的細節＋數量＋製作鈕
 //  show(owner)：owner＝工作站物件(灶、鍋子…)，沒給＝隨手做
 const ICON = 32;

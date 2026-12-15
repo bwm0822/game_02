@@ -1,5 +1,5 @@
 // recipe.json 的靜態檢查（scripts/recipe.js 用，純函式）；回傳 [{level:'error'|'warn', where, msg}]
-// 格式見 docs/crafting-plan.md §3
+// 格式見 docs/crafting.md §2
 import {capsOf} from './caps.js'
 import {condNames} from './storycheck.js'
 

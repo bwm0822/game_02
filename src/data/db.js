@@ -153,7 +153,7 @@ export default class DB
 
     static usages() { return this._usageDB ?? {}; }
 
-    // recipe.json＝製作配方 {<id>:{grp, at?, in, out, time, tool?, if?}}(docs/crafting-plan.md §3)
+    // recipe.json＝製作配方 {<id>:{grp, at?, in, out, time, tool?, if?}}(docs/crafting.md §2)
     static recipe(id) { return this._recipeDB?.[id]; }
 
     static recipes() { return this._recipeDB ?? {}; }

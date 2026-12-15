@@ -6,7 +6,7 @@ const _tag = 'manu';
 //--------------------------------------------------
 // 類別 : 元件(component)
 // 標籤 : manu
-// 功能 : 工作站(docs/crafting-plan.md)：act craft＝通知 scene 開製作面板，配方看 recipe.json 的 at＝工作站名(usage.json 的 station)
+// 功能 : 工作站(docs/crafting.md)：act craft＝通知 scene 開製作面板，配方看 recipe.json 的 at＝工作站名(usage.json 的 station)
 //  工作站不存東西；舊存檔(manu.storage)放在裡面的材料，玩家下次用它時還回包包(滿了掉在地上)
 //--------------------------------------------------
 export class COM_Manu extends Com

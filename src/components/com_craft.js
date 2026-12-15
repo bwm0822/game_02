@@ -9,7 +9,7 @@ const _tag = 'craft';
 //--------------------------------------------------
 // 類別 : 元件(component)
 // 標籤 : craft
-// 功能 : 玩家照 recipe.json 做東西(docs/crafting-plan.md)：材料從包包扣、走持續動作(root.busy)，每做好一個扣一次材料
+// 功能 : 玩家照 recipe.json 做東西(docs/crafting.md)：材料從包包扣、走持續動作(root.busy)，每做好一個扣一次材料
 //  station＝工作站名(usage.json 的 station)，null＝隨手做；工作站看得到 at 是它的＋隨手做的
 //  中斷：已做好的留著，正在做的那個不扣材料
 //--------------------------------------------------
