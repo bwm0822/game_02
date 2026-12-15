@@ -164,7 +164,7 @@ export default class DB
 
     static recipes() { return this._recipeDB ?? {}; }
 
-    // org.json＝可加入的組織 {<id>:{lab, staff, board, active, fail, ranks:[{id, lab, pts, gift, board, active}]}}(docs/guild-plan.md §2)
+    // org.json＝可加入的組織 {<id>:{lab, staff, board, active, fail, ranks:[{id, lab, pts, gift, board, active}]}}(docs/guild.md §2)
     static org(id) { return this._orgDB?.[id]; }
 
     static orgs() { return this._orgDB ?? {}; }

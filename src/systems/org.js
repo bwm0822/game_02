@@ -4,7 +4,7 @@ import {tr} from '../infra/lang.js'
 import {GM} from '../core/setting.js'
 
 //--------------------------------------------------
-// 可加入的組織(org.json，docs/guild-plan.md)：入會、點數、升級、職銜
+// 可加入的組織(org.json，docs/guild.md)：入會、點數、升級、職銜
 //  狀態全在 quality：<org>.rank＝第幾級(0＝沒入會、1＝ranks[0])、<org>.pts＝累積點數
 //  等級只升不降：失敗扣點數不會掉級
 //--------------------------------------------------

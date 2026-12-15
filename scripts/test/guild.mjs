@@ -1,4 +1,4 @@
-// 組織／委託（docs/guild-plan.md）：Org 入會／點數／升級＋禮物、Guild 布告（6:00 換、補算、篩選）、接受／上限、交貨／跑腿／討伐回報、
+// 組織／委託（docs/guild.md）：Org 入會／點數／升級＋禮物、Guild 布告（6:00 換、補算、篩選）、接受／上限、交貨／跑腿／討伐回報、
 // 放棄／過期失敗、存讀；node scripts/test/guild.mjs
 import {run} from './harness.mjs'
 
@@ -7,9 +7,12 @@ run('guild', async t => {
 
     const start = await t.eval(d => {
         const {Guild, Org} = d;
-        return {board: [...Guild.board('guild')].sort().join(), member: Org.isMember('guild'), err: Guild.accept('carp_for_inn'), members: Org.members().length};
+        const b = Guild.board('guild');
+        const board = [b.length, new Set(b).size, b.every(id => d.DB.request(id).rank === 'F')];
+        Guild.state.board.guild = ['carp_for_inn', 'parcel_to_karen', 'wood_for_smith'];
+        return {board, member: Org.isMember('guild'), err: Guild.accept('carp_for_inn'), members: Org.members().length};
     });
-    t.eq('新遊戲：布告 3 張（F 級的三筆，沒有 E 級討伐）', start.board, 'carp_for_inn,parcel_to_karen,wood_for_smith');
+    t.eq('新遊戲：布告 3 張、不重複、都是 F 級', JSON.stringify(start.board), JSON.stringify([3, 3, true]));
     t.eq('沒入會：接不了、職銜分頁沒東西', JSON.stringify([start.member, start.err, start.members]), JSON.stringify([false, '_guild_not_member', 0]));
 
     const join = await t.eval(d => {
@@ -272,5 +275,18 @@ run('guild', async t => {
         delete d.DB._requestDB.to_kidman;
         return {q: [q.title, q.lines[0].text.includes('已送達')], title: title.includes('冒險者公會') && title.includes(d.Org.title('guild'))};
     });
+    const dbg = await t.eval(d => {
+        const g = d.Ui.get(d.UI.TAG.DEBUGER);
+        g.show();
+        const {Guild, Org} = d;
+        Guild.state.board.guild = [];
+        g.process('guild refresh');
+        const n = Guild.board('guild').length;
+        const p0 = Org.pts('guild');
+        g.process('org pts guild 7');
+        g.close();
+        return [n, Org.pts('guild') - p0, n === Org.boardSize('guild')];
+    });
+    t.eq('除錯指令：guild refresh 重抽布告、org pts 加點數', JSON.stringify(dbg.slice(1)), JSON.stringify([7, true]));
     t.eq('任務頁有委託（進度已送達）、職銜頁列冒險者公會＋職銜', JSON.stringify(pages), JSON.stringify({q: ['x', true], title: true}));
 });

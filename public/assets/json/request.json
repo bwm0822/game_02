@@ -18,9 +18,57 @@
     "reward": {"gold": 30, "pts": 5, "favor": 5}
   },
   "wolf_cull": {
-    "org": "guild", "who": "xi", "rank": "E", "w": 2, "days": 4,
+    "org": "guild", "who": "xi", "rank": "E", "w": 2, "days": 4, "if": "wolf_hunt && wolf_hunt<9",
     "lab": "狼又來了", "des": "黑森林的狼又多起來了，去清幾隻。",
     "need": {"kill": {"wolf": 3}},
     "reward": {"gold": 150, "pts": 25, "items": {"plet": 1}}
+  },
+  "apples_for_macron": {
+    "org": "guild", "who": "macron", "rank": "F", "w": 3, "days": 3,
+    "lab": "想吃蘋果", "des": "最近嘴饞，想吃新鮮的蘋果，幫我摘幾顆來好嗎？",
+    "need": {"item": {"apple": 4}},
+    "reward": {"gold": 55, "pts": 8, "favor": 5}
+  },
+  "mushroom_for_melanie": {
+    "org": "guild", "who": "melanie", "rank": "F", "w": 3, "days": 3,
+    "lab": "湯底要蘑菇", "des": "明天要煮一大鍋蘑菇湯，蘑菇不夠用了。",
+    "need": {"item": {"mushroom": 5}},
+    "reward": {"gold": 40, "pts": 8, "favor": 3}
+  },
+  "snack_for_guard": {
+    "org": "guild", "who": "melanie", "rank": "F", "w": 2, "days": 1,
+    "lab": "給守衛的點心", "des": "守衛站崗辛苦了，幫我把這兩顆烤蘋果拿給他。",
+    "need": {"deliver": {"to": "guard-1", "items": {"baked_apple": 2}}},
+    "reward": {"gold": 25, "pts": 5, "favor": 5}
+  },
+  "iron_for_smith": {
+    "org": "guild", "who": "musk", "rank": "E", "w": 3, "days": 3,
+    "lab": "缺鐵礦", "des": "接了一批農具的單，鐵礦不夠，去南邊圍牆外挖一些來。",
+    "need": {"item": {"iron": 3}},
+    "reward": {"gold": 90, "pts": 15, "favor": 5}
+  },
+  "soup_for_jobs": {
+    "org": "guild", "who": "jobs", "rank": "E", "w": 2, "days": 2,
+    "lab": "加班的宵夜", "des": "又要熬夜了，幫我煮兩碗熱湯好嗎？蘑菇湯就行。",
+    "need": {"item": {"mushroom_soup": 2}},
+    "reward": {"gold": 80, "pts": 15, "favor": 5}
+  },
+  "bandit_camp": {
+    "org": "guild", "who": "karen", "rank": "E", "w": 2, "days": 5, "repeat": false,
+    "lab": "趕走土匪", "des": "村子南邊圍牆外有土匪紮營，商隊不敢走，請把帶頭的兩個解決掉。",
+    "need": {"kill": {"bandit-4": 1, "bandit-5": 1}},
+    "reward": {"gold": 200, "pts": 30, "favor": 10}
+  },
+  "catfish_for_trump": {
+    "org": "guild", "who": "trump", "rank": "D", "w": 2, "days": 3,
+    "lab": "大鯰魚", "des": "聽說池塘裡有大鯰魚，釣兩條來給我嚐嚐，錢不是問題。",
+    "need": {"item": {"fish_catfish": 2}},
+    "reward": {"gold": 160, "pts": 25, "favor": 5}
+  },
+  "orc_hunt": {
+    "org": "guild", "who": "xi", "rank": "D", "w": 1, "days": 5, "repeat": false,
+    "lab": "獸人出沒", "des": "有人在村子東南邊看到一頭獸人，這可不是普通人對付得了的。",
+    "need": {"kill": {"orc": 1}},
+    "reward": {"gold": 350, "pts": 50}
   }
 }

@@ -11,6 +11,8 @@ import {exec} from '../systems/script.js'
 import Story from '../systems/story.js'
 import Line from '../systems/line.js'
 import DB from '../data/db.js'
+import Guild from '../systems/guild.js'
+import Org from '../systems/org.js'
 
 
 function cmd_get(args)
@@ -86,6 +88,25 @@ function cmd_grow(args)
     const near = p.scene.gos.filter(o=>o.farm && Math.hypot(o.x - p.x, o.y - p.y) <= GM.TILE_W*2.5);
     near.forEach(o=>o.farmGrow(n));
     this.print(`長了 ${near.length} 格\n`);
+}
+
+function cmd_guild(args)
+{
+    // guild refresh：馬上重抽布告(不管是不是同一天)
+    if(args[1] !== 'refresh') {this.print('[color=yellow]用法: guild refresh[/color]\n'); return;}
+    Guild.state.day = -1;
+    Guild.refresh();
+    for(const org of Object.keys(DB.orgs())) {this.print(`${org}：${Guild.board(org).join('、')}\n`);}
+}
+
+function cmd_org(args)
+{
+    // org pts <org> <n>：加(減)組織點數，會照門檻升級、給禮物
+    const [, sub, org, n] = args;
+    if(sub !== 'pts' || !DB.org(org) || !Number(n)) {this.print('[color=yellow]用法: org pts <組織> <點數>[/color]\n'); return;}
+    if(!Org.isMember(org)) {Org.join(org);}
+    const ups = Org.addPts(org, Number(n));
+    this.print(`${Org.title(org)}　${Org.pts(org)} 點${ups.length ? `（升級 ${ups.map(r=>r.id).join('、')}）` : ''}\n`);
 }
 
 function cmd_q(args)
@@ -198,6 +219,15 @@ const CMDS =
     grow:   {usage:'附近 2 格內的種植格直接長幾天（不用澆水）',
             fields:[{key:'n', lab:'天數', def:'1'}],
             build:(v)=>`grow ${v.n}`},
+
+    guild:  {usage:'馬上重抽委託板的布告',
+            fields:[],
+            build:()=>`guild refresh`},
+
+    org:    {usage:'加組織點數（沒入會先入會，照門檻升級＋禮物）',
+            fields:[{key:'org', dd:()=>Object.keys(DB.orgs()).map((id)=>({text:DB.org(id).lab ?? id,value:id})), w:140},
+                    {key:'n', lab:'點數', def:'50'}],
+            build:(v)=>`org pts ${v.org} ${v.n}`},
 
     q:      {usage:'查詢／設定 quality',
             fields:[{key:'name', dd:qOpts, w:180},

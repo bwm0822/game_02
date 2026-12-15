@@ -7,7 +7,7 @@ import Guild from '../systems/guild.js'
 import Org from '../systems/org.js'
 import {roleName, needText, rewardText, timeText} from './reqtext.js'
 
-// 委託面板(docs/guild-plan.md)：版面在 ui.json 的 panels.board，每張委託＝templates.reqCard
+// 委託面板(docs/guild.md)：版面在 ui.json 的 panels.board，每張委託＝templates.reqCard
 //  show(org, mode)：mode＝'board'(委託板：接、放棄)／'counter'(櫃台人員：多了回報)
 //  上半＝今天的布告(接受)，下半＝進行中(進度、期限、放棄、櫃台模式能回報)
 

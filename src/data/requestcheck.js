@@ -1,5 +1,5 @@
 // org.json／request.json 的靜態檢查（scripts/request.js 用，純函式）；回傳 [{level:'error'|'warn', where, msg}]
-// 格式見 docs/guild-plan.md §2
+// 格式見 docs/guild.md §2
 import {condNames} from './storycheck.js'
 
 // need 只能一種：item（交貨）／kill（討伐）／deliver（跑腿）

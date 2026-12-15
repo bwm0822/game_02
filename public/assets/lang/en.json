@@ -4407,5 +4407,85 @@
       "t": "Counter open 08:00–20:00",
       "r": "mt"
     }
+  },
+  "request.apples_for_macron": {
+    "想吃蘋果": {
+      "t": "Craving Apples",
+      "r": "mt"
+    },
+    "最近嘴饞，想吃新鮮的蘋果，幫我摘幾顆來好嗎？": {
+      "t": "I've been craving fresh apples lately. Could you pick a few for me?",
+      "r": "mt"
+    }
+  },
+  "request.mushroom_for_melanie": {
+    "湯底要蘑菇": {
+      "t": "Mushrooms for the Soup",
+      "r": "mt"
+    },
+    "明天要煮一大鍋蘑菇湯，蘑菇不夠用了。": {
+      "t": "I'm making a big pot of mushroom soup tomorrow and I'm short on mushrooms.",
+      "r": "mt"
+    }
+  },
+  "request.snack_for_guard": {
+    "給守衛的點心": {
+      "t": "A Snack for the Guard",
+      "r": "mt"
+    },
+    "守衛站崗辛苦了，幫我把這兩顆烤蘋果拿給他。": {
+      "t": "The guard works hard on watch. Please take him these two baked apples.",
+      "r": "mt"
+    }
+  },
+  "request.iron_for_smith": {
+    "缺鐵礦": {
+      "t": "Short on Iron",
+      "r": "mt"
+    },
+    "接了一批農具的單，鐵礦不夠，去南邊圍牆外挖一些來。": {
+      "t": "I took an order for farm tools but I need more iron. Go mine some outside the south wall.",
+      "r": "mt"
+    }
+  },
+  "request.soup_for_jobs": {
+    "加班的宵夜": {
+      "t": "Late-Night Snack",
+      "r": "mt"
+    },
+    "又要熬夜了，幫我煮兩碗熱湯好嗎？蘑菇湯就行。": {
+      "t": "Another all-nighter... Could you cook me two bowls of hot soup? Mushroom soup is fine.",
+      "r": "mt"
+    }
+  },
+  "request.bandit_camp": {
+    "趕走土匪": {
+      "t": "Drive Out the Bandits",
+      "r": "mt"
+    },
+    "村子南邊圍牆外有土匪紮營，商隊不敢走，請把帶頭的兩個解決掉。": {
+      "t": "Bandits have camped outside the village's south wall and the caravans won't travel. Please take out their two leaders.",
+      "r": "mt"
+    }
+  },
+  "request.catfish_for_trump": {
+    "大鯰魚": {
+      "t": "The Big Catfish",
+      "r": "mt"
+    },
+    "聽說池塘裡有大鯰魚，釣兩條來給我嚐嚐，錢不是問題。": {
+      "t": "I hear there's a big catfish in the pond. Catch me a couple to try — money's no object.",
+      "r": "mt"
+    }
+  },
+  "request.orc_hunt": {
+    "獸人出沒": {
+      "t": "Orc Sighting",
+      "r": "mt"
+    },
+    "有人在村子東南邊看到一頭獸人，這可不是普通人對付得了的。": {
+      "t": "Someone spotted an orc southeast of the village. That is no foe for ordinary folk.",
+      "r": "mt"
+    }
   }
 }

@@ -10,7 +10,7 @@ import {GM, UI} from '../core/setting.js'
 import {T, dlog} from '../core/debug.js'
 
 //--------------------------------------------------
-// 組織的委託(request.json，docs/guild-plan.md)：每天早上換布告、接、做、回櫃台回報、過期／放棄失敗
+// 組織的委託(request.json，docs/guild.md)：每天早上換布告、接、做、回櫃台回報、過期／放棄失敗
 //  存檔 Record.game.guild = {day, board:{<org>:[id]}, active:[{id, at, kills, sent}], done:{id:n}}
 //  照時間補算(TimeSystem 每次前進、進地圖 start 都呼叫 refresh)，不靠背景管理員；睡好幾天只換一次布告
 //  request.json 拿掉的 id(mod)讀檔時當作不存在

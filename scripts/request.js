@@ -1,7 +1,7 @@
 import fs from 'fs'
 import {checkOrgs, checkRequests, spawnGroups} from '../src/data/requestcheck.js'
 
-// org.json／request.json 檢查（docs/guild-plan.md §2）：有錯誤 exit code 1
+// org.json／request.json 檢查（docs/guild.md §2）：有錯誤 exit code 1
 const read = f => JSON.parse(fs.readFileSync(`./public/assets/json/${f}`, 'utf-8'));
 const orgs = read('org.json'), requests = read('request.json'), story = read('story.json');
 const ctx = {orgs, items:read('item.json'), roles:read('role.json'), qualities:story.qualities ?? {}, groups:spawnGroups(story)};
