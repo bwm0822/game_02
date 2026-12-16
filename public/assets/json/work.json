@@ -1,7 +1,7 @@
 {
   "forge": {
     "range": 5,
-    "tool": "hammer-1",
+    "tool": "blacksmith-hammer",
     "anim": "smith",
     "every": 1200
   },

@@ -1,4 +1,4 @@
-// 馬斯克打鐵：作息 do:"forge" → 找附近 kind:"forge" 的 prefab、op('use')、拿 hammer-1 即時揮 smith；說話暫停、出發時放下＋關爐；node scripts/test/forge.mjs
+// 馬斯克打鐵：作息 do:"forge" → 找附近 kind:"forge" 的 prefab、op('use')、拿 blacksmith-hammer 即時揮 smith；說話暫停、出發時放下＋關爐；node scripts/test/forge.mjs
 import {run} from './harness.mjs'
 
 const MAP = 'm/m_04x05';
@@ -24,7 +24,7 @@ run('forge', async t => {
     const swings = () => t.eval(() => window.__swings);
 
     const a = await info();
-    t.check('進地圖時馬斯克在上班：站爐邊、爐開、拿 hammer-1', a.musk && a.at && a.look === 'on' && a.hold === 'hammer-1' && a.working, JSON.stringify(a));
+    t.check('進地圖時馬斯克在上班：站爐邊、爐開、拿 blacksmith-hammer', a.musk && a.at && a.look === 'on' && a.hold === 'blacksmith-hammer' && a.working, JSON.stringify(a));
     await sleep(2700);
     const n1 = await swings();
     t.check('玩家不動也會即時揮槌（2.7 秒 ≥ 2 下）', n1 >= 2, `${n1} 下`);
@@ -52,7 +52,7 @@ run('forge', async t => {
         return out;
     });
     t.eq('打斷：停手放下槌、爐還開著', JSON.stringify([b.hold, b.look, b.working]), '[null,"on",false]');
-    t.eq('回作息：走回爐邊、重新拿槌開工', JSON.stringify(b.back), '[true,true,true,"hammer-1"]');
+    t.eq('回作息：走回爐邊、重新拿槌開工', JSON.stringify(b.back), '[true,true,true,"blacksmith-hammer"]');
 
     // 出發（12:10 抵達旅店）：放下槌、關爐
     const c = await t.eval(async d => {
