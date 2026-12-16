@@ -1716,19 +1716,115 @@
     "cat_sub": [
       "pickaxe"
     ],
-    "icon": "axe-bronze-icon",
+    "icon": "pickaxe",
     "gold": 25,
     "lab": "十字鎬",
     "des": "挖礦用的十字鎬，放在包包裡就好，敲礦石時會自動拿出來。",
     "equip": {
-      "sprite": "axe-bronze",
+      "sprite": "pickaxe",
       "scale": 0.25,
       "a": 90,
-      "ox": 0.3,
       "oy": 0.85
     },
     "drop": {
-      "sprite": "axe-bronze",
+      "sprite": "pickaxe",
+      "scale": 0.25
+    }
+  },
+  "blacksmith-hammer": {
+    "cat": "CAT_EQUIP",
+    "cat_sub": [
+      "hammer"
+    ],
+    "icon": "blacksmith-hammer",
+    "gold": 25,
+    "lab": "鐵匠的鐵鎚",
+    "des": "打鐵用的鐵鎚，沉甸甸的。",
+    "equip": {
+      "sprite": "blacksmith-hammer",
+      "scale": 0.25,
+      "a": 90,
+      "oy": 0.85
+    },
+    "drop": {
+      "sprite": "blacksmith-hammer",
+      "scale": 0.25
+    }
+  },
+  "butcher-knife": {
+    "cat": "CAT_EQUIP",
+    "cat_sub": [
+      "knife"
+    ],
+    "icon": "butcher-knife",
+    "gold": 15,
+    "lab": "肉販的刀",
+    "des": "切肉剁骨用的刀。",
+    "equip": {
+      "sprite": "butcher-knife",
+      "scale": 0.25,
+      "a": 90,
+      "oy": 0.8
+    },
+    "drop": {
+      "sprite": "butcher-knife",
+      "scale": 0.25
+    }
+  },
+  "woodcutter-axe": {
+    "cat": "CAT_EQUIP",
+    "cat_sub": [
+      "axe"
+    ],
+    "icon": "woodcutter-axe",
+    "gold": 20,
+    "lab": "伐木斧",
+    "des": "砍樹用的斧頭，放在包包裡就好，砍樹時會自動拿出來。",
+    "equip": {
+      "sprite": "woodcutter-axe",
+      "scale": 0.25,
+      "a": 90,
+      "oy": 0.85
+    },
+    "drop": {
+      "sprite": "woodcutter-axe",
+      "scale": 0.25
+    }
+  },
+  "garden-rake": {
+    "cat": "CAT_EQUIP",
+    "cat_sub": [
+      "rake"
+    ],
+    "icon": "garden-rake",
+    "gold": 15,
+    "lab": "耙子",
+    "des": "整地用的耙子。",
+    "equip": {
+      "sprite": "garden-rake",
+      "scale": 0.25,
+      "a": 90,
+      "oy": 0.9
+    },
+    "drop": {
+      "sprite": "garden-rake",
+      "scale": 0.25
+    }
+  },
+  "watering-can": {
+    "cat": "CAT_ITEM",
+    "cat_sub": [
+      "watering"
+    ],
+    "icon": "watering-can",
+    "gold": 15,
+    "keep": true,
+    "capacity": 20,
+    "dft": 20,
+    "lab": "澆水器",
+    "des": "澆菜用的水壺，可以在井邊裝水。",
+    "drop": {
+      "sprite": "watering-can",
       "scale": 0.25
     }
   },

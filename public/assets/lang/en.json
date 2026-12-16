@@ -3620,6 +3620,56 @@
       "r": "mt"
     }
   },
+  "item.blacksmith-hammer": {
+    "鐵匠的鐵鎚": {
+      "t": "Blacksmith's hammer",
+      "r": "mt"
+    },
+    "打鐵用的鐵鎚，沉甸甸的。": {
+      "t": "A heavy hammer for smithing.",
+      "r": "mt"
+    }
+  },
+  "item.butcher-knife": {
+    "肉販的刀": {
+      "t": "Butcher's knife",
+      "r": "mt"
+    },
+    "切肉剁骨用的刀。": {
+      "t": "A knife for cutting meat and chopping bone.",
+      "r": "mt"
+    }
+  },
+  "item.woodcutter-axe": {
+    "伐木斧": {
+      "t": "Woodcutter's axe",
+      "r": "mt"
+    },
+    "砍樹用的斧頭，放在包包裡就好，砍樹時會自動拿出來。": {
+      "t": "An axe for felling trees. Keep it in your bag; it comes out when you chop.",
+      "r": "mt"
+    }
+  },
+  "item.garden-rake": {
+    "耙子": {
+      "t": "Garden rake",
+      "r": "mt"
+    },
+    "整地用的耙子。": {
+      "t": "A rake for tilling soil.",
+      "r": "mt"
+    }
+  },
+  "item.watering-can": {
+    "澆水器": {
+      "t": "Watering can",
+      "r": "mt"
+    },
+    "澆菜用的水壺，可以在井邊裝水。": {
+      "t": "A can for watering crops. Refill it at a well.",
+      "r": "mt"
+    }
+  },
   "ui.fish": {
     "釣魚": {
       "t": "Fish",
