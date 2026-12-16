@@ -572,21 +572,79 @@ function sepOrder(list)
     return rows.flatMap(r => r.sort((a, b) => a.x - b.x));
 }
 
+// 預覽時改的名字記在塊上（b.name），重新算時照種子點對回去：照舊順序，舊塊的名字給第一個含它種子點的新塊（併塊＝前面那塊的名字、拆塊＝前面那塊沿用）
 function sepCalc(m)
 {
     const {min, gap} = ST.get('sep'), all = PX.blobGroups(m.layer.canvas, m.t = trimT(), gap);
+    const prev = (m.kept ?? []).filter(b => b.name), key = ([x, y]) => `${x},${y}`;
     m.kept = sepOrder(all.filter(b => b.n >= min));
     m.dropped = all.filter(b => b.n < min);
+    const used = new Set();
+    for (const b of m.kept)
+    {
+        const ks = new Set(b.pts.map(key)), o = prev.find(p => !used.has(p) && p.pts.some(q => ks.has(key(q))));
+        if (o) {b.name = o.name; used.add(o);}
+    }
     return m;
+}
+
+const sepName = (m, b) => b.name ?? `${m.layer.name}-${m.kept.indexOf(b) + 1}`;
+
+// 預覽時塊的名字：清空＝回到預設；跟其他塊（含預設名）或已有圖層撞名擋
+function sepRename(m, b, raw)
+{
+    const to = raw.trim();
+    if (!to) {delete b.name; return true;}
+    if (to === sepName(m, b)) return true;
+    const dup = m.kept.some(o => o !== b && sepName(m, o) === to) || S.layers.some(M => M.name === to);
+    if (dup) return showWarn(`已經有 ${to} 了，沒有改名`), false;
+    b.name = to;
+    return true;
+}
+
+// 雙擊點到的塊（框重疊時選面積最小的）
+function sepHit(m, w)
+{
+    const p = toLocal(m.layer, w.x, w.y), area = (b) => (b.x1 - b.x + 1) * (b.y1 - b.y + 1);
+    const hits = m.kept.filter(b => p.x >= b.x && p.x < b.x1 + 1 && p.y >= b.y && p.y < b.y1 + 1);
+    return hits.sort((a, b) => area(a) - area(b))[0] ?? null;
+}
+
+function sepEdit(m, b)
+{
+    const p = toWorld(m.layer, b.x, b.y), K = zoomK(), r = cv.getBoundingClientRect(), sr = $('stage').getBoundingClientRect();
+    const inp = Object.assign(el('input'), {value: sepName(m, b), id: 'sepName'});
+    inp.style.cssText = `position:absolute;left:${r.left - sr.left + S.view.px + p.x * K}px;top:${r.top - sr.top + S.view.py + p.y * K}px;transform:translateY(-100%);width:12em;z-index:5`;
+    let done = false;
+    const end = (ok) => {
+        if (done) return;
+        done = true;
+        inp.remove();
+        if (ok && S.mode === m) sepRename(m, b, inp.value);
+        dirty();
+    };
+    inp.onpointerdown = (e) => e.stopPropagation();
+    inp.onblur = () => end(true);
+    inp.onkeydown = (e) => {
+        e.stopPropagation();
+        if (e.key === 'Enter') end(true);
+        else if (e.key === 'Escape') end(false);
+    };
+    $('stage').append(inp);
+    inp.focus();
+    inp.select();
 }
 
 function sepApply(m)
 {
     const L = m.layer, list = m.kept;
     if (list.length < 2) return status(list.length ? '只有一塊，用「裁到剛好」就好' : '沒有內容'), false;
+    const names = list.map(b => sepName(m, b));
+    const dup = names.find((n, i) => names.indexOf(n) !== i || S.layers.some(M => M.name === n));
+    if (dup) return showWarn(`${dup} 重名了，先改名再確定`), false;
     hist.push({group: [hist.snapList(S), hist.snap(L, true)]});
     const made = list.map((b, i) => {
-        const C = cloneAbove(L, `${L.name}-${i + 1}`);
+        const C = cloneAbove(L, names[i]);
         delete C.glove;
         delete C.gloveId;
         const w = b.x1 - b.x + 1, h = b.y1 - b.y + 1;
@@ -615,9 +673,10 @@ function drawSep(m, L, K)
     m.kept.forEach((b, i) => {
         const p = toWorld(L, b.x, b.y);
         g.strokeStyle = '#000';
-        g.strokeText(String(i + 1), p.x, p.y - 1 / K);
+        const s = b.name ?? String(i + 1);
+        g.strokeText(s, p.x, p.y - 1 / K);
         g.fillStyle = '#0f0';
-        g.fillText(String(i + 1), p.x, p.y - 1 / K);
+        g.fillText(s, p.x, p.y - 1 / K);
     });
     g.lineWidth = 1 / K;
 }
@@ -3042,6 +3101,10 @@ cv.addEventListener('pointerleave', () => {
 });
 
 cv.addEventListener('contextmenu', e => {if (editSp() && spPaintOn()) e.preventDefault();});
+cv.addEventListener('dblclick', e => {
+    const m = S.mode, b = m.type === 'sep' && sepHit(m, screenToWorld(e));
+    if (b) sepEdit(m, b);
+});
 
 // 中鍵拖曳平移時，擋掉 Chrome 的中鍵自動捲動
 cv.addEventListener('mousedown', e => {if (e.button === 1) e.preventDefault();});

@@ -4780,4 +4780,82 @@ run('paperdoll', async t => {
     t.eq('分離：只剩一塊按 Enter 不建圖層', JSON.stringify(sep.oneStay), JSON.stringify(['sep', 1]));
     t.eq('分離：擋下自動零件', JSON.stringify(sep.auto), JSON.stringify(['move', 1]));
     t.eq('分離：擋下隱藏的圖層', JSON.stringify(sep.hidden), JSON.stringify(['move', 2]));
+
+    // 分離預覽：雙擊綠框改名、名字照種子點跟著塊走
+    const sepn = await ev(async () => {
+        const pd = window.__pd, out = {}, $ = (id) => document.getElementById(id);
+        const def = pd.ST.get('sep');
+        pd.cancelMode();
+        Object.assign(pd.S, {layers: [], active: null, projSig: null});
+        window.__warns = [];
+        const img = async (draw) => {const c = document.createElement('canvas'); c.width = 100; c.height = 60; draw(c.getContext('2d')); return createImageBitmap(c);};
+        const L = pd.addLayer(await img(g => {
+            g.fillRect(60, 5, 10, 10);
+            g.fillRect(5, 8, 10, 10);
+            g.fillRect(30, 40, 20, 15);
+            g.fillRect(52, 40, 10, 10);
+        }), 's', null, null);
+        Object.assign(L, {x: 3, y: 7, a: 30, scale: 0.5});
+        $('trimT').value = 16;
+        pd.ST.set('sep', {min: 10, gap: 1});
+        pd.setMode('sep');
+        const cv = $('cv');
+        const dbl = (x, y) => {
+            const w = pd.toWorld(pd.S.mode.layer, x, y), r = cv.getBoundingClientRect(), K = pd.S.view.zoom;
+            cv.dispatchEvent(new MouseEvent('dblclick', {bubbles: true, clientX: r.left + pd.S.view.px + w.x * K, clientY: r.top + pd.S.view.py + w.y * K}));
+            return $('sepName');
+        };
+        const type = (x, y, v, key = 'Enter') => {
+            const inp = dbl(x, y);
+            if (!inp) return null;
+            const was = inp.value;
+            inp.value = v;
+            inp.dispatchEvent(new KeyboardEvent('keydown', {key, bubbles: true}));
+            return was;
+        };
+        const names = () => pd.S.mode.kept.map(b => b.name ?? '').join();
+        out.first = [type(35, 45, '腳'), !!$('sepName')];
+        type(55, 45, '鞋');
+        type(65, 10, '頭');
+        out.named = names();
+        type(10, 12, '頭');
+        type(10, 12, 's');
+        out.dup = [names(), window.__warns.length];
+        type(10, 12, 'x', 'Escape');
+        out.esc = names();
+        $('sepGap').value = 2; $('sepGap').dispatchEvent(new Event('input'));
+        out.merge = names();
+        $('sepGap').value = 1; $('sepGap').dispatchEvent(new Event('input'));
+        out.split = names();
+        type(65, 10, '  ');
+        out.clear = names();
+        out.miss = !!dbl(80, 30);
+        type(65, 10, '盔');
+        pd.applyMode();
+        out.made = pd.S.layers.map(M => M.name).join();
+        pd.undo();
+
+        const L2 = pd.addLayer(await img(g => {
+            g.fillRect(0, 0, 40, 5);
+            g.fillRect(0, 0, 5, 40);
+            g.fillRect(20, 20, 5, 5);
+        }), 'k', null, null);
+        pd.select(L2);
+        pd.setMode('sep');
+        out.small = type(22, 22, '方');
+        out.smallNames = names();
+        pd.cancelMode();
+        pd.ST.set('sep', def);
+        return out;
+    });
+    t.eq('分離改名：雙擊綠框帶目前名字、Enter 套用收起', JSON.stringify(sepn.first), JSON.stringify(['s-3', false]));
+    t.eq('分離改名：改三塊', sepn.named, ',頭,腳,鞋');
+    t.eq('分離改名：跟別塊／已有圖層撞名擋下', JSON.stringify(sepn.dup), JSON.stringify([',頭,腳,鞋', 2]));
+    t.eq('分離改名：Esc 不改', sepn.esc, ',頭,腳,鞋');
+    t.eq('分離改名：併塊用前面那塊的名字', sepn.merge, ',頭,腳');
+    t.eq('分離改名：拆塊前面那塊沿用', sepn.split, ',頭,腳,');
+    t.eq('分離改名：清空回到編號', sepn.clear, ',,腳,');
+    t.check('分離改名：雙擊框外不出文字框', !sepn.miss);
+    t.eq('分離改名：確定照名字建圖層', sepn.made, 's,s-4,腳,盔,s-1');
+    t.eq('分離改名：框重疊選面積最小的', JSON.stringify([sepn.small, sepn.smallNames]), JSON.stringify(['k-2', ',方']));
 });
