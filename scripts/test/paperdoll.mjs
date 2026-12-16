@@ -712,6 +712,83 @@ run('paperdoll', async t => {
     t.eq('存檔：存到 textures/ 只寫 PNG、圖層不動', JSON.stringify(it.texSaved),
          JSON.stringify([true, false, true, '已匯出 textures/equips/a-tex.png']));
 
+    // 多選批次存檔：樣板 * ＝圖層名、全存或全不存
+    const bs = await ev(async () => {
+        const pd = window.__pd, out = {}, $ = (id) => document.getElementById(id);
+        const root = await navigator.storage.getDirectory(), output = await root.getDirectoryHandle('output');
+        const tex = await root.getDirectoryHandle('assets').then(a => a.getDirectoryHandle('textures'));
+        const equips = await tex.getDirectoryHandle('equips'), icons = await tex.getDirectoryHandle('icons', {create: true});
+        await (await icons.getFileHandle('dup.png', {create: true})).createWritable().then(async w => {await w.write('x'); await w.close();});
+        const has = async (dir, name) => !!await dir.getFileHandle(name).catch(() => null);
+        const until = async (f) => {for (let i = 0; i < 100 && !f(); i++) await new Promise(r => requestAnimationFrame(r));};
+        const sq = () => {const c = document.createElement('canvas'); c.width = c.height = 4; c.getContext('2d').fillRect(0, 0, 4, 4); return createImageBitmap(c);};
+        const warns = window.__warns = [];
+        // warn＝預期被擋：等警告出現、對話框重開；否則送出就回來（呼叫端 await saveLayer）
+        const submit = async (name, warn = false) => {
+            const n = warns.length;
+            $('dlgName').value = name;
+            $('dlgSave').close('ok');
+            if (warn) await until(() => warns.length > n && $('dlgSave').open);
+            return warns[n] ?? null;
+        };
+        const open = async () => {const p = pd.saveLayer(); await until(() => $('dlgSave').open); return {p};};
+
+        Object.assign(pd.S, {layers: [], active: null, projSig: null});
+        const P = pd.addLayer(await sq(), 'p', null, null), Q = pd.addLayer(await sq(), 'q', null, null);
+        P.opacity = 0.5;
+        pd.selectClick({ctrlKey: true}, P);
+        let q = await open();
+        out.dlg = [$('dlgTitle').textContent, $('dlgName').value, $('dlgMany').hidden, $('dlgMany').textContent, $('dlgBakeRow').hidden, $('dlgBakeLab').textContent];
+        $('dlgName').value = 'n-*'; $('dlgName').dispatchEvent(new Event('input'));
+        out.live = $('dlgMany').textContent;
+        out.noStar = [await submit('x', true), $('dlgSave').open];
+        await submit('z-*');
+        await q.p;
+        out.saved = [await has(output, 'z-p.png'), await has(output, 'z-q.png'), P.srcPath, P.ops.length, P.opacity, Q.srcPath, $('status').textContent];
+
+        Q.name = 'p';
+        q = await open();
+        out.dup = [await submit('*-d', true), $('dlgSave').open];
+        $('dlgSave').close('cancel'); await q.p;
+        Q.name = 'q';
+
+        const conf = window.confirm, asked = [];
+        window.confirm = (m) => {asked.push(m); return false;};
+        $('status').textContent = '-';
+        q = await open();
+        await submit('z-*'); await q.p;
+        window.confirm = conf;
+        out.over = [asked.length, asked[0]?.endsWith('這 2 個檔已存在，要全部覆蓋嗎？（取消＝一張都不存）'), $('status').textContent];
+
+        P.name = 'dup';
+        const srcBefore = JSON.stringify([P.srcPath, Q.srcPath, Q.path]);
+        q = await open();
+        const box = $('dlgTree'), T = box.children[1];
+        const kid = (w, name) => [...w.lastChild.children].find(k => k.classList.contains('tdir') && k.dataset.name === name);
+        T.firstChild.click();
+        await until(() => kid(T, 'equips'));
+        kid(T, 'equips').firstChild.click();
+        out.texClash = [await submit('*', true), $('dlgSave').open, await has(equips, 'q.png')];
+        await submit('e-*'); await q.p;
+        out.tex = [await has(equips, 'e-dup.png'), await has(equips, 'e-q.png'), JSON.stringify([P.srcPath, Q.srcPath, Q.path]) === srcBefore, $('status').textContent];
+        for (const n of ['e-dup.png', 'e-q.png']) await equips.removeEntry(n);
+        await tex.removeEntry('icons', {recursive: true});
+        for (const n of ['z-p.png', 'z-q.png']) await output.removeEntry(n);
+        Object.assign(pd.S, {layers: [], active: null, projSig: null});
+        return out;
+    });
+    t.eq('批次存檔：標題、樣板預設 *-copy、預覽、半透明勾選', JSON.stringify(bs.dlg),
+         JSON.stringify(['存檔：2 層', '*-copy', false, '2 層，* ＝圖層名：p-copy.png、q-copy.png', false, '烘入不透明度（1 層半透明）']));
+    t.eq('批次存檔：改樣板即時預覽', bs.live, '2 層，* ＝圖層名：n-p.png、n-q.png');
+    t.eq('批次存檔：沒寫 * 擋下、對話框留著', JSON.stringify(bs.noStar), JSON.stringify(['檔名要有 *（代表圖層名），不然每層都存成同一個檔名', true]));
+    t.eq('批次存檔：照樣板存、拖進來的圖改成新原圖＋烘入', JSON.stringify(bs.saved),
+         JSON.stringify([true, true, 'output/z-p.png', 0, 1, 'output/z-q.png', '已存 2 張到 output']));
+    t.eq('批次存檔：同批同名擋下', JSON.stringify(bs.dup), JSON.stringify(['這批有同名的檔案，換個樣板或先改圖層名：\np-d.png', true]));
+    t.eq('批次存檔：已存在一次問、取消一張都不存', JSON.stringify(bs.over), JSON.stringify([1, true, '-']));
+    t.eq('批次存檔：textures 撞 key 一次擋、一張都沒寫', JSON.stringify(bs.texClash),
+         JSON.stringify(['textures/icons/dup.png 已經有了（texture key 不能撞名），換個檔名', true, false]));
+    t.eq('批次存檔：匯出 textures 圖層不動', JSON.stringify(bs.tex), JSON.stringify([true, true, true, '已匯出 2 張到 textures/equips']));
+
     // 合併：dialog 一律 accept，所以有半透明時會烘入
     const m = await ev(async () => {
         const pd = window.__pd, out = {};

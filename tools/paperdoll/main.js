@@ -4494,7 +4494,11 @@ function needRoot()
 // bake：有半透明圖層時傳勾選框的文字，結果的 bake 是有沒有勾；note(path, name)：覆蓋確認時多加的文字
 // tex：樹多一個 public/assets/textures 根（不列 .tbd、minimap），選它的話結果的 tex 是 true、path 相對 textures/；
 // 存進去的檔名不能跟 textures/ 別的資料夾的 key 撞名，撞了提示後對話框留著讓你改
-function saveDialog(title, dir, path, name, ext = '.png', bake = null, note = null, tex = false)
+// many：多選批次存檔的圖層名，檔名欄變成樣板（* ＝圖層名），回傳 names（跟 many 同順序）
+const SAVE_MANY_TPL = '*-copy';
+const tplNames = (tpl, many) => many.map(n => tpl.replaceAll('*', n));
+
+function saveDialog(title, dir, path, name, ext = '.png', bake = null, note = null, tex = false, many = null)
 {
     const dlg = $('dlgSave'), box = $('dlgTree');
     let sel = {dir, path, tex: false};
@@ -4532,30 +4536,44 @@ function saveDialog(title, dir, path, name, ext = '.png', bake = null, note = nu
         .then(w => w && startNewDir(w, k => {pick(k.fsDir,k.dataset.path, k.firstChild); $('dlgName').focus();}))
         .catch(e => showWarn(e.message));
     $('dlgName').value = name;
+    $('dlgMany').hidden = !many;
+    const preview = () => {
+        const ns = tplNames(curName(), many);
+        $('dlgMany').textContent = `${many.length} 層，* ＝圖層名：` + ns.slice(0, 5).map(n => n + ext).join('、') + (ns.length > 5 ? '…' : '');
+    };
+    $('dlgName').oninput = many ? preview : null;
+    if (many) preview();
     showPath();
     dlg.returnValue = '';
     dlg.showModal();
     $('dlgName').select();
     return new Promise(res => {
+        const again = (msg) => {
+            showWarn(msg);
+            dlg.returnValue = '';
+            dlg.showModal();
+            $('dlgName').select();
+            dlg.addEventListener('close', onClose, {once: true});
+        };
         const onClose = async () => {
             const n = curName();
             if (dlg.returnValue !== 'ok' || !n) return res(null);
+            if (many && !n.includes('*')) return again('檔名要有 *（代表圖層名），不然每層都存成同一個檔名');
+            const ns = many ? tplNames(n, many) : [n];
+            const dup = [...new Set(ns.filter((x, i) => ns.findIndex(y => y.toLowerCase() === x.toLowerCase()) !== i))];
+            if (dup.length) return again(`這批有同名的檔案，換個樣板或先改圖層名：\n${dup.map(x => x + ext).join('\n')}`);
             if (sel.tex)
             {
-                const hit = [...await texKeys()].find(([k]) => k.toLowerCase() === n.toLowerCase());
-                if (hit && hit[1].toLowerCase() !== sel.path.toLowerCase())
-                {
-                    showWarn(`textures/${join(hit[1], hit[0])}.png 已經有了（texture key 不能撞名），換個檔名`);
-                    dlg.returnValue = '';
-                    dlg.showModal();
-                    $('dlgName').select();
-                    return dlg.addEventListener('close', onClose, {once: true});
-                }
+                const keys = [...await texKeys()];
+                const hits = ns.map(x => keys.find(([k]) => k.toLowerCase() === x.toLowerCase())).filter(h => h && h[1].toLowerCase() !== sel.path.toLowerCase());
+                if (hits.length) return again(`${hits.map(h => `textures/${join(h[1], h[0])}.png`).join('\n')}${hits.length > 1 ? '\n' : ' '}已經有了（texture key 不能撞名），換個檔名`);
             }
             const bk = !!bake && $('dlgBake').checked;
-            const shown = join(selDir(), n);
-            if (await FS.tryFile(sel.dir, n + ext) && !confirm(`${shown}${ext} 已存在，要覆蓋嗎？${note?.(sel.path, n) ?? ''}`)) return res(null);
-            res({...sel, name: n, bake: bk});
+            const exist = [];
+            for (const x of ns) if (await FS.tryFile(sel.dir, x + ext)) exist.push(join(selDir(), x) + ext);
+            const ask = many ? `${exist.join('\n')}\n這 ${exist.length} 個檔已存在，要全部覆蓋嗎？（取消＝一張都不存）` : `${exist[0]} 已存在，要覆蓋嗎？${note?.(sel.path, n) ?? ''}`;
+            if (exist.length && !confirm(ask)) return res(null);
+            res({...sel, name: n, names: ns, bake: bk});
         };
         dlg.addEventListener('close', onClose, {once: true});
     });
@@ -4729,34 +4747,43 @@ function writeEquip(e, L)
     }
 }
 
+// 多選＝批次：選一次資料夾、檔名用樣板（* ＝圖層名），每層各自照單選的規則
 async function saveLayer()
 {
-    const L = S.active;
+    const L = S.active, Ls = selected(), many = Ls.length > 1;
     if (!L || !needRoot()) return;
     cancelMode();
-    const bake = L.opacity < 1 ? `烘入不透明度（目前 ${Math.round(L.opacity * 100)}%）` : null;
+    const fade = Ls.filter(M => M.opacity < 1);
+    const bake = !fade.length ? null : many ? `烘入不透明度（${fade.length} 層半透明）` : `烘入不透明度（目前 ${Math.round(L.opacity * 100)}%）`;
     const output = await FS.tryDir(S.root, 'output');
     const [dir, path] = output ? [output, 'output'] : [L.dir ?? S.root, L.dir ? L.path : ''];
-    const r = await saveDialog(`存檔：${L.name}`, dir, path, `${L.name}-copy`, '.png', bake, null, true);
+    const r = many ? await saveDialog(`存檔：${Ls.length} 層`, dir, path, SAVE_MANY_TPL, '.png', bake, null, true, Ls.map(M => M.name))
+                   : await saveDialog(`存檔：${L.name}`, dir, path, `${L.name}-copy`, '.png', bake, null, true);
     if (!r) return;
-    const out = r.bake ? PX.fade(L.canvas, L.opacity) : L.canvas;
-    await FS.writeFile(r.dir, `${r.name}.png`, await PX.toPng(out));
-    // 存進 textures/ 是匯出成品：圖層的原圖／位置都不動
-    if (r.tex) return status(`已匯出 textures/${join(r.path, r.name)}.png`);
-    refreshThumbs();
-    Object.assign(L, {dir: r.dir, path: r.path});
-    // 拖進來的圖（沒有原圖路徑）或覆蓋了自己的原圖：改以剛存的檔當原圖，步驟歸零（舊 undo 對不上新原圖，一起清掉）
-    // 新原圖已經烘了不透明度，opacity 要歸 1，不然會乘兩次
-    const saved = join(r.path, `${r.name}.png`);
-    if (!L.srcPath || L.srcPath === saved)
+    const saved = [];
+    for (const [i, M] of Ls.entries())
     {
-        hist.forget(L);
-        Object.assign(L, {src: out, canvas: out, ops: [], srcPath: saved});
-        if (r.bake) L.opacity = 1;
+        const name = r.names[i], out = r.bake ? PX.fade(M.canvas, M.opacity) : M.canvas;
+        await FS.writeFile(r.dir, `${name}.png`, await PX.toPng(out));
+        saved.push(join(r.path, `${name}.png`));
+        // 存進 textures/ 是匯出成品：圖層的原圖／位置都不動
+        if (r.tex) continue;
+        Object.assign(M, {dir: r.dir, path: r.path});
+        // 拖進來的圖（沒有原圖路徑）或覆蓋了自己的原圖：改以剛存的檔當原圖，步驟歸零（舊 undo 對不上新原圖，一起清掉）
+        // 新原圖已經烘了不透明度，opacity 要歸 1，不然會乘兩次
+        if (!M.srcPath || M.srcPath === saved.at(-1))
+        {
+            hist.forget(M);
+            Object.assign(M, {src: out, canvas: out, ops: [], srcPath: saved.at(-1)});
+            if (r.bake) M.opacity = 1;
+        }
     }
+    const where = r.tex ? `textures/${r.path}` : r.path || S.root.name;
+    if (r.tex) return status(many ? `已匯出 ${saved.length} 張到 ${where}` : `已匯出 textures/${saved[0]}`);
+    refreshThumbs();
     refreshProps();
     dirty();
-    status(`已存 ${saved}`);
+    status(many ? `已存 ${saved.length} 張到 ${where}` : `已存 ${saved[0]}`);
 }
 
 // ---------- 自動零件存到 item.json ----------
