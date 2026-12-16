@@ -3083,6 +3083,8 @@ cv.addEventListener('pointerdown', e => {
         const hit = pick(w);
         if (!hit) return;
         const lead = selected().find(M => linked(M).includes(hit));
+        // Ctrl＋點＝切換這張的選取（同圖層列），不拖
+        if (e.ctrlKey) return selectClick({ctrlKey: true, shiftKey: false}, lead ?? hit);
         if (!lead) select(hit);
         const {G, own, skip} = moveSet(lead ? selected() : [hit]);
         drag = {type: 'move', G: G.map(M => ({M, x: M.x, y: M.y})), snap: {group: G.map(M => hist.snap(M))}, own, wx: w.x, wy: w.y};

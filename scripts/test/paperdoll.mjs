@@ -4926,6 +4926,34 @@ run('paperdoll', async t => {
 
         click(A);
         out.single = [names(), document.querySelectorAll('#layers .layer.msel').length];
+
+        // 畫布 Ctrl＋點：切換選取、不拖；只有移動／存讀模式
+        [A, B, C].forEach((M, i) => Object.assign(M, {x: i * 100, y: 0, ox: 0.5, oy: 0.5}));
+        const cv = $('cv');
+        cv.setPointerCapture = () => {};
+        const tap = (M, o = {}) => {
+            const r = cv.getBoundingClientRect(), {px, py, zoom} = pd.S.view;
+            const e = {clientX: r.left + px + M.x * zoom, clientY: r.top + py + M.y * zoom, button: 0, pointerId: 1, bubbles: true, ...o};
+            cv.dispatchEvent(new PointerEvent('pointerdown', e));
+            cv.dispatchEvent(new PointerEvent('pointerup', e));
+        };
+        pd.S.view = {zoom: 1, px: 50, py: 50};
+        click(A);
+        tap(C, {ctrlKey: true});
+        out.cvAdd = [names(), pd.S.active.name];
+        pd.hist.undos.length = 0;
+        tap(B, {ctrlKey: true});
+        tap(C, {ctrlKey: true});
+        out.cvOff = [names(), pd.S.active.name, A.x, pd.hist.undos.length];
+        tap(B, {ctrlKey: true});
+        tap(A, {ctrlKey: true});
+        out.cvLast = names();
+        pd.setMode('sl');
+        tap(B, {ctrlKey: true});
+        out.cvSl = [names(), pd.S.mode.type];
+        pd.cancelMode();
+        tap(C);
+        out.cvPlain = names();
         Object.assign(pd.S, {layers: [], active: null, projSig: null});
         return out;
     });
@@ -4947,4 +4975,9 @@ run('paperdoll', async t => {
     t.eq('多選縮放：取消全部還原', ms.cancel, '32,8');
     t.eq('多選縮放：全部不能縮退回移動', ms.allBlocked, 'move');
     t.eq('多選：普通點回到只選一層', JSON.stringify(ms.single), JSON.stringify(['A', 0]));
+    t.eq('畫布 Ctrl＋點：加選、變主要', JSON.stringify(ms.cvAdd), JSON.stringify(['A,C', 'C']));
+    t.eq('畫布 Ctrl＋點：已選的拿掉、不拖不記 undo', JSON.stringify(ms.cvOff), JSON.stringify(['A,B', 'B', 0, 0]));
+    t.eq('畫布 Ctrl＋點：剩一層不動', ms.cvLast, 'A');
+    t.eq('畫布 Ctrl＋點：存讀模式也能用、不離開模式', JSON.stringify(ms.cvSl), JSON.stringify(['A,B', 'sl']));
+    t.eq('畫布：普通點回到只選一層', ms.cvPlain, 'C');
 });
