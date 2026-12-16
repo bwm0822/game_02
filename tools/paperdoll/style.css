@@ -55,10 +55,11 @@ aside { overflow: auto; padding: 0 8px 8px; background: #25272b; }
 .ctx .kid:hover { background: #2b2d31; }
 .ctx .sub.open > .kid { display: block; }
 
-#layers .layer { display: flex; align-items: center; gap: 4px; padding: 3px 4px; border-radius: 3px; cursor: pointer; }
+#layers .layer { display: flex; align-items: center; gap: 4px; padding: 3px 4px; border-radius: 3px; cursor: pointer; user-select: none; }
 #layers .layer:hover { background: #33363c; }
 #layers .layer.sel { background: #2f6db5; }
 #layers .layer.grp { background: #24476f; }
+#layers .layer.msel { background: #2a5a8f; box-shadow: inset 3px 0 #7cc8ff; }
 #layers .layer .name { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 #layers .layer .ico { width: 20px; text-align: center; opacity: .9; }
 #layers .layer .ico.off { opacity: .25; }

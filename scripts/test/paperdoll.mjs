@@ -4858,4 +4858,93 @@ run('paperdoll', async t => {
     t.check('分離改名：雙擊框外不出文字框', !sepn.miss);
     t.eq('分離改名：確定照名字建圖層', sepn.made, 's,s-4,腳,盔,s-1');
     t.eq('分離改名：框重疊選面積最小的', JSON.stringify([sepn.small, sepn.smallNames]), JSON.stringify(['k-2', ',方']));
+
+    // 多選：Shift 範圍、Ctrl 加選；屬性絕對值、方向鍵整批、縮放 %／寬 絕對值、跳過不能縮的
+    const ms = await ev(async () => {
+        const pd = window.__pd, out = {}, $ = (id) => document.getElementById(id);
+        pd.cancelMode();
+        Object.assign(pd.S, {layers: [], active: null, projSig: null});
+        window.__warns = [];
+        const img = (n) => {const c = document.createElement('canvas'); c.width = c.height = n; c.getContext('2d').fillRect(0, 0, n, n); return createImageBitmap(c);};
+        const A = pd.addLayer(await img(64), 'A', null, null), B = pd.addLayer(await img(32), 'B', null, null), C = pd.addLayer(await img(16), 'C', null, null);
+        [A, B, C].forEach((M, i) => Object.assign(M, {x: i * 10, y: 0, scale: 1}));
+        const names = () => pd.selected().map(M => M.name).join();
+        const click = (L, o = {}) => pd.selectClick({shiftKey: false, ctrlKey: false, ...o}, L);
+        click(A);
+        click(C, {shiftKey: true});
+        out.range = [names(), pd.S.active.name, document.querySelectorAll('#layers .layer.msel').length];
+        click(B, {ctrlKey: true});
+        out.ctrlOff = names();
+        click(B, {ctrlKey: true});
+        out.ctrlOn = [names(), pd.S.active.name];
+        out.mixed = [$('pX').value, $('pX').placeholder, $('pS').value];
+
+        pd.hist.undos.length = pd.hist.redos.length = 0;
+        $('pX').value = 5; $('pX').dispatchEvent(new Event('change'));
+        out.propX = [A.x, B.x, C.x, $('pX').value, pd.hist.undos.length];
+        pd.undo();
+        out.propUndo = [A.x, B.x, C.x];
+        click(A); click(C, {shiftKey: true});
+
+        const key = (k) => document.body.dispatchEvent(new KeyboardEvent('keydown', {key: k, bubbles: true}));
+        const step = pd.ST.step('xy');
+        key('ArrowDown');
+        out.arrow = [A.y, B.y, C.y].map(v => v / step);
+        B.locked = true;
+        key('ArrowDown');
+        out.arrowLock = [[A.y, B.y, C.y].map(v => v / step), $('status').textContent];
+        B.locked = false;
+
+        pd.hist.undos.length = 0;
+        pd.setMode('scale');
+        out.scaleItems = pd.S.mode.items.length;
+        $('scPct').value = 50; $('scPct').dispatchEvent(new Event('input'));
+        pd.applyMode();
+        out.pct = [A, B, C].map(M => M.canvas.width).join();
+        pd.setMode('scale');
+        out.pctShown = [$('scPct').value, $('scW').value, $('scW').placeholder];
+        $('scW').value = 20; $('scW').dispatchEvent(new Event('input'));
+        pd.applyMode();
+        out.w = [A, B, C].map(M => `${M.canvas.width}x${M.canvas.height}`).join();
+        out.steps = pd.hist.undos.length;
+        pd.undo();
+        out.wUndo = [A, B, C].map(M => M.canvas.width).join();
+        click(A); click(C, {shiftKey: true});
+
+        B.locked = true;
+        const warns = window.__warns.length;
+        pd.setMode('scale');
+        out.skip = [pd.S.mode.items.map(it => it.layer.name).join(), window.__warns.length - warns, pd.S.mode.layer.name];
+        pd.S.mode.sx = pd.S.mode.sy = 2;
+        Object.assign(pd.S.mode.items[1], {sx: 2, sy: 2});
+        pd.cancelMode();
+        out.cancel = [A, C].map(M => M.canvas.width).join();
+        A.locked = C.locked = true;
+        pd.setMode('scale');
+        out.allBlocked = pd.S.mode.type;
+        [A, B, C].forEach(M => {M.locked = false;});
+
+        click(A);
+        out.single = [names(), document.querySelectorAll('#layers .layer.msel').length];
+        Object.assign(pd.S, {layers: [], active: null, projSig: null});
+        return out;
+    });
+    t.eq('多選：Shift 範圍選、最後點的是主要、其他標 msel', JSON.stringify(ms.range), JSON.stringify(['A,B,C', 'C', 2]));
+    t.eq('多選：Ctrl 取消一層', ms.ctrlOff, 'A,C');
+    t.eq('多選：Ctrl 加回來變主要', JSON.stringify(ms.ctrlOn), JSON.stringify(['A,B,C', 'B']));
+    t.eq('多選：值不一樣顯示「多個值」、一樣顯示數字', JSON.stringify(ms.mixed), JSON.stringify(['', '多個值', '1']));
+    t.eq('多選屬性：絕對值套全部、一筆 undo', JSON.stringify(ms.propX), JSON.stringify([5, 5, 5, '5', 1]));
+    t.eq('多選屬性：undo 全部還原', JSON.stringify(ms.propUndo), JSON.stringify([0, 10, 20]));
+    t.eq('多選方向鍵：整批一起移', JSON.stringify(ms.arrow), JSON.stringify([1, 1, 1]));
+    t.eq('多選方向鍵：鎖定的跳過＋提示', JSON.stringify(ms.arrowLock), JSON.stringify([[2, 1, 2], '略過 1 層（鎖定／照 part.json 擺放）']));
+    t.eq('多選縮放：三層都進模式', ms.scaleItems, 3);
+    t.eq('多選縮放：% 是原圖的絕對值', ms.pct, '32,16,8');
+    t.eq('多選縮放：% 一樣顯示、寬不一樣顯示多個值', JSON.stringify(ms.pctShown), JSON.stringify(['50', '', '多個值']));
+    t.eq('多選縮放：寬絕對值、等比', ms.w, '20x20,20x20,20x20');
+    t.eq('多選縮放：每次確定一步 undo', ms.steps, 2);
+    t.eq('多選縮放：undo 一步全部回去', ms.wUndo, '32,16,8');
+    t.eq('多選縮放：跳過鎖定的、警告一次、把手在主要那層', JSON.stringify(ms.skip), JSON.stringify(['C,A', 1, 'C']));
+    t.eq('多選縮放：取消全部還原', ms.cancel, '32,8');
+    t.eq('多選縮放：全部不能縮退回移動', ms.allBlocked, 'move');
+    t.eq('多選：普通點回到只選一層', JSON.stringify(ms.single), JSON.stringify(['A', 0]));
 });

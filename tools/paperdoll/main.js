@@ -27,6 +27,8 @@ const S = {
     projSig: null,      // 上次存／開專案時整個畫布的內容，跟現在比對出有沒有沒存的修改
     layers: [],
     active: null,
+    sel: new Set(),         // 多選（含主要那層 S.active）；S.active 不在裡面＝只選 S.active（別處直接換 S.active 時）
+    selAnchor: null,        // Shift 範圍選的起點
     doll: {sex: 'm', head: true, hair: true, hand: true},
     view: {zoom: 2, px: 0, py: 0},
     mode: {type: 'move'},
@@ -40,7 +42,8 @@ const status = (msg) => {$('status').textContent = msg;};
 
 // ---------- 座標轉換 ----------
 
-const modeScale = (L) => S.mode.type === 'scale' && S.mode.layer === L ? [S.mode.sx, S.mode.sy]
+const scaleOf = (L) => S.mode.type === 'scale' ? S.mode.items.find(it => it.layer === L) ?? null : null;
+const modeScale = (L) => scaleOf(L) ? [scaleOf(L).sx, scaleOf(L).sy]
                        : editSp()?.view === L ? editSp().vk : [1, 1];
 const layerImg = (L) => S.mode.layer === L && S.mode.preview ? S.mode.preview : L.canvas;
 
@@ -100,7 +103,7 @@ function removeLayer(L)
         }
     }
     else if (m.type === 'split' && (m.F === L || m.B === L)) m[m.F === L ? 'F' : 'B'] = null;
-    else if (m.layer === L) cancelMode();
+    else if (m.layer === L || m.items?.some(it => it.layer === L)) cancelMode();
     S.layers.splice(S.layers.indexOf(L), 1);
     if (heir) Object.assign(heir, L.pool && {pool: L.pool, poolId: L.poolId ?? L.name}, L.glove && {glove: L.glove, gloveId: L.gloveId}, L.tag && {tag: L.tag, poolId: L.poolId ?? L.name}, L.alt && {alt: L.alt});
     else hist.forget(L, true);
@@ -500,8 +503,49 @@ function tagMenu(e, L)
 function select(L)
 {
     const m = S.mode;
-    if (m.type === 'auto' ? !autoKeeps(m, L) : m.layer && m.layer !== L) leaveMode();
+    if (m.type === 'auto' ? !autoKeeps(m, L) : m.layer && m.layer !== L || m.items?.length > 1) leaveMode();
     S.active = L;
+    S.sel = new Set(L ? [L] : []);
+    S.selAnchor = L;
+    refreshAll();
+}
+
+// 選取的圖層（照圖層順序），只在記憶體、不存專案；被刪掉的自然不在 S.layers 裡
+const selected = () => !S.active ? [] : S.sel.has(S.active) ? S.layers.filter(L => S.sel.has(L)) : [S.active];
+const multi = () => selected().length > 1;
+
+// 一起搬的圖層：鎖定的、照 part.json 擺放的跳過；own＝沒跳過的那幾層（拖完寫回自動預設用）
+function moveSet(list)
+{
+    const own = list.filter(M => !M.locked && !pinned(M));
+    return {G: [...new Set(own.flatMap(M => unpinned(withHair(M))))], own, skip: list.length - own.length};
+}
+
+// 圖層列點擊：Shift＝從上次點的選到這列、Ctrl＝加選／取消這列、普通點＝只選它；最後點的＝主要那層
+function selectClick(e, L)
+{
+    if (!e.shiftKey && !e.ctrlKey) return select(L);
+    const m = S.mode;
+    if (m.type !== 'move' && m.type !== 'sl') leaveMode();
+    const anchor = S.layers.includes(S.selAnchor) ? S.selAnchor : S.active;
+    if (e.shiftKey && anchor)
+    {
+        const [i, j] = [S.layers.indexOf(anchor), S.layers.indexOf(L)].sort((a, b) => a - b);
+        S.sel = new Set([...(e.ctrlKey ? selected() : []), ...S.layers.slice(i, j + 1)]);
+        S.active = L;
+    }
+    else
+    {
+        const cur = new Set(selected());
+        if (cur.has(L) && cur.size > 1)
+        {
+            cur.delete(L);
+            if (S.active === L) S.active = S.layers.filter(M => cur.has(M)).at(-1);
+        }
+        else {cur.add(L); S.active = L;}
+        S.sel = cur;
+        S.selAnchor = L;
+    }
     refreshAll();
 }
 
@@ -1842,14 +1886,16 @@ function drawRefs(K)
 
 function drawOverlay(K)
 {
-    const L = S.active;
+    const L = S.active, m = S.mode;
     if (!L) return;
     g.setLineDash([3 / K, 3 / K]);
+    g.strokeStyle = 'rgba(120,200,255,.8)';
+    const main = m.type === 'scale' ? m.layer : L;
+    for (const M of m.type === 'scale' ? m.items.map(it => it.layer) : selected()) if (M !== main) poly(corners(M));
     g.strokeStyle = 'rgba(255,220,0,.8)';
-    poly(corners(L));
+    poly(corners(main));
     g.setLineDash([]);
 
-    const m = S.mode;
     if (m.type === 'warp') drawWarp(m, K);
     if (m.type === 'crop') drawCrop(m, L, K);
     if (m.type === 'sep' && m.layer === L) drawSep(m, L, K);
@@ -1862,7 +1908,7 @@ function drawOverlay(K)
     {
         g.fillStyle = '#fff';
         g.strokeStyle = '#000';
-        for (const p of corners(L))
+        for (const p of corners(m.layer))
         {
             g.fillRect(p.x - 4 / K, p.y - 4 / K, 8 / K, 8 / K);
             g.strokeRect(p.x - 4 / K, p.y - 4 / K, 8 / K, 8 / K);
@@ -1899,7 +1945,7 @@ function setMode(type)
 {
     leaveMode();
     const L = S.active;
-    if (type !== 'move' && type !== 'sl' && (!L || L.locked))
+    if (type !== 'move' && type !== 'sl' && (!L || L.locked && !(type === 'scale' && multi())))
     {
         showWarn('先選一個沒鎖定的圖層');
         type = 'move';
@@ -1909,19 +1955,9 @@ function setMode(type)
         showWarn('選取的圖層隱藏中，先打開顯示');
         type = 'move';
     }
-    else if (type === 'scale' && pinned(L))
-    {
-        showWarn(`${L.name} 照 part.json 擺放，大小去部位／試穿分頁改`);
-        type = 'move';
-    }
-    else if ((type === 'scale' && !autoOwner(L) || type === 'warp') && hasPaint(L))
+    else if (type === 'warp' && hasPaint(L))
     {
         showWarn('這層有像素修補，縮放／變形會讓修補對不上；要先到「像素」模式按「清除修補」');
-        type = 'move';
-    }
-    else if (type === 'scale' && !autoOwner(L) && splitNew(L) && splitScaleBlock(splitNew(L)))
-    {
-        showWarn(splitScaleBlock(splitNew(L)));
         type = 'move';
     }
     else if (type === 'sep' && sepBlock(L))
@@ -1931,7 +1967,7 @@ function setMode(type)
     }
     if (type === 'crop') S.mode = {type, layer: L, rect: null, poly: null};
     else if (type === 'sep') S.mode = sepCalc({type, layer: L});
-    else if (type === 'scale') S.mode = {type, layer: L, sx: 1, sy: 1, k: srcScale(L), lock: !!autoOwner(L) || $('scLock').checked, snap: hist.snap(L)};
+    else if (type === 'scale') S.mode = scaleStart(L) ?? {type: 'move'};
     else if (type === 'alpha') {S.mode = {type, layer: L, t: +$('alT').value, preview: null}; updateAlpha();}
     else if (type === 'color') {S.mode = {type, layer: L, preview: null}; updateColor();}
     else if (type === 'removeGreen') {
@@ -1946,16 +1982,87 @@ function setMode(type)
     else if (type === 'sl') S.mode = {type};
     else S.mode = {type: 'move'};
     refreshAll();
+    if (multi() && !['move', 'sl', 'scale'].includes(S.mode.type)) status(`多選時這個模式只作用在 ${L.name}`);
 }
 
 // 目前的圖相對原圖縮了多少（只看 xform，裁切不算縮放）；縮放面板的 % 以原圖為 100
 const srcScale = (L) => L.ops.reduce((k, o) => o.type === 'xform' ? k * o.w / o.sw : k, 1);
 
+// 不能縮放的原因（空字串＝可以）
+function scaleBlock(L)
+{
+    if (L.locked) return `${L.name} 鎖定中`;
+    if (pinned(L)) return `${L.name} 照 part.json 擺放，大小去部位／試穿分頁改`;
+    if (autoOwner(L)) return '';
+    if (hasPaint(L)) return `${L.name} 有像素修補，縮放／變形會讓修補對不上；要先到「像素」模式按「清除修補」`;
+    return splitNew(L) ? splitScaleBlock(splitNew(L)) : '';
+}
+
+// 縮放模式：items 每層一筆 {layer, sx, sy, k, snap}，第一筆就是 m 本身（畫把手的那層）；
+// 多選時 % 跟寬高都是絕對值（每層變成同一個原圖%／寬／高），不能縮的跳過、同一組前後片只算一次、連動的頭髮跟著頭
+function scaleStart(L)
+{
+    const seen = new Set(), list = [], skip = [];
+    for (const M of [L, ...selected().filter(M => M !== L)])
+    {
+        if (seen.has(M)) continue;
+        linked(M).forEach(x => seen.add(x));
+        const why = scaleBlock(M);
+        why ? skip.push(why) : list.push(M);
+    }
+    const hairs = list.flatMap(M => {const H = autoOwner(M) && hairOf(autoOwner(M)); return H ? linked(H) : [];});
+    for (const M of list.filter(M => hairs.includes(M))) skip.push(`${M.name} 跟著頭一起縮（頭髮連動）`);
+    const items = list.filter(M => !hairs.includes(M)).map(M => ({layer: M, sx: 1, sy: 1, k: srcScale(M), snap: hist.snap(M)}));
+    if (!items.length) return showWarn(skip.join('\n')), null;
+    if (skip.length) showWarn(`略過：\n${skip.join('\n')}`);
+    const [m] = items;
+    return Object.assign(m, {type: 'scale', items, lock: items.some(it => autoOwner(it.layer)) || $('scLock').checked});
+}
+
+// 多選：其他層照主要那層的原圖% 跟著
+function scaleFollow(m)
+{
+    for (const it of m.items) if (it !== m) Object.assign(it, {sx: m.sx * m.k / it.k, sy: m.sy * m.k / it.k});
+}
+
+// 每層照自己的路套用（自動零件改存檔%、手動前後片整組重烤、一般層加 xform），整次一步 undo
+function scaleApply(m)
+{
+    const keep = hist.undos;
+    hist.undos = [];
+    for (const it of m.items)
+    {
+        const L = it.layer;
+        if (autoOwner(L))
+        {
+            const dx = L.x - it.snap.x, dy = L.y - it.snap.y;
+            History.restore(it.snap);
+            autoRescale(L, it.sx, dx, dy);
+        }
+        else if (splitNew(L)) splitRescale(L, it);
+        else
+        {
+            const W = L.canvas.width, H = L.canvas.height;
+            const w = Math.max(1, Math.round(W * it.sx)), h = Math.max(1, Math.round(H * it.sy));
+            if (w !== W || h !== H)
+            {
+                hist.push(it.snap);
+                pushOp(L, {type: 'xform', sx: 0, sy: 0, sw: W, sh: H, w, h, smooth: $('scSmooth').checked});
+            }
+            else if (L.x !== it.snap.x || L.y !== it.snap.y) hist.push(it.snap);
+        }
+    }
+    const add = hist.undos;
+    hist.undos = keep;
+    if (add.length) hist.push(add.length === 1 ? add[0] : {group: add.reverse().flatMap(s => s.group ?? [s])});
+}
+
 function cancelMode()
 {
     const m = S.mode;
     if (m.type === 'move') return;
-    if (m.type === 'scale' || m.type === 'warp') History.restore(m.snap);
+    if (m.type === 'scale') m.items.forEach(it => History.restore(it.snap));
+    if (m.type === 'warp') History.restore(m.snap);
     if (m.type === 'auto' && m.hist?.length) hist.push(m.snap);
     S.mode = {type: 'move'};
     refreshAll();
@@ -1984,24 +2091,7 @@ function applyMode()
     {
         if (!sepApply(m)) return;
     }
-    else if (m.type === 'scale' && autoOwner(L))
-    {
-        const dx = L.x - m.snap.x, dy = L.y - m.snap.y;
-        History.restore(m.snap);
-        autoRescale(L, m.sx, dx, dy);
-    }
-    else if (m.type === 'scale' && splitNew(L)) splitRescale(L, m);
-    else if (m.type === 'scale')
-    {
-        const W = L.canvas.width, H = L.canvas.height;
-        const w = Math.max(1, Math.round(W * m.sx)), h = Math.max(1, Math.round(H * m.sy));
-        if (w !== W || h !== H)
-        {
-            hist.push(m.snap);
-            pushOp(L, {type: 'xform', sx: 0, sy: 0, sw: W, sh: H, w, h, smooth: $('scSmooth').checked});
-        }
-        else if (L.x !== m.snap.x || L.y !== m.snap.y) hist.push(m.snap);
-    }
+    else if (m.type === 'scale') scaleApply(m);
     else if (m.type === 'alpha')
     {
         hist.record(L);
@@ -2362,6 +2452,7 @@ function scaleByHandle(w, [cx, cy])
         if (c.x) m.sx = Math.max(0.01, mx / c.x);
         if (c.y) m.sy = Math.max(0.01, my / c.y);
     }
+    scaleFollow(m);
 }
 
 // ---------- 變形 ----------
@@ -2928,9 +3019,9 @@ cv.addEventListener('pointerdown', e => {
     }
     else if (m.type === 'scale')
     {
-        const i = corners(L).findIndex(c => Math.hypot(c.x - w.x, c.y - w.y) * zoomK() < 8);
+        const i = corners(m.layer).findIndex(c => Math.hypot(c.x - w.x, c.y - w.y) * zoomK() < 8);
         drag = i >= 0 ? {type: 'handle', corner: [[0, 0], [1, 0], [1, 1], [0, 1]][i]}
-                      : {type: 'move', G: [{M: L, x: L.x, y: L.y}], wx: w.x, wy: w.y};
+                      : {type: 'move', G: m.items.map(({layer: M}) => ({M, x: M.x, y: M.y})), wx: w.x, wy: w.y};
     }
     else if (m.type === 'color') pickColor(w);
     else if (m.type === 'pixel')
@@ -2991,9 +3082,11 @@ cv.addEventListener('pointerdown', e => {
         }
         const hit = pick(w);
         if (!hit) return;
-        if (hit !== L) select(hit);
-        const G = unpinned(withHair(hit));
-        drag = {type: 'move', G: G.map(M => ({M, x: M.x, y: M.y})), snap: {group: G.map(M => hist.snap(M))}, wx: w.x, wy: w.y};
+        const lead = selected().find(M => linked(M).includes(hit));
+        if (!lead) select(hit);
+        const {G, own, skip} = moveSet(lead ? selected() : [hit]);
+        drag = {type: 'move', G: G.map(M => ({M, x: M.x, y: M.y})), snap: {group: G.map(M => hist.snap(M))}, own, wx: w.x, wy: w.y};
+        if (skip) status(`略過 ${skip} 層（鎖定／照 part.json 擺放）`);
     }
 });
 
@@ -3079,7 +3172,7 @@ cv.addEventListener('pointerup', () => {
     if (s0 && (s0.x !== s0.layer.x || s0.y !== s0.layer.y || s0.a !== s0.layer.a))
     {
         hist.push(s);
-        if (drag.type === 'move' || drag.type === 'rotate') autoTouch(s0.layer);
+        if (drag.type === 'move' || drag.type === 'rotate') (drag.own ?? [s0.layer]).forEach(autoTouch);
     }
     if (drag && S.mode.type === 'warp') {warpPointerUp(S.mode); refreshModePanel();}
     if (drag?.type === 'autoMove' || drag?.type === 'autoPose') autoSave(drag.part);
@@ -3208,13 +3301,15 @@ window.addEventListener('keydown', e => {
         refreshModePanel();
         dirty();
     }
-    else if (d && L && !L.locked && !pinned(L) && ['move', 'sl', 'scale'].includes(S.mode.type))
+    else if (d && L && ['move', 'sl', 'scale'].includes(S.mode.type) && (S.mode.type === 'scale' || moveSet(selected()).G.length))
     {
         e.preventDefault();
-        const move = S.mode.type !== 'scale', step = ST.step('xy') * (e.shiftKey ? 10 : 1), G = move ? unpinned(withHair(L)) : [L];
+        const move = S.mode.type !== 'scale', step = ST.step('xy') * (e.shiftKey ? 10 : 1);
+        const {G, own, skip} = move ? moveSet(selected()) : {G: S.mode.items.map(it => it.layer), own: [], skip: 0};
         if (move) hist.push({group: G.map(M => hist.snap(M))});
         for (const M of G) Object.assign(M, {x: round(M.x + d[0] * step), y: round(M.y + d[1] * step)});
-        if (move) autoTouch(L);
+        own.forEach(autoTouch);
+        if (skip) status(`略過 ${skip} 層（鎖定／照 part.json 擺放）`);
         refreshProps();
         dirty();
     }
@@ -3379,9 +3474,10 @@ function refreshLayers()
     $('dollHair').checked = S.doll.hair;
     $('dollHand').checked = S.doll.hand;
     if (!S.layers.length) box.innerHTML = '<div class="dim">（從左邊點 PNG，或拖檔案進畫布）</div>';
+    const sel = selected();
     for (const L of [...S.layers].reverse())
     {
-        const row = el('div', 'layer' + (L === S.active ? ' sel' : S.active && linked(S.active).includes(L) ? ' grp' : ''));
+        const row = el('div', 'layer' + (L === S.active ? ' sel' : sel.includes(L) ? ' msel' : sel.some(M => linked(M).includes(L)) ? ' grp' : ''));
         const ico = (txt, on, title, fn) => {
             const b = el('span', 'ico' + (on ? '' : ' off'));
             Object.assign(b, {textContent: txt, title});
@@ -3409,7 +3505,7 @@ function refreshLayers()
             name,
             ico('✕', true, '刪除圖層', () => {if (confirm(`刪除圖層 ${L.name}？`)) removeLayer(L);}),
         );
-        row.onclick = () => select(L);
+        row.onclick = (e) => selectClick(e, L);
         row.oncontextmenu = (e) => tagMenu(e, L);
         row.draggable = true;
         row.ondragstart = () => {dragRow = L;};
@@ -3432,24 +3528,31 @@ const PROP_IDS = ['pX', 'pY', 'pS', 'pA', 'pOx', 'pOy', 'pOp'];
 
 function refreshProps()
 {
-    const L = S.active;
+    const L = S.active, sel = selected(), free = sel.filter(M => !pinned(M));
     const pin = L && pinned(L);
-    PROP_IDS.forEach(id => {$(id).disabled = !L || pin && id !== 'pOp';});
+    PROP_IDS.forEach(id => {$(id).disabled = !L || !free.length && id !== 'pOp';});
     $('btnPoseCopy').disabled = !L;
     $('btnPosePaste').disabled = !canPastePose(L);
-    $('pName').textContent = L ? `${join(L.path ?? '', L.name)}.png　原圖 ${L.src.width}×${L.src.height} → ${L.canvas.width}×${L.canvas.height}（${L.ops.length} 步）`
+    $('pName').textContent = sel.length > 1 ? `已選 ${sel.length} 層（主要：${L.name}）`
+                                 + (free.length < sel.length ? `　${sel.length - free.length} 層照 part.json 擺放，只改不透明度` : '')
+                           : L ? `${join(L.path ?? '', L.name)}.png　原圖 ${L.src.width}×${L.src.height} → ${L.canvas.width}×${L.canvas.height}（${L.ops.length} 步）`
                                  + (pin ? `　照 part.json 的 ${L.poolId ?? L.name} 擺放，去部位／試穿分頁改` : '')
                                  + (femLocked(L) ? '　♀用女版設定拆（只有一組）' : S.doll.sex === 'f' && femAble(L) && !hasFem(L) ? '　♀沒有女版，改的是基準（男女共用）' : '')
                                : '（沒有選取圖層）';
     if (!L) return;
-    const set = (id, v) => {if (document.activeElement !== $(id)) $(id).value = v;};
-    set('pX', round(L.x));
-    set('pY', round(L.y));
-    set('pS', round(L.scale, 10000));
-    set('pA', round(L.a, 10));
-    set('pOx', L.ox);
-    set('pOy', L.oy);
-    set('pOp', Math.round(L.opacity * 100));
+    // 多選：大家一樣顯示那個值，不一樣留空、灰字「多個值」
+    const set = (id, f) => {
+        const vs = [...new Set((id === 'pOp' || !free.length ? sel : free).map(f))], inp = $(id);
+        inp.placeholder = vs.length > 1 ? '多個值' : '';
+        if (document.activeElement !== inp) inp.value = vs.length > 1 ? '' : vs[0];
+    };
+    set('pX', M => round(M.x));
+    set('pY', M => round(M.y));
+    set('pS', M => round(M.scale, 10000));
+    set('pA', M => round(M.a, 10));
+    set('pOx', M => M.ox);
+    set('pOy', M => M.oy);
+    set('pOp', M => Math.round(M.opacity * 100));
 }
 
 // 拆完後面板顯示這組零件的實際值，沒有零件的那行反灰
@@ -3585,10 +3688,14 @@ function refreshModePanel()
     }
     if (m.type === 'scale')
     {
-        const set = (id, v) => {if (document.activeElement !== $(id)) $(id).value = v;};
-        set('scPct', round(m.sx * m.k * 100, 10));
-        set('scW', Math.round(m.layer.canvas.width * m.sx));
-        set('scH', Math.round(m.layer.canvas.height * m.sy));
+        const set = (id, f) => {
+            const vs = [...new Set(m.items.map(f))], inp = $(id);
+            inp.placeholder = vs.length > 1 ? '多個值' : '';
+            if (document.activeElement !== inp) inp.value = vs.length > 1 ? '' : vs[0];
+        };
+        set('scPct', it => round(it.sx * it.k * 100, 10));
+        set('scW', it => Math.round(it.layer.canvas.width * it.sx));
+        set('scH', it => Math.round(it.layer.canvas.height * it.sy));
     }
 }
 
@@ -5984,12 +6091,12 @@ document.querySelectorAll('.mode .cancel').forEach(b => {b.onclick = cancelMode;
 
 const onProp = (id, fn) => {
     $(id).onchange = () => {
-        const L = S.active, v = +$(id).value;
-        if (!L || !Number.isFinite(v)) return refreshProps();
-        const G = linked(L);
+        const own = selected().filter(M => !pinned(M)), v = +$(id).value;
+        if (!own.length || $(id).value === '' || !Number.isFinite(v)) return refreshProps();
+        const G = [...new Set(own.flatMap(linked))];
         hist.push({group: G.map(M => hist.snap(M))});
         for (const M of G) fn(M, v);
-        autoTouch(L);
+        own.forEach(autoTouch);
         refreshAll();
     };
 };
@@ -5999,26 +6106,34 @@ onProp('pS', (L, v) => {if (v > 0) L.scale = v;});
 onProp('pA', (L, v) => {L.a = v;});
 onProp('pOx', (L, v) => setOrigin(L, v, L.oy));
 onProp('pOy', (L, v) => setOrigin(L, L.ox, v));
-$('pOp').oninput = () => {if (S.active) {for (const M of linked(S.active)) M.opacity = $('pOp').value / 100; dirty();}};
+$('pOp').oninput = () => {
+    if (!S.active || $('pOp').value === '') return;
+    for (const M of new Set(selected().flatMap(linked))) M.opacity = $('pOp').value / 100;
+    dirty();
+};
 
 const scaleInput = (id, fn) => {
     $(id).oninput = () => {
         const m = S.mode, v = +$(id).value;
         if (m.type !== 'scale' || !(v > 0)) return;
-        fn(m, v);
-        if (m.lock) m.sy = m.sx;
+        for (const it of m.items)
+        {
+            fn(it, v);
+            if (m.lock) it.sy = it.sx;
+        }
         refreshModePanel();
         dirty();
     };
 };
-scaleInput('scPct', (m, v) => {m.sx = m.sy = v / 100 / m.k;});
-scaleInput('scW', (m, v) => {m.sx = v / m.layer.canvas.width;});
-scaleInput('scH', (m, v) => {m.sy = v / m.layer.canvas.height; if (m.lock) m.sx = m.sy;});
+// 多選時每層都設成同一個值（原圖%／寬／高）
+scaleInput('scPct', (it, v) => {it.sx = it.sy = v / 100 / it.k;});
+scaleInput('scW', (it, v) => {it.sx = v / it.layer.canvas.width;});
+scaleInput('scH', (it, v) => {it.sy = v / it.layer.canvas.height; if (S.mode.lock) it.sx = it.sy;});
 $('scLock').onchange = () => {
     const m = S.mode;
     if (m.type !== 'scale') return;
     m.lock = $('scLock').checked;
-    if (m.lock) m.sy = m.sx;
+    if (m.lock) for (const it of m.items) it.sy = it.sx;
     refreshModePanel();
     dirty();
 };
@@ -6389,4 +6504,4 @@ window.__pd = {S, hist, addLayer, select, setMode, applyMode, cancelMode, trimLa
                setRoot, loadHandle, saveProject, openProject, isUnsaved, saveLayer, mergeDown, mergeVisible, removeLayer, duplicateLayer, pickColor,
                warpAddFrame, autoSet, autoFrom, autoRevoke, setAssets, saveItems, loadItems, commitItems, refreshThumbs, splitRevoke, splitGroup, splitRun, imagesChanged,
                deleteFile, renameFile, moveFiles, spStep, saveIcon, saveBatch, closeAll, setTag, dollHomeFix, setDoll, setPool, renameLayer, setGlove, commitGloves, loadGloves, gloveCheck, gloveBackOf, savePool, commitPool, loadPool, projectData, applySettings, ST, gloveSel,
-               pinned, partsChanged, dollWarn, setFem, hasFem, femLocked, PX};
+               pinned, partsChanged, dollWarn, setFem, hasFem, femLocked, PX, selectClick, selected};
