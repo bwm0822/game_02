@@ -28,6 +28,18 @@
         "prefab": "field-01",
         "x": 496,
         "y": 256
+      },
+      {
+        "key": "f4",
+        "prefab": "ore-iron-01",
+        "x": 592,
+        "y": 160
+      },
+      {
+        "key": "f5",
+        "prefab": "vein-stone",
+        "x": 400,
+        "y": 187
       }
     ]
   }
