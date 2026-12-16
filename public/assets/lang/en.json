@@ -1936,9 +1936,13 @@
       "r": "mt"
     }
   },
-  "item.iron": {
+  "item.ore-iron": {
     "鐵礦": {
       "t": "Iron ore",
+      "r": "mt"
+    },
+    "從鐵礦脈敲下來的礦塊，熔煉後可得鐵錠。": {
+      "t": "Ore chipped from an iron vein. Smelts into iron ingots.",
       "r": "mt"
     }
   },
@@ -3792,6 +3796,126 @@
       "r": "mt"
     }
   },
+  "item.ore-coal": {
+    "煤礦": {
+      "t": "Coal",
+      "r": "mt"
+    },
+    "從煤礦脈敲下來的黑亮煤塊，可以當燃料。": {
+      "t": "A glossy lump of coal chipped from a coal vein. Good fuel.",
+      "r": "mt"
+    }
+  },
+  "item.ore-stone": {
+    "石塊": {
+      "t": "Stone",
+      "r": "mt"
+    },
+    "從礦脈敲下來的碎石，可以鑿成石磚。": {
+      "t": "Rubble chipped from a vein. Can be cut into stone bricks.",
+      "r": "mt"
+    }
+  },
+  "item.ore-copper": {
+    "銅礦": {
+      "t": "Copper ore",
+      "r": "mt"
+    },
+    "從銅礦脈敲下來的礦塊，熔煉後可得銅錠。": {
+      "t": "Ore chipped from a copper vein. Smelts into copper ingots.",
+      "r": "mt"
+    }
+  },
+  "item.ore-tin": {
+    "錫礦": {
+      "t": "Tin ore",
+      "r": "mt"
+    },
+    "從錫礦脈敲下來的礦塊，熔煉後可得錫錠。": {
+      "t": "Ore chipped from a tin vein. Smelts into tin ingots.",
+      "r": "mt"
+    }
+  },
+  "item.ore-gold": {
+    "金礦": {
+      "t": "Gold ore",
+      "r": "mt"
+    },
+    "嵌著金粒的礦石，熔煉後可得金錠。": {
+      "t": "Ore studded with gold nuggets. Smelts into gold ingots.",
+      "r": "mt"
+    }
+  },
+  "item.ore-crystal": {
+    "水晶原礦": {
+      "t": "Raw crystal",
+      "r": "mt"
+    },
+    "連著石頭的水晶叢，打磨後可得水晶。": {
+      "t": "A crystal cluster still attached to rock. Polishes into a crystal.",
+      "r": "mt"
+    }
+  },
+  "item.brick-stone": {
+    "石磚": {
+      "t": "Stone brick",
+      "r": "mt"
+    },
+    "切得方正的石磚，蓋東西用。": {
+      "t": "A neatly cut stone brick for building.",
+      "r": "mt"
+    }
+  },
+  "item.ingot-iron": {
+    "鐵錠": {
+      "t": "Iron ingot",
+      "r": "mt"
+    },
+    "熔煉好的鐵錠，打造鐵器的材料。": {
+      "t": "A smelted iron ingot for forging ironware.",
+      "r": "mt"
+    }
+  },
+  "item.ingot-copper": {
+    "銅錠": {
+      "t": "Copper ingot",
+      "r": "mt"
+    },
+    "熔煉好的銅錠，打造銅器的材料。": {
+      "t": "A smelted copper ingot for making copperware.",
+      "r": "mt"
+    }
+  },
+  "item.ingot-tin": {
+    "錫錠": {
+      "t": "Tin ingot",
+      "r": "mt"
+    },
+    "熔煉好的錫錠，打造器物的材料。": {
+      "t": "A smelted tin ingot for crafting.",
+      "r": "mt"
+    }
+  },
+  "item.ingot-gold": {
+    "金錠": {
+      "t": "Gold ingot",
+      "r": "mt"
+    },
+    "熔煉好的金錠，非常值錢。": {
+      "t": "A smelted gold ingot. Very valuable.",
+      "r": "mt"
+    }
+  },
+  "item.gem-crystal": {
+    "水晶": {
+      "t": "Crystal",
+      "r": "mt"
+    },
+    "打磨好的六角柱水晶，晶瑩剔透。": {
+      "t": "A polished hexagonal crystal, clear as glass.",
+      "r": "mt"
+    }
+  },
   "prefab.bench-01": {
     "工作台": {
       "t": "Workbench",
@@ -4076,13 +4200,73 @@
       "r": "mt"
     }
   },
-  "prefab.ore-iron-01": {
-    "鐵礦石": {
-      "t": "Iron ore rock",
+  "prefab.vein-coal": {
+    "煤礦脈": {
+      "t": "Coal vein",
+      "r": "mt"
+    },
+    "一顆夾著黑亮煤層的大石頭，用十字鎬敲得開。": {
+      "t": "A large rock with a glossy coal seam. A pickaxe can break it.",
+      "r": "mt"
+    }
+  },
+  "prefab.vein-stone": {
+    "石礦脈": {
+      "t": "Stone vein",
+      "r": "mt"
+    },
+    "一顆滿是裂縫的大石頭，用十字鎬敲得開。": {
+      "t": "A large, deeply cracked rock. A pickaxe can break it.",
+      "r": "mt"
+    }
+  },
+  "prefab.vein-iron": {
+    "鐵礦脈": {
+      "t": "Iron vein",
       "r": "mt"
     },
     "一塊夾著暗紅礦脈的大石頭，用十字鎬敲得開。": {
       "t": "A large rock streaked with dark red ore. A pickaxe can break it.",
+      "r": "mt"
+    }
+  },
+  "prefab.vein-copper": {
+    "銅礦脈": {
+      "t": "Copper vein",
+      "r": "mt"
+    },
+    "一顆夾著橘銅色礦脈的大石頭，用十字鎬敲得開。": {
+      "t": "A large rock streaked with orange copper ore. A pickaxe can break it.",
+      "r": "mt"
+    }
+  },
+  "prefab.vein-tin": {
+    "錫礦脈": {
+      "t": "Tin vein",
+      "r": "mt"
+    },
+    "一顆夾著銀白色細礦脈的大石頭，用十字鎬敲得開。": {
+      "t": "A large rock streaked with fine silvery ore. A pickaxe can break it.",
+      "r": "mt"
+    }
+  },
+  "prefab.vein-gold": {
+    "金礦脈": {
+      "t": "Gold vein",
+      "r": "mt"
+    },
+    "一顆嵌著金粒的大石頭，用十字鎬敲得開。": {
+      "t": "A large rock studded with gold nuggets. A pickaxe can break it.",
+      "r": "mt"
+    }
+  },
+  "prefab.vein-crystal": {
+    "水晶礦脈": {
+      "t": "Crystal vein",
+      "r": "mt"
+    },
+    "一顆冒出水晶柱的大石頭，用十字鎬敲得開。": {
+      "t": "A large rock sprouting crystal pillars. A pickaxe can break it.",
       "r": "mt"
     }
   },

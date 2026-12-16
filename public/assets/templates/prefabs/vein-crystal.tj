@@ -1,0 +1,25 @@
+{ "object":
+    {
+     "gid":33,
+     "height":32,
+     "id":1,
+     "name":"",
+     "properties":[
+            {
+             "name":"prefab",
+             "propertytype":"PrefabId",
+             "type":"string",
+             "value":"vein-crystal"
+            }],
+     "rotation":0,
+     "type":"mine",
+     "visible":true,
+     "width":32
+    },
+ "tileset":
+    {
+     "firstgid":1,
+     "source":"..\/..\/tilesets\/prefabs.tsj"
+    },
+ "type":"template"
+}

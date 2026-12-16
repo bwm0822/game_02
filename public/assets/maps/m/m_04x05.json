@@ -118,19 +118,19 @@
                 }, 
                 {
                  "id":221,
-                 "template":"..\/..\/templates\/prefabs\/ore-iron-01.tj",
+                 "template":"..\/..\/templates\/prefabs\/vein-iron.tj",
                  "x":960,
                  "y":2304
                 }, 
                 {
                  "id":222,
-                 "template":"..\/..\/templates\/prefabs\/ore-iron-01.tj",
+                 "template":"..\/..\/templates\/prefabs\/vein-iron.tj",
                  "x":1024,
                  "y":2336
                 }, 
                 {
                  "id":223,
-                 "template":"..\/..\/templates\/prefabs\/ore-iron-01.tj",
+                 "template":"..\/..\/templates\/prefabs\/vein-iron.tj",
                  "x":928,
                  "y":2368
                 }],

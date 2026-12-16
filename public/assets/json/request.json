@@ -44,7 +44,7 @@
   "iron_for_smith": {
     "org": "guild", "who": "musk", "rank": "E", "w": 3, "days": 3,
     "lab": "缺鐵礦", "des": "接了一批農具的單，鐵礦不夠，去南邊圍牆外挖一些來。",
-    "need": {"item": {"iron": 3}},
+    "need": {"item": {"ore-iron": 3}},
     "reward": {"gold": 90, "pts": 15, "favor": 5}
   },
   "soup_for_jobs": {

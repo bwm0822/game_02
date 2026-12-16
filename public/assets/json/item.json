@@ -1618,12 +1618,16 @@
     "gold": 10,
     "lab": "戒子"
   },
-  "iron": {
+  "ore-iron": {
     "cat": "CAT_ITEM",
-    "icon": "icons:273",
+    "cat_sub": [
+      "material"
+    ],
+    "icon": "ore-iron",
     "gold": 10,
+    "cps": 20,
     "lab": "鐵礦",
-    "des": "鐵礦"
+    "des": "從鐵礦脈敲下來的礦塊，熔煉後可得鐵錠。"
   },
   "bag": {
     "cat": "CAT_BAG",
@@ -2032,6 +2036,9 @@
   },
   "wood": {
     "cat": "CAT_ITEM",
+    "cat_sub": [
+      "material"
+    ],
     "icon": "free_028",
     "gold": 1,
     "cps": 10,
@@ -2040,11 +2047,146 @@
   },
   "plank": {
     "cat": "CAT_ITEM",
+    "cat_sub": [
+      "material"
+    ],
     "icon": "free_028",
     "gold": 2,
     "cps": 20,
     "lab": "木板",
     "des": "刨平的木板，做東西用"
+  },
+  "ore-coal": {
+    "cat": "CAT_ITEM",
+    "cat_sub": [
+      "material"
+    ],
+    "icon": "ore-coal",
+    "gold": 3,
+    "cps": 20,
+    "lab": "煤礦",
+    "des": "從煤礦脈敲下來的黑亮煤塊，可以當燃料。"
+  },
+  "ore-stone": {
+    "cat": "CAT_ITEM",
+    "cat_sub": [
+      "material"
+    ],
+    "icon": "ore-stone",
+    "gold": 1,
+    "cps": 20,
+    "lab": "石塊",
+    "des": "從礦脈敲下來的碎石，可以鑿成石磚。"
+  },
+  "ore-copper": {
+    "cat": "CAT_ITEM",
+    "cat_sub": [
+      "material"
+    ],
+    "icon": "ore-copper",
+    "gold": 8,
+    "cps": 20,
+    "lab": "銅礦",
+    "des": "從銅礦脈敲下來的礦塊，熔煉後可得銅錠。"
+  },
+  "ore-tin": {
+    "cat": "CAT_ITEM",
+    "cat_sub": [
+      "material"
+    ],
+    "icon": "ore-tin",
+    "gold": 8,
+    "cps": 20,
+    "lab": "錫礦",
+    "des": "從錫礦脈敲下來的礦塊，熔煉後可得錫錠。"
+  },
+  "ore-gold": {
+    "cat": "CAT_ITEM",
+    "cat_sub": [
+      "material"
+    ],
+    "icon": "ore-gold",
+    "gold": 40,
+    "cps": 20,
+    "lab": "金礦",
+    "des": "嵌著金粒的礦石，熔煉後可得金錠。"
+  },
+  "ore-crystal": {
+    "cat": "CAT_ITEM",
+    "cat_sub": [
+      "material"
+    ],
+    "icon": "ore-crystal",
+    "gold": 30,
+    "cps": 20,
+    "lab": "水晶原礦",
+    "des": "連著石頭的水晶叢，打磨後可得水晶。"
+  },
+  "brick-stone": {
+    "cat": "CAT_ITEM",
+    "cat_sub": [
+      "material"
+    ],
+    "icon": "brick-stone",
+    "gold": 3,
+    "cps": 20,
+    "lab": "石磚",
+    "des": "切得方正的石磚，蓋東西用。"
+  },
+  "ingot-iron": {
+    "cat": "CAT_ITEM",
+    "cat_sub": [
+      "material"
+    ],
+    "icon": "ingot-iron",
+    "gold": 30,
+    "cps": 20,
+    "lab": "鐵錠",
+    "des": "熔煉好的鐵錠，打造鐵器的材料。"
+  },
+  "ingot-copper": {
+    "cat": "CAT_ITEM",
+    "cat_sub": [
+      "material"
+    ],
+    "icon": "ingot-copper",
+    "gold": 25,
+    "cps": 20,
+    "lab": "銅錠",
+    "des": "熔煉好的銅錠，打造銅器的材料。"
+  },
+  "ingot-tin": {
+    "cat": "CAT_ITEM",
+    "cat_sub": [
+      "material"
+    ],
+    "icon": "ingot-tin",
+    "gold": 25,
+    "cps": 20,
+    "lab": "錫錠",
+    "des": "熔煉好的錫錠，打造器物的材料。"
+  },
+  "ingot-gold": {
+    "cat": "CAT_ITEM",
+    "cat_sub": [
+      "material"
+    ],
+    "icon": "ingot-gold",
+    "gold": 120,
+    "cps": 20,
+    "lab": "金錠",
+    "des": "熔煉好的金錠，非常值錢。"
+  },
+  "gem-crystal": {
+    "cat": "CAT_ITEM",
+    "cat_sub": [
+      "material"
+    ],
+    "icon": "gem-crystal",
+    "gold": 90,
+    "cps": 20,
+    "lab": "水晶",
+    "des": "打磨好的六角柱水晶，晶瑩剔透。"
   },
   "plet": {
     "cat": "CAT_ITEM",

@@ -1,6 +1,6 @@
 { "object":
     {
-     "gid":25,
+     "gid":31,
      "height":32,
      "id":1,
      "name":"",
@@ -9,7 +9,7 @@
              "name":"prefab",
              "propertytype":"PrefabId",
              "type":"string",
-             "value":"ore-iron-01"
+             "value":"vein-tin"
             }],
      "rotation":0,
      "type":"mine",

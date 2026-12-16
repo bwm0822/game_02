@@ -8,14 +8,14 @@ run('mine', async t => {
 
     const ore0 = await t.eval(async d => {
         const {default: Fixture} = await import('/src/items/fixture.js');
-        const ores = d.objs().filter(o => o instanceof Fixture && o.bb.prefab === 'ore-iron-01');
+        const ores = d.objs().filter(o => o instanceof Fixture && o.bb.prefab === 'vein-iron');
         const ore = ores[0];
         window.__mn = {ore};
         return ore && {n: ores.length, p: ore.usage, caps: ore.caps.join(), coms: Object.keys(ore.coms).sort().join(), look: ore.getLook(),
                        act: Object.keys(ore.acts).join(), left: ore.act, i: !!ore.view.interactive, imgs: ore.view._parts.filter(e => e.holder?.visible).map(e => e.p.img).join()};
     });
-    t.eq('地圖上的礦石：3 個、usage mine、COM_Mine、full、右鍵觀察＋挖礦、左鍵挖礦、可互動、圖 tiles:378', JSON.stringify(ore0),
-         JSON.stringify({n: 3, p: 'mine', caps: 'mine', coms: 'harvest,view', look: 'full', act: 'observe,mine', left: 'mine', i: true, imgs: 'tiles:378'}));
+    t.eq('地圖上的礦石：3 個、usage mine、COM_Mine、full、右鍵觀察＋挖礦、左鍵挖礦、可互動、圖 vein-iron', JSON.stringify(ore0),
+         JSON.stringify({n: 3, p: 'mine', caps: 'mine', coms: 'harvest,view', look: 'full', act: 'observe,mine', left: 'mine', i: true, imgs: 'vein-iron'}));
 
     const noPick = await t.eval(async d => {
         const {ore} = window.__mn, p = d.GM.player;
@@ -31,7 +31,7 @@ run('mine', async t => {
         const {ore} = window.__mn, p = d.GM.player, h = ore.coms.harvest;
         const gs = d.game.scene.getScene('GameScene'), map = gs.map, mapName = gs._data.map;
         const pos = {...ore.posG}, uid = ore.uid;
-        const irons = () => d.objs().filter(o => o instanceof Pickup && o.bb.content?.id === 'iron').length;
+        const irons = () => d.objs().filter(o => o instanceof Pickup && o.bb.content?.id === 'ore-iron').length;
         const n0 = irons(), w0 = map.getWeight(pos);
         await h._onAct(p);
         await h._onAct(p);
@@ -50,10 +50,10 @@ run('mine', async t => {
     const drops = await t.eval(async d => {
         const {default: Fixture} = await import('/src/items/fixture.js');
         const map = d.game.scene.getScene('GameScene').map;
-        const ore = d.objs().find(o => o instanceof Fixture && o.bb.prefab === 'ore-iron-01');
+        const ore = d.objs().find(o => o instanceof Fixture && o.bb.prefab === 'vein-iron');
         const {x0, y0, x1, y1} = ore.footprint();
         const before = new Set(d.objs());
-        for(let i = 0; i < 6; i++) {map.dropItem(ore, {id: 'iron', count: 1});}
+        for(let i = 0; i < 6; i++) {map.dropItem(ore, {id: 'ore-iron', count: 1});}
         const ps = d.objs().filter(o => !before.has(o));
         await new Promise(r => setTimeout(r, 1000));
         const ts = ps.map(p => map.worldToTile(p.x, p.y));
@@ -67,7 +67,7 @@ run('mine', async t => {
 
     const count = () => t.eval(async d => {
         const {default: Fixture} = await import('/src/items/fixture.js');
-        return d.objs().filter(o => o instanceof Fixture && o.bb.prefab === 'ore-iron-01').length;
+        return d.objs().filter(o => o instanceof Fixture && o.bb.prefab === 'vein-iron').length;
     });
     await t.gotoMap('m/m_04x00');
     await t.gotoMap('m/m_04x05');

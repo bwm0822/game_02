@@ -8,15 +8,25 @@
 
 1. 跟 musk 買**十字鎬** `pickaxe`（`CAT_EQUIP`、`cat_sub:["pickaxe"]`）。放包包就好，敲的時候自動暫拿（`root.hold()`），敲完收回。
 2. 左鍵礦石＝**挖礦**（右鍵另有觀察）：走過去揮一下，訊息「敲了 n/3 下」。
-3. 第 3 下碎掉：`drop` 掉在旁邊地上（鐵礦 `iron`×1），礦石**整個不見、不佔格**（那格可以走）。
+3. 第 `hits` 下碎掉：`drop` 掉在旁邊地上（鐵礦脈＝鐵礦 `ore-iron`×1），礦石**整個不見、不佔格**（那格可以走）。
 4. 沒十字鎬：訊息「需要 十字鎬 才能採集」。
 5. `respawn` 分鐘後長回來（只在進地圖時判斷）。
 
 ## 2. 資料
 
 - usage.json：`"mine": {"caps": ["mine"]}`；`caps.js` 的 `CAPS.mine`（參數同 `chop`：`tool`／`hits`／`drop`／`respawn`）
-- prefab `ore-iron-01`：`tool:"pickaxe"`、`hits:3`、`drop:{id:"iron",count:1}`、`respawn:1440`（1 天）、`weight:-1`；零件只有 full＝`tiles:378`（沒有 empty）；Tiled 三件組（縮圖、`prefabs.tsj` id 24、`templates/prefabs/ore-iron-01.tj`）
-- 村子 m_04x05 南邊圍牆外放 3 個（tile 30,71／32,72／29,73）
+- **礦脈** prefab `vein-<礦>`（2026-12-16，取代 `ore-iron-01`：改名成 `vein-iron`、tile id 24 不變）：都是 `tool:"pickaxe"`、`weight:-1`、零件只有 full＝`natures/vein-<礦>`（32×32，圖底貼格子底、沒有 empty），grid／zone／thumb 都是 `{-16,-32,32,32}`；縮圖＝那張圖本身
+
+  | prefab | hits | drop | respawn |
+  |---|---|---|---|
+  | `vein-stone` | 2 | `ore-stone`×2 | 1440 |
+  | `vein-coal` | 3 | `ore-coal`×1 | 1440 |
+  | `vein-iron`／`vein-copper`／`vein-tin` | 3 | `ore-<礦>`×1 | 1440 |
+  | `vein-gold` | 5 | `ore-gold`×1 | 2880 |
+  | `vein-crystal` | 5 | `ore-crystal`×1 | 2880 |
+
+- **素材** item（`CAT_ITEM`＋`cat_sub:["material"]`，`wood`／`plank` 也是）：礦石 `ore-coal`／`ore-stone`／`ore-iron`（舊 `iron` 改名）／`ore-copper`／`ore-tin`／`ore-gold`／`ore-crystal`、加工品 `brick-stone`／`ingot-iron`／`ingot-copper`／`ingot-tin`／`ingot-gold`／`gem-crystal`；icon＝同名圖；加工品還沒有配方（沒有熔爐），只能除錯 `give`
+- 村子 m_04x05 南邊圍牆外放 3 個 `vein-iron`（tile 30,71／32,72／29,73），其他礦脈還沒擺
 - local.json：`mine`（挖礦）、`_harvest_mine`、`axe`、`pickaxe`（工具名，「需要 X」訊息用）
 
 ## 3. 程式
@@ -27,13 +37,12 @@
 
 | 東西 | 現在用的 | 要換成 |
 |---|---|---|
-| 礦石 | `tiles:378`（32rogues large rock 1） | 夾礦脈的石頭 |
 | 十字鎬 | 青銅斧的圖／icon | 十字鎬 |
 | 游標 | 斧頭 | 十字鎬 |
 
 ## 5. 還沒做（提案裡有、這次沒做）
 
-連敲（busy）、掉落表／寶石 bonus、石塊／煤、熔爐煉鐵錠、做十字鎬的配方、其他礦種。
+連敲（busy）、掉落表／寶石 bonus、熔爐煉錠／石磚／打磨水晶的配方、做十字鎬的配方、地圖上擺鐵以外的礦脈。
 
 ## 6. 測試
 

@@ -1152,14 +1152,14 @@
       "h": 35
     }
   },
-  "ore-iron-01": {
+  "vein-coal": {
     "usage": "mine",
-    "lab": "鐵礦石",
-    "des": "一塊夾著暗紅礦脈的大石頭，用十字鎬敲得開。",
+    "lab": "煤礦脈",
+    "des": "一顆夾著黑亮煤層的大石頭，用十字鎬敲得開。",
     "tool": "pickaxe",
     "hits": 3,
     "drop": {
-      "id": "iron",
+      "id": "ore-coal",
       "count": 1
     },
     "respawn": 1440,
@@ -1167,7 +1167,235 @@
     "weight": -1,
     "parts": [
       {
-        "img": "tiles:378",
+        "img": "vein-coal",
+        "look": "full"
+      }
+    ],
+    "thumb": {
+      "x": -16,
+      "y": -32,
+      "w": 32,
+      "h": 32
+    },
+    "grid": {
+      "x": -16,
+      "y": -32,
+      "w": 32,
+      "h": 32
+    },
+    "zone": {
+      "x": -16,
+      "y": -32,
+      "w": 32,
+      "h": 32
+    }
+  },
+  "vein-stone": {
+    "usage": "mine",
+    "lab": "石礦脈",
+    "des": "一顆滿是裂縫的大石頭，用十字鎬敲得開。",
+    "tool": "pickaxe",
+    "hits": 2,
+    "drop": {
+      "id": "ore-stone",
+      "count": 2
+    },
+    "respawn": 1440,
+    "look": "full",
+    "weight": -1,
+    "parts": [
+      {
+        "img": "vein-stone",
+        "look": "full"
+      }
+    ],
+    "thumb": {
+      "x": -16,
+      "y": -32,
+      "w": 32,
+      "h": 32
+    },
+    "grid": {
+      "x": -16,
+      "y": -32,
+      "w": 32,
+      "h": 32
+    },
+    "zone": {
+      "x": -16,
+      "y": -32,
+      "w": 32,
+      "h": 32
+    }
+  },
+  "vein-iron": {
+    "usage": "mine",
+    "lab": "鐵礦脈",
+    "des": "一塊夾著暗紅礦脈的大石頭，用十字鎬敲得開。",
+    "tool": "pickaxe",
+    "hits": 3,
+    "drop": {
+      "id": "ore-iron",
+      "count": 1
+    },
+    "respawn": 1440,
+    "look": "full",
+    "weight": -1,
+    "parts": [
+      {
+        "img": "vein-iron",
+        "look": "full"
+      }
+    ],
+    "thumb": {
+      "x": -16,
+      "y": -32,
+      "w": 32,
+      "h": 32
+    },
+    "grid": {
+      "x": -16,
+      "y": -32,
+      "w": 32,
+      "h": 32
+    },
+    "zone": {
+      "x": -16,
+      "y": -32,
+      "w": 32,
+      "h": 32
+    }
+  },
+  "vein-copper": {
+    "usage": "mine",
+    "lab": "銅礦脈",
+    "des": "一顆夾著橘銅色礦脈的大石頭，用十字鎬敲得開。",
+    "tool": "pickaxe",
+    "hits": 3,
+    "drop": {
+      "id": "ore-copper",
+      "count": 1
+    },
+    "respawn": 1440,
+    "look": "full",
+    "weight": -1,
+    "parts": [
+      {
+        "img": "vein-copper",
+        "look": "full"
+      }
+    ],
+    "thumb": {
+      "x": -16,
+      "y": -32,
+      "w": 32,
+      "h": 32
+    },
+    "grid": {
+      "x": -16,
+      "y": -32,
+      "w": 32,
+      "h": 32
+    },
+    "zone": {
+      "x": -16,
+      "y": -32,
+      "w": 32,
+      "h": 32
+    }
+  },
+  "vein-tin": {
+    "usage": "mine",
+    "lab": "錫礦脈",
+    "des": "一顆夾著銀白色細礦脈的大石頭，用十字鎬敲得開。",
+    "tool": "pickaxe",
+    "hits": 3,
+    "drop": {
+      "id": "ore-tin",
+      "count": 1
+    },
+    "respawn": 1440,
+    "look": "full",
+    "weight": -1,
+    "parts": [
+      {
+        "img": "vein-tin",
+        "look": "full"
+      }
+    ],
+    "thumb": {
+      "x": -16,
+      "y": -32,
+      "w": 32,
+      "h": 32
+    },
+    "grid": {
+      "x": -16,
+      "y": -32,
+      "w": 32,
+      "h": 32
+    },
+    "zone": {
+      "x": -16,
+      "y": -32,
+      "w": 32,
+      "h": 32
+    }
+  },
+  "vein-gold": {
+    "usage": "mine",
+    "lab": "金礦脈",
+    "des": "一顆嵌著金粒的大石頭，用十字鎬敲得開。",
+    "tool": "pickaxe",
+    "hits": 5,
+    "drop": {
+      "id": "ore-gold",
+      "count": 1
+    },
+    "respawn": 2880,
+    "look": "full",
+    "weight": -1,
+    "parts": [
+      {
+        "img": "vein-gold",
+        "look": "full"
+      }
+    ],
+    "thumb": {
+      "x": -16,
+      "y": -32,
+      "w": 32,
+      "h": 32
+    },
+    "grid": {
+      "x": -16,
+      "y": -32,
+      "w": 32,
+      "h": 32
+    },
+    "zone": {
+      "x": -16,
+      "y": -32,
+      "w": 32,
+      "h": 32
+    }
+  },
+  "vein-crystal": {
+    "usage": "mine",
+    "lab": "水晶礦脈",
+    "des": "一顆冒出水晶柱的大石頭，用十字鎬敲得開。",
+    "tool": "pickaxe",
+    "hits": 5,
+    "drop": {
+      "id": "ore-crystal",
+      "count": 1
+    },
+    "respawn": 2880,
+    "look": "full",
+    "weight": -1,
+    "parts": [
+      {
+        "img": "vein-crystal",
         "look": "full"
       }
     ],
@@ -1246,6 +1474,5 @@
       }
     ],
     "saveLook": false
-  },
-  "vein-stone": {}
+  }
 }
