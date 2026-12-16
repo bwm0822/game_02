@@ -137,6 +137,51 @@ export function blobs(src, t = 1, erode = 0)
     return out;
 }
 
+// 分離用：分塊（見 labels）後，透明縫隙（棋盤距離）≤ gap 的塊併成一組；回傳每組的像素數、外接矩形（x1/y1 含）、每個原始塊的種子 pts（給 keepBlobs）
+// 只從邊緣像素往外掃 gap+1 格找別的塊
+export function blobGroups(src, t = 1, gap = 0)
+{
+    const w = src.width, h = src.height;
+    const {lab, n} = labels(src.getContext('2d').getImageData(0, 0, w, h).data, w, h, t, 0);
+    const up = Int32Array.from({length: n + 1}, (_, i) => i);
+    const find = (a) => {while (up[a] !== a) a = up[a] = up[up[a]]; return a;};
+    const R = Math.max(0, Math.floor(gap)) + 1;
+    if (R > 1) for (let i = 0; i < w * h; i++)
+    {
+        if (!lab[i]) continue;
+        const x = i % w, y = (i - x) / w;
+        let edge = false;
+        for (let dy = -1; dy <= 1 && !edge; dy++) for (let dx = -1; dx <= 1; dx++)
+        {
+            const nx = x + dx, ny = y + dy;
+            if (nx >= 0 && ny >= 0 && nx < w && ny < h && !lab[ny * w + nx]) {edge = true; break;}
+        }
+        if (!edge) continue;
+        for (let ny = Math.max(0, y - R); ny <= Math.min(h - 1, y + R); ny++)
+            for (let nx = Math.max(0, x - R); nx <= Math.min(w - 1, x + R); nx++)
+            {
+                const l = lab[ny * w + nx];
+                if (!l || l === lab[i]) continue;
+                const a = find(l), b = find(lab[i]);
+                if (a !== b) up[a] = b;
+            }
+    }
+    const out = new Map(), seen = new Uint8Array(n + 1);
+    for (let i = 0; i < w * h; i++)
+    {
+        if (!lab[i]) continue;
+        const r = find(lab[i]), x = i % w, y = (i - x) / w;
+        let g = out.get(r);
+        if (!g) out.set(r, g = {n: 0, x, y, x1: x, y1: y, pts: []});
+        if (!seen[lab[i]]) {seen[lab[i]] = 1; g.pts.push([x, y]);}
+        g.n++;
+        if (x < g.x) g.x = x;
+        if (x > g.x1) g.x1 = x;
+        if (y > g.y1) g.y1 = y;
+    }
+    return [...out.values()];
+}
+
 // 只留種子 pts 所在的塊（分塊規則同 blobs，erode 也要一樣），其他像素清成透明
 export function keepBlobs(src, {t, pts, erode = 0})
 {

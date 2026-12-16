@@ -4694,4 +4694,90 @@ run('paperdoll', async t => {
     t.eq('移除綠色：下次進模式沿用', rgn.again, '200');
     t.eq('移除綠色：還原預設只填欄位＋預覽，共用參數要按確定才改', JSON.stringify(rgn.reset), JSON.stringify([254, '254', 200, [0, 0, 255, 230]]));
     t.eq('移除綠色：自動拆圖讀共用參數', rgn.auto, 200);
+
+    // 分離：沒連在一起的塊各拆成一層、裁到剛好
+    const sep = await ev(async () => {
+        const pd = window.__pd, out = {}, $ = (id) => document.getElementById(id);
+        const def = pd.ST.get('sep');
+        pd.cancelMode();
+        Object.assign(pd.S, {layers: [], active: null, projSig: null});
+        window.__warns = [];
+        const c = document.createElement('canvas'); c.width = 100; c.height = 60;
+        const g = c.getContext('2d');
+        g.fillRect(60, 5, 10, 10);
+        g.fillRect(5, 8, 10, 10);
+        g.fillRect(30, 40, 20, 15);
+        g.fillRect(52, 40, 10, 10);
+        g.fillRect(95, 55, 1, 1);
+        g.fillRect(90, 5, 2, 2);
+        const L = pd.addLayer(await createImageBitmap(c), 's', null, null);
+        Object.assign(L, {x: 3, y: 7, a: 30, scale: 0.5});
+        $('trimT').value = 16;
+        pd.ST.set('sep', {min: 10, gap: 0});
+
+        pd.setMode('sep');
+        const m = pd.S.mode;
+        out.gap0 = [m.type, m.kept.map(b => b.x).join(), m.dropped.length, $('sepInfo').textContent];
+        $('sepGap').value = 1; $('sepGap').dispatchEvent(new Event('input'));
+        out.gap1 = pd.S.mode.kept.length;
+        $('sepGap').value = 2; $('sepGap').dispatchEvent(new Event('input'));
+        out.gap2 = [pd.S.mode.kept.length, pd.ST.get('sep').gap];
+        const boxes = pd.S.mode.kept.map(b => ({...b}));
+        pd.applyMode();
+
+        const i = pd.S.layers.indexOf(L), made = pd.S.layers.slice(i + 1);
+        out.names = pd.S.layers.map(M => M.name).join();
+        out.state = [pd.S.mode.type, pd.S.active?.name, L.visible, made.every(M => M.visible)];
+        out.sizes = ['s-1', 's-2', 's-3'].map(n => {const M = pd.S.layers.find(M => M.name === n); return `${M.canvas.width}x${M.canvas.height}`;}).join();
+        out.keep = ['s-1', 's-2', 's-3'].every((n, k) => {
+            const M = pd.S.layers.find(M => M.name === n), b = boxes[k], p = pd.toWorld(M, 0, 0), q = pd.toWorld(L, b.x, b.y);
+            return Math.hypot(p.x - q.x, p.y - q.y) < 1e-9 && M.scale === 0.5 && M.a === 30;
+        });
+        const pix = (cv) => [...cv.getContext('2d').getImageData(0, 0, cv.width, cv.height).data].join();
+        out.replay = made.every(M => pix(pd.PX.replay(M.src, JSON.parse(JSON.stringify(M.ops)))) === pix(M.canvas));
+        out.ops = made[0].ops.map(o => o.type).join();
+        const s3 = pd.S.layers.find(M => M.name === 's-3'), a3 = (x, y) => s3.canvas.getContext('2d').getImageData(x, y, 1, 1).data[3];
+        out.merged = [a3(0, 0), a3(20, 0), a3(21, 0), a3(22, 0)];
+
+        pd.undo();
+        out.undo = [pd.S.layers.length, L.visible, pd.S.active === L];
+        pd.redo();
+        out.redo = [pd.S.layers.length, L.visible];
+        pd.undo();
+
+        pd.ST.set('sep', {min: 400, gap: 2});
+        pd.select(L);
+        pd.setMode('sep');
+        out.one = [pd.S.mode.kept.length, $('modeSep').querySelector('.ok').disabled, $('sepInfo').textContent];
+        pd.applyMode();
+        out.oneStay = [pd.S.mode.type, pd.S.layers.length];
+        pd.cancelMode();
+
+        L.auto = {key: 'weapon', gid: 999};
+        pd.setMode('sep');
+        out.auto = [pd.S.mode.type, window.__warns.length];
+        delete L.auto;
+        L.visible = false;
+        pd.setMode('sep');
+        out.hidden = [pd.S.mode.type, window.__warns.length];
+        L.visible = true;
+        pd.ST.set('sep', def);
+        return out;
+    });
+    t.eq('分離：照位置編號、碎屑丟掉', JSON.stringify(sep.gap0), JSON.stringify(['sep', '5,60,30,52', 2, '4 塊，丟掉 2 塊碎屑']));
+    t.eq('分離：縫隙 2 px，間隔 1 不併', sep.gap1, 4);
+    t.eq('分離：間隔 2 併成一塊、寫進設定', JSON.stringify(sep.gap2), JSON.stringify([3, 2]));
+    t.eq('分離：原圖層上面依序 -3 -2 -1', sep.names, 's,s-3,s-2,s-1');
+    t.eq('分離：離開模式、選 -1、原圖隱藏、新層顯示', JSON.stringify(sep.state), JSON.stringify(['move', 's-1', false, true]));
+    t.eq('分離：每層裁到剛好', sep.sizes, '10x10,10x10,32x15');
+    t.check('分離：位置不跳、沿用 scale／角度', sep.keep);
+    t.check('分離：步驟 JSON 來回重播結果相同', sep.replay);
+    t.eq('分離：步驟＝原步驟＋blobs＋xform', sep.ops, 'blobs,xform');
+    t.eq('分離：併起來的縫隙留透明', JSON.stringify(sep.merged), JSON.stringify([255, 0, 0, 255]));
+    t.eq('分離：一筆 undo', JSON.stringify(sep.undo), JSON.stringify([1, true, true]));
+    t.eq('分離：redo', JSON.stringify(sep.redo), JSON.stringify([4, false]));
+    t.eq('分離：只剩一塊不能確定', JSON.stringify(sep.one), JSON.stringify([1, true, '只有一塊，用「裁到剛好」就好，丟掉 4 塊碎屑']));
+    t.eq('分離：只剩一塊按 Enter 不建圖層', JSON.stringify(sep.oneStay), JSON.stringify(['sep', 1]));
+    t.eq('分離：擋下自動零件', JSON.stringify(sep.auto), JSON.stringify(['move', 1]));
+    t.eq('分離：擋下隱藏的圖層', JSON.stringify(sep.hidden), JSON.stringify(['move', 2]));
 });

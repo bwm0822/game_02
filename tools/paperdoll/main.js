@@ -546,6 +546,82 @@ function trimLayer(L)
     return true;
 }
 
+// ---------- 分離 ----------
+// 沒連在一起的塊（透明縫隙 ≤ gap 的併成一塊，PX.blobGroups()）各拆成一層，原圖層藏起來；每層步驟 [...原步驟, blobs{t, pts}, xform(裁到剛好)]，從原圖只取樣一次
+// pts＝併進這塊的每個原始塊的種子，keepBlobs 重播就決定結果，所以 min／gap 不進步驟；名字 原名-1…照位置（上到下、左到右），-1 在最上面
+
+function sepBlock(L)
+{
+    if (L.auto || autoOwner(L)) return `${L.name} 是自動拆出的零件，不能分離`;
+    if (splitGroup(L)) return `${L.name} 是前後片那一組，不能分離`;
+    if (pinned(L)) return `${L.name} 照 part.json 擺放，不能分離`;
+    if (!L.visible) return '選取的圖層隱藏中，先打開顯示';
+    return '';
+}
+
+// 一列＝上緣在第一塊中線以上的；列裡由左到右
+function sepOrder(list)
+{
+    const rows = [];
+    for (const b of [...list].sort((a, b) => a.y - b.y || a.x - b.x))
+    {
+        const r = rows.at(-1);
+        if (r && b.y <= (r[0].y + r[0].y1) / 2) r.push(b);
+        else rows.push([b]);
+    }
+    return rows.flatMap(r => r.sort((a, b) => a.x - b.x));
+}
+
+function sepCalc(m)
+{
+    const {min, gap} = ST.get('sep'), all = PX.blobGroups(m.layer.canvas, m.t = trimT(), gap);
+    m.kept = sepOrder(all.filter(b => b.n >= min));
+    m.dropped = all.filter(b => b.n < min);
+    return m;
+}
+
+function sepApply(m)
+{
+    const L = m.layer, list = m.kept;
+    if (list.length < 2) return status(list.length ? '只有一塊，用「裁到剛好」就好' : '沒有內容'), false;
+    hist.push({group: [hist.snapList(S), hist.snap(L, true)]});
+    const made = list.map((b, i) => {
+        const C = cloneAbove(L, `${L.name}-${i + 1}`);
+        delete C.glove;
+        delete C.gloveId;
+        const w = b.x1 - b.x + 1, h = b.y1 - b.y + 1;
+        const op = {type: 'blobs', t: m.t, pts: b.pts}, xo = {type: 'xform', sx: b.x, sy: b.y, sw: w, sh: h, w, h};
+        const p = toWorld(L, b.x + L.ox * w, b.y + L.oy * h, [1, 1]);
+        return Object.assign(C, {ops: [...L.ops, op, xo], canvas: PX.xform(PX.keepBlobs(L.canvas, op), xo), x: p.x, y: p.y, visible: true});
+    });
+    L.visible = false;
+    S.active = made[0];
+    status(`分離 ${L.name} → ${made.length} 層${m.dropped.length ? `，丟掉 ${m.dropped.length} 塊碎屑` : ''}`);
+    return true;
+}
+
+function drawSep(m, L, K)
+{
+    const box = (b) => poly([[b.x, b.y], [b.x1 + 1, b.y], [b.x1 + 1, b.y1 + 1], [b.x, b.y1 + 1]].map(([x, y]) => toWorld(L, x, y)));
+    g.setLineDash([3 / K, 3 / K]);
+    g.strokeStyle = 'rgba(170,170,170,.9)';
+    for (const b of m.dropped) box(b);
+    g.setLineDash([]);
+    g.strokeStyle = '#0f0';
+    for (const b of m.kept) box(b);
+    g.font = `bold ${12 / K}px sans-serif`;
+    g.textBaseline = 'bottom';
+    g.lineWidth = 3 / K;
+    m.kept.forEach((b, i) => {
+        const p = toWorld(L, b.x, b.y);
+        g.strokeStyle = '#000';
+        g.strokeText(String(i + 1), p.x, p.y - 1 / K);
+        g.fillStyle = '#0f0';
+        g.fillText(String(i + 1), p.x, p.y - 1 / K);
+    });
+    g.lineWidth = 1 / K;
+}
+
 // ---------- 自動模式 ----------
 // 整張 AI 原圖（綠底、零件各在一個象限）拆成零件圖層：清除透明 → 移除綠色 → 只留自己的塊 → 裁到零件的範圍 → 縮放
 // 零件可能跨過中線，所以不切象限：去綠後分連通塊，依重心歸到象限，零件範圍＝它所有塊的外接矩形；
@@ -1717,6 +1793,7 @@ function drawOverlay(K)
     const m = S.mode;
     if (m.type === 'warp') drawWarp(m, K);
     if (m.type === 'crop') drawCrop(m, L, K);
+    if (m.type === 'sep' && m.layer === L) drawSep(m, L, K);
     if (m.type === 'pixel') drawPixel(m, L, K);
     if (m.type === 'split') drawSplit(m, K);
     if (m.type === 'auto' && m.sp) drawSplit(m.sp, K);
@@ -1788,7 +1865,13 @@ function setMode(type)
         showWarn(splitScaleBlock(splitNew(L)));
         type = 'move';
     }
+    else if (type === 'sep' && sepBlock(L))
+    {
+        showWarn(sepBlock(L));
+        type = 'move';
+    }
     if (type === 'crop') S.mode = {type, layer: L, rect: null, poly: null};
+    else if (type === 'sep') S.mode = sepCalc({type, layer: L});
     else if (type === 'scale') S.mode = {type, layer: L, sx: 1, sy: 1, k: srcScale(L), lock: !!autoOwner(L) || $('scLock').checked, snap: hist.snap(L)};
     else if (type === 'alpha') {S.mode = {type, layer: L, t: +$('alT').value, preview: null}; updateAlpha();}
     else if (type === 'color') {S.mode = {type, layer: L, preview: null}; updateColor();}
@@ -1837,6 +1920,10 @@ function applyMode()
             if (how === 'move') sel.cut(L);
             S.active = C;
         }
+    }
+    else if (m.type === 'sep')
+    {
+        if (!sepApply(m)) return;
     }
     else if (m.type === 'scale' && autoOwner(L))
     {
@@ -3383,6 +3470,14 @@ function refreshModePanel()
     if (m.type === 'split' || m.type === 'auto') refreshSpCtl(m);
     document.querySelectorAll('[data-mode]').forEach(b => b.classList.toggle('on', b.dataset.mode === m.type));
     $('modeCrop').hidden = m.type !== 'crop';
+    $('modeSep').hidden = m.type !== 'sep';
+    if (m.type === 'sep')
+    {
+        const s = ST.get('sep'), n = m.kept.length;
+        for (const [id, k] of [['sepMin', 'min'], ['sepGap', 'gap']]) if (document.activeElement !== $(id)) $(id).value = s[k];
+        $('sepInfo').textContent = (n >= 2 ? `${n} 塊` : n ? '只有一塊，用「裁到剛好」就好' : '沒有內容') + (m.dropped.length ? `，丟掉 ${m.dropped.length} 塊碎屑` : '');
+        $('modeSep').querySelector('.ok').disabled = n < 2;
+    }
     $('modeScale').hidden = m.type !== 'scale';
     $('modeAlpha').hidden = m.type !== 'alpha';
     $('modeColor').hidden = m.type !== 'color';
@@ -5970,6 +6065,20 @@ document.querySelectorAll('[name=cropShape]').forEach(r => {r.onchange = () => {
     dirty();
 };});
 
+const sepRedo = () => {
+    if (S.mode.type !== 'sep') return;
+    sepCalc(S.mode);
+    refreshModePanel();
+    dirty();
+};
+const sepNum = (id, d) => {const s = $(id).value.trim(), n = Math.round(+s); return s !== '' && Number.isFinite(n) && n >= 0 ? n : d;};
+$('sepMin').oninput = $('sepGap').oninput = () => {
+    const s = ST.get('sep');
+    ST.set('sep', {min: sepNum('sepMin', s.min), gap: sepNum('sepGap', s.gap)});
+    sepRedo();
+};
+$('trimT').oninput = sepRedo;
+
 $('alT').oninput = () => {
     $('alV').textContent = $('alT').value;
     if (S.mode.type === 'alpha') {S.mode.t = +$('alT').value; updateAlpha();}
@@ -6056,6 +6165,7 @@ ST.applySteps();
 // 別的分頁改了設定：數字換成檔案的，介面狀態照舊
 ST.onChange(() => {
     autoSet({...S.auto, ...ST.get('auto')});
+    if (S.mode.type === 'sep') sepCalc(S.mode);
     ST.applySteps();
     refreshAll();
 });
@@ -6216,4 +6326,4 @@ window.__pd = {S, hist, addLayer, select, setMode, applyMode, cancelMode, trimLa
                setRoot, loadHandle, saveProject, openProject, isUnsaved, saveLayer, mergeDown, mergeVisible, removeLayer, duplicateLayer, pickColor,
                warpAddFrame, autoSet, autoFrom, autoRevoke, setAssets, saveItems, loadItems, commitItems, refreshThumbs, splitRevoke, splitGroup, splitRun, imagesChanged,
                deleteFile, renameFile, moveFiles, spStep, saveIcon, saveBatch, closeAll, setTag, dollHomeFix, setDoll, setPool, renameLayer, setGlove, commitGloves, loadGloves, gloveCheck, gloveBackOf, savePool, commitPool, loadPool, projectData, applySettings, ST, gloveSel,
-               pinned, partsChanged, dollWarn, setFem, hasFem, femLocked};
+               pinned, partsChanged, dollWarn, setFem, hasFem, femLocked, PX};

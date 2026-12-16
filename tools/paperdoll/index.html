@@ -57,6 +57,7 @@
             <button data-mode="icon">icon</button>
             <button data-mode="sl">存讀</button>
             <button id="btnTrim">裁到剛好</button>
+            <button data-mode="sep" title="沒連在一起的塊各拆成一層、裁到剛好（原圖層藏起來）">分離</button>
             <label title="alpha 低於門檻的像素不算內容（裁到剛好、自動模式分塊、icon 共用）">門檻 <input id="trimT" type="number" min="1" max="255" value="16"></label>
         </div>
 
@@ -71,6 +72,14 @@
             <label><input id="cropCopy" name="cropMode" type="radio" value="copy"> 複製到新圖層</label>
             <div id="cropHint" class="hint"></div>
             <div id="cropInfo" class="dim"></div>
+            <div class="row2"><button class="ok">確定</button><button class="cancel">取消</button></div>
+        </div>
+
+        <div id="modeSep" class="mode" hidden>
+            <label title="合起來少於這麼多像素的塊當碎屑丟掉">最小像素數 <input id="sepMin" type="number" min="0" step="1"></label>
+            <label title="透明縫隙 ≤ 這麼多 px 的塊算同一塊（0＝只看真的連在一起的）">最小間隔 <input id="sepGap" type="number" min="0" step="1"></label>
+            <div class="hint">每塊一層、裁到剛好，編號照位置（上到下、左到右）；灰色虛框＝碎屑。alpha 門檻用工具列那格</div>
+            <div id="sepInfo" class="dim"></div>
             <div class="row2"><button class="ok">確定</button><button class="cancel">取消</button></div>
         </div>
 

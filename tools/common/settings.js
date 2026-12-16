@@ -45,6 +45,8 @@ export const DEF = {
     // 紙娃娃移除綠色（手動面板、自動拆圖共用）；semiA／semiV＝半透明的高飽和綠也算種子（a ≤ semiA、v ≥ semiV），semiA 0＝關掉
     // 紙娃娃手繪按住拖＝磁性套索（螢幕 px）：width＝游標拖過的軌跡左右多遠內找邊、freq＝路徑走多長釘一個錨點、contrast＝梯度低於它當沒邊
     mag: {width: 10, freq: 40, contrast: 10},
+    // 紙娃娃分離：透明縫隙 ≤ gap px 的塊併成一層，合起來少於 min 像素的丟掉
+    sep: {min: 10, gap: 0},
     green: {h1: 45, h2: 85, s1: 60, s2: 255, v1: 20, v2: 255, rgbThr: 40, grow: 3, seedS: 150, seedV: 150, semiA: 254, semiV: 100},
 };
 
@@ -89,7 +91,7 @@ export async function load(root)
     return had;
 }
 
-// 整段換掉（sec＝'step'／'auto'／'portrait'／'green'／'mag'），跟內建值一樣的 key 不存；還沒 load 只改記憶體
+// 整段換掉（sec＝'step'／'auto'／'portrait'／'green'／'mag'／'sep'），跟內建值一樣的 key 不存；還沒 load 只改記憶體
 export function set(sec, value)
 {
     S.cur = {...S.cur, [sec]: merge(DEF[sec], value)};
