@@ -7,6 +7,9 @@ import {WCLS} from '../common/settings.js';
 import {equipFor, flatPart, unflatPart, handOf} from '../../src/core/equip.js';
 import {DEPTH, BACK_DEPTH} from '../role/schema.js';
 import {showWarn} from '../common/dom.js';
+import {FIG} from '../../src/data/mapcheck.js';
+
+const TILE = 32;
 
 const $ = (id) => document.getElementById(id);
 const el = (tag, cls) => {const e = document.createElement(tag); if (cls) e.className = cls; return e;};
@@ -24,7 +27,6 @@ const S = {
     projSig: null,      // 上次存／開專案時整個畫布的內容，跟現在比對出有沒有沒存的修改
     layers: [],
     active: null,
-    ref: {tw: 32, th: 32, rw: 32, rh: 64, ax: 0, ay: 16},
     doll: {sex: 'm', head: true, hair: true, hand: true},
     view: {zoom: 2, px: 0, py: 0},
     mode: {type: 'move'},
@@ -1684,7 +1686,6 @@ function poly(pts)
 
 function drawRefs(K)
 {
-    const r = S.ref;
     const x0 = -S.view.px / K, y0 = -S.view.py / K, W = cv.width / K, H = cv.height / K;
     g.strokeStyle = 'rgba(255,80,80,.8)';
     g.beginPath();
@@ -1694,13 +1695,13 @@ function drawRefs(K)
 
     g.setLineDash([4 / K, 4 / K]);
     g.strokeStyle = 'rgba(255,255,255,.6)';
-    g.strokeRect(-r.rw / 2, -r.rh / 2, r.rw, r.rh);
+    g.strokeRect(-FIG.w / 2, FIG.cy - FIG.h / 2, FIG.w, FIG.h);
     g.setLineDash([]);
 
     g.strokeStyle = 'rgba(80,220,255,.9)';
-    g.strokeRect(r.ax - r.tw / 2, r.ay - r.th / 2, r.tw, r.th);
+    g.strokeRect(-TILE / 2, -TILE / 2, TILE, TILE);
     g.beginPath();
-    g.arc(r.ax, r.ay, 4 / K, 0, Math.PI * 2);
+    g.arc(0, 0, 4 / K, 0, Math.PI * 2);
     g.stroke();
 }
 
@@ -1735,8 +1736,7 @@ function drawOverlay(K)
 
 function fitView()
 {
-    const r = S.ref;
-    const pts = [{x: -r.rw / 2, y: -r.rh / 2}, {x: r.rw / 2, y: r.rh / 2},
+    const pts = [{x: -FIG.w / 2, y: FIG.cy - FIG.h / 2}, {x: FIG.w / 2, y: FIG.cy + FIG.h / 2},
                  ...S.layers.filter(L => L.visible).flatMap(corners)];
     const xs = pts.map(p => p.x), ys = pts.map(p => p.y);
     const minX = Math.min(...xs), maxX = Math.max(...xs), minY = Math.min(...ys), maxY = Math.max(...ys);
@@ -5629,7 +5629,7 @@ function projectData(layers)
 {
     return {
         version: 1,
-        settings: {showOrigin: $('showOrigin').checked, ref: {...S.ref}, trimT: trimT(), auto: pickKeys(S.auto, AUTO_UI), doll: {...S.doll}},
+        settings: {showOrigin: $('showOrigin').checked, trimT: trimT(), auto: pickKeys(S.auto, AUTO_UI), doll: {...S.doll}},
         active: layers.indexOf(S.active),
         layers: layers.map(L => ({
             name: L.name, src: L.srcPath, srcW: L.src.width, srcH: L.src.height, path: L.path ?? '',
@@ -5656,9 +5656,7 @@ function updateTitle()
 
 function applySettings(s)
 {
-    Object.assign(S.ref, s.ref);
     $('showOrigin').checked = s.showOrigin ?? true;
-    for (const id of Object.keys(S.ref)) $(id).value = S.ref[id];
     if (s.trimT) $('trimT').value = s.trimT;
     if (s.doll) Object.assign(S.doll, {head: true, hand: true, ...s.doll});
     // 舊專案的 auto 有整包數字：只拿介面狀態，數字以 settings.json 為準
@@ -5825,8 +5823,6 @@ $('btnTrim').onclick = () => {
 document.querySelectorAll('[data-mode]').forEach(b => {b.onclick = () => setMode(b.dataset.mode);});
 document.querySelectorAll('.mode .ok').forEach(b => {b.onclick = applyMode;});
 document.querySelectorAll('.mode .cancel').forEach(b => {b.onclick = cancelMode;});
-
-for (const id of Object.keys(S.ref)) $(id).oninput = () => {S.ref[id] = +$(id).value || 0; dirty();};
 
 const onProp = (id, fn) => {
     $(id).onchange = () => {
