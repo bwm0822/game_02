@@ -1744,7 +1744,7 @@
       "sprite": "blacksmith-hammer",
       "scale": 0.25,
       "a": 90,
-      "oy": 0.85
+      "oy": 0.8
     },
     "drop": {
       "sprite": "blacksmith-hammer",
@@ -1764,7 +1764,8 @@
       "sprite": "butcher-knife",
       "scale": 0.25,
       "a": 90,
-      "oy": 0.8
+      "oy": 0.8,
+      "ox": 0.35
     },
     "drop": {
       "sprite": "butcher-knife",
@@ -1784,7 +1785,8 @@
       "sprite": "woodcutter-axe",
       "scale": 0.25,
       "a": 90,
-      "oy": 0.85
+      "oy": 0.85,
+      "ox": 0.16
     },
     "drop": {
       "sprite": "woodcutter-axe",
@@ -1804,7 +1806,7 @@
       "sprite": "garden-rake",
       "scale": 0.25,
       "a": 90,
-      "oy": 0.9
+      "oy": 0.85
     },
     "drop": {
       "sprite": "garden-rake",
@@ -1812,7 +1814,7 @@
     }
   },
   "watering-can": {
-    "cat": "CAT_ITEM",
+    "cat": "CAT_EQUIP",
     "cat_sub": [
       "watering"
     ],
@@ -1823,6 +1825,18 @@
     "dft": 20,
     "lab": "澆水器",
     "des": "澆菜用的水壺，可以在井邊裝水。",
+    "equip": {
+      "sprite": "watering-can",
+      "scale": 0.25,
+      "oy": 0.5,
+      "ox": 0,
+      "a": 90,
+      "wristF": {
+        "a": -45,
+        "y": -5,
+        "x": 2
+      }
+    },
     "drop": {
       "sprite": "watering-can",
       "scale": 0.25

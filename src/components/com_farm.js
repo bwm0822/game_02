@@ -97,10 +97,11 @@ export class COM_Farm extends Com
 
     _count(taker, id) {return taker.queryItem?.(itm=>itm.id===id).reduce((s, itm)=>s+itm.count, 0) ?? 0;}
 
-    // 包包裡的水壺(有 capacity 的道具)；回傳 [有水的那個, 有沒有水壺]
+    // 手上＋包包裡的水壺(有 capacity 的道具)，手上的先用；回傳 [有水的那個, 有沒有水壺]
     _bottle(taker)
     {
-        const all = taker.queryItem?.(itm=>DB.item(itm.id)?.capacity) ?? [];
+        const has = (itm)=>DB.item(itm.id)?.capacity;
+        const all = [...(taker.queryEquip?.(has) ?? []), ...(taker.queryItem?.(has) ?? [])];
         const water = (itm)=>itm.capacity ?? DB.item(itm.id).dft ?? DB.item(itm.id).capacity;
         return [all.find(itm=>water(itm) > 0), all.length > 0, water];
     }
