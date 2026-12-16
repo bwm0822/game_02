@@ -55,6 +55,7 @@ aside { overflow: auto; padding: 0 8px 8px; background: #25272b; }
 .ctx .kid:hover { background: #2b2d31; }
 .ctx .sub.open > .kid { display: block; }
 
+#layers { min-height: 40px; padding-bottom: 24px; }
 #layers .layer { display: flex; align-items: center; gap: 4px; padding: 3px 4px; border-radius: 3px; cursor: pointer; user-select: none; }
 #layers .layer:hover { background: #33363c; }
 #layers .layer.sel { background: #2f6db5; }

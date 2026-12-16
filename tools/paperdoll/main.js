@@ -87,10 +87,42 @@ function addLayer(img, name, dir, path)
     return L;
 }
 
-function removeLayer(L)
+const HEIR_KEYS = ['pool', 'poolId', 'glove', 'gloveId', 'tag'];
+
+// 一次刪幾層＝一步 undo（清單＋接手標記的前後片）；刪到目前那層＝什麼都不選，否則只從多選拿掉
+function removeLayers(list)
+{
+    list = list.filter(L => S.layers.includes(L));
+    if (!list.length) return;
+    const group = [hist.snapList(S)], seen = new Set();
+    const keep = (M) => {
+        if (seen.has(M)) return;
+        seen.add(M);
+        group.push(hist.snap(M, true), ...HEIR_KEYS.map(k => hist.snapProp(M, k)));
+    };
+    const lost = list.includes(S.active);
+    for (const L of list) dropLayer(L, keep);
+    hist.push({group});
+    if (lost || !S.layers.includes(S.active)) Object.assign(S, {active: null, sel: new Set(), selAnchor: null});
+    else S.sel = new Set([...S.sel].filter(M => S.layers.includes(M)));
+    refreshAll();
+}
+
+const removeLayer = (L) => removeLayers([L]);
+
+// Delete：選取的、跳過鎖定的
+function deleteSelected()
+{
+    const list = selected(), del = list.filter(L => !L.locked), skip = list.length - del.length;
+    if (!del.length) return void (list.length && status(`選取的 ${skip} 層都鎖定，沒有刪除`));
+    removeLayers(del);
+    status(`刪除 ${del.length} 個圖層${skip ? `（跳過 ${skip} 個鎖定）` : ''}`);
+}
+
+function dropLayer(L, keep)
 {
     const m = S.mode, heir = poolHeir(L);
-    if (heir) hist.push({group: [hist.snapList(S), hist.snap(L, true), hist.snap(heir, true), ...L.tag ? ['tag', 'poolId'].map(k => hist.snapProp(heir, k)) : []]});
+    if (heir) keep(heir);
     if (m.type === 'auto' && m.parts)
     {
         if (m.src === L) m.src = null;
@@ -106,9 +138,6 @@ function removeLayer(L)
     else if (m.layer === L || m.items?.some(it => it.layer === L)) cancelMode();
     S.layers.splice(S.layers.indexOf(L), 1);
     if (heir) Object.assign(heir, L.pool && {pool: L.pool, poolId: L.poolId ?? L.name}, L.glove && {glove: L.glove, gloveId: L.gloveId}, L.tag && {tag: L.tag, poolId: L.poolId ?? L.name}, L.alt && {alt: L.alt});
-    else hist.forget(L, true);
-    if (S.active === L) S.active = S.layers.at(-1) ?? null;
-    refreshAll();
 }
 
 // 合成一張新圖層放在最底層的位置；中心點的世界座標沿用最底層的，旋轉烘進像素
@@ -3228,7 +3257,11 @@ cv.addEventListener('pointerup', () => {
     if (drag && S.mode.type === 'warp') {warpPointerUp(S.mode); refreshModePanel();}
     if (drag?.type === 'autoMove' || drag?.type === 'autoPose') autoSave(drag.part);
     if (drag?.type === 'spMark') spMarkUp(drag);
-    if (drag?.type === 'selBand' && Math.hypot(drag.b.x - drag.a.x, drag.b.y - drag.a.y) * zoomK() >= 4) bandSelect(drag.hits, drag.add);
+    if (drag?.type === 'selBand')
+    {
+        if (Math.hypot(drag.b.x - drag.a.x, drag.b.y - drag.a.y) * zoomK() >= 4) bandSelect(drag.hits, drag.add);
+        else if (!drag.add && S.active) select(null);
+    }
     drag = null;
     dirty();
 });
@@ -3320,7 +3353,7 @@ window.addEventListener('keydown', e => {
     else if (e.key === 'Escape' && m.type === 'crop' && (m.rect || m.poly)) {m.rect = m.poly = null; refreshModePanel(); dirty();}
     else if (e.key === 'Escape') {clearPick(); cancelMode();}
     else if (e.key === 'Backspace' && m.type === 'crop' && m.poly) {polyBack(m); refreshModePanel(); dirty();}
-    else if ((e.key === 'Delete' || e.key === 'Backspace') && m.type === 'warp') {warpDeleteFrame(m); refreshModePanel(); dirty();}
+    else if ((e.key === 'Delete' || e.key === 'Backspace') && m.type === 'warp' && warpCur(m)) {warpDeleteFrame(m); refreshModePanel(); dirty();}
     else if (m.type === 'pixel' && !e.ctrlKey && !e.altKey && PIXEL_KEYS[key]) {PIXEL_KEYS[key](); refreshModePanel(); dirty();}
     // 沒指著頂點：Backspace 退最後一點（已閉合先解開），沒閉合時 Del 也一樣；指著頂點交給下一條刪那點
     else if ((e.key === 'Backspace' || (e.key === 'Delete' && !editSp()?.poly?.closed)) && editSp()?.method === 'hand' && editSp().poly && editSp().poly.vert == null)
@@ -3334,6 +3367,7 @@ window.addEventListener('keydown', e => {
     }
     else if ((e.key === 'Delete' || e.key === 'Backspace') && editSp()?.poly?.vert != null && !spPaintOn()) {spDelPt(m, editSp().poly.vert); refreshModePanel(); dirty();}
     else if (editSp() && !e.ctrlKey && !e.altKey && SPMARK_KEYS[key]) {SPMARK_KEYS[key](); refreshModePanel(); dirty();}
+    else if (e.key === 'Delete' && !drag && !editSp()) {e.preventDefault(); deleteSelected(); return;}
     if ((m.type === 'pixel' || editSp()) && e.key === 'Alt') e.preventDefault();
     const d = ARROWS[e.key], L = S.active;
     const part = m.type === 'auto' && L?.visible && !L.locked ? autoPart(m, L) : null;
@@ -3556,7 +3590,7 @@ function refreshLayers()
             ...(hasFem(femHome(L)) ? [Object.assign(el('span', 'tag f fem'), {textContent: '♀', title: '有女版（右鍵改）'})] : []),
             ...[armorBadge(L)].filter(Boolean),
             name,
-            ico('✕', true, '刪除圖層', () => {if (confirm(`刪除圖層 ${L.name}？`)) removeLayer(L);}),
+            ico('✕', true, '刪除圖層（可 undo）', () => {removeLayer(L); status(`刪除圖層 ${L.name}`);}),
         );
         row.onclick = (e) => selectClick(e, L);
         row.oncontextmenu = (e) => tagMenu(e, L);
@@ -6233,6 +6267,7 @@ $('wpCols').onchange = warpRegrid;
 $('wpRows').onchange = warpRegrid;
 $('wpReset').onclick = warpRegrid;
 $('wpDelete').onclick = warpButton(warpDeleteFrame);
+$('layers').addEventListener('click', (e) => {if (e.target === e.currentTarget && !e.ctrlKey && !e.shiftKey && S.active) select(null);});
 window.addEventListener('beforeunload', e => {if (['warp', 'pixel', 'split'].includes(S.mode.type) && S.mode.changed) e.preventDefault();});
 // 拖滑桿的一整段只記一步
 S.sp = spLoad();
@@ -6581,7 +6616,7 @@ async function partsChanged()
 
 // 給無頭測試用
 window.__pd = {S, hist, addLayer, select, setMode, applyMode, cancelMode, trimLayer, setOrigin, placeOf, undo, redo, toWorld, toLocal,
-               setRoot, loadHandle, saveProject, openProject, isUnsaved, saveLayer, mergeDown, mergeVisible, removeLayer, duplicateLayer, pickColor,
+               setRoot, loadHandle, saveProject, openProject, isUnsaved, saveLayer, mergeDown, mergeVisible, removeLayer, removeLayers, deleteSelected, duplicateLayer, pickColor,
                warpAddFrame, autoSet, autoFrom, autoRevoke, setAssets, saveItems, loadItems, commitItems, refreshThumbs, splitRevoke, splitGroup, splitRun, imagesChanged,
                deleteFile, renameFile, moveFiles, spStep, saveIcon, saveBatch, closeAll, setTag, dollHomeFix, setDoll, setPool, renameLayer, setGlove, commitGloves, loadGloves, gloveCheck, gloveBackOf, savePool, commitPool, loadPool, projectData, applySettings, ST, gloveSel,
                pinned, partsChanged, dollWarn, setFem, hasFem, femLocked, PX, selectClick, selected};

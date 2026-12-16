@@ -826,8 +826,10 @@ run('paperdoll', async t => {
         pd.undo();
         pd.removeLayer(C);
         pd.redo();
-        pd.undo();
         out.removed = names();
+        pd.undo();
+        out.removedUndo = names();
+        pd.redo();
 
         pd.select(A);
         pd.duplicateLayer();
@@ -854,7 +856,8 @@ run('paperdoll', async t => {
     t.eq('合併：undo 換回原本的圖層', JSON.stringify(m.undo), JSON.stringify(['A,B,C', true]));
     t.check('合併：redo 換回合併後的圖層', m.redo);
     t.check('合併可見：跳過鎖定的圖層、烘入不透明度', m.visible[0] === 'A-merged,C' && Math.abs(m.visible[1] - 128) <= 1, JSON.stringify(m.visible));
-    t.eq('合併：刪掉的圖層不會被 undo 合併復活', m.removed, 'A,B');
+    t.eq('合併：刪掉的圖層不會被 redo 合併復活', m.removed, 'A,B');
+    t.eq('刪除圖層：undo 救回', m.removedUndo, 'A,B,C');
     t.eq('複製：放在原圖層上面、位置相同、改副本不影響原圖層', JSON.stringify(m.dup), JSON.stringify(['A,A-copy,B', true, 5, 20]));
     t.eq('複製：undo 拿掉副本', m.dupUndo, 'A,B');
     t.eq('合併：scale 不同取最小的、畫面不變', JSON.stringify(m.mixed), JSON.stringify([0.25, 20, 8, '255,0,0,255', '0,0,255,255']));
@@ -1214,6 +1217,7 @@ run('paperdoll', async t => {
         pd.cancelMode();
         pd.undo();
         out.delNoRevive = [!!find('src-armor'), !!find('src-helmet')];
+        pd.removeLayer(find('src-armor'));
         pd.select(S);
         pd.setMode('auto');
         pd.removeLayer(find('src-helmet'));
@@ -1279,7 +1283,7 @@ run('paperdoll', async t => {
     t.eq('自動：取消＝刪零件、顯示原圖、選原圖', JSON.stringify(au.revoke), JSON.stringify(['move', true, true, true]));
     t.eq('自動：取消可以 undo', JSON.stringify(au.revokeUndo), JSON.stringify([2, false, true]));
     t.eq('自動：刪部分零件留在模式', JSON.stringify(au.delPart), JSON.stringify(['auto', 1]));
-    t.eq('自動：刪掉的零件不會被 undo 復活', JSON.stringify(au.delNoRevive), JSON.stringify([false, true]));
+    t.eq('自動：離開模式後 undo 救回刪掉的零件', JSON.stringify(au.delNoRevive), JSON.stringify([true, true]));
     t.eq('自動：零件刪光就離開、原圖維持隱藏', JSON.stringify(au.delAll), JSON.stringify(['move', false]));
     t.eq('自動：零件刪光後可以再拆', JSON.stringify(au.again), JSON.stringify(['auto', null]));
     t.eq('自動：還原預設（settings.json 變空）', JSON.stringify(au.reset), JSON.stringify(['{}', '28']));
@@ -5047,8 +5051,11 @@ run('paperdoll', async t => {
         pd.hist.undos.length = 0;
         band([-50, -50], [95, 0]);
         out.band = [names(), pd.S.active.name, A.x, B.x, pd.hist.undos.length];
+        band([-50, -50], [-49, -49], {ctrlKey: true});
+        out.bandTapCtrl = names();
         band([-50, -50], [-49, -49]);
-        out.bandTap = names();
+        out.bandTap = [names(), pd.S.active];
+        band([-50, -50], [95, 0]);
         band([150, -50], [180, -40]);
         out.bandNone = names();
         band([250, -50], [290, 0]);
@@ -5069,6 +5076,49 @@ run('paperdoll', async t => {
         band([-50, -50], [95, 0]);
         out.bandSl = [names(), pd.S.mode.type];
         pd.cancelMode();
+
+        // 圖層清單空白處點一下＝什麼都不選
+        click(A);
+        $('layers').dispatchEvent(new MouseEvent('click', {bubbles: true}));
+        out.listTap = [names(), pd.S.active];
+
+        // Delete：刪選取的、跳過鎖定、一步 undo 整批救回、刪到目前那層＝什麼都不選
+        const order = () => pd.S.layers.map(M => M.name).join();
+        const before = order();
+        click(A); click(C, {shiftKey: true});
+        B.locked = true;
+        pd.hist.undos.length = 0;
+        key('Delete');
+        out.del = [order(), names(), pd.S.active, pd.hist.undos.length, $('status').textContent];
+        pd.undo();
+        out.delUndo = [order(), pd.S.active?.name];
+        pd.redo();
+        out.delRedo = order();
+        pd.undo();
+        click(B);
+        key('Delete');
+        out.delAllLocked = [order(), $('status').textContent];
+        B.locked = false;
+        key('Backspace');
+        out.backspace = order();
+        // ✕ 不看鎖定、不確認；刪的不是目前那層＝選取不動、只從多選拿掉
+        click(A); click(C, {shiftKey: true});
+        B.locked = true;
+        const row = [...document.querySelectorAll('#layers .layer')].find(r => r.querySelector('.name').textContent.startsWith('B '));
+        [...row.querySelectorAll('.ico')].at(-1).click();
+        out.x = [order(), names(), pd.S.active.name];
+        pd.undo();
+        out.xUndo = [order(), B.locked];
+        B.locked = false;
+        // 變形模式有框時 Delete 刪框、不刪圖層
+        click(A);
+        pd.setMode('warp');
+        pd.warpAddFrame(pd.S.mode, {x: 0, y: 0, w: A.canvas.width, h: A.canvas.height});
+        const frames = pd.S.mode.frames.length;
+        key('Delete');
+        out.warp = [order(), frames, pd.S.mode.frames.length];
+        pd.cancelMode();
+        out.before = before;
         Object.assign(pd.S, {layers: [], active: null, projSig: null});
         return out;
     });
@@ -5096,7 +5146,8 @@ run('paperdoll', async t => {
     t.eq('畫布 Ctrl＋點：存讀模式也能用、不離開模式', JSON.stringify(ms.cvSl), JSON.stringify(['A,B', 'sl']));
     t.eq('畫布：普通點回到只選一層', ms.cvPlain, 'C');
     t.eq('框選：空白處拖＝換成框到的、最上面那層是主要、不搬不記 undo', JSON.stringify(ms.band), JSON.stringify(['A,B', 'B', 0, 100, 0]));
-    t.eq('框選：點一下沒拖不動', ms.bandTap, 'A,B');
+    t.eq('框選：Ctrl＋點空白不動', ms.bandTapCtrl, 'A,B');
+    t.eq('畫布：點空白＝什麼都不選', JSON.stringify(ms.bandTap), JSON.stringify(['', null]));
     t.eq('框選：框到 0 層不動', ms.bandNone, 'A,B');
     t.eq('框選：只碰到透明的邊不算', ms.bandClear, 'A,B');
     t.eq('框選：碰到不透明像素就算', ms.bandPixel, 'C,D');
@@ -5104,4 +5155,14 @@ run('paperdoll', async t => {
     t.eq('框選：跳過隱藏的', ms.bandHidden, 'A');
     t.eq('框選：Esc 取消', ms.bandEsc, 'A');
     t.eq('框選：存讀模式也能用、不離開模式', JSON.stringify(ms.bandSl), JSON.stringify(['A,B', 'sl']));
+    t.eq('圖層清單：點空白＝什麼都不選', JSON.stringify(ms.listTap), JSON.stringify(['', null]));
+    t.eq('Delete：刪選取的、跳過鎖定、一步 undo、什麼都不選', JSON.stringify(ms.del),
+         JSON.stringify([ms.before.replace(/A,|C,/g, ''), '', null, 1, '刪除 2 個圖層（跳過 1 個鎖定）']));
+    t.eq('Delete：undo 整批救回、原順序、選回原本那層', JSON.stringify(ms.delUndo), JSON.stringify([ms.before, 'C']));
+    t.eq('Delete：redo', ms.delRedo, ms.before.replace(/A,|C,/g, ''));
+    t.eq('Delete：全部鎖定不刪＋提示', JSON.stringify(ms.delAllLocked), JSON.stringify([ms.before, '選取的 1 層都鎖定，沒有刪除']));
+    t.eq('Backspace 不刪圖層', ms.backspace, ms.before);
+    t.eq('✕：只刪那列、不看鎖定、選取不動只拿掉它', JSON.stringify(ms.x), JSON.stringify([ms.before.replace('B,', ''), 'A,C', 'C']));
+    t.eq('✕：可以 undo', JSON.stringify(ms.xUndo), JSON.stringify([ms.before, true]));
+    t.eq('變形模式有框：Delete 刪框不刪圖層', JSON.stringify(ms.warp), JSON.stringify([ms.before, 1, 0]));
 });
