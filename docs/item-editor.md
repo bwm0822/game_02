@@ -30,6 +30,11 @@
 - 右：裝備預覽（表單模式、有選道具才有；總覽時藏起來，中間欄可拖寬，同角色分頁的 `splitter.js`）。用角色分頁的 `previewEl()`（[role-editor.md](role-editor.md)，規則同 `RoleView`：支點、手腕位移、`hiddenParts()`、女角套 `equip.f`），只看不能拖。人偶＝`role.json` 第一個 `kind:"player"` 且 `sex`（缺＝m）符合的角色，只拿長相、`inv.equips` 換成只有這件（現在男＝`wick`、女＝`mary`），找不到就光的 `body-man`／`body-woman`；下面 `男｜女` 切換記在 localStorage `tools.item.sex`，上方標「套在 <角色>」＋女版有沒有 `f`；沒有 `equip` 的道具照畫人偶、標「沒有 equip，不能裝備」。顯示用的是記憶體裡還沒存的道具；`role.json`／`part.json` 唯讀，收到存檔廣播重讀。
 - 總覽：依 `TABS` 分頁籤，欄位跟著頁籤變；點標題排序（升→降→取消），雙擊格子直接改，點 icon 開選圖器，點 id 跳回表單。
 - icon／sprite 選圖器：`icons.js` 讀遊戲開機載的 `/assets/json/textures.json`（`scripts/textures.js` 產生，見 CLAUDE.md「圖片載入」）＋各 atlas 的 `_atlas.json`，收到 `saved: textures.json` 廣播就重讀並清圖快取（圖網址帶 `?v=` 版本，覆蓋同名 PNG 也會換新）。四種寫法：`sheet:格子`、`atlas:frame`（frame 名稱是字串，`001` 保留前導零）、單張圖 key（檔名）、emoji（不是 ASCII 識別字就當文字）；不再接受路徑。格子數照 Phaser spritesheet 算（margin 只扣一次）。圖走 dev server 的 `/assets/…`，不經資料夾 handle。
+- **生成 icon**：表單的 `icon` 欄位（schema 寫 `gen: true`；道具分頁把它換成函式傳給 `fieldInput()`，`form.js` 看到函式才畫「生成…」；總覽表格子沒有）開 `icongen.js` 的對話框：
+  - 來源預設 `equip.sprite` → `drop.sprite` → 目前的 `icon`（`pickSrc()`，只收單張圖／sheet 格子／atlas frame，emoji／空的跳過）；目前的 icon 是 `<X>-icon` 而 `X` 是單張圖就拿 `X`（`baseOf()`，免得重做時轉已經轉過的圖）；都沒有＝預覽空的、提示按「換來源…」（`pickIcon()`）。sheet／atlas 用 `frameOf()` 切那一格。
+  - 角度／尺寸／佔比%（預設 `ICON_DEF`＝45／100／90，灰字），只記改過的在 localStorage `tools.icongen`，清空＝回預設；即時預覽（棋盤底）；裁透明邊門檻固定 16。
+  - 存到來源同資料夾（`pathOf()` 的目錄），檔名預設 `<key>-icon`（sheet／atlas＝`<key>-<格>-icon`）可改；跟別的資料夾的 texture key 撞名擋，同資料夾已有檔問覆蓋。
+  - 按「存」：PNG 立刻寫、`POST /__tools/textures`＋廣播＋重讀清單後才關，icon 欄位走 `set()` 進草稿（要按存檔才寫 item.json，undo 只退欄位、PNG 留著）。
 - 選圖器版面像檔案總管：分頁是 `textures/` 第一層資料夾（從 url 路徑推，`TREE`），裡面子資料夾在前（點進去，分頁列右邊的麵包屑點回上層）、圖依檔名排；sheet／atlas（標 ▦）點了進格子畫面，攤原圖、用矩形清單（sheet 算格子、atlas 讀 json）做 hover 框選。hover 時底部 info 列（資料夾畫面另有 tooltip）顯示寬高：單張圖 `key　W×H`、sheet 多 `格 w×h，N 格`、atlas 多 `N 個 frame`，格子畫面是 `key:frame　w×h`（那一格的大小）。點單張圖／格子只是選中（反白＋填進輸入框），按「確定」才套用。開啟時直接跳到目前值：sheet／atlas 進格子畫面框住、單張圖進所在資料夾反白、其他開 `icons` 分頁。
 
 ## 新增／複製／改名／刪除
@@ -53,11 +58,13 @@
 | `../common/doc.js` | `createDoc(opt)`：編輯一份 `{id: 資料}` json 的核心（接殼給的資料夾、讀寫、undo、存前三方合併、複製／改名／刪除、掃 assets 引用、快捷鍵），角色編輯器共用 |
 | `../common/form.js` | `fieldInput()` 依欄位定義畫輸入框；`createForm()` 的原始 JSON 框、可收合的框 |
 | `../common/views.js` | `createViews()` 左邊清單、總覽表、雙擊編輯；`renderDatalists()` |
-| `../common/icons.js` | 讀 textures.json、`resolve()`／`check()`／`iconEl()`、選圖器 `pickIcon()` |
+| `../common/icons.js` | 讀 textures.json、`resolve()`／`check()`／`iconEl()`／`pathOf()`、選圖器 `pickIcon()` |
+| `../common/icongen.js` | icon 欄位的「生成…」對話框 `genIcon()`、`pickSrc()`／`baseOf()`／`nameOf()` |
+| `../common/iconof.js` | `iconOf()`＋`ICON_DEF`（轉角度、裁透明邊、縮進框），紙娃娃共用 |
 | `../common/jsonedit.js`、`combo.js`、`dom.js`、`obj.js`、`style.css` | JSON 框、下拉選單、`h()`／`ask()`、`setAt()`／`merge3()` 等小工具、共用樣式 |
 | `../common/fs.js` | 跟紙娃娃、殼共用的 File System Access 工具（`dirStore(app)` 只剩殼在用） |
 | `../common/shell.js` | 跟殼的接線：收專案資料夾、存檔廣播、回報未存狀態 |
 
-測試：`node scripts/test/item.mjs`（透過 `window.__ie`，OPFS 當假的 `public/assets`：原樣往返、key 順序、清空刪 key、undo/redo、effects 增刪、未知欄位保留、改名連動與引用掃描、刪除、新增位置、複製、檢查只警告、外部修改合併、textures.json 解析、總覽表、右欄預覽（男女人偶、記住、f 提示、沒 equip、總覽藏起來））；中間欄太窄 JSON 框按鈕會被裁，測試開 1600 寬。
+測試：`node scripts/test/item.mjs`（透過 `window.__ie`，OPFS 當假的 `public/assets`：原樣往返、key 順序、清空刪 key、undo/redo、effects 增刪、未知欄位保留、改名連動與引用掃描、刪除、新增位置、複製、檢查只警告、外部修改合併、textures.json 解析、總覽表、右欄預覽（男女人偶、記住、f 提示、沒 equip、總覽藏起來）、生成 icon（來源順序、`-icon` 拿原圖、檔名、記住／清空數字、PNG 尺寸、undo））；中間欄太窄 JSON 框按鈕會被裁，測試開 1600 寬。
 
 不做的：翻譯（`lab`/`des` 的譯文在翻譯分頁編，見 [lang-tool.md](lang-tool.md)）、裝備疊圖預覽（紙娃娃的事）、改其他 json、自動改外部引用。

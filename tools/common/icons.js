@@ -8,6 +8,9 @@ export const ATLASES = {};     // key → {url, frames: Map<name, {x, y, w, h}>}
 export const TREE = {dirs: {}, files: []};   // textures/ 底下的資料夾結構，files: [{key, kind}]
 // textures.json 的 maps 區（textures/maps/）：遊戲只有 prefab 會預載，所以選圖器只在傳 {maps:true}（場景分頁）時出 maps 分頁
 export const MAPS = new Set();
+const PATHS = {};              // key → 相對 public/assets 的路徑（textures/…/x.png）
+
+export const pathOf = (key) => PATHS[key] ?? null;
 
 const base = '/assets/';
 let ver = 0;
@@ -15,12 +18,13 @@ async function loadList()
 {
     const tex = await (await fetch(`${base}json/textures.json`, {cache: 'no-store'})).json();
     const atlases = await Promise.all(Object.entries(tex.atlas).map(async ([k, a]) => [k, a, await (await fetch(base + a.json, {cache: 'no-store'})).json()]));
-    for (const o of [SHEETS, IMAGES, ATLASES]) for (const k in o) delete o[k];
+    for (const o of [SHEETS, IMAGES, ATLASES, PATHS]) for (const k in o) delete o[k];
     Object.assign(TREE, {dirs: {}, files: []});
     MAPS.clear();
     ver++;
     const url = (u) => `${base}${u}?v=${ver}`;
     const place = (u, key, kind) => {
+        PATHS[key] = u;
         const dirs = u.split('/').slice(1, -1);
         let n = TREE;
         for (const d of dirs) n = n.dirs[d] ??= {dirs: {}, files: []};

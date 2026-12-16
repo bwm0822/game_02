@@ -37,7 +37,7 @@ export const SEXES = ['m', 'f'];
 export const FIELDS = {
     lab: {label: '名稱', type: 'text'},
     cat: {label: '分類', type: 'enum', options: ['', ...CATS], names: CAT_NAMES},
-    icon: {label: 'icon', type: 'icon'},
+    icon: {label: 'icon', type: 'icon', gen: true},
     gold: {label: '價格', type: 'int'},
     des: {label: '說明', type: 'textarea'},
     sex: {label: '限定', type: 'enum', options: ['', ...SEXES], names: {m: '限男', f: '限女'}},

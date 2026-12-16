@@ -7,6 +7,7 @@ import {WCLS} from '../common/settings.js';
 import {equipFor, flatPart, unflatPart, handOf} from '../../src/core/equip.js';
 import {DEPTH, BACK_DEPTH} from '../role/schema.js';
 import {showWarn} from '../common/dom.js';
+import {iconOf as iconOfT, ICON_DEF} from '../common/iconof.js';
 import {FIG} from '../../src/data/mapcheck.js';
 
 const TILE = 32;
@@ -4670,7 +4671,7 @@ const placeOf = (L) => ({x: round(L.x), y: round(L.y), a: round(L.a, 10), scale:
 // size×size、順時針轉 a 度、內容佔 fill%；icon 模式的設定存 localStorage，自動模式存武器 icon 固定用 ICON_AUTO
 
 const ICON_KEY = 'paperdoll.icon';
-const ICON_AUTO = {size: 100, a: 45, fill: 90};
+const ICON_AUTO = ICON_DEF;
 
 function iconLoad()
 {
@@ -4694,25 +4695,7 @@ function iconSrc(L)
     return i < 0 ? L.canvas : PX.replay(L.src, L.ops.slice(0, i));
 }
 
-// 給 w／h 就是長方形，內容等比塞進 w×h 的 fill%；fill 可以超過 100，超出框的部分裁掉
-function iconOf(c, {size, w = size, h = size, a, fill})
-{
-    // cos(90°) 不是剛好 0，不扣一點會多出一格、整張圖偏半格糊掉
-    const r = a * Math.PI / 180, cs = Math.abs(Math.cos(r)), sn = Math.abs(Math.sin(r)), dim = (v) => Math.ceil(v - 1e-6);
-    const rot = PX.newCanvas(dim(c.width * cs + c.height * sn), dim(c.width * sn + c.height * cs));
-    const g = rot.getContext('2d');
-    g.imageSmoothingQuality = 'high';
-    g.translate(rot.width / 2, rot.height / 2);
-    g.rotate(r);
-    g.drawImage(c, -c.width / 2, -c.height / 2);
-    const b = PX.opaqueBounds(rot, trimT());
-    if (!b) return null;
-    const k = fill / 100 * Math.min(w / b.w, h / b.h);
-    const fit = PX.xform(rot, {sx: b.x, sy: b.y, sw: b.w, sh: b.h, w: Math.max(1, Math.round(b.w * k)), h: Math.max(1, Math.round(b.h * k))});
-    const out = PX.newCanvas(w, h);
-    out.getContext('2d').drawImage(fit, Math.floor((w - fit.width) / 2), Math.floor((h - fit.height) / 2));
-    return out;
-}
+const iconOf = (c, o) => iconOfT(c, o, trimT());
 
 // 來源圖照圖層目前的 canvas 快取，圖層在模式裡被改（undo）就重取
 function iconPreview(m)

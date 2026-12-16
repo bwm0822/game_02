@@ -714,7 +714,7 @@ run('item', async t => {
     t.check('atlas 沒寫 frame 有警告', r.atlas[1]);
     t.check('atlas frame 不存在有警告', r.atlas[2]);
     t.eq('atlas frame 畫得出來', r.atlas[3], 51);
-    t.eq('選圖器分頁是第一層資料夾', r.pickTabs, 'equips,icons,items,others,prefabs,props,roles,weapons');
+    t.eq('選圖器分頁是第一層資料夾', r.pickTabs, 'equips,icons,items,natures,others,prefabs,props,roles,weapons');
     t.eq('單張圖開在所在資料夾並反白', JSON.stringify(r.pickImage), JSON.stringify(['roles / npcs', 'macron']));
     t.eq('sheet 直接開格子畫面', JSON.stringify(r.pickSheet), JSON.stringify(['icons / icons', true]));
     t.check('子資料夾點進去、麵包屑點回上層', r.pickNav[0].includes('rogues ▦') && r.pickNav[1] === 'roles' && r.pickNav[2].startsWith('animals,'), JSON.stringify(r.pickNav));
@@ -736,4 +736,53 @@ run('item', async t => {
     t.eq('Alt＋點全部摺／全部展開', JSON.stringify(r.foldAll), JSON.stringify([0, 0, true, true]));
     t.eq('點清單選取開表單', JSON.stringify(r.pick), JSON.stringify(['sword-3', 'form']));
     t.eq('再點一次取消選擇、回總覽', JSON.stringify(r.unpick), JSON.stringify([null, 'table']));
+
+    // 「生成…」：來源 equip.sprite → drop.sprite → icon（<X>-icon 拿 X）；PNG 寫進 OPFS 的來源同資料夾，icon 欄位進草稿
+    const g = await t.page.evaluate(async () => {
+        const ie = window.__ie, S = ie.S, IG = ie.IG, out = {}, $ = (id) => document.getElementById(id);
+        const sleep = (ms) => new Promise(res => setTimeout(res, ms));
+        const until = async (f) => {for (let i = 0; i < 200 && !f(); i++) await sleep(20); return f();};
+        localStorage.removeItem('tools.icongen');
+        out.src = [IG.pickSrc('sword-bronze', 'x', IG.baseOf('a')), IG.pickSrc(undefined, undefined, IG.baseOf('ore-iron')),
+            IG.baseOf('ore-iron-icon'), IG.baseOf('🔑'), IG.pickSrc(undefined, undefined, IG.baseOf('icons:224'))];
+        out.names = [IG.nameOf('ore-iron'), IG.nameOf('icons:224')];
+
+        const root = await navigator.storage.getDirectory();
+        const assets = await root.getDirectoryHandle('assets');
+        const tex = await assets.getDirectoryHandle('textures', {create: true});
+        const wdir = await tex.getDirectoryHandle(ie.IC.pathOf('sword-bronze').split('/')[1], {create: true});
+        S.sel = 'sword-1'; S.view = 'form'; ie.render();
+        document.querySelector('[data-k="icon.#gen"]').click();
+        await until(() => $('dlgGenIcon')?.open && !$('dlgGenIcon').querySelector('[data-k="genSave"]').disabled);
+        const dlg = $('dlgGenIcon');
+        out.name = dlg.querySelector('[data-k="genName"]').value;
+        const a = dlg.querySelector('[data-k="gen.a"]');
+        out.ph = [a.placeholder, a.value];
+        a.value = '30'; a.dispatchEvent(new Event('input'));
+        const size = dlg.querySelector('[data-k="gen.size"]');
+        size.value = '64'; size.dispatchEvent(new Event('input'));
+        out.stored = localStorage.getItem('tools.icongen');
+        dlg.querySelector('[data-k="genName"]').value = 'gen-test-icon';
+        dlg.querySelector('[data-k="genSave"]').click();
+        await until(() => S.items['sword-1'].icon === 'gen-test-icon');
+        out.icon = S.items['sword-1'].icon;
+        const f = await (await wdir.getFileHandle('gen-test-icon.png').catch(() => null))?.getFile();
+        const bmp = f ? await createImageBitmap(f) : {};
+        out.png = [bmp.width, bmp.height];
+        ie.undo();
+        out.undo = S.items['sword-1'].icon;
+        size.value = ''; size.dispatchEvent(new Event('input'));
+        out.cleared = localStorage.getItem('tools.icongen');
+        localStorage.removeItem('tools.icongen');
+        return out;
+    });
+    t.eq('生成：來源順序／-icon 拿原圖／emoji 沒有／sheet 格子', JSON.stringify(g.src), JSON.stringify(['sword-bronze', 'ore-iron', 'ore-iron', null, 'icons:224']));
+    t.eq('生成：預設檔名', JSON.stringify(g.names), JSON.stringify(['ore-iron-icon', 'icons-224-icon']));
+    t.eq('生成：武器預設拿 equip.sprite', g.name, 'sword-bronze-icon');
+    t.eq('生成：角度灰字 45、沒存過是空的', JSON.stringify(g.ph), JSON.stringify(['45', '']));
+    t.eq('生成：記住改過的數字', g.stored, JSON.stringify({a: 30, size: 64}));
+    t.eq('生成：存完填進 icon 欄位', g.icon, 'gen-test-icon');
+    t.eq('生成：PNG 寫進來源資料夾、照尺寸', JSON.stringify(g.png), '[64,64]');
+    t.eq('生成：undo 退回欄位', g.undo, 'sword-bronze-icon');
+    t.eq('生成：清空回預設', g.cleared, JSON.stringify({a: 30}));
 });

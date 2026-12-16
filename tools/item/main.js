@@ -4,6 +4,7 @@ import {createDoc} from '../common/doc.js';
 import {fieldInput, createForm} from '../common/form.js';
 import {createViews, renderDatalists} from '../common/views.js';
 import * as IC from '../common/icons.js';
+import * as IG from '../common/icongen.js';
 import * as JE from '../common/jsonedit.js';
 import * as SH from '../common/shell.js';
 import '../common/combo.js';
@@ -181,6 +182,14 @@ function subObj(def, v, path, put)
     ]));
 }
 
+// 來源：equip.sprite → drop.sprite → 目前的 icon（<X>-icon 改拿 X）
+function genIcon(id)
+{
+    if (!S.assets) {showWarn('先在上方選擇專案資料夾'); return null;}
+    const it = S.items[id];
+    return IG.genIcon(S.assets.dir, IG.pickSrc(it.equip?.sprite, it.drop?.sprite, IG.baseOf(it.icon)));
+}
+
 function fieldRow(id, it, k)
 {
     const def = SC.FIELDS[k], v = it[k];
@@ -220,7 +229,8 @@ function fieldRow(id, it, k)
                 h('button', {type: 'button', onclick: () => addEff(id)}, '＋ 新增效果')),
             open && effs.map((_, i) => effCard(id, effs, i)));
     }
-    return [label, F.withDrop(fieldInput(def, v, val => set(id, [k], val), k), id, k, v)];
+    const d = def.gen ? {...def, gen: () => genIcon(id)} : def;
+    return [label, F.withDrop(fieldInput(d, v, val => set(id, [k], val), k), id, k, v)];
 }
 
 // equip.parts：一列一個（🔥 粒子 id／💡 光源 r＋顏色、x,y、擾動／後面／停用），粒子不存在標 ⚠；到場景分頁編
@@ -381,4 +391,4 @@ function draw()
 
 // 給無頭測試用
 window.__ie = {S, setAssets: D.setAssets, reload: D.reload, save: D.save, commit, set, undo: D.undo, redo: D.redo, add, dup: D.dup,
-               rename: D.rename, remove: D.remove, addEff, delEff, scanRefs: D.scanRefs, innerRefs, validate, validateAll, render, IC, JE, setSex};
+               rename: D.rename, remove: D.remove, addEff, delEff, scanRefs: D.scanRefs, innerRefs, validate, validateAll, render, IC, IG, JE, setSex};

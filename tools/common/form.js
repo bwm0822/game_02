@@ -67,7 +67,10 @@ export function fieldInput(def, val, put, k)
             return h('span', {class: 'iconField'},
                 IC.iconEl(val, 32),
                 h('input', {dataset: data, value: val ?? '', onchange: e => put(e.target.value.trim() || undefined)}),
-                h('button', {type: 'button', onclick: async () => {const v = await IC.pickIcon(val); if (v !== null) put(v || undefined);}}, '選圖…'));
+                h('button', {type: 'button', onclick: async () => {const v = await IC.pickIcon(val); if (v !== null) put(v || undefined);}}, '選圖…'),
+                // def.gen()：呼叫端給的「生成…」，回傳新 key 或 null（icongen.js）
+                typeof def.gen === 'function' && h('button', {type: 'button', dataset: {k: `${k}.#gen`}, title: '拿一張圖轉角度、縮成 icon，存成 <名>-icon.png',
+                    onclick: async () => {const v = await def.gen(); if (v) put(v);}}, '生成…'));
         case 'itemref':
             return h('input', {dataset: {...data, combo: 'dl-items'}, value: val ?? '', onchange: e => put(e.target.value.trim() || undefined)});
         case 'list':
