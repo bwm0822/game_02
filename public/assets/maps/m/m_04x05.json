@@ -133,6 +133,42 @@
                  "template":"..\/..\/templates\/prefabs\/vein-iron.tj",
                  "x":928,
                  "y":2368
+                }, 
+                {
+                 "id":224,
+                 "template":"..\/..\/templates\/prefabs\/vein-stone.tj",
+                 "x":832,
+                 "y":2304
+                }, 
+                {
+                 "id":225,
+                 "template":"..\/..\/templates\/prefabs\/vein-coal.tj",
+                 "x":864,
+                 "y":2400
+                }, 
+                {
+                 "id":226,
+                 "template":"..\/..\/templates\/prefabs\/vein-copper.tj",
+                 "x":1088,
+                 "y":2272
+                }, 
+                {
+                 "id":227,
+                 "template":"..\/..\/templates\/prefabs\/vein-tin.tj",
+                 "x":1120,
+                 "y":2368
+                }, 
+                {
+                 "id":228,
+                 "template":"..\/..\/templates\/prefabs\/vein-gold.tj",
+                 "x":768,
+                 "y":2496
+                }, 
+                {
+                 "id":229,
+                 "template":"..\/..\/templates\/prefabs\/vein-crystal.tj",
+                 "x":1056,
+                 "y":2496
                 }],
          "opacity":1,
          "properties":[
@@ -659,7 +695,7 @@
          "y":0
         }],
  "nextlayerid":6,
- "nextobjectid":224,
+ "nextobjectid":230,
  "orientation":"orthogonal",
  "renderorder":"right-down",
  "tiledversion":"1.11.0",

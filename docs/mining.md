@@ -26,7 +26,7 @@
   | `vein-crystal` | 5 | `ore-crystal`×1 | 2880 |
 
 - **素材** item（`CAT_ITEM`＋`cat_sub:["material"]`，`wood`／`plank` 也是）：礦石 `ore-coal`／`ore-stone`／`ore-iron`（舊 `iron` 改名）／`ore-copper`／`ore-tin`／`ore-gold`／`ore-crystal`、加工品 `brick-stone`／`ingot-iron`／`ingot-copper`／`ingot-tin`／`ingot-gold`／`gem-crystal`；icon＝同名圖；加工品還沒有配方（沒有熔爐），只能除錯 `give`
-- 村子 m_04x05 南邊圍牆外放 3 個 `vein-iron`（tile 30,71／32,72／29,73），其他礦脈還沒擺
+- 村子 m_04x05 南邊圍牆外（左上格）：`vein-iron`×3（30,71／32,72／29,73）、`vein-stone`（26,71）、`vein-coal`（27,74）、`vein-copper`（34,70）、`vein-tin`（35,73）、稀有的放遠一點 `vein-gold`（24,77）／`vein-crystal`（33,77）
 - local.json：`mine`（挖礦）、`_harvest_mine`、`axe`、`pickaxe`（工具名，「需要 X」訊息用）
 
 ## 3. 程式
@@ -42,7 +42,7 @@
 
 ## 5. 還沒做（提案裡有、這次沒做）
 
-連敲（busy）、掉落表／寶石 bonus、熔爐煉錠／石磚／打磨水晶的配方、做十字鎬的配方、地圖上擺鐵以外的礦脈。
+連敲（busy）、掉落表／寶石 bonus、熔爐煉錠／石磚／打磨水晶的配方、做十字鎬的配方。
 
 ## 6. 測試
 
