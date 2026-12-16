@@ -561,6 +561,40 @@ function pick(w, only = null)
     return null;
 }
 
+// 框選：空白處拖出的世界矩形碰到哪幾層的不透明像素（跳過的層同 pick），像素在按下時抓一次
+function bandStart(w, add)
+{
+    const layers = S.layers.filter(L => L.visible && !L.locked && !pinned(L))
+        .map(L => ({L, d: L.canvas.getContext('2d').getImageData(0, 0, L.canvas.width, L.canvas.height).data}));
+    return {type: 'selBand', a: w, b: w, add, layers, hits: []};
+}
+
+function bandHits(d)
+{
+    const x0 = Math.min(d.a.x, d.b.x), x1 = Math.max(d.a.x, d.b.x), y0 = Math.min(d.a.y, d.b.y), y1 = Math.max(d.a.y, d.b.y);
+    const inBand = (p) => p.x >= x0 && p.x <= x1 && p.y >= y0 && p.y <= y1;
+    return d.layers.filter(({L, d: px}) => {
+        const W = L.canvas.width, H = L.canvas.height;
+        const cs = [[x0, y0], [x1, y0], [x1, y1], [x0, y1]].map(([x, y]) => toLocal(L, x, y, [1, 1]));
+        const u0 = Math.max(0, Math.floor(Math.min(...cs.map(c => c.x)))), u1 = Math.min(W - 1, Math.ceil(Math.max(...cs.map(c => c.x))));
+        const v0 = Math.max(0, Math.floor(Math.min(...cs.map(c => c.y)))), v1 = Math.min(H - 1, Math.ceil(Math.max(...cs.map(c => c.y))));
+        const straight = L.a % 360 === 0;
+        for (let v = v0; v <= v1; v++)
+            for (let u = u0; u <= u1; u++)
+                if (px[(v * W + u) * 4 + 3] && (straight || inBand(toWorld(L, u + .5, v + .5, [1, 1])))) return true;
+        return false;
+    }).map(h => h.L);
+}
+
+// 直接框＝換成框到的、Ctrl＝加選；框到 0 層不動；主要那層＝框到的最上面那層
+function bandSelect(hits, add)
+{
+    if (!hits.length) return;
+    S.sel = new Set([...(add ? selected() : []), ...hits]);
+    S.active = S.selAnchor = hits.at(-1);
+    refreshAll();
+}
+
 // 畫面永遠是「原圖 + 依序重播 ops」；相鄰的 xform（裁切／縮放／trim）合成一步，從原圖只取樣一次
 function pushOp(L, op)
 {
@@ -1834,6 +1868,7 @@ function render()
     drawRefs(K);
     drawOrigins(K);
     drawOverlay(K);
+    drawSelBand(K);
     updateTitle();
 }
 
@@ -1882,6 +1917,19 @@ function drawRefs(K)
     g.beginPath();
     g.arc(0, 0, 4 / K, 0, Math.PI * 2);
     g.stroke();
+}
+
+// 框選中：框＋即時框出會被選到的圖層（Ctrl＝加選洋紅、一般青色）
+function drawSelBand(K)
+{
+    if (drag?.type !== 'selBand') return;
+    const {a, b} = drag;
+    g.lineWidth = 1 / K;
+    g.strokeStyle = drag.add ? '#f0f' : '#0ff';
+    for (const M of drag.hits) poly(corners(M));
+    g.setLineDash([3 / K, 3 / K]);
+    g.strokeRect(a.x, a.y, b.x - a.x, b.y - a.y);
+    g.setLineDash([]);
 }
 
 function drawOverlay(K)
@@ -3081,7 +3129,7 @@ cv.addEventListener('pointerdown', e => {
             return;
         }
         const hit = pick(w);
-        if (!hit) return;
+        if (!hit) {drag = bandStart(w, e.ctrlKey); return;}
         const lead = selected().find(M => linked(M).includes(hit));
         // Ctrl＋點＝切換這張的選取（同圖層列），不拖
         if (e.ctrlKey) return selectClick({ctrlKey: true, shiftKey: false}, lead ?? hit);
@@ -3157,6 +3205,7 @@ cv.addEventListener('pointermove', e => {
     }
     else if (drag.type === 'handle') scaleByHandle(w, drag.corner);
     else if (drag.type === 'band') drag.b = w;
+    else if (drag.type === 'selBand') {drag.b = w; drag.hits = bandHits(drag); dirty(); return;}
     else if (drag.type === 'paint')
     {
         const p = toLocal(S.mode.layer, w.x, w.y);
@@ -3179,6 +3228,7 @@ cv.addEventListener('pointerup', () => {
     if (drag && S.mode.type === 'warp') {warpPointerUp(S.mode); refreshModePanel();}
     if (drag?.type === 'autoMove' || drag?.type === 'autoPose') autoSave(drag.part);
     if (drag?.type === 'spMark') spMarkUp(drag);
+    if (drag?.type === 'selBand' && Math.hypot(drag.b.x - drag.a.x, drag.b.y - drag.a.y) * zoomK() >= 4) bandSelect(drag.hits, drag.add);
     drag = null;
     dirty();
 });
@@ -3266,6 +3316,7 @@ window.addEventListener('keydown', e => {
     }
     const m = S.mode;
     if (e.key === 'Enter') applyMode();
+    else if (e.key === 'Escape' && drag?.type === 'selBand') {drag = null; dirty();}
     else if (e.key === 'Escape' && m.type === 'crop' && (m.rect || m.poly)) {m.rect = m.poly = null; refreshModePanel(); dirty();}
     else if (e.key === 'Escape') {clearPick(); cancelMode();}
     else if (e.key === 'Backspace' && m.type === 'crop' && m.poly) {polyBack(m); refreshModePanel(); dirty();}

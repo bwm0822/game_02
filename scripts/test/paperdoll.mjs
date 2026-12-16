@@ -5031,6 +5031,44 @@ run('paperdoll', async t => {
         pd.cancelMode();
         tap(C);
         out.cvPlain = names();
+
+        // 空白處拖曳＝框選：碰到不透明像素就算、Ctrl＝加選、點一下／Esc／框到 0 層不動
+        const at = (x, y, o = {}) => {const r = cv.getBoundingClientRect(); return {clientX: r.left + 50 + x, clientY: r.top + 50 + y, button: 0, pointerId: 1, bubbles: true, buttons: 1, ...o};};
+        const band = (a, b, o = {}, esc = false) => {
+            cv.dispatchEvent(new PointerEvent('pointerdown', at(...a, o)));
+            cv.dispatchEvent(new PointerEvent('pointermove', at(...b, o)));
+            if (esc) key('Escape');
+            cv.dispatchEvent(new PointerEvent('pointerup', at(...b, o)));
+        };
+        const dc = document.createElement('canvas'); dc.width = dc.height = 40; dc.getContext('2d').fillRect(18, 18, 4, 4);
+        const D = pd.addLayer(await createImageBitmap(dc), 'D', null, null);
+        Object.assign(D, {x: 300, y: 0, scale: 1, ox: 0.5, oy: 0.5});
+        click(C);
+        pd.hist.undos.length = 0;
+        band([-50, -50], [95, 0]);
+        out.band = [names(), pd.S.active.name, A.x, B.x, pd.hist.undos.length];
+        band([-50, -50], [-49, -49]);
+        out.bandTap = names();
+        band([150, -50], [180, -40]);
+        out.bandNone = names();
+        band([250, -50], [290, 0]);
+        out.bandClear = names();
+        band([150, -50], [300, 0]);
+        out.bandPixel = names();
+        click(A);
+        band([150, -50], [210, 0], {ctrlKey: true});
+        out.bandAdd = [names(), pd.S.active.name];
+        C.visible = false;
+        click(A);
+        band([150, -50], [210, 0]);
+        out.bandHidden = names();
+        C.visible = true;
+        band([150, -50], [210, 0], {}, true);
+        out.bandEsc = names();
+        pd.setMode('sl');
+        band([-50, -50], [95, 0]);
+        out.bandSl = [names(), pd.S.mode.type];
+        pd.cancelMode();
         Object.assign(pd.S, {layers: [], active: null, projSig: null});
         return out;
     });
@@ -5057,4 +5095,13 @@ run('paperdoll', async t => {
     t.eq('畫布 Ctrl＋點：剩一層不動', ms.cvLast, 'A');
     t.eq('畫布 Ctrl＋點：存讀模式也能用、不離開模式', JSON.stringify(ms.cvSl), JSON.stringify(['A,B', 'sl']));
     t.eq('畫布：普通點回到只選一層', ms.cvPlain, 'C');
+    t.eq('框選：空白處拖＝換成框到的、最上面那層是主要、不搬不記 undo', JSON.stringify(ms.band), JSON.stringify(['A,B', 'B', 0, 100, 0]));
+    t.eq('框選：點一下沒拖不動', ms.bandTap, 'A,B');
+    t.eq('框選：框到 0 層不動', ms.bandNone, 'A,B');
+    t.eq('框選：只碰到透明的邊不算', ms.bandClear, 'A,B');
+    t.eq('框選：碰到不透明像素就算', ms.bandPixel, 'C,D');
+    t.eq('框選：Ctrl＝加選', JSON.stringify(ms.bandAdd), JSON.stringify(['A,C', 'C']));
+    t.eq('框選：跳過隱藏的', ms.bandHidden, 'A');
+    t.eq('框選：Esc 取消', ms.bandEsc, 'A');
+    t.eq('框選：存讀模式也能用、不離開模式', JSON.stringify(ms.bandSl), JSON.stringify(['A,B', 'sl']));
 });
