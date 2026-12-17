@@ -1627,7 +1627,11 @@
     "gold": 10,
     "cps": 20,
     "lab": "鐵礦",
-    "des": "從鐵礦脈敲下來的礦塊，熔煉後可得鐵錠。"
+    "des": "從鐵礦脈敲下來的礦塊，熔煉後可得鐵錠。",
+    "drop": {
+      "sprite": "ore-iron",
+      "scale": 0.25
+    }
   },
   "bag": {
     "cat": "CAT_BAG",
@@ -1716,7 +1720,7 @@
     "cat_sub": [
       "pickaxe"
     ],
-    "icon": "pickaxe",
+    "icon": "pickaxe-icon",
     "gold": 25,
     "lab": "十字鎬",
     "des": "挖礦用的十字鎬，放在包包裡就好，敲礦石時會自動拿出來。",
@@ -1736,7 +1740,7 @@
     "cat_sub": [
       "hammer"
     ],
-    "icon": "blacksmith-hammer",
+    "icon": "blacksmith-hammer-icon",
     "gold": 25,
     "lab": "鐵匠的鐵鎚",
     "des": "打鐵用的鐵鎚，沉甸甸的。",
@@ -1756,7 +1760,7 @@
     "cat_sub": [
       "knife"
     ],
-    "icon": "butcher-knife",
+    "icon": "butcher-knife-icon",
     "gold": 15,
     "lab": "肉販的刀",
     "des": "切肉剁骨用的刀。",
@@ -1777,7 +1781,7 @@
     "cat_sub": [
       "axe"
     ],
-    "icon": "woodcutter-axe",
+    "icon": "woodcutter-axe-icon",
     "gold": 20,
     "lab": "伐木斧",
     "des": "砍樹用的斧頭，放在包包裡就好，砍樹時會自動拿出來。",
@@ -1798,7 +1802,7 @@
     "cat_sub": [
       "rake"
     ],
-    "icon": "garden-rake",
+    "icon": "garden-rake-icon",
     "gold": 15,
     "lab": "耙子",
     "des": "整地用的耙子。",
@@ -2175,7 +2179,11 @@
     "gold": 3,
     "cps": 20,
     "lab": "煤礦",
-    "des": "從煤礦脈敲下來的黑亮煤塊，可以當燃料。"
+    "des": "從煤礦脈敲下來的黑亮煤塊，可以當燃料。",
+    "drop": {
+      "sprite": "ore-coal",
+      "scale": 0.25
+    }
   },
   "ore-stone": {
     "cat": "CAT_ITEM",
@@ -2186,7 +2194,11 @@
     "gold": 1,
     "cps": 20,
     "lab": "石塊",
-    "des": "從礦脈敲下來的碎石，可以鑿成石磚。"
+    "des": "從礦脈敲下來的碎石，可以鑿成石磚。",
+    "drop": {
+      "sprite": "ore-stone",
+      "scale": 0.25
+    }
   },
   "ore-copper": {
     "cat": "CAT_ITEM",
@@ -2197,7 +2209,11 @@
     "gold": 8,
     "cps": 20,
     "lab": "銅礦",
-    "des": "從銅礦脈敲下來的礦塊，熔煉後可得銅錠。"
+    "des": "從銅礦脈敲下來的礦塊，熔煉後可得銅錠。",
+    "drop": {
+      "sprite": "ore-copper",
+      "scale": 0.25
+    }
   },
   "ore-tin": {
     "cat": "CAT_ITEM",
@@ -2208,7 +2224,11 @@
     "gold": 8,
     "cps": 20,
     "lab": "錫礦",
-    "des": "從錫礦脈敲下來的礦塊，熔煉後可得錫錠。"
+    "des": "從錫礦脈敲下來的礦塊，熔煉後可得錫錠。",
+    "drop": {
+      "sprite": "ore-tin",
+      "scale": 0.25
+    }
   },
   "ore-gold": {
     "cat": "CAT_ITEM",
@@ -2219,7 +2239,11 @@
     "gold": 40,
     "cps": 20,
     "lab": "金礦",
-    "des": "嵌著金粒的礦石，熔煉後可得金錠。"
+    "des": "嵌著金粒的礦石，熔煉後可得金錠。",
+    "drop": {
+      "sprite": "ore-gold",
+      "scale": 0.25
+    }
   },
   "ore-crystal": {
     "cat": "CAT_ITEM",
@@ -2230,7 +2254,11 @@
     "gold": 30,
     "cps": 20,
     "lab": "水晶原礦",
-    "des": "連著石頭的水晶叢，打磨後可得水晶。"
+    "des": "連著石頭的水晶叢，打磨後可得水晶。",
+    "drop": {
+      "sprite": "ore-crystal",
+      "scale": 0.25
+    }
   },
   "brick-stone": {
     "cat": "CAT_ITEM",
@@ -2241,7 +2269,11 @@
     "gold": 3,
     "cps": 20,
     "lab": "石磚",
-    "des": "切得方正的石磚，蓋東西用。"
+    "des": "切得方正的石磚，蓋東西用。",
+    "drop": {
+      "sprite": "brick-stone",
+      "scale": 0.3
+    }
   },
   "ingot-iron": {
     "cat": "CAT_ITEM",
@@ -2252,7 +2284,11 @@
     "gold": 30,
     "cps": 20,
     "lab": "鐵錠",
-    "des": "熔煉好的鐵錠，打造鐵器的材料。"
+    "des": "熔煉好的鐵錠，打造鐵器的材料。",
+    "drop": {
+      "sprite": "ingot-iron",
+      "scale": 0.3
+    }
   },
   "ingot-copper": {
     "cat": "CAT_ITEM",
@@ -2263,7 +2299,11 @@
     "gold": 25,
     "cps": 20,
     "lab": "銅錠",
-    "des": "熔煉好的銅錠，打造銅器的材料。"
+    "des": "熔煉好的銅錠，打造銅器的材料。",
+    "drop": {
+      "sprite": "ingot-copper",
+      "scale": 0.3
+    }
   },
   "ingot-tin": {
     "cat": "CAT_ITEM",
@@ -2274,7 +2314,11 @@
     "gold": 25,
     "cps": 20,
     "lab": "錫錠",
-    "des": "熔煉好的錫錠，打造器物的材料。"
+    "des": "熔煉好的錫錠，打造器物的材料。",
+    "drop": {
+      "sprite": "ingot-tin",
+      "scale": 0.3
+    }
   },
   "ingot-gold": {
     "cat": "CAT_ITEM",
@@ -2285,7 +2329,11 @@
     "gold": 120,
     "cps": 20,
     "lab": "金錠",
-    "des": "熔煉好的金錠，非常值錢。"
+    "des": "熔煉好的金錠，非常值錢。",
+    "drop": {
+      "sprite": "ingot-gold",
+      "scale": 0.3
+    }
   },
   "gem-crystal": {
     "cat": "CAT_ITEM",
@@ -2296,7 +2344,11 @@
     "gold": 90,
     "cps": 20,
     "lab": "水晶",
-    "des": "打磨好的六角柱水晶，晶瑩剔透。"
+    "des": "打磨好的六角柱水晶，晶瑩剔透。",
+    "drop": {
+      "sprite": "gem-crystal",
+      "scale": 0.3
+    }
   },
   "plet": {
     "cat": "CAT_ITEM",

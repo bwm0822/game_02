@@ -124,6 +124,7 @@
                 "bag",
                 "baked_apple",
                 "baked_potato",
+                "blacksmith-hammer",
                 "boots-clo-1",
                 "boots-clo-2",
                 "boots-clo-3",
@@ -152,6 +153,7 @@
                 "bow-4",
                 "bow-5",
                 "brick-stone",
+                "butcher-knife",
                 "carrot",
                 "chest_01",
                 "chest_02",
@@ -170,6 +172,7 @@
                 "fish_carp",
                 "fish_catfish",
                 "fishing_rod",
+                "garden-rake",
                 "gem-crystal",
                 "gloves-guard-chain",
                 "gloves_01",
@@ -247,7 +250,9 @@
                 "tomato",
                 "torch",
                 "veggie_soup",
-                "wood"
+                "watering-can",
+                "wood",
+                "woodcutter-axe"
             ],
             "valuesAsFlags": false
         },
