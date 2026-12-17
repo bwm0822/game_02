@@ -3227,6 +3227,14 @@
     }
   },
   "_shared": {
+    "種在田裡，每天澆水，五天收成": {
+      "t": "Plant in a field and water daily; ready in 5 days",
+      "r": "mt"
+    },
+    "可以生吃，煮過更好": {
+      "t": "Edible raw, better cooked",
+      "r": "mt"
+    },
     "手套": {
       "t": "Gloves",
       "r": "mt"
@@ -3986,6 +3994,16 @@
       "r": "mt"
     }
   },
+  "item.seed_cabbage": {
+    "高麗菜種子": {
+      "t": "Cabbage Seeds",
+      "r": "mt"
+    },
+    "種在田裡，每天澆水，四天收成": {
+      "t": "Plant in a field and water daily; ready in 4 days",
+      "r": "mt"
+    }
+  },
   "item.seed_potato": {
     "馬鈴薯種子": {
       "t": "Potato Seeds",
@@ -4006,9 +4024,69 @@
       "r": "mt"
     }
   },
+  "item.seed_onion": {
+    "洋蔥種子": {
+      "t": "Onion Seeds",
+      "r": "mt"
+    },
+    "種在田裡，每天澆水，五天收成": {
+      "t": "Plant in a field and water daily; ready in 5 days",
+      "r": "mt"
+    }
+  },
+  "item.seed_corn": {
+    "玉米種子": {
+      "t": "Corn Seeds",
+      "r": "mt"
+    },
+    "種在田裡，每天澆水，五天收成": {
+      "t": "Plant in a field and water daily; ready in 5 days",
+      "r": "mt"
+    }
+  },
+  "item.seed_wheat": {
+    "小麥種子": {
+      "t": "Wheat Seeds",
+      "r": "mt"
+    },
+    "種在田裡，每天澆水，六天收成": {
+      "t": "Plant in a field and water daily; ready in 6 days",
+      "r": "mt"
+    }
+  },
+  "item.seed_rice": {
+    "稻米種子": {
+      "t": "Rice Seeds",
+      "r": "mt"
+    },
+    "種在田裡，每天澆水，六天收成": {
+      "t": "Plant in a field and water daily; ready in 6 days",
+      "r": "mt"
+    }
+  },
+  "item.seed_pumpkin": {
+    "南瓜種子": {
+      "t": "Pumpkin Seeds",
+      "r": "mt"
+    },
+    "種在田裡，每天澆水，八天收成": {
+      "t": "Plant in a field and water daily; ready in 8 days",
+      "r": "mt"
+    }
+  },
   "item.carrot": {
     "蘿蔔": {
       "t": "Carrot",
+      "r": "mt"
+    },
+    "可以生吃，煮過更好": {
+      "t": "Edible raw, better cooked",
+      "r": "mt"
+    }
+  },
+  "item.cabbage": {
+    "高麗菜": {
+      "t": "Cabbage",
       "r": "mt"
     },
     "可以生吃，煮過更好": {
@@ -4029,6 +4107,56 @@
   "item.tomato": {
     "番茄": {
       "t": "Tomato",
+      "r": "mt"
+    },
+    "可以生吃，煮過更好": {
+      "t": "Edible raw, better cooked",
+      "r": "mt"
+    }
+  },
+  "item.onion": {
+    "洋蔥": {
+      "t": "Onion",
+      "r": "mt"
+    },
+    "可以生吃，煮過更好": {
+      "t": "Edible raw, better cooked",
+      "r": "mt"
+    }
+  },
+  "item.corn": {
+    "玉米": {
+      "t": "Corn",
+      "r": "mt"
+    },
+    "可以生吃，煮過更好": {
+      "t": "Edible raw, better cooked",
+      "r": "mt"
+    }
+  },
+  "item.wheat": {
+    "麥束": {
+      "t": "Wheat Sheaf",
+      "r": "mt"
+    },
+    "磨成麵粉可以做麵包": {
+      "t": "Can be ground into flour for bread",
+      "r": "mt"
+    }
+  },
+  "item.rice": {
+    "米": {
+      "t": "Rice",
+      "r": "mt"
+    },
+    "可以煮成白飯": {
+      "t": "Can be cooked into rice",
+      "r": "mt"
+    }
+  },
+  "item.pumpkin": {
+    "南瓜": {
+      "t": "Pumpkin",
       "r": "mt"
     },
     "可以生吃，煮過更好": {

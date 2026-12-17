@@ -3474,7 +3474,7 @@
     "cat_sub": [
       "seed"
     ],
-    "icon": "icons:198",
+    "icon": "carrot-seed",
     "gold": 5,
     "cps": 20,
     "lab": "蘿蔔種子",
@@ -3487,9 +3487,33 @@
       },
       "fert": 1,
       "img": [
-        "icons:196",
-        "icons:197",
-        "icons:230"
+        "carrot-sprout",
+        "carrot-growing",
+        "carrot-mature"
+      ]
+    }
+  },
+  "seed_cabbage": {
+    "cat": "CAT_ITEM",
+    "cat_sub": [
+      "seed"
+    ],
+    "icon": "cabbage-seed",
+    "gold": 8,
+    "cps": 20,
+    "lab": "高麗菜種子",
+    "des": "種在田裡，每天澆水，四天收成",
+    "grow": {
+      "days": 4,
+      "out": {
+        "id": "cabbage",
+        "n": 1
+      },
+      "fert": 1,
+      "img": [
+        "cabbage-sprout",
+        "cabbage-growing",
+        "cabbage-mature"
       ]
     }
   },
@@ -3498,8 +3522,8 @@
     "cat_sub": [
       "seed"
     ],
-    "icon": "icons:198",
-    "gold": 5,
+    "icon": "potato-seed",
+    "gold": 6,
     "cps": 20,
     "lab": "馬鈴薯種子",
     "des": "種在田裡，每天澆水，四天收成",
@@ -3511,9 +3535,9 @@
       },
       "fert": 1,
       "img": [
-        "icons:196",
-        "icons:197",
-        "icons:232"
+        "potato-sprout",
+        "potato-growing",
+        "potato-mature"
       ]
     }
   },
@@ -3522,8 +3546,8 @@
     "cat_sub": [
       "seed"
     ],
-    "icon": "icons:198",
-    "gold": 5,
+    "icon": "tomato-seed",
+    "gold": 6,
     "cps": 20,
     "lab": "番茄種子",
     "des": "種在田裡，每天澆水，五天收成",
@@ -3535,15 +3559,135 @@
       },
       "fert": 1,
       "img": [
-        "icons:196",
-        "icons:197",
-        "icons:233"
+        "tomato-sprout",
+        "tomato-growing",
+        "tomato-mature"
+      ]
+    }
+  },
+  "seed_onion": {
+    "cat": "CAT_ITEM",
+    "cat_sub": [
+      "seed"
+    ],
+    "icon": "onion-seed",
+    "gold": 6,
+    "cps": 20,
+    "lab": "洋蔥種子",
+    "des": "種在田裡，每天澆水，五天收成",
+    "grow": {
+      "days": 5,
+      "out": {
+        "id": "onion",
+        "n": 3
+      },
+      "fert": 1,
+      "img": [
+        "onion-sprout",
+        "onion-growing",
+        "onion-mature"
+      ]
+    }
+  },
+  "seed_corn": {
+    "cat": "CAT_ITEM",
+    "cat_sub": [
+      "seed"
+    ],
+    "icon": "corn-seed",
+    "gold": 8,
+    "cps": 20,
+    "lab": "玉米種子",
+    "des": "種在田裡，每天澆水，五天收成",
+    "grow": {
+      "days": 5,
+      "out": {
+        "id": "corn",
+        "n": 2
+      },
+      "fert": 1,
+      "img": [
+        "corn-sprout",
+        "corn-growing",
+        "corn-mature"
+      ]
+    }
+  },
+  "seed_wheat": {
+    "cat": "CAT_ITEM",
+    "cat_sub": [
+      "seed"
+    ],
+    "icon": "wheat-seed",
+    "gold": 8,
+    "cps": 20,
+    "lab": "小麥種子",
+    "des": "種在田裡，每天澆水，六天收成",
+    "grow": {
+      "days": 6,
+      "out": {
+        "id": "wheat",
+        "n": 4
+      },
+      "fert": 2,
+      "img": [
+        "wheat-sprout",
+        "wheat-growing",
+        "wheat-mature"
+      ]
+    }
+  },
+  "seed_rice": {
+    "cat": "CAT_ITEM",
+    "cat_sub": [
+      "seed"
+    ],
+    "icon": "rice-seed",
+    "gold": 8,
+    "cps": 20,
+    "lab": "稻米種子",
+    "des": "種在田裡，每天澆水，六天收成",
+    "grow": {
+      "days": 6,
+      "out": {
+        "id": "rice",
+        "n": 4
+      },
+      "fert": 2,
+      "img": [
+        "rice-sprout",
+        "rice-growing",
+        "rice-mature"
+      ]
+    }
+  },
+  "seed_pumpkin": {
+    "cat": "CAT_ITEM",
+    "cat_sub": [
+      "seed"
+    ],
+    "icon": "pumpkin-seed",
+    "gold": 15,
+    "cps": 20,
+    "lab": "南瓜種子",
+    "des": "種在田裡，每天澆水，八天收成",
+    "grow": {
+      "days": 8,
+      "out": {
+        "id": "pumpkin",
+        "n": 1
+      },
+      "fert": 1,
+      "img": [
+        "pumpkin-sprout",
+        "pumpkin-growing",
+        "pumpkin-mature"
       ]
     }
   },
   "carrot": {
     "cat": "CAT_FOOD",
-    "icon": "icons:230",
+    "icon": "carrot",
     "gold": 8,
     "effects": [
       {
@@ -3557,9 +3701,25 @@
     "lab": "蘿蔔",
     "des": "可以生吃，煮過更好"
   },
+  "cabbage": {
+    "cat": "CAT_FOOD",
+    "icon": "cabbage",
+    "gold": 20,
+    "effects": [
+      {
+        "scope": "self",
+        "key": "hunger",
+        "m": -0.05
+      }
+    ],
+    "cps": 20,
+    "useable": true,
+    "lab": "高麗菜",
+    "des": "可以生吃，煮過更好"
+  },
   "potato": {
     "cat": "CAT_FOOD",
-    "icon": "icons:232",
+    "icon": "potato",
     "gold": 8,
     "effects": [
       {
@@ -3575,8 +3735,8 @@
   },
   "tomato": {
     "cat": "CAT_FOOD",
-    "icon": "icons:233",
-    "gold": 8,
+    "icon": "tomato",
+    "gold": 10,
     "effects": [
       {
         "scope": "self",
@@ -3587,6 +3747,76 @@
     "cps": 20,
     "useable": true,
     "lab": "番茄",
+    "des": "可以生吃，煮過更好"
+  },
+  "onion": {
+    "cat": "CAT_FOOD",
+    "icon": "onion",
+    "gold": 10,
+    "effects": [
+      {
+        "scope": "self",
+        "key": "hunger",
+        "m": -0.05
+      }
+    ],
+    "cps": 20,
+    "useable": true,
+    "lab": "洋蔥",
+    "des": "可以生吃，煮過更好"
+  },
+  "corn": {
+    "cat": "CAT_FOOD",
+    "icon": "corn",
+    "gold": 15,
+    "effects": [
+      {
+        "scope": "self",
+        "key": "hunger",
+        "m": -0.05
+      }
+    ],
+    "cps": 20,
+    "useable": true,
+    "lab": "玉米",
+    "des": "可以生吃，煮過更好"
+  },
+  "wheat": {
+    "cat": "CAT_ITEM",
+    "cat_sub": [
+      "material"
+    ],
+    "icon": "wheat",
+    "gold": 8,
+    "cps": 20,
+    "lab": "麥束",
+    "des": "磨成麵粉可以做麵包"
+  },
+  "rice": {
+    "cat": "CAT_ITEM",
+    "cat_sub": [
+      "material"
+    ],
+    "icon": "rice",
+    "gold": 8,
+    "cps": 20,
+    "lab": "米",
+    "des": "可以煮成白飯"
+  },
+  "pumpkin": {
+    "cat": "CAT_FOOD",
+    "icon": "pumpkin",
+    "gold": 50,
+    "effects": [
+      {
+        "scope": "self",
+        "key": "hunger",
+        "m": -0.05
+      }
+    ],
+    "cps": 20,
+    "useable": true,
+    "lab": "南瓜",
     "des": "可以生吃，煮過更好"
   },
   "fertilizer": {

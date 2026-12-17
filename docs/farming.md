@@ -25,9 +25,9 @@
 
 ```json
 "seed_carrot": {
-  "cat": "CAT_ITEM", "cat_sub": ["seed"], "icon": "icons:198", "gold": 5, "cps": 20,
+  "cat": "CAT_ITEM", "cat_sub": ["seed"], "icon": "carrot-seed", "gold": 5, "cps": 20,
   "lab": "蘿蔔種子", "des": "種在田裡，每天澆水，三天收成",
-  "grow": {"days": 3, "out": {"id": "carrot", "n": 2}, "fert": 1, "img": ["icons:196", "icons:197", "icons:230"]}
+  "grow": {"days": 3, "out": {"id": "carrot", "n": 2}, "fert": 1, "img": ["carrot-sprout", "carrot-growing", "carrot-mature"]}
 }
 ```
 
@@ -40,7 +40,23 @@
 
 `cat_sub` 要有 `seed`（沒有＝警告），有 `seed` 沒 `grow`＝錯誤。檢查 `src/data/farmcheck.js`（`node scripts/farm.js`，run_all 會跑）。
 
-道具：`seed_carrot`（3 天收 2）、`seed_potato`（4 天收 3）、`seed_tomato`（5 天收 3）、作物 `carrot`／`potato`／`tomato`（生吃 hunger −0.05）、`fertilizer`、`planter`（`CAT_DEVICE`、`bb.prefab:"planter-01"`、`device.type:"planter"`）、`baked_potato`、`veggie_soup`。karen 的初始貨架（role.json `inv`）有種子／肥料 各 10、種植箱 2、水壺 2。
+作物 9 種（種子 `seed_<作物>`，天數／收成／施肥＋／種子價／作物價）：
+
+| 作物 | 天 | 收 | 肥 | 種子 | 作物 |
+|---|---|---|---|---|---|
+| `carrot` 蘿蔔 | 3 | 2 | 1 | 5 | 8 |
+| `cabbage` 高麗菜 | 4 | 1 | 1 | 8 | 20 |
+| `potato` 馬鈴薯 | 4 | 3 | 1 | 6 | 8 |
+| `tomato` 番茄 | 5 | 3 | 1 | 6 | 10 |
+| `onion` 洋蔥 | 5 | 3 | 1 | 6 | 10 |
+| `corn` 玉米 | 5 | 2 | 1 | 8 | 15 |
+| `wheat` 麥束 | 6 | 4 | 2 | 8 | 8 |
+| `rice` 米 | 6 | 4 | 2 | 8 | 8 |
+| `pumpkin` 南瓜 | 8 | 1 | 1 | 15 | 50 |
+
+圖在 `textures/crops/`：種子 icon `<作物>-seed`、`grow.img`＝`<作物>-sprout`／`-growing`／`-mature`、作物 icon `<作物>`；`-withered` 還沒用（沒澆水不會死）。作物用單張圖、不用 prefab（位置／大小不對再考慮）。食物（`CAT_FOOD`，生吃 hunger −0.05）；`wheat`／`rice` 是素材（`CAT_ITEM`＋`material`，麵粉／白飯配方還沒做）。
+
+其他道具：`fertilizer`、`planter`（`CAT_DEVICE`、`bb.prefab:"planter-01"`、`device.type:"planter"`）、`baked_potato`、`veggie_soup`。karen 的初始貨架（role.json `inv`）有 9 種種子各 10、肥料 10、種植箱 2、水壺 2。
 
 配方（recipe.json）：烤馬鈴薯、番茄蔬菜湯（灶）、種植箱（工作台，木板 4）。
 

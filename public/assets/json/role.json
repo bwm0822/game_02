@@ -372,11 +372,35 @@
             "count": 10
           },
           {
+            "id": "seed_cabbage",
+            "count": 10
+          },
+          {
             "id": "seed_potato",
             "count": 10
           },
           {
             "id": "seed_tomato",
+            "count": 10
+          },
+          {
+            "id": "seed_onion",
+            "count": 10
+          },
+          {
+            "id": "seed_corn",
+            "count": 10
+          },
+          {
+            "id": "seed_wheat",
+            "count": 10
+          },
+          {
+            "id": "seed_rice",
+            "count": 10
+          },
+          {
+            "id": "seed_pumpkin",
             "count": 10
           },
           {

@@ -86,7 +86,7 @@ run('種菜', async t => {
     await t.give('seed_tomato', 1);
     await plot(t, (d, o) => o.sow(d.GM.player, 'seed_tomato'));
     t.eq('除錯 farmGrow(99)：直接成熟（不超過 days）', await plot(t, (d, o) => {o.farmGrow(99); return `${o.farm.grow}:${o.farm.ripe}`;}), '5:true');
-    t.eq('成熟：作物圖＝最後一張', await plot(t, (d, o) => o._coms.farm._cropKey), 'icons:233');
+    t.eq('成熟：作物圖＝最後一張', await plot(t, (d, o) => o._coms.farm._cropKey), 'tomato-mature');
     t.eq('成熟：左鍵＝收成、選單只有收成', await plot(t, (d, o) => `${o.act}|${Object.keys(o._acts).filter(k => o._acts[k] === d.GM.EN)}`), 'reap|reap');
     const tm0 = await has(t, 'tomato');
     await plot(t, async (d, o) => {await o.aEmit(d.GM.REAP, d.GM.player);});
@@ -118,7 +118,7 @@ run('種菜', async t => {
         return [o.farm?.seed, inv.isOpen, d.Ui.mode === d.UI.MODE.NORMAL, d.Ui.modeData];
     });
     t.eq('點種子：種下、包包關掉、回一般模式', sowed.join(), 'seed_carrot,false,true,');
-    t.eq('剛種：作物圖＝第一張（芽）', await plot(t, (d, o) => o._coms.farm._cropKey), 'icons:196');
+    t.eq('剛種：作物圖＝第一張（芽）', await plot(t, (d, o) => o._coms.farm._cropKey), 'carrot-sprout');
     t.eq('剛種：左鍵＝澆水、選單有澆水＋施肥', await plot(t, (d, o) => `${o.act}|${Object.keys(o._acts).filter(k => o._acts[k] === d.GM.EN)}`), 'water|water,fert');
     t.eq('前面用掉 3 格：水壺空了', await t.eval(d => d.GM.player.queryItem(i => i.id === 'bottle')[0].capacity), 0);
     t.eq('水壺空的澆不了', await plot(t, (d, o) => o.water(d.GM.player)), false);
@@ -126,7 +126,7 @@ run('種菜', async t => {
     await plot(t, async (d, o) => {await o.aEmit(d.GM.WATER, d.GM.player);});
     t.eq('澆過：左鍵改成觀察（不會誤施肥）、選單剩施肥', await plot(t, (d, o) => `${o._defAct}|${Object.keys(o._acts).filter(k => o._acts[k] === d.GM.EN)}`), 'observe|fert');
     await plot(t, (d, o) => o.farmGrow(2));
-    t.eq('長 2／3 天：作物圖＝第二張（小苗）', await plot(t, (d, o) => o._coms.farm._cropKey), 'icons:197');
+    t.eq('長 2／3 天：作物圖＝第二張（小苗）', await plot(t, (d, o) => o._coms.farm._cropKey), 'carrot-growing');
 
     // 村子的田（Tiled field-01）
     const fields = await t.eval(d => d.objs().filter(g => g.bb?.prefab === 'field-01').map(g => `${g.x},${g.y}`));
@@ -190,14 +190,14 @@ run('種菜', async t => {
             window.__plot = b;
             return b ? `${b.farm?.seed}:${b._acts[d.GM.PICKUP]}:${b._coms.farm._cropKey}` : null;
         });
-        t.eq('離開地圖再回來：種植箱＋作物都還在（runtime 存檔）', back, 'seed_carrot:hide:icons:196');
+        t.eq('離開地圖再回來：種植箱＋作物都還在（runtime 存檔）', back, 'seed_carrot:hide:carrot-sprout');
         await plot(t, (d, o) => {o.farmGrow(9); o.reap(d.GM.player);});
         const p0 = await has(t, 'planter');
         await plot(t, async (d, o) => {await o.aEmit(d.GM.PICKUP, d.GM.player);});
         t.eq('收完變空：撿回包包', await has(t, 'planter'), p0 + 1);
     }
 
-    t.check('karen 賣種子／肥料／種植箱', await t.eval(d => ['seed_carrot', 'seed_potato', 'seed_tomato', 'fertilizer', 'planter'].every(id => d.DB.role('karen').inv.storage.items.some(i => (i.id ?? i) === id))));
+    t.check('karen 賣種子／肥料／種植箱', await t.eval(d => ['carrot', 'cabbage', 'potato', 'tomato', 'onion', 'corn', 'wheat', 'rice', 'pumpkin'].map(c => `seed_${c}`).concat('fertilizer', 'planter').every(id => d.DB.role('karen').inv.storage.items.some(i => (i.id ?? i) === id))));
     const bench = await t.eval(d => d.GM.player.recipesAt('bench').map(([id]) => id).join());
     t.check('工作台可以做種植箱', bench.includes('planter'), bench);
     const stove = await t.eval(d => d.GM.player.recipesAt('stove').map(([id]) => id).join());
