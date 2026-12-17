@@ -1569,16 +1569,18 @@ export class RoleView extends View
 
         this._removeEquips();
         const dats = (bb.equips ?? []).filter(Boolean).map(eq=>DB.item(eq.id??eq));
+        // 暫拿的工具：同一隻手原本拿的(武器／手持道具，連 equip.parts)這段時間不建，那隻手的位移只看工具的；另一隻手照舊
         const held = this._holdId ? DB.item(this._holdId) : null;
-        const hands = handItems(dats, GM.CAT);
-        const inHand = held ? held.equip : heldOf(dats, GM.CAT);
+        const k = held && handOf(held.equip);
+        const hands = handItems(dats, GM.CAT).filter((it)=>!held || handOf(it.equip)!==k);
+        let inHand = heldOf(hands, GM.CAT);
+        if(held) {inHand = {...inHand, hand:held.equip.hand, [k]:held.equip[k]};}
         this._hand = handOf(inHand);
         this._placeWrists(inHand);
         dats.forEach((dat)=>{if(!isHandheld(dat, GM.CAT) || hands.includes(dat)) {this._addEquip(dat);}});
         this._held = null;
         if(held)
         {
-            this._weapon?.forEach((sp)=>{sp.setVisible(false);});
             this._held = this._addPart(equipFor(held.equip, this.meta.sex, held.sex), held.cat, this._hand);
             this._equips.push(...this._held);
             this._sortParts();

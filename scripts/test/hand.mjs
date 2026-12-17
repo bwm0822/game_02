@@ -1,4 +1,4 @@
-// 手持道具（CAT_EQUIP，如火把）：照 equip.hand 掛手腕、跟武器搶同一隻手擋著不能裝：node scripts/test/hand.mjs
+// 手持道具（CAT_EQUIP，如火把）：照 equip.hand 掛手腕、跟武器搶同一隻手擋著不能裝、暫拿工具只藏同一隻手：node scripts/test/hand.mjs
 import {run} from './harness.mjs'
 
 run('手持道具', async t => {
@@ -76,6 +76,30 @@ run('手持道具', async t => {
             p.view._updateEquips();
         }
 
+        // 暫拿工具（hold）：只藏同一隻手原本拿的（連 equip.parts），另一隻手照舊；那隻手的位移只看工具的；放回去全部回來
+        Object.assign(d.DB._itemDB, {
+            't-toolF': {cat: C.EQUIP, equip: {sprite: 'axe-iron', x: 0, y: 0, wristF: {x: 4}}},
+            't-toolB': {cat: C.EQUIP, equip: {sprite: 'axe-iron', x: 0, y: 0, hand: 'B'}},
+        });
+        it('t-torch').equip.parts = [{light: {r: 60}, x: 3, y: -35}];
+        p.view._updateEquips();
+        {
+            const lights0 = p.scene.lights.lights.length;
+            const bodyF = body.wristF?.x ?? 0;
+            let put = p.hold('t-toolF');
+            out.holdF = [has(wf, 'axe-iron'), has(wf, 'sword-bronze'), has(wb, 'sword-iron'), p.scene.lights.lights.length === lights0,
+                         Math.round(wb.pivot.x - (body.wristB?.x ?? 0)), Math.round(wb.pivot.y - (body.wristB?.y ?? 0)), Math.round(wf.pivot.x - bodyF), p.view._hand];
+            put();
+            out.putF = [has(wf, 'sword-bronze'), has(wf, 'axe-iron'), has(wb, 'sword-iron')];
+            put = p.hold('t-toolB');
+            out.holdB = [has(wb, 'axe-iron'), has(wb, 'sword-iron'), has(wf, 'sword-bronze'), p.scene.lights.lights.length === lights0 - 1,
+                         Math.round(wb.pivot.x - (body.wristB?.x ?? 0)), p.view._hand];
+            put();
+            out.putB = [has(wb, 'sword-iron'), p.scene.lights.lights.length === lights0];
+            delete it('t-torch').equip.parts;
+            p.view._updateEquips();
+        }
+
         // 舊存檔／NPC 撞手（弓＋火把）：武器優先、火把不畫
         p.bb.equips[wslot._i] = {id: 't-bow', count: 1};
         p.view._updateEquips();
@@ -93,6 +117,10 @@ run('手持道具', async t => {
     t.check('拿劍：後手的火把可以裝', r.sword);
     t.eq('拿著後手火把：武器格擋弓、劍可以', JSON.stringify(r.swap), '[false,true]');
     t.eq('火把畫在後手腕、劍在前手腕、後手腕加上劍跟火把的位移', JSON.stringify(r.drawn), '[true,true,true,11,-3]');
+    t.eq('暫拿前手工具：劍不建、後手火把＋光還在、後手只剩火把的位移（劍的 wristB 跟著劍拿掉）、前手只加工具的位移', JSON.stringify(r.holdF), '[true,false,true,true,2,-3,4,"wristF"]');
+    t.eq('放回去：劍回來、工具拿掉、火把還在', JSON.stringify(r.putF), '[true,false,true]');
+    t.eq('暫拿後手工具：火把連光不建、劍留著、後手只剩工具（沒有位移）', JSON.stringify(r.holdB), '[true,false,true,true,0,"wristB"]');
+    t.eq('放回去：火把＋光回來', JSON.stringify(r.putB), '[true,true]');
     t.eq('舊資料撞手：只畫弓', JSON.stringify(r.old), '[true,false]');
     t.eq('equip.parts：掛在後手腕、off 跟空的不建、粒子（rig 裡、後手節點正上方／under 正下方）／光源跟著零件位置、local 進 holder（under 在道具後面）；卸下清掉',
          JSON.stringify(r.parts), '[true,3,2,1,true,true,true,true,1,1,true,true,true,true]');
