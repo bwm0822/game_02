@@ -310,6 +310,7 @@ export class COM_Schedule extends Com
 
         // 2.在上層(root)綁定API/Property，提供給其他元件或外部使用
         root.updateSch = this._update.bind(this);
+        root.stopSchWork = ()=>this._stopWork(true);
 
         // 3.註冊(event)給其他元件或外部呼叫
         root.on(GM.EVT.ONDEAD, this._ondead.bind(this));

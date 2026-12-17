@@ -91,6 +91,8 @@
 - 抽象 → 實體：NPC 的 `node` 在玩家目前的地圖（且不是正要穿過 port 離開）就 `new Npc().init_runtime(id)`；`COM_Schedule._init()` 依 `pos`/`eta` 算出走到哪一步
 - 實體 → 抽象：實體走到 port 而下一個節點在別張圖 → 設 `eta` 後 `root.exit()`；玩家離開地圖 → `COM_Schedule.save()` 記 `pos` 跟剩餘步數
 
-**時間跳躍**：往前跳 → `update()` 迴圈依序處理所有到期的 `eta`/`due`（追趕）；開局、存檔沒狀態、時間倒退、作息筆數變少 → `_rebuild()` 假設一切準時，推出此刻應該在哪。
+**時間跳躍**：往前跳 → `update()` 迴圈依序處理所有到期的 `eta`/`due`（追趕），**追到 now 才判斷要不要實體化**（中途經過這張圖不能先生，不然實體接手後就停在半路）；開局、存檔沒狀態、時間倒退、作息筆數變少 → `_rebuild()` 假設一切準時，推出此刻應該在哪。
+
+**除錯快轉 `ff`**（`uidebuger.js` 的 `cmd_ff`，`ff 30|30m|3h|2d|HH:MM`，只往前、戰鬥中擋、BUSY／AIM 先取消）：實體只會一格一格走，所以跳之前 `ScheduleManager.detach()` 把畫面上有作息、活著的 NPC 照走出地圖的方式交回背景（`root.stopSchWork()` 收工＋unuse、`save()`、`_remove()`），再 `TimeSystem.inc(n)` 一次；`update()` 追完照新狀態重生、`_init()` 擺到該在的位置（停留＝目的地／座位、走路＝路線上那一步、巡邏照 `patrolAt()`）。只推時鐘：回合制的（飢餓口渴、buff／DOT、冷卻、好感回合、屍體消失）不動。`t` 只剩查詢。測試 `scripts/test/ff.mjs`。
 
 **死亡**：`COM_Schedule` 收到 `ONDEAD` 設 `dead:true`，之後不再推進也不實體化。舊存檔的 `Record.game.roles[id].removed` 在 rebuild 時會轉成 `dead`。

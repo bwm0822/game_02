@@ -217,4 +217,17 @@ class Tester
     give(id, count=1) {return this.eval((d, id, count) => d.GM.player.reward([{type:'item', id, count}]), id, count);}
 
     journal(id) {return this.eval((d, id) => d.Story.thread(id), id);}
+
+    // 除錯面板下 ff 指令（同手打的路），等快轉跑完；回傳 {ok＝指令結果, dt＝時間前進幾分鐘}
+    ff(arg)
+    {
+        return this.eval(async (d, arg) => {
+            const now = () => d.TimeSystem.toTotalMinutes(d.TimeSystem.time);
+            const ui = d.Ui.get(d.UI.TAG.DEBUGER);
+            if (!ui._area) {ui.show('t'); ui.close();}
+            const t0 = now();
+            const ok = await ui.process(`ff ${arg}`);
+            return {ok, dt: now() - t0};
+        }, arg);
+    }
 }

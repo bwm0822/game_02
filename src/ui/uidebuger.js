@@ -1,5 +1,5 @@
 ﻿import UiFrame from './uiframe.js'
-import {GM,UI} from '../core/setting.js'
+import {GM,GS,UI} from '../core/setting.js'
 import {DEBUG,DBG} from '../core/debug.js'
 import * as ui from './uicomponents.js'
 import TimeSystem from '../systems/time.js'
@@ -13,6 +13,7 @@ import Line from '../systems/line.js'
 import DB from '../data/db.js'
 import Guild from '../systems/guild.js'
 import Org from '../systems/org.js'
+import ScheduleManager from '../manager/schedule.js'
 
 
 function cmd_get(args)
@@ -40,25 +41,42 @@ function cmd_w(args)
     }
 }
 
-function cmd_t(args)
+const timeStr = (t)=>`D${t.d} ${String(t.h).padStart(2,'0')}:${String(t.m).padStart(2,'0')}`;
+
+function cmd_t()
 {
-    if(args.length === 1)
+    this.print(`${timeStr(TimeSystem.time)}\n`);
+}
+
+// ff 的參數換成分鐘：30／30m／3h／2d＝時長，HH:MM＝下一個這個時刻(現在就是＝明天)；看不懂＝0
+function ffMinutes(arg='')
+{
+    const hm = /^(\d{1,2}):(\d{2})$/.exec(arg);
+    if(hm)
     {
-        let t = TimeSystem.time;
-        let str = `d:${t.d} h:${t.h} m:${t.m}\n`;
-        this.print(str)
+        const h = Number(hm[1]), m = Number(hm[2]);
+        if(h > 23 || m > 59) {return 0;}
+        const t = TimeSystem.time;
+        return (h*60 + m - t.h*60 - t.m + 1440) % 1440 || 1440;
     }
-    else
-    {
-        for(let i=1;i<args.length;i++)
-        {
-            let [type,val]=args[i].split(':');
-            dlog(T.UI)(type,val);
-            TimeSystem.set(type,val)
-        }
-        TimeSystem.update();
-        this.close();
-    }
+    const d = /^(\d+)([mhd]?)$/.exec(arg);
+    return d ? Number(d[1]) * {'':1, m:1, h:60, d:1440}[d[2]] : 0;
+}
+
+async function cmd_ff(args)
+{
+    // ff <30|30m|3h|2d|HH:MM>：時間瞬間往前跳，看時鐘的系統一次補算；畫面上的 NPC 擺到作息該在的位置；回合制的(飢餓、buff、冷卻)不動
+    const n = ffMinutes(args[1]);
+    if(!(n > 0)) {this.print('[color=yellow]用法: ff <30|30m|3h|2d|HH:MM>[/color]\n'); return false;}
+    if(GS.mode === GM.MODE.COMBAT) {this.print('[color=yellow]戰鬥中不能快轉[/color]\n'); return false;}
+    const p = GM.player;
+    p.stopBusy?.('cancel');
+    p.aimCancel?.();
+    this.close();
+    ScheduleManager.detach();
+    await TimeSystem.inc(n);
+    this.print(`快轉 ${n} 分鐘 → ${timeStr(TimeSystem.time)}\n`);
+    return true;
 }
 
 function cmd_wait(args)
@@ -211,12 +229,16 @@ const CMDS =
                     {key:'weight', lab:'weight', def:'0'}],
             build:(v)=>`w ${v.x} ${v.y} ${v.weight}`},
 
-    t:      {usage:'查詢／設定時間',
-            fields:[{key:'mode', dd:()=>opts([{text:'查詢',value:'?'},{text:'設定',value:'set'}]), w:80},
-                    {key:'d', lab:'天', fresh:true, def:()=>String(TimeSystem.time.d), if:(v)=>v.mode==='set'},
-                    {key:'h', lab:'時', fresh:true, def:()=>String(TimeSystem.time.h), if:(v)=>v.mode==='set'},
-                    {key:'m', lab:'分', fresh:true, def:()=>String(TimeSystem.time.m), if:(v)=>v.mode==='set'}],
-            build:(v)=>v.mode==='set'?`t d:${v.d} h:${v.h} m:${v.m}`:'t'},
+    t:      {usage:'查詢時間（往前跳用 ff）',
+            fields:[],
+            build:()=>'t'},
+
+    ff:     {usage:'時間快轉（只往前；戰鬥中不行、持續動作會取消）',
+            fields:[{key:'mode', dd:()=>opts([{text:'時長',value:'len'},{text:'到時刻',value:'at'}]), w:90},
+                    {key:'n', lab:'數量', def:'1', if:(v)=>v.mode==='len'},
+                    {key:'unit', dd:()=>opts([{text:'時',value:'h'},{text:'天',value:'d'},{text:'分',value:'m'}]), w:60, if:(v)=>v.mode==='len'},
+                    {key:'at', lab:'HH:MM', def:'06:00', if:(v)=>v.mode==='at'}],
+            build:(v)=>v.mode==='at' ? `ff ${v.at}` : `ff ${v.n}${v.unit}`},
 
     wait:   {usage:'原地等（持續動作，點畫面或 Esc 中斷）',
             fields:[{key:'m', lab:'分鐘', def:'30'}],
@@ -443,7 +465,7 @@ export default class UiDebuger extends UiFrame
         try
         {
             const func = eval(`cmd_${args[0]}`);
-            func.bind(this)(args);
+            return func.bind(this)(args);
         }
         catch(e)
         {

@@ -47,9 +47,8 @@ export default class ScheduleManager
             if(!st || now < st.t || st.i >= plan.length || !NavGraph.has(st.node)) {st = this._rebuild(id, now);}
             if(st.dead) {continue;}
 
-            let ent = this._entity(id);
-            if(!ent && this._inScene(st)) {ent = this._spawn(id);}
-
+            // 沒實體的先在背景追到 now 才生(一次跳很久＝除錯 ff、讀檔時，中途經過這張圖不能先生出來，不然後面就停在半路)
+            const ent = this._entity(id);
             for(;;)
             {
                 const arr = (!ent && st.path.length) ? st.eta : Infinity;
@@ -57,9 +56,23 @@ export default class ScheduleManager
                 if(t > now) {break;}
                 if(arr <= st.due) {this._advance(st);}
                 else {this._depart(id, st, t);}
-                if(!ent && this._inScene(st)) {ent = this._spawn(id);}
             }
             st.t = now;
+            if(!ent && this._inScene(st)) {this._spawn(id);}
+        }
+    }
+
+    // 快轉(除錯 ff)前：畫面上有作息的 NPC 照走出地圖的方式交回背景推進(收工、存檔、移除)，
+    // 時間前進後 update() 照新狀態重生、COM_Schedule._init() 擺到該在的位置
+    static detach()
+    {
+        for(const id of Object.keys(this.plans))
+        {
+            const ent = this._entity(id);
+            if(!ent?.isAlive || Record.game.schedule[id]?.dead) {continue;}
+            ent.stopSchWork?.();
+            ent.save();
+            ent._remove();
         }
     }
 
