@@ -6,12 +6,12 @@
 
 ## 1. 玩法
 
-1. 跟 karen 買種子（蘿蔔／馬鈴薯／番茄）、肥料、種植箱、水壺。
+1. 跟 karen 買種子（蘿蔔／馬鈴薯／番茄）、肥料、種植箱、澆水器。
 2. 種植格有三種（第三種＝自己開墾的田，見下面「開墾／剷平」）：
    - **田** `field-01`：Tiled 一格一個擺好的（村子 m_04x05 圍籬菜園 3×2，tile x37–39、y38–39），可以走上去（`weight:4`）、撿不走。**錨點在格子上緣中間**（同椅子，2026-12-17）：田跟作物是同一個 `_shape`、depth＝錨點 y，站在田那格的角色（錨點＝格子中心）比它大＝整個人在土跟作物前面；站在上面那格的角色照樣被長高的作物擋腳。`cropY` 相對錨點（田寫 24＝底邊往上 8）。
    - **種植箱** `planter-01`：包包裡的裝置（item `planter`），放法同鍋子（放置模式、玩家附近空地）；空的時候右鍵撿回來，有作物撿不起來；跟著 runtime 存檔。
 3. 空格左鍵＝**播種**：走過去開包包（`UI.MODE.SOW`），只有種子（item 有 `grow`）亮，點一包種下（扣 1），包包關掉。
-4. 每一輪左鍵＝**澆水**：包包裡第一個有水的水壺（有 `capacity` 的道具）扣 1 格；同一輪澆過不扣；沒水壺／水壺空的各有訊息。澆過的土變暗。
+4. 每一輪左鍵＝**澆水**：要**澆水器**（`cat_sub` 有 `watering` 的道具，如 `watering-can`；水瓶 `bottle` 不行，2026-12-17），手上的先用、再來包包裡第一個有水的；包包的暫拿到手上（`root.hold()`），播 `anim.json` 的 `pour`（倒下去那一刻＝hit），從壺嘴噴 `particle.json` 的 `water-pour`（壺嘴＝item `equip.tip`＝圖上比例 `[u,v]`，`root.itemTip()`），停 400ms（`POUR_HOLD`＝pour 的停格）再放回去；hit 那一刻扣 1 格、土變濕。動畫不寫在 item 的 `anim`（那是裝備時的普攻動畫）。同一輪澆過不扣；沒澆水器／澆水器空的各有訊息（「澆水」照樣出現，點了才說）。沒音效。澆過的土變暗。
 5. 一輪結束（種下後滿 24 小時的倍數）：這輪有澆＝長一天、土變乾；沒澆＝停著。
 6. 右鍵＝**施肥**（扣 1 個 `cat_sub` 有 `fertilizer` 的道具，一格一次，成熟前）：收成多 `fert` 個。
 7. 成熟左鍵＝**收成**：作物進包包（滿了掉地上），格子變空。成熟的放著不會爛。
@@ -66,7 +66,7 @@
 
 圖在 `textures/crops/`：種子 icon `<作物>-seed`、`grow.img`＝`<作物>-sprout`／`-growing`／`-mature`、作物 icon `<作物>`；`-withered` 還沒用（沒澆水不會死）。作物用單張圖、不用 prefab（位置／大小不對再考慮）。食物（`CAT_FOOD`，生吃 hunger −0.05）；`wheat`／`rice` 是素材（`CAT_ITEM`＋`material`，麵粉／白飯配方還沒做）。
 
-其他道具：`fertilizer`、`planter`（`CAT_DEVICE`、`bb.prefab:"planter-01"`、`device.type:"planter"`）、`baked_potato`、`veggie_soup`。karen 的初始貨架（role.json `inv`）有 9 種種子各 10、肥料 10、種植箱 2、水壺 2。
+其他道具：`fertilizer`、`planter`（`CAT_DEVICE`、`bb.prefab:"planter-01"`、`device.type:"planter"`）、`baked_potato`、`veggie_soup`。karen 的初始貨架（role.json `inv`）有 9 種種子各 10、肥料 10、種植箱 2、澆水器 2。
 
 配方（recipe.json）：烤馬鈴薯、番茄蔬菜湯（灶）、種植箱（工作台，木板 4）。
 
@@ -158,7 +158,7 @@ _catchUp(): while(round < 目前輪){ if(water===round && grow<days) grow++; rou
 
 ## 5. 測試
 
-`node scripts/test/farm.mjs`：播種／澆水／換輪（23:59 不算、滿 24 小時才長）／沒澆不長／離開三輪只補一輪／施肥／收成數量／觀察字／存讀 null／種子不見＝空格／左鍵動作／SOW 模式（種子亮、其他不亮、種好關包包）／作物圖階段／村子 6 格田（可走、不能撿、觀察、染暗、離開再回來狀態還在）／種植箱（放置、能力、有作物不能撿、cropY、離開再回來還在、收完撿回）／karen 貨架／配方。
+`node scripts/test/farm.mjs`：播種／澆水（水瓶不行、澆的時候澆水器在手上、澆完放回）／換輪（23:59 不算、滿 24 小時才長）／沒澆不長／離開三輪只補一輪／施肥／收成數量／觀察字／存讀 null／種子不見＝空格／左鍵動作／SOW 模式（種子亮、其他不亮、種好關包包）／作物圖階段／村子 6 格田（可走、不能撿、觀察、染暗、離開再回來狀態還在）／種植箱（放置、能力、有作物不能撿、cropY、離開再回來還在、收完撿回）／karen 貨架／配方。
 
 `node scripts/test/till.mjs`：tileset till 讀進來／沒鋤頭不跳選單／右鍵空地選單只有開墾（目標 Spot）／不能鋤的格子不跳／開墾（type、prefab、能力、動作、這格不能再開、可走、鋤頭不消耗、runtime 寫 prefab）／種東西離開再回來還在／剷平（有作物問、取消、沒鋤頭不問、確定移除、這格又能開、存檔不復活、空田不問）／村子的田沒剷平／musk 賣鋤頭。
 

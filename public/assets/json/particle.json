@@ -29,6 +29,36 @@
     "frequency": 60,
     "quantity": 1
   },
+  "water-pour": {
+    "img": "p-soft",
+    "mode": "burst",
+    "count": 14,
+    "speed": {
+      "min": 20,
+      "max": 50
+    },
+    "angle": {
+      "min": 60,
+      "max": 120
+    },
+    "lifespan": {
+      "min": 250,
+      "max": 400
+    },
+    "scale": {
+      "start": 0.35,
+      "end": 0.15
+    },
+    "alpha": {
+      "start": 0.9,
+      "end": 0
+    },
+    "tint": {
+      "start": "#e8f6ff",
+      "end": "#4aa3ff"
+    },
+    "gravityY": 300
+  },
   "fire-burst": {
     "img": "p-square",
     "mode": "burst",

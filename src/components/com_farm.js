@@ -2,9 +2,15 @@ import Com from './com.js'
 import DB from '../data/db.js'
 import TimeSystem from '../systems/time.js'
 import AudioManager from '../manager/audio.js'
+import Utility from '../core/utility.js'
 import {GM} from '../core/setting.js'
+import {playParticle} from '../core/particle.js'
 const _tag = 'farm';
 const ROUND = 24*60;     // 一輪＝種下起每 24 小時(遊戲分鐘)
+const CAN = 'watering';         // 澆水器的 cat_sub
+const POUR_ANIM = 'pour';       // 倒水的動畫(anim.json)
+const POUR_FX = 'water-pour';   // 倒水的粒子(particle.json)
+const POUR_HOLD = 400;          // 倒下去之後停多久(ms)才放回去，跟 anim.json pour 的停格一樣長
 
 //--------------------------------------------------
 // 類別 : 元件(component)
@@ -97,13 +103,27 @@ export class COM_Farm extends Com
 
     _count(taker, id) {return taker.queryItem?.(itm=>itm.id===id).reduce((s, itm)=>s+itm.count, 0) ?? 0;}
 
-    // 手上＋包包裡的水壺(有 capacity 的道具)，手上的先用；回傳 [有水的那個, 有沒有水壺]
-    _bottle(taker)
+    // 手上＋包包裡的澆水器(cat_sub watering)，手上的先用；回傳 [有水的那個, 有沒有澆水器, 剩幾格, 在不在手上]
+    _can(taker)
     {
-        const has = (itm)=>DB.item(itm.id)?.capacity;
-        const all = [...(taker.queryEquip?.(has) ?? []), ...(taker.queryItem?.(has) ?? [])];
+        const is = (itm)=>DB.item(itm.id)?.cat_sub?.includes(CAN);
         const water = (itm)=>itm.capacity ?? DB.item(itm.id).dft ?? DB.item(itm.id).capacity;
-        return [all.find(itm=>water(itm) > 0), all.length > 0, water];
+        const eq = taker.queryEquip?.(is) ?? [];
+        const all = [...eq, ...(taker.queryItem?.(is) ?? [])];
+        const can = all.find(itm=>water(itm) > 0);
+        return [can, all.length > 0, water, eq.includes(can)];
+    }
+
+    // 拿著澆水器倒水：播 anim.json 的 pour(不寫在 item.json 的 anim，那個會變成裝備時的普攻動畫)，倒下去那一刻從壺嘴(equip.tip)噴水滴；回傳 hit 有沒有播到
+    async _pour(taker, id)
+    {
+        const pos = this.ctx.root.pos;
+        taker.face?.(pos);
+        const ok = await taker.anim_play?.(POUR_ANIM, pos);
+        if(!ok) {return false;}
+        const tip = taker.itemTip?.(id, DB.item(id).equip?.tip);
+        if(tip) {playParticle(this.ctx.scene, DB.particle(POUR_FX), {x:tip.x, y:tip.y});}
+        return true;
     }
 
     // 播種：seed＝種子 id，扣 taker 1 個
@@ -120,20 +140,28 @@ export class COM_Farm extends Com
         return true;
     }
 
-    // 澆水：用掉一個有水的水壺 1 格
-    _water(taker)
+    // 澆水：拿出有水的澆水器(包包的暫拿到手上)倒一下，扣 1 格
+    async _water(taker)
     {
         const {send} = this.ctx;
         if(!this._s || this._ripe) {return false;}
         this._catchUp();
         if(this._wet) {send('msg', '_farm_watered'.lab()); return false;}
-        const [bottle, hasBottle, water] = this._bottle(taker);
-        if(!bottle) {send('msg', (hasBottle ? '_farm_no_water' : '_farm_no_bottle').lab()); return false;}
-        bottle.capacity = water(bottle) - 1;
-        this._s.water = this._cur;
-        send('msg', '_farm_water'.lab());
-        this._done();
-        return true;
+        const [can, hasCan, water, inHand] = this._can(taker);
+        if(!can) {send('msg', (hasCan ? '_farm_no_water' : '_farm_no_bottle').lab()); return false;}
+        const putDown = inHand ? null : taker.hold?.(can.id);
+        const poured = await this._pour(taker, can.id);
+        const ok = !!this._s && !this._ripe && !this._wet && water(can) > 0;
+        if(ok)
+        {
+            can.capacity = water(can) - 1;
+            this._s.water = this._cur;
+            send('msg', '_farm_water'.lab());
+            this._done();
+        }
+        if(poured) {await Utility.delay(POUR_HOLD);}
+        putDown?.();
+        return ok;
     }
 
     // 施肥：一格一次，扣 taker 1 個 cat_sub fertilizer 的道具

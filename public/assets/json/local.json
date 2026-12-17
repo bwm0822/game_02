@@ -1273,11 +1273,11 @@
     "grp": "msg"
   },
   "_farm_no_water": {
-    "lab": "水壺是空的",
+    "lab": "澆水器是空的",
     "grp": "msg"
   },
   "_farm_no_bottle": {
-    "lab": "要有水壺才能澆水",
+    "lab": "要有澆水器才能澆水",
     "grp": "msg"
   },
   "_farm_fert": {

@@ -114,13 +114,13 @@ run('ff', async t => {
     t.check('布告日比快轉前新', (await t.eval(d => d.Guild.state.day)) > g, '');
 
     // 補算：種田
-    const grow = await t.eval(d => {
+    const grow = await t.eval(async d => {
         const scene = d.game.scene.getScene('GameScene');
         const cls = d.objs().find(o => o.isFixture).constructor.of('plot');
         const p = d.GM.player;
         window.__plot = new cls(scene, p.x + 32, p.y).init_runtime({id:'pot'});
-        p.reward([{type:'item', id:'seed_carrot', count:1}, {type:'item', id:'bottle', count:1}]);
-        return window.__plot.sow(p, 'seed_carrot') && window.__plot.water(p);
+        p.reward([{type:'item', id:'seed_carrot', count:1}, {type:'item', id:'watering-can', count:1}]);
+        return window.__plot.sow(p, 'seed_carrot') && await window.__plot.water(p);
     });
     t.check('播種＋澆水', grow, '');
     await t.ff('1d');

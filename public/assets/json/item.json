@@ -1704,7 +1704,8 @@
       "sprite": "fishing-rod",
       "scale": 0.25,
       "a": 90,
-      "oy": 0.9
+      "oy": 0.9,
+      "ox": 0.2
     },
     "drop": {
       "sprite": "fishing-rod",
@@ -1726,13 +1727,14 @@
     "des": "挖礦用的十字鎬，放在包包裡就好，敲礦石時會自動拿出來。",
     "equip": {
       "sprite": "pickaxe",
-      "scale": 0.25,
+      "scale": 0.2,
       "a": 90,
-      "oy": 0.85
+      "oy": 0.85,
+      "ox": 0.45
     },
     "drop": {
       "sprite": "pickaxe",
-      "scale": 0.25
+      "scale": 0.2
     }
   },
   "hoe": {
@@ -1740,15 +1742,16 @@
     "cat_sub": [
       "hoe"
     ],
-    "icon": "pickaxe-icon",
+    "icon": "hoe-icon",
     "gold": 20,
     "lab": "鋤頭",
     "des": "翻土用的鋤頭，放在包包裡就好。右鍵草地或泥土可以開墾成田，也能把自己開的田剷平。",
     "equip": {
-      "sprite": "pickaxe",
+      "sprite": "hoe",
       "scale": 0.25,
       "a": 90,
-      "oy": 0.85
+      "oy": 0.8,
+      "ox": 0.1
     },
     "drop": {
       "sprite": "pickaxe",
@@ -1768,7 +1771,8 @@
       "sprite": "blacksmith-hammer",
       "scale": 0.25,
       "a": 90,
-      "oy": 0.8
+      "oy": 0.8,
+      "ox": 0.45
     },
     "drop": {
       "sprite": "blacksmith-hammer",
@@ -1786,14 +1790,14 @@
     "des": "切肉剁骨用的刀。",
     "equip": {
       "sprite": "butcher-knife",
-      "scale": 0.25,
+      "scale": 0.2,
       "a": 90,
       "oy": 0.8,
-      "ox": 0.35
+      "ox": 0.25
     },
     "drop": {
       "sprite": "butcher-knife",
-      "scale": 0.25
+      "scale": 0.2
     }
   },
   "woodcutter-axe": {
@@ -1807,14 +1811,14 @@
     "des": "砍樹用的斧頭，放在包包裡就好，砍樹時會自動拿出來。",
     "equip": {
       "sprite": "woodcutter-axe",
-      "scale": 0.25,
+      "scale": 0.2,
       "a": 90,
       "oy": 0.85,
       "ox": 0.16
     },
     "drop": {
       "sprite": "woodcutter-axe",
-      "scale": 0.25
+      "scale": 0.2
     }
   },
   "garden-rake": {
@@ -1851,10 +1855,14 @@
     "des": "澆菜用的水壺，可以在井邊裝水。",
     "equip": {
       "sprite": "watering-can",
-      "scale": 0.35,
+      "scale": 0.25,
       "oy": 0.5,
       "ox": 0,
       "a": 90,
+      "tip": [
+        1,
+        0.2
+      ],
       "wristF": {
         "a": -45,
         "y": -5,

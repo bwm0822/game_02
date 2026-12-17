@@ -4199,14 +4199,14 @@
     }
   },
   "ui._farm_no_water": {
-    "水壺是空的": {
-      "t": "The water bottle is empty",
+    "澆水器是空的": {
+      "t": "The watering can is empty",
       "r": "mt"
     }
   },
   "ui._farm_no_bottle": {
-    "要有水壺才能澆水": {
-      "t": "You need a water bottle to water",
+    "要有澆水器才能澆水": {
+      "t": "You need a watering can to water",
       "r": "mt"
     }
   },

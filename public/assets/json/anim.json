@@ -105,6 +105,38 @@
       }
     ]
   },
+  "pour": {
+    "follow": false,
+    "pivot": {
+      "x": -12,
+      "y": -12
+    },
+    "hit": 300,
+    "back": 150,
+    "keys": [
+      {
+        "t": 150,
+        "x": 2,
+        "y": -20,
+        "a": -60,
+        "ease": "Quad.Out"
+      },
+      {
+        "t": 300,
+        "x": 6,
+        "y": -16,
+        "a": 0,
+        "ease": "Quad.In"
+      },
+      {
+        "t": 700,
+        "x": 6,
+        "y": -16,
+        "a": 0,
+        "ease": "Linear"
+      }
+    ]
+  },
   "aim": {
     "follow": true,
     "hold": true,
