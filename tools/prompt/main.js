@@ -1,4 +1,4 @@
-// 提示詞：管理給 AI 生圖用的提示詞（{items: {分類路徑: [{name, file, desc, common}]}, common: {名稱: 文字}}），組好按複製貼到外面
+// 提示詞：管理給 AI 生圖用的提示詞（{items: {分類路徑: [{name, file, desc, common, cols?, rows?}]}, common: {名稱: 文字}}），組好按複製貼到外面
 import * as FS from '../common/fs.js';
 import * as SH from '../common/shell.js';
 import {$, h, ul, ask, status, showWarn} from '../common/dom.js';
@@ -108,6 +108,13 @@ export function compose(it, common)
 
 // 網頁版 ChatGPT 同一輪裡生完圖拿不到圖檔，要下一輪才能用 Python 另存
 export const saveCmd = (file) => `把剛剛那張圖用 Python 原樣存成 ${file}.png（不要重畫、不要縮放、不要改背景），給我下載連結。`;
+
+// 欄名／列名（cols／rows）不進組合結果，只給「複製名稱表」：一列一行、<列>-<欄>，欄名空的＝只有列名，沒有列名＝只有一行欄名；貼到紙娃娃分離的名稱表
+// 欄名保留空的位置（逗號中間留空），全空＝沒有；列名空的丟掉
+const cells = (s) => s.split(/[,，\t]/).map(v => v.trim());
+export const splitNames = (s) => cells(s).filter(Boolean);
+export const splitCols = (s) => {const v = cells(s); return v.some(Boolean) ? v : [];};
+export const nameTable = (cols = [], rows = []) => rows.length ? rows.map(r => cols.map(c => c ? `${r}-${c}` : r).join(', ')).join('\n') : cols.join(', ');
 
 // ---------- 歷史 ----------
 function commit(fn)
@@ -283,6 +290,11 @@ function moveItems(froms, to)
 
 const moveItem = (from, to) => moveItems([from], to);
 const setItem = (sel, k, v) => commit(() => {S.data.items[sel.cat][sel.i][k] = v;});
+const setNames = (sel, k, s) => {
+    const it = S.data.items[sel.cat][sel.i], v = k === 'cols' ? splitCols(s) : splitNames(s);
+    if (JSON.stringify(v) === JSON.stringify(it[k] ?? [])) return;
+    commit(() => {v.length ? it[k] = v : delete it[k];});
+};
 const setPicks = (k, v) => commit(() => {for (const p of S.picks) S.data.items[p.cat][p.i][k] = v;});
 
 function removePicks()
@@ -638,6 +650,24 @@ function drawItem()
         out.textContent = compose(v, common);
         btnFile.disabled = btnSave.disabled = !v.file?.trim();
     };
+    const namesInp = (k) => h('input', {'data-k': k, class: 'names', value: (it[k] ?? []).join(', '), placeholder: '逗號分隔',
+        oninput: namesPv, onchange: (e) => setNames(sel, k, e.target.value)});
+    const table = () => nameTable(splitCols(colsInp.value), splitNames(rowsInp.value));
+    const pv = h('span', {class: 'dim names-pv'});
+    // 第一行預覽；有列名時兩欄以上空的＝同一列重名，⚠ 只提醒
+    function namesPv()
+    {
+        const cols = splitCols(colsInp.value), line = table().split('\n')[0];
+        const dup = splitNames(rowsInp.value).length && cols.filter(c => !c).length >= 2;
+        btnNames.disabled = !cols.length;
+        pv.textContent = cols.length ? `${dup ? '⚠ ' : ''}${line}` : '';
+        pv.title = cols.length ? `${dup ? '⚠ 兩欄以上沒有欄名，同一列會重名\n' : ''}${line}` : '';
+        pv.classList.toggle('missing', !!dup);
+    }
+    const colsInp = namesInp('cols'), rowsInp = namesInp('rows');
+    const btnNames = h('button', {onmousedown: keep, title: '一列一行、<列>-<欄>（欄名空的＝只有列名），貼到紙娃娃分離的名稱表',
+        onclick: () => copy(table())}, '複製名稱表');
+    namesPv();
     const select = h('select', {class: lost ? 'missing' : null, onchange: (e) => setItem(sel, 'common', e.target.value)},
         h('option', {value: ''}, '（無）'),
         Object.keys(common).map(k => h('option', {value: k}, k)),
@@ -658,6 +688,10 @@ function drawItem()
                 fileInp,
                 h('span', {class: 'dim'}, '.png'),
                 btnFile),
+            h('span', {class: 'k', title: '一張圖多欄時，每一欄的名字（不會組進提示詞）；逗號中間留空＝那欄只有列名'}, '欄名'),
+            h('div', {class: 'file'}, colsInp, btnNames, pv),
+            h('span', {class: 'k', title: '每一列的名字，沒填＝只有一列（不會組進提示詞）'}, '列名'),
+            h('div', {class: 'file'}, rowsInp),
             h('span', {class: 'k'}, '共用'),
             h('div', null, select),
             h('span', {class: 'k'}, '描述'),
@@ -753,5 +787,5 @@ SH.onProject(dir => setRoot(dir).catch(e => showWarn(e.message)));
 render();
 
 // 給無頭測試用
-window.__pe = {S, setRoot, setPath, load, save, compose, strip, saveCmd, commit, undo, redo, addItem, dupItem, removeItem, moveItem, moveItems, setItem, setPicks, removePicks,
+window.__pe = {S, setRoot, setPath, load, save, compose, strip, saveCmd, nameTable, splitNames, splitCols, setNames, commit, undo, redo, addItem, dupItem, removeItem, moveItem, moveItems, setItem, setPicks, removePicks,
                addCat, renameCat, removeCat, moveCat, normItems, addCommon, renameCommon, removeCommon, usersOf};

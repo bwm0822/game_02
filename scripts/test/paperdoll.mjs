@@ -4940,6 +4940,69 @@ run('paperdoll', async t => {
     t.eq('分離改名：確定照名字建圖層', sepn.made, 's,s-4,腳,盔,s-1');
     t.eq('分離改名：框重疊選面積最小的', JSON.stringify([sepn.small, sepn.smallNames]), JSON.stringify(['k-2', ',方']));
 
+    // 分離名稱表：底邊分列、水平中心分欄（小芽貼格子底、上緣比同列置中的低也算同一列）
+    const sepg = await ev(async () => {
+        const pd = window.__pd, out = {}, $ = (id) => document.getElementById(id);
+        const G = await import('/tools/paperdoll/sepgrid.js');
+        const def = pd.ST.get('sep');
+        pd.cancelMode();
+        Object.assign(pd.S, {layers: [], active: null, projSig: null});
+        window.__warns = [];
+        const c = document.createElement('canvas');
+        c.width = 100; c.height = 60;
+        const g = c.getContext('2d');
+        for (const [x, y, w, h] of [[5, 4, 10, 20], [40, 18, 6, 6], [70, 10, 10, 14], [5, 34, 10, 20], [40, 48, 6, 6], [70, 40, 4, 14], [78, 40, 4, 14]]) g.fillRect(x, y, w, h);
+        pd.addLayer(await createImageBitmap(c), 'g', null, null);
+        $('trimT').value = 16;
+        pd.ST.set('sep', {min: 10, gap: 0});
+        const typeTable = (v) => {$('sepTable').value = v; $('sepTable').dispatchEvent(new Event('input'));};
+        const names = () => pd.S.mode.kept.map(b => `${b.x},${b.y}:${b.name ?? b.grid ?? ''}`).sort().join(' ');
+        pd.setMode('sep');
+        typeTable('a-0, a-1, a-2\nb-0, b-1, b-2');
+        out.grid = names();
+        out.info = $('sepGridInfo').textContent;
+        typeTable('a-0, , a-2\nb-0, -, b-2\n');
+        out.skip = names();
+        const enter = new KeyboardEvent('keydown', {key: 'Enter', bubbles: true});
+        $('sepTable').dispatchEvent(enter);
+        out.stay = pd.S.mode.type;
+        pd.cancelMode();
+        pd.select(pd.S.layers[0]);
+        pd.setMode('sep');
+        out.kept = $('sepTable').value;
+        out.again = names();
+        const b = pd.S.mode.kept.find(b => b.grid === 'a-0');
+        b.name = '手動';
+        typeTable('a-0, a-1, a-2\nb-0, b-1, b-2');
+        out.manual = [b.name, b.grid];
+        $('sepTableClear').click();
+        out.clear = [$('sepTable').value, names(), $('sepGridInfo').textContent];
+        typeTable('a-0, a-1, a-2\nb-0, b-1, b-2');
+        delete b.name;
+        pd.applyMode();
+        out.made = pd.S.layers.map(M => M.name).sort().join();
+        pd.undo();
+        $('sepTableClear').click();
+        pd.ST.set('sep', def);
+
+        const blk = (x, y, w, h) => ({x, y, x1: x + w - 1, y1: y + h - 1});
+        const bs = [blk(0, 0, 10, 10), blk(20, 5, 5, 5), blk(0, 20, 10, 10)];
+        const r = G.gridNames(bs, G.parseTable('p, q\nr, s'));
+        out.empty = [[...r.names.values()].join(), r.empty.join(), r.multi.join()];
+        out.parse = JSON.stringify(G.parseTable('\n a ,-\tb\n\nc，d,,\n\n'));
+        return out;
+    });
+    t.eq('分離名稱表：照格子給名字、一格多塊留編號', sepg.grid, '40,18:a-1 40,48:b-1 5,34:b-0 5,4:a-0 70,10:a-2 70,40: 78,40:');
+    t.eq('分離名稱表：列出不只一塊的格子', sepg.info, '套上 5 塊；不只一塊 1 格：b-2');
+    t.eq('分離名稱表：留空／- 跳過', sepg.skip, '40,18: 40,48: 5,34:b-0 5,4:a-0 70,10:a-2 70,40: 78,40:');
+    t.eq('分離名稱表：框裡按 Enter 不確定', sepg.stay, 'sep');
+    t.eq('分離名稱表：離開再進還在', JSON.stringify([sepg.kept, sepg.again]), JSON.stringify(['a-0, , a-2\nb-0, -, b-2\n', sepg.skip]));
+    t.eq('分離名稱表：雙擊改的名字優先', JSON.stringify(sepg.manual), JSON.stringify(['手動', 'a-0']));
+    t.eq('分離名稱表：清除', JSON.stringify(sepg.clear), JSON.stringify(['', '40,18: 40,48: 5,34: 5,4:手動 70,10: 70,40: 78,40:', '']));
+    t.eq('分離名稱表：確定照名字建圖層', sepg.made, 'a-0,a-1,a-2,b-0,b-1,g,g-5,g-6');
+    t.eq('分離名稱表：沒有塊的格子', JSON.stringify(sepg.empty), JSON.stringify(['p,q,r', 's', '']));
+    t.eq('分離名稱表：解析（- 跟空白＝不要、尾巴空的去掉、全形逗號）', sepg.parse, JSON.stringify([['a', '', 'b'], [], ['c', 'd']]));
+
     // 多選：Shift 範圍、Ctrl 加選；屬性絕對值、方向鍵整批、縮放 %／寬 絕對值、跳過不能縮的
     const ms = await ev(async () => {
         const pd = window.__pd, out = {}, $ = (id) => document.getElementById(id);

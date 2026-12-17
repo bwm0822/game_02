@@ -52,6 +52,26 @@ run('prompt', async t => {
         out.btnFile = [out.btnFile, [...document.querySelectorAll('#view button')].find(b => b.textContent === '複製檔名')?.disabled];
         out.btnSave = [...document.querySelectorAll('#view button')].find(b => b.textContent === '複製存檔指令')?.disabled;
         out.saveCmd = pe.saveCmd('sword-iron');
+
+        // 欄名／列名：不進組合結果、空的刪掉欄位、複製名稱表
+        const btnNames = () => [...document.querySelectorAll('#view button')].find(b => b.textContent === '複製名稱表')?.disabled;
+        out.names = [btnNames()];
+        const before = pe.compose(S.data.items.武器[0], S.data.common);
+        pe.setNames(S.sel, 'cols', 'seed, sprout，crop');
+        pe.setNames(S.sel, 'rows', 'carrot\trice');
+        const it0 = S.data.items.武器[0];
+        out.names.push(btnNames(), JSON.stringify([it0.cols, it0.rows]), pe.compose(it0, S.data.common) === before,
+            document.querySelector('#view [data-k=cols]').value);
+        out.table = [pe.nameTable(it0.cols, it0.rows), pe.nameTable(['a', 'b'])];
+        const pv = () => {const e = document.querySelector('#view .names-pv'); return [e.textContent, e.classList.contains('missing')];};
+        out.pv = [pv()];
+        pe.setNames(S.sel, 'cols', 'seed, , crop, ');
+        out.blank = [JSON.stringify(S.data.items.武器[0].cols), pe.nameTable(S.data.items.武器[0].cols, ['carrot']), pv()];
+        pe.setNames(S.sel, 'cols', 'seed, crop, ');
+        out.blank.push(pv(), pe.nameTable(['a', '', 'b']), JSON.stringify(pe.splitCols(' , ')));
+        pe.setNames(S.sel, 'rows', ' , ');
+        pe.setNames(S.sel, 'cols', '');
+        out.names.push('rows' in it0 || 'cols' in it0);
         S.search = 'sword-iron'; pe.commit(() => {});
         out.searchFile = document.querySelectorAll('#list .item .id').length;
         S.search = ''; pe.commit(() => {});
@@ -284,6 +304,14 @@ run('prompt', async t => {
     t.eq('Ctrl+/ 再按拿掉', toggle2, 'a\nb // x');
     t.eq('複製檔名按鈕：空的停用、有填啟用', JSON.stringify(r.btnFile), JSON.stringify([true, false]));
     t.eq('複製存檔指令按鈕：有填啟用', r.btnSave, false);
+    t.eq('欄名／列名：按鈕、存成陣列、不進組合結果、空的刪欄位', JSON.stringify(r.names),
+        JSON.stringify([true, false, JSON.stringify([['seed', 'sprout', 'crop'], ['carrot', 'rice']]), true, 'seed, sprout, crop', false]));
+    t.eq('名稱表：一列一行 <列>-<欄>、沒列名＝一行欄名', JSON.stringify(r.table),
+        JSON.stringify(['carrot-seed, carrot-sprout, carrot-crop\nrice-seed, rice-sprout, rice-crop', 'a, b']));
+    t.eq('名稱表：第一行預覽', JSON.stringify(r.pv), JSON.stringify([['carrot-seed, carrot-sprout, carrot-crop', false]]));
+    t.eq('欄名留空＝只有列名、兩欄以上空 ⚠、沒列名照樣空、全空＝沒有', JSON.stringify(r.blank), JSON.stringify([
+        JSON.stringify(['seed', '', 'crop', '']), 'carrot-seed, carrot, carrot-crop, carrot',
+        ['⚠ carrot-seed, carrot, carrot-crop, carrot', true], ['carrot-seed, carrot-crop, carrot', false], 'a, , b', '[]']));
     t.check('存檔指令帶檔名', r.saveCmd.includes('sword-iron.png'), r.saveCmd);
     t.eq('搜尋比對檔名', r.searchFile, 1);
     t.eq('跨分類拖曳', JSON.stringify(r.move), JSON.stringify([1, '鐵劍', JSON.stringify({cat: '護具', i: 0})]));

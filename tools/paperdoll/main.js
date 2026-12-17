@@ -1,5 +1,6 @@
 import {History} from './history.js';
 import * as PX from './pixels.js';
+import {parseTable, gridNames} from './sepgrid.js';
 import * as FS from '../common/fs.js';
 import * as SH from '../common/shell.js';
 import * as ST from '../common/settings.js';
@@ -693,10 +694,25 @@ function sepCalc(m)
         const ks = new Set(b.pts.map(key)), o = prev.find(p => !used.has(p) && p.pts.some(q => ks.has(key(q))));
         if (o) {b.name = o.name; used.add(o);}
     }
+    return sepGrid(m);
+}
+
+// 名稱表（sepgrid.js）：貼上的文字只記在記憶體（離開模式還在、重新整理就沒了）；套上的名字在 b.grid，雙擊改的 b.name 優先
+let sepTable = '';
+
+function sepGrid(m)
+{
+    const g = gridNames(m.kept, parseTable(sepTable));
+    for (const b of m.kept)
+    {
+        const n = g.names.get(b);
+        n ? b.grid = n : delete b.grid;
+    }
+    m.grid = g;
     return m;
 }
 
-const sepName = (m, b) => b.name ?? `${m.layer.name}-${m.kept.indexOf(b) + 1}`;
+const sepName = (m, b) => b.name ?? b.grid ?? `${m.layer.name}-${m.kept.indexOf(b) + 1}`;
 
 // 預覽時塊的名字：清空＝回到預設；跟其他塊（含預設名）或已有圖層撞名擋
 function sepRename(m, b, raw)
@@ -781,7 +797,7 @@ function drawSep(m, L, K)
     m.kept.forEach((b, i) => {
         const p = toWorld(L, b.x, b.y);
         g.strokeStyle = '#000';
-        const s = b.name ?? String(i + 1);
+        const s = b.name ?? b.grid ?? String(i + 1);
         g.strokeText(s, p.x, p.y - 1 / K);
         g.fillStyle = '#0f0';
         g.fillText(s, p.x, p.y - 1 / K);
@@ -3731,6 +3747,10 @@ function refreshModePanel()
         for (const [id, k] of [['sepMin', 'min'], ['sepGap', 'gap']]) if (document.activeElement !== $(id)) $(id).value = s[k];
         $('sepInfo').textContent = (n >= 2 ? `${n} 塊` : n ? '只有一塊，用「裁到剛好」就好' : '沒有內容') + (m.dropped.length ? `，丟掉 ${m.dropped.length} 塊碎屑` : '');
         $('modeSep').querySelector('.ok').disabled = n < 2;
+        if (document.activeElement !== $('sepTable')) $('sepTable').value = sepTable;
+        const g = m.grid, miss = (k, a) => a.length ? `；${k} ${a.length} 格：${a.join('、')}` : '';
+        $('sepGridInfo').textContent = sepTable.trim() ? `套上 ${g.names.size} 塊${miss('沒有塊', g.empty)}${miss('不只一塊', g.multi)}` : '';
+        $('sepGridInfo').classList.toggle('warn', !!(g.empty.length || g.multi.length));
     }
     $('modeScale').hidden = m.type !== 'scale';
     $('modeAlpha').hidden = m.type !== 'alpha';
@@ -6354,6 +6374,19 @@ $('sepMin').oninput = $('sepGap').oninput = () => {
     sepRedo();
 };
 $('trimT').oninput = sepRedo;
+const sepTableSet = (v) => {
+    sepTable = v;
+    if (S.mode.type !== 'sep') return;
+    sepGrid(S.mode);
+    refreshModePanel();
+    dirty();
+};
+$('sepTable').oninput = () => sepTableSet($('sepTable').value);
+$('sepTable').onkeydown = (e) => e.stopPropagation();
+$('sepTableClear').onclick = () => {
+    $('sepTable').value = '';
+    sepTableSet('');
+};
 
 $('alT').oninput = () => {
     $('alV').textContent = $('alT').value;

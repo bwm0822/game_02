@@ -80,6 +80,9 @@
             <label title="透明縫隙 ≤ 這麼多 px 的塊算同一塊（0＝只看真的連在一起的）">最小間隔 <input id="sepGap" type="number" min="0" step="1"></label>
             <div class="hint">每塊一層、裁到剛好，編號照位置（上到下、左到右）；雙擊綠框改那層的名字（清空＝回到編號）；灰色虛框＝碎屑。alpha 門檻用工具列那格</div>
             <div id="sepInfo" class="dim"></div>
+            <div class="row2"><span title="一行＝一列、逗號分隔，照格子位置給名字（底邊分列、水平中心分欄）；留空或 - ＝那格不要；雙擊改的名字優先。提示詞分頁「複製名稱表」貼過來">名稱表</span><button id="sepTableClear">清除</button></div>
+            <textarea id="sepTable" wrap="off" spellcheck="false"></textarea>
+            <div id="sepGridInfo" class="dim"></div>
             <div class="row2"><button class="ok">確定</button><button class="cancel">取消</button></div>
         </div>
 
