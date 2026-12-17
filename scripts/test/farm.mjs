@@ -132,12 +132,20 @@ run('種菜', async t => {
     const fields = await t.eval(d => d.objs().filter(g => g.bb?.prefab === 'field-01').map(g => `${g.x},${g.y}`));
     t.eq('村子菜園有 6 格田', fields.length, 6);
     const f0 = await t.eval(d => {
-        const f = d.objs().find(g => g.usage === 'plot' && g.x === 1200 && g.y === 1248);
+        const f = d.objs().find(g => g.usage === 'plot' && g.x === 1200 && g.y === 1216);
         window.__plot = f;
         const m = d.game.scene.getScene('GameScene').map;
         return [!!f, f?.caps.join(), Object.keys(f?._acts ?? {}).filter(k => f._acts[k] === d.GM.EN).sort().join(), m.getWeight({x:1200, y:1232}), f?.bb.prefab];
     });
-    t.eq('田：錨點在格子底邊中間、能力 farm、可觀察／播種、不能撿', f0.slice(0, 3).join('|'), 'true|farm|observe,sow');
+    t.eq('田：錨點在格子上緣中間、能力 farm、可觀察／播種、不能撿', f0.slice(0, 3).join('|'), 'true|farm|observe,sow');
+    t.check('站在田上的角色排在田前面（depth 比田大）', await t.eval(d => {
+        const p = d.GM.player, f = window.__plot, x0 = p.x, y0 = p.y;
+        if(!f) {return false;}
+        p.x = 1200; p.y = 1232; p.updateDepth();
+        const ok = p.depth > f.depth;
+        p.x = x0; p.y = y0; p.updateDepth();
+        return ok;
+    }), '');
     t.check('田可以走過去（weight 不是牆）', f0[3] > 0 && f0[3] < 1000, String(f0[3]));
     const obs = await plot(t, (d, o) => {
         const ui = d.Ui.get(d.UI.TAG.OBSERVE);

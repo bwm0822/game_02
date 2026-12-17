@@ -22,7 +22,7 @@ import {cutDialog, editPieces} from './cut.js';
 import {hoverPolyDialog} from './hoverpoly.js';
 import * as P from './panel.js';
 import {thumbOf, thumbBoxImgs} from '../../src/core/prefab.js';
-import {CAPS, PF_TYPE, PF_KEYS, capsOf, usageOf, pfParams, pfDes} from '../../src/data/caps.js';
+import {CAPS, PF_TYPE, PF_KEYS, capsOf, usageOf, pfParams, pfDes, shiftPfCoords} from '../../src/data/caps.js';
 import {scan, listTextures} from '../texture/scan.js';
 import * as RN from '../texture/rename.js';
 
@@ -814,6 +814,7 @@ function shiftPf(pf, dx, dy)
     for (const [k] of BOXES) if (pf[k]) {pf[k].x -= dx; pf[k].y -= dy;}
     for (const q of pf.pts ?? []) {q.x -= dx; q.y -= dy;}
     for (const q of pf.hoverPoly ?? []) {q[0] -= dx; q[1] -= dy;}
+    shiftPfCoords(pf, dx, dy, S.refs.usages);
 }
 
 // 「✥ 編輯錨點」開著的實例 key（換選取自動失效）：拖準星＝搬錨點、方向鍵＝搬錨點

@@ -52,7 +52,7 @@ export class COM_Till extends Com
         await root.anim_melee?.({pos:c}, ()=>AudioManager.chop());
         putDown();
         if(!map.canTill(c)) {return false;}     // 揮的時候有人走上來
-        map.addRuntime(USAGE, c.x, c.y + map.map.tileHeight/2, {prefab:PREFAB});   // prefab 錨點在格子底邊中間
+        map.addRuntime(USAGE, c.x, c.y - map.map.tileHeight/2, {prefab:PREFAB});   // prefab 錨點在格子上緣中間(depth 比站在田上的角色小)
         send('msg', '_till_done'.lab());
         return true;
     }

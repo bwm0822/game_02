@@ -67,17 +67,24 @@ run('開墾', async t => {
     const list = await tilled(t);
     t.eq('開墾：多一格田', list.length, n0 + 1);
     const info = await t.eval((d, pt) => {
-        const f = d.objs().find(g => g.usage === 'tilled' && g.x === pt.x && g.y === pt.y + 16);
+        const f = d.objs().find(g => g.usage === 'tilled' && g.x === pt.x && g.y === pt.y - 16);
         window.__till = f;
         const map = d.game.scene.getScene('GameScene').map;
         return f && [f.objType, f.bb.prefab, f.caps.join(), Object.keys(f._acts).filter(k => f._acts[k] === d.GM.EN).sort().join(), map.canTill(pt), map.getWeight(pt)];
     }, pt);
-    t.check('田在格子底邊中間（錨點）', !!info, '');
+    t.check('田在格子上緣中間（錨點）', !!info, '');
     if(!info) {return;}
     t.eq('田：type tilled、prefab field-tilled、能力 farm＋level', info.slice(0, 3).join('|'), 'tilled|field-tilled|farm,level');
     t.eq('田的動作：剷平、觀察、播種', info[3], 'level,observe,sow');
     t.eq('開了以後這格不能再開', info[4], false);
     t.check('田可以走（weight 不是牆）', info[5] > 1 && info[5] < 1000, String(info[5]));
+    t.check('站在田上的角色排在田前面（depth 比田大）', await t.eval((d, pt) => {
+        const p = d.GM.player, f = window.__till, x0 = p.x, y0 = p.y;
+        p.x = pt.x; p.y = pt.y; p.updateDepth();
+        const ok = p.depth > f.depth;
+        p.x = x0; p.y = y0; p.updateDepth();
+        return ok;
+    }, pt), '');
     t.eq('鋤頭還在（不消耗）', await has(t, 'hoe'), 1);
     t.eq('存檔：runtime 寫 prefab（沒有 id）', await plot(t, (d, o) => {
         const r = d.Record.game.scenes['m_04x05']?.runtime ?? (d.Record.game.scenes['m/m_04x05']?.runtime);
@@ -90,7 +97,7 @@ run('開墾', async t => {
     await t.gotoMap('m_04x05/house-02');
     await t.gotoMap('m/m_04x05');
     const back = await t.eval((d, pt) => {
-        const f = d.objs().find(g => g.usage === 'tilled' && g.x === pt.x && g.y === pt.y + 16);
+        const f = d.objs().find(g => g.usage === 'tilled' && g.x === pt.x && g.y === pt.y - 16);
         window.__till = f;
         return f ? `${f.bb.prefab}:${f.farm?.seed}:${f.caps.join()}` : null;
     }, pt);
@@ -135,7 +142,7 @@ run('開墾', async t => {
     // 空田剷平不問
     await t.eval(async (d, pt) => {await d.GM.player.till(pt);}, pt);
     const quiet = await t.eval(async (d, pt) => {
-        const f = d.objs().find(g => g.usage === 'tilled' && g.x === pt.x && g.y === pt.y + 16);
+        const f = d.objs().find(g => g.usage === 'tilled' && g.x === pt.x && g.y === pt.y - 16);
         const r = await f.level(d.GM.player);
         return [r, d.Ui.get(d.UI.TAG.CONFIRM).visible];
     }, pt);

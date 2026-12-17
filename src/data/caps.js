@@ -3,6 +3,7 @@
 // props＝這個能力讀的 Tiled 屬性 {名字: 型別}（Tiled 的 class 成員，scripts/tiledtypes.js 產生）：
 //   型別＝string/int/float/bool 或 ENUM 的值（下拉）；遊戲預設不是 0/''/false 的寫 [型別, 預設值]
 // pf＝只能寫在 prefab 的參數（prefab 最上層，場景分頁屬性區照 usage 列），同 props 格式，另有 PF_TYPE 的型別
+// pfAxis＝pf 參數裡相對錨點的座標 {名字: 'x'|'y'}：場景分頁搬錨點時跟著零件一起挪（沒寫的值當預設值，預設沒寫＝0）
 export const ENUM = {prefab:'PrefabId', role:'RoleId', item:'ItemId', map:'MapName', particle:'ParticleId'};
 // prefab 參數的特殊型別：toolcat＝item.json 的 cat_sub 之一、yield＝{id: item.json 的 id, count}
 export const PF_TYPE = {toolcat:'toolcat', yield:'yield'};
@@ -19,7 +20,7 @@ export const CAPS = {
     harvest:  {act:true, lab:'採集', needLooks:['full'], pf:{yield:PF_TYPE.yield, times:['int', 1], respawn:['int', 60]},
                pfDes:{yield:'每摘一次得到的道具＋數量（必填）', times:'長滿時能摘幾次（預設 1），摘完變成 empty', respawn:'摘完後過幾分鐘（遊戲時間）再長滿（預設 60）'}},
     read:     {act:true, pre:true, lab:'閱讀', props:{text:'string', title:'string'}},
-    bed:      {act:true, lab:'床', pf:{sleepX:'int', sleepY:'int'},
+    bed:      {act:true, lab:'床', pf:{sleepX:'int', sleepY:'int'}, pfAxis:{sleepX:'x', sleepY:'y'},
                pfDes:{sleepX:'睡覺時人的位置 x（相對錨點）', sleepY:'睡覺時人的位置 y（相對錨點）'}},
     storage:  {act:true, lab:'收納', props:{storage:'string'}},
     lock:     {act:true, lab:'鎖', props:{lock:'string'}},
@@ -32,7 +33,7 @@ export const CAPS = {
                pfDes:{shadows:'同時有幾條魚影（預設 3）', respawn:'釣走一條後過幾分鐘（遊戲時間）補回來（預設 120）'}},
     manu:     {act:true, lab:'製作'},
     board:    {act:true, lab:'委託板', pf:{org:'string'}, pfDes:{org:'屬於哪個組織（org.json 的 id）；不填＝org.json 第一個'}},
-    farm:     {act:true, lab:'種植', pf:{cropY:['int', -8]},
+    farm:     {act:true, lab:'種植', pf:{cropY:['int', -8]}, pfAxis:{cropY:'y'},
                pfDes:{cropY:'作物圖底邊的 y（相對錨點，預設 -8）'}},
     level:    {act:true, lab:'剷平'},      // 開墾的田(usage tilled)：鋤頭剷掉、整個移除
     pickable: {act:true, lab:'可拿取', props:{id:ENUM.item, count:['int', 1], q:'int'}},
@@ -97,6 +98,19 @@ export function pfParams(usage, usages)
 export function pfDes(usage, usages)
 {
     return Object.assign({}, ...capsOf(usage, usages).map(c=>CAPS[c].pfDes ?? {}));
+}
+
+// prefab 搬錨點(錨點挪 dx,dy、內容不動)：usage 的座標參數反向挪(沒寫的照預設值算，挪完寫進 pf)
+export function shiftPfCoords(pf, dx, dy, usages)
+{
+    const params = pfParams(usageOf(null, pf), usages);
+    for(const c of capsOf(usageOf(null, pf), usages))
+        for(const [k, axis] of Object.entries(CAPS[c].pfAxis ?? {}))
+        {
+            if(!(k in params)) {continue;}
+            const d = axis==='x' ? dx : dy;
+            if(d) {pf[k] = (pf[k] ?? params[k][1] ?? 0) - d;}
+        }
 }
 
 // 所有能力的 prefab 參數名（換 usage 時清掉不屬於新 usage 的）
