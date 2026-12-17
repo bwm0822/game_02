@@ -61,7 +61,8 @@ run('textures', async t => {
         return {
             missing: keys.filter(k => !tm.exists(k)),
             frames: Object.entries(tex.sheet).filter(([k, s]) => tm.get(k).frameTotal - 1 < 1).map(([k]) => k),
-            lazy: ['terrain_tiles_v2', 'Full', 'well_01'].filter(k => tm.exists(k)),
+            lazy: ['terrain_tiles_v2', 'Full', 'well_01'].filter(k => tm.exists(k) && !Object.values(d.DB._prefabDB).some(pf => (pf.parts ?? []).some(p => p.img?.split(':')[0] === k))),
+            lazyN: ['terrain_tiles_v2', 'Full', 'well_01'].filter(k => !Object.values(d.DB._prefabDB).some(pf => (pf.parts ?? []).some(p => p.img?.split(':')[0] === k))).length,
             cursors: tm.get('cursors').frameTotal - 1,
             pfMaps: Object.values(d.DB._prefabDB).flatMap(pf => (pf.parts ?? []).map(p => p.img?.split(':')[0]))
                 .filter(k => k && (tex.maps.image[k] || tex.maps.sheet[k]) && !tm.exists(k)),
@@ -70,7 +71,8 @@ run('textures', async t => {
     t.eq('textures.json 的圖開機都載好', boot.missing.join(','), '');
     t.eq('prefab.json 用到的 maps 圖開機就載好', boot.pfMaps.join(','), '');
     t.eq('spritesheet 都有切格', boot.frames.join(','), '');
-    t.eq('textures/maps/ 的圖開機不載', boot.lazy.join(','), '');
+    t.check('還有 prefab 沒用到的 maps 圖可以測', boot.lazyN > 0);
+    t.eq('textures/maps/ 的圖（prefab 沒用到的）開機不載', boot.lazy.join(','), '');
     t.eq('cursors 補邊後 14×13 格', boot.cursors, 182);
 
     // queueMaps（Preloader／sandbox 共用）：只排 maps 區有、還沒載的（Barrel 是一般圖、不排）
