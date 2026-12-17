@@ -1,9 +1,9 @@
 import fs from 'fs'
 import path from 'path'
-import {loadMap} from '../src/data/navgrid.js'
-import {checkMapRoles, isPortObj, portIssue, isPrefabObj, prefabIssue, typeIssue, isReadObj, readIssue} from '../src/data/mapcheck.js'
+import {loadMap, buildGrid} from '../src/data/navgrid.js'
+import {checkMapRoles, isPortObj, portIssue, isPrefabObj, prefabIssue, typeIssue, isReadObj, readIssue, isSideObj, sideIssue} from '../src/data/mapcheck.js'
 
-// 地圖檢查（同工具地圖分頁的 ⚠）：角色不存在／是玩家／站在地圖外、門指到不存在的地圖、prefab 不存在、作息 do 不在 work.json → 錯誤；具名 NPC、站在擋住的格子、門的落腳點找不到、work.json 沒有 prefab kind 對得到、物件／template 的 type 遊戲不認識 → 警告；有錯誤 exit code 1
+// 地圖檢查（同工具地圖分頁的 ⚠）：角色不存在／是玩家／站在地圖外、門指到不存在的地圖、prefab 不存在、作息 do 不在 work.json → 錯誤；具名 NPC、站在擋住的格子、門的落腳點找不到、work.json 沒有 prefab kind 對得到、物件／template 的 type 遊戲不認識、種植格左右都站不了人 → 警告；有錯誤 exit code 1
 const ASSETS = './public/assets';
 const MAP_DIR = `${ASSETS}/maps`;
 
@@ -63,6 +63,13 @@ for (const name of all)
     {
         const x = typeIssue(o, usages);
         if (x) report(x.level, `maps/${name}.json 物件 ${o.id}`, x.msg);
+    }
+    const sides = d.objs.filter(isSideObj);
+    const grid = sides.length ? buildGrid(d.map, d.tilesets, d.objs) : null;
+    for (const o of sides)
+    {
+        const x = sideIssue(o, d, grid);
+        if (x) report(x.level, `maps/${name}.json 物件 ${o.id}（種植格）`, x.msg);
     }
 }
 // template 沒放到地圖上也查 type

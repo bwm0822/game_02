@@ -204,6 +204,10 @@ run('種菜', async t => {
         await t.give('seed_carrot', 1);
         t.eq('有作物：不能撿', await plot(t, (d, o) => {o.sow(d.GM.player, 'seed_carrot'); return o._acts[d.GM.PICKUP];}), 'hide');
         t.eq('作物圖在 cropY', await plot(t, (d, o) => o._coms.farm._crop?.y), -14);
+        t.eq('種植箱只站左右施作（side lr）', await plot(t, (d, o) => {
+            const g = o.posG, pts = o.getPts(d.GM.player);
+            return `${o.side}|${pts.length > 0 && pts.every(q => q.y === g.y && Math.abs(q.x - g.x) === 32)}`;
+        }), 'lr|true');
         await t.gotoMap('m_04x05/house-02');
         await t.gotoMap('m/m_04x05');
         const back = await t.eval(d => {
@@ -217,6 +221,29 @@ run('種菜', async t => {
         await plot(t, async (d, o) => {await o.aEmit(d.GM.PICKUP, d.GM.player);});
         t.eq('收完變空：撿回包包', await has(t, 'planter'), p0 + 1);
     }
+
+    // 左右都是牆的格子放不下種植箱；別的東西(不是只站左右)照放
+    const corner = await t.eval(d => {
+        const gs = d.game.scene.getScene('GameScene'), map = gs.map, p = d.GM.player;
+        const [px, py] = map.worldToTile(p.x, p.y);
+        const tx = px + 2, ty = py, pt = map.tileToWorld(tx, ty);
+        if(map.getWeightByTile(tx, ty) !== d.GM.W.EMPTY) {return 'skip';}
+        const w = [tx - 1, tx + 1].map(x => map.getWeightByTile(x, ty));
+        const put = (x, v) => map.setWeight(map.tileToWorld(x, ty), v);
+        const can = (id) => {
+            const ent = {content:{id, count:1}, empty() {}};
+            gs.enterPlaceMode(d.DB.item(id), ent);
+            const ok = gs.isPlaceable(pt);
+            gs.exitPlaceMode();
+            return ok;
+        };
+        const open = can('planter');
+        put(tx - 1, 0); put(tx + 1, 0);
+        const r = [open, can('planter'), map.hasSide(tx, ty)];
+        put(tx - 1, w[0]); put(tx + 1, w[1]);
+        return r.join();
+    });
+    t.eq('種植箱：左右有地方站可放、左右都是牆放不下', corner, 'true,false,false');
 
     t.check('karen 賣種子／肥料／種植箱', await t.eval(d => ['carrot', 'cabbage', 'potato', 'tomato', 'onion', 'corn', 'wheat', 'rice', 'pumpkin'].map(c => `seed_${c}`).concat('fertilizer', 'planter').every(id => d.DB.role('karen').inv.storage.items.some(i => (i.id ?? i) === id))));
     const bench = await t.eval(d => d.GM.player.recipesAt('bench').map(([id]) => id).join());

@@ -320,12 +320,16 @@ export class GameObject extends Phaser.GameObjects.Container
     get stepOn() {return this._stepOn ?? false;}
     set stepOn(v) {this._stepOn = v;}
 
+    // 站哪裡施作(caps.js 的 side)：'lr'＝只站佔格左右(種植格)，null＝四周；Fixture 照能力設
+    get side() {return this._side ?? null;}
+    set side(v) {this._side = v;}
+
     // 可互動的點(陣列)：互動點＞踩上去＞站佔格旁邊
     getPts(mover)
     {
         if (this._pts) {return this._pts.map((p) => ({x: p.x + this.pos.x, y: p.y + this.pos.y}));}
         if(this.stepOn) {return [this.posG];}
-        return this.scene.map.getApproachEps(this.footprint(), mover?.bb.tile);
+        return this.scene.map.getApproachEps(this.footprint(), mover?.bb.tile, {side:this.side});
     }
 
     // 從 from 瞄準這個物件：身體上離 from 最近那一格的格心(近戰前撲、轉向、遠程、擊退方向)；

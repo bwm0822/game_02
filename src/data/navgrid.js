@@ -124,6 +124,7 @@ export function objectWeight(o)
 {
     if(o.caps?.includes('door')) {return W_DOOR;}    // 關著的門 NPC 撞到會打開(COM_Door)，路網當成可通行
     if(o.props.weight!=null) {return num(o.props.weight);}
+    if(o.pf?.weight!=null) {return num(o.pf.weight);}     // Tiled 屬性＞prefab＞預設(同 ItemView)
     if(o.type==='point' || o.type==='pickup' || o.type==='npc') {return 0;}
     return W_ITEM;
 }

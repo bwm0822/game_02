@@ -1,7 +1,7 @@
 // 地圖上的角色物件檢查（工具的地圖分頁、scripts/maps.js 共用）：type npc＋屬性 id 的物件
 // 位置照 RoleView._setAnchor()：有大小的物件（tile 物件以左下為原點、其他以左上）＝左下角＋roleFoot()（role.json 的 thumb，沒有＝左下角那一格的中心），點物件＝點本身＝root（站的那格）
-import {buildGrid, bodyOf, bodyTiles} from './navgrid.js';
-import {objTypes, usageOf, capsOf} from './caps.js';
+import {buildGrid, bodyOf, bodyTiles, placeObject, footprint} from './navgrid.js';
+import {objTypes, usageOf, capsOf, CAPS} from './caps.js';
 
 // 工具畫角色、點選用的大概範圍：寬 FIG.w、高 FIG.h，中心在錨點＋(0, FIG.cy)（站在錨點那格、往上兩格高）
 export const FIG = {w: 32, h: 64, cy: -16};
@@ -69,6 +69,18 @@ export function readIssue(o, prefabs, usages)
     if (!capsOf(usage, usages).includes('read')) return {level: 'warn', msg: `寫了 text 但 usage「${usage ?? ''}」沒有閱讀能力（用 sign），讀不到`};
     if (pf && !pf.zone) return {level: 'warn', msg: `寫了 text 但 prefab「${o.props.prefab}」沒有 zone，點不到`};
     return null;
+}
+
+// 只站左右施作的物件（caps.js 的 side 'lr'，種植格）：佔格左右都站不了人（牆、出界、擋路的物件；不算角色）＝警告，遊戲裡碰不到
+export const isSideObj = (o) => !!o.caps?.some(c => CAPS[c].side === 'lr');
+export function sideIssue(o, d, grid = null)
+{
+    const tw = d.map.tilewidth, th = d.map.tileheight, {posG, grid: g} = placeObject(o);
+    if (!g.w || !g.h) return null;
+    grid ??= buildGrid(d.map, d.tilesets, d.objs);
+    const f = footprint(posG, g, tw, th), ok = (x, y) => (grid[y]?.[x] ?? 0) > 0;
+    for (let y = f.y0; y <= f.y1; y++) if (ok(f.x0 - 1, y) || ok(f.x1 + 1, y)) return null;
+    return {level: 'warn', msg: `左右都站不了人（格 ${f.x0},${f.y0}），只能站左右施作，遊戲裡碰不到`};
 }
 
 // d＝navgrid 的 loadMap() 結果；回傳 [{level, oid（物件 id）, rid, tile, msg}]；grid 沒給就自己算（同路網：牆、物件佔住的格子＝0）

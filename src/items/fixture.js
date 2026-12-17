@@ -15,7 +15,7 @@ import {COM_Fish} from '../components/com_fish.js'
 import {COM_Farm} from '../components/com_farm.js'
 import {COM_Board} from '../components/com_board.js'
 import {COM_Level} from '../components/com_level.js'
-import {CAPS, capsOf, usageOf} from '../data/caps.js'
+import {CAPS, capsOf, usageOf, sideOf} from '../data/caps.js'
 import DB from '../data/db.js'
 
 const COMS = {chop:COM_Chop, mine:COM_Mine, harvest:COM_Harvest, read:COM_Read, bed:COM_Bed, storage:COM_Storage, lock:COM_Lock, door:COM_Door, lamp:COM_Lamp,
@@ -43,6 +43,7 @@ export default class Fixture extends GameObject
         this._usage = usageOf(this.objType, pf);
         this._caps = noCaps ? [] : capsOf(this.usage, DB.usages());
         if(this._caps.some(c=>CAPS[c].act)) {this.bb.interactive = true;}
+        this.side = noCaps ? null : sideOf(this.usage, DB.usages());
 
         this._caps.filter(c=>CAPS[c].pre).forEach(c=>this.addCom(new COMS[c]()));
         this.addCom(new ItemView(this.scene), {modify:true, ...viewCfg});

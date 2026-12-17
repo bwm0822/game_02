@@ -428,23 +428,24 @@ class Map
         return new cls(this.scene, from.x, from.y-32).init_runtime(content).falling(at);
     }
 
-    // 身體(體型 tile)貼著格子範圍 rect({x0,y0,x1,y1}) 時，錨點可以放的格子 [[tx,ty],…]：上下左右貼邊，diag＝再加四個斜角
-    ringEps(rect, tile, {diag=false}={})
+    // 身體(體型 tile)貼著格子範圍 rect({x0,y0,x1,y1}) 時，錨點可以放的格子 [[tx,ty],…]：上下左右貼邊，diag＝再加四個斜角，side:'lr'＝只有左右
+    ringEps(rect, tile, {diag=false, side=null}={})
     {
         const {x0,y0,x1,y1} = rect;
         const {tw=1, th=1, ax=0, ay=0} = tile ?? {};
         const out = [];
         const push = (bx,by)=>out.push([bx+ax, by-ay]);      // 身體左下格 → 錨點格
         for (let by = y0; by <= y1+th-1; by++) {push(x0-tw, by); push(x1+1, by);}
+        if(side==='lr') {return out;}
         for (let bx = x0-tw+1; bx <= x1; bx++) {push(bx, y0-1); push(bx, y1+th);}
         if(diag) {push(x0-tw, y0-1); push(x1+1, y0-1); push(x0-tw, y1+th); push(x1+1, y1+th);}
         return out;
     }
 
-    // mover 靠近 rect(目標佔的格子範圍)時，錨點的候選位置(世界座標)；整個身體站不下(有牆／出界)的不列
-    getApproachEps(rect, moverTile)
+    // mover 靠近 rect(目標佔的格子範圍)時，錨點的候選位置(世界座標)；整個身體站不下(有牆／出界)的不列；side 同 ringEps
+    getApproachEps(rect, moverTile, {side=null}={})
     {
-        return this.ringEps(rect, moverTile)
+        return this.ringEps(rect, moverTile, {side})
             .filter(([tx,ty])=>this.getWeightByTile(tx, ty, moverTile)>0)
             .map(([tx,ty])=>this.tileToWorld(tx, ty));
     }
@@ -551,11 +552,30 @@ class Map
         return this.getWeightByTile(tx,ty)>0 && !this.isBlocked(tx,ty);
     }
 
-    // 可以開墾(docs/farming.md「開墾」)：最上層 tile 有 till、沒被物件／角色佔(weight 跟空地一樣)、不擋
+    // 可以開墾(docs/farming.md「開墾」)：最上層 tile 有 till、沒被物件／角色佔(weight 跟空地一樣)、不擋、左右站得了人
     canTill(p)
     {
         const [tx,ty] = this.worldToTile(p.x,p.y);
-        return !!this.tillGrid?.[ty]?.[tx] && this.getWeightByTile(tx,ty)===GM.W.EMPTY && !this.isBlocked(tx,ty);
+        return !!this.tillGrid?.[ty]?.[tx] && this.getWeightByTile(tx,ty)===GM.W.EMPTY && !this.isBlocked(tx,ty) && this.hasSide(tx,ty);
+    }
+
+    // 不算角色的權重(地形＋固定物件)：判斷能不能施作，不受路過的角色(或玩家自己)影響
+    _staticWeight(tx,ty)
+    {
+        let w = this.getWeightByTile(tx,ty);
+        if(w<=0) {return w;}
+        this.scene.roles?.forEach(r=>{
+            if(!r.view?._grid || !r.view.weight) {return;}
+            const ts = r.tiles?.() ?? [this.worldToTile(r.x, r.y)];
+            if(ts.some(([x,y])=>x===tx && y===ty)) {w -= r.view.weight;}
+        });
+        return w;
+    }
+
+    // 1×1 格子(tx,ty)左右至少一邊站得了人(不算角色)：side 'lr' 的物件(種植格)才能開墾／放在這
+    hasSide(tx,ty)
+    {
+        return [tx-1, tx+1].some(x=>{const w = this._staticWeight(x,ty); return w>0 && w<GM.W.BLOCK && !this.isBlocked(x,ty);});
     }
 
     // 執行期建一個地圖物件(uid -1、跟著 runtime 存檔)；type＝Tiled type／usage，obj＝init_runtime 的參數

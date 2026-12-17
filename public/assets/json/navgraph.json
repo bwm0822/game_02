@@ -5141,7 +5141,7 @@
       },
       {
         "to": "m_04x05/trump-inn-f1:sit-1",
-        "cost": 10,
+        "cost": 11,
         "type": "walk"
       },
       {
@@ -5156,7 +5156,7 @@
       },
       {
         "to": "m_04x05/trump-inn-f1:sit-4",
-        "cost": 10,
+        "cost": 11,
         "type": "walk"
       },
       {
@@ -5176,7 +5176,7 @@
       },
       {
         "to": "m_04x05/trump-inn-f1:sit-8",
-        "cost": 6,
+        "cost": 7,
         "type": "walk"
       },
       {
@@ -5223,12 +5223,12 @@
       },
       {
         "to": "m_04x05/trump-inn-f1:sit-5",
-        "cost": 5,
+        "cost": 6,
         "type": "walk"
       },
       {
         "to": "m_04x05/trump-inn-f1:sit-6",
-        "cost": 7,
+        "cost": 8,
         "type": "walk"
       },
       {
@@ -5265,7 +5265,7 @@
       },
       {
         "to": "m_04x05/trump-inn-f1:sit-2",
-        "cost": 11,
+        "cost": 12,
         "type": "walk"
       },
       {
@@ -5275,7 +5275,7 @@
       },
       {
         "to": "m_04x05/trump-inn-f1:sit-4",
-        "cost": 11,
+        "cost": 12,
         "type": "walk"
       },
       {
@@ -5307,7 +5307,7 @@
     "m_04x05/trump-inn-f1:sit-1": [
       {
         "to": "m_04x05/trump-inn-f1:stair-up",
-        "cost": 10,
+        "cost": 11,
         "type": "walk"
       },
       {
@@ -5337,12 +5337,12 @@
       },
       {
         "to": "m_04x05/trump-inn-f1:sit-5",
-        "cost": 4,
+        "cost": 5,
         "type": "walk"
       },
       {
         "to": "m_04x05/trump-inn-f1:sit-6",
-        "cost": 4,
+        "cost": 5,
         "type": "walk"
       },
       {
@@ -5374,7 +5374,7 @@
       },
       {
         "to": "m_04x05/trump-inn-f1:trump-p1",
-        "cost": 11,
+        "cost": 12,
         "type": "walk"
       },
       {
@@ -5394,17 +5394,17 @@
       },
       {
         "to": "m_04x05/trump-inn-f1:sit-5",
-        "cost": 4,
+        "cost": 5,
         "type": "walk"
       },
       {
         "to": "m_04x05/trump-inn-f1:sit-6",
-        "cost": 4,
+        "cost": 5,
         "type": "walk"
       },
       {
         "to": "m_04x05/trump-inn-f1:sit-7",
-        "cost": 4,
+        "cost": 5,
         "type": "walk"
       },
       {
@@ -5456,12 +5456,12 @@
       },
       {
         "to": "m_04x05/trump-inn-f1:sit-6",
-        "cost": 4,
+        "cost": 5,
         "type": "walk"
       },
       {
         "to": "m_04x05/trump-inn-f1:sit-7",
-        "cost": 4,
+        "cost": 5,
         "type": "walk"
       },
       {
@@ -5478,7 +5478,7 @@
     "m_04x05/trump-inn-f1:sit-4": [
       {
         "to": "m_04x05/trump-inn-f1:stair-up",
-        "cost": 10,
+        "cost": 11,
         "type": "walk"
       },
       {
@@ -5488,7 +5488,7 @@
       },
       {
         "to": "m_04x05/trump-inn-f1:trump-p1",
-        "cost": 11,
+        "cost": 12,
         "type": "walk"
       },
       {
@@ -5518,7 +5518,7 @@
       },
       {
         "to": "m_04x05/trump-inn-f1:sit-7",
-        "cost": 4,
+        "cost": 5,
         "type": "walk"
       },
       {
@@ -5540,7 +5540,7 @@
       },
       {
         "to": "m_04x05/trump-inn-f1:door",
-        "cost": 5,
+        "cost": 6,
         "type": "walk"
       },
       {
@@ -5550,12 +5550,12 @@
       },
       {
         "to": "m_04x05/trump-inn-f1:sit-1",
-        "cost": 4,
+        "cost": 5,
         "type": "walk"
       },
       {
         "to": "m_04x05/trump-inn-f1:sit-2",
-        "cost": 4,
+        "cost": 5,
         "type": "walk"
       },
       {
@@ -5597,7 +5597,7 @@
       },
       {
         "to": "m_04x05/trump-inn-f1:door",
-        "cost": 7,
+        "cost": 8,
         "type": "walk"
       },
       {
@@ -5607,17 +5607,17 @@
       },
       {
         "to": "m_04x05/trump-inn-f1:sit-1",
-        "cost": 4,
+        "cost": 5,
         "type": "walk"
       },
       {
         "to": "m_04x05/trump-inn-f1:sit-2",
-        "cost": 4,
+        "cost": 5,
         "type": "walk"
       },
       {
         "to": "m_04x05/trump-inn-f1:sit-3",
-        "cost": 4,
+        "cost": 5,
         "type": "walk"
       },
       {
@@ -5669,17 +5669,17 @@
       },
       {
         "to": "m_04x05/trump-inn-f1:sit-2",
-        "cost": 4,
+        "cost": 5,
         "type": "walk"
       },
       {
         "to": "m_04x05/trump-inn-f1:sit-3",
-        "cost": 4,
+        "cost": 5,
         "type": "walk"
       },
       {
         "to": "m_04x05/trump-inn-f1:sit-4",
-        "cost": 4,
+        "cost": 5,
         "type": "walk"
       },
       {
@@ -5706,7 +5706,7 @@
     "m_04x05/trump-inn-f1:sit-8": [
       {
         "to": "m_04x05/trump-inn-f1:stair-up",
-        "cost": 6,
+        "cost": 7,
         "type": "walk"
       },
       {

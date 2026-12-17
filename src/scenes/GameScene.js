@@ -21,6 +21,7 @@ import Utility from '../core/utility.js'
 import DB from '../data/db.js'
 import {prefabGhost} from '../core/prefab.js'
 import Spot from '../items/spot.js'
+import {sideOf, usageOf} from '../data/caps.js'
 
 const PLACE_RANGE = 2;  // 放置範圍：玩家周圍 ±2 格(5x5)
 
@@ -773,7 +774,8 @@ export class GameScene extends Scene
         GM.player.wake?.();
         Ui.closeAll();
         this.clearPath();
-        this._placeData = {dat, ent};
+        const pf = dat.bb?.prefab ? DB.prefab(dat.bb.prefab) : null;
+        this._placeData = {dat, ent, side:sideOf(usageOf(dat.device?.type, pf), DB.usages())};
         Ui.setMode(UI.MODE.PLACE);
         UiCursor.hide();
         this._onPlaceEsc = ()=>{this.exitPlaceMode();};
@@ -786,13 +788,12 @@ export class GameScene extends Scene
             for(let tx=px-PLACE_RANGE; tx<=px+PLACE_RANGE; tx++)
             {
                 const {cx, cy} = this._tileCenter(tx, ty);
-                if(this.map.getWeight({x:cx, y:cy}) !== GM.W.EMPTY) {continue;}
+                if(!this._placeTileOk(tx, ty)) {continue;}
                 const {tileWidth:w, tileHeight:h} = this.map.map;
                 Utility.drawBlock(this._placeRange, {x:cx-w/2, y:cy-h/2, width:w, height:h});
             }
         }
 
-        const pf = dat.bb?.prefab ? DB.prefab(dat.bb.prefab) : null;
         this._placeGhost = (pf ? prefabGhost(this, pf) : Map.classOf(dat.device.type)?.ghost?.(this, ent.content))
             ?.setDepth(Infinity).setAlpha(0.5).setVisible(false);
     }
@@ -823,10 +824,17 @@ export class GameScene extends Scene
         return this._placeData?.dat.bb?.prefab ? {cx, cy:cy + this.map.map.tileHeight/2} : {cx, cy};
     }
 
+    // 空地；只站左右施作的(種植箱，caps.js 的 side)左右至少一邊要站得了人
+    _placeTileOk(tx, ty)
+    {
+        if(this.map.getWeightByTile(tx, ty) !== GM.W.EMPTY) {return false;}
+        return this._placeData?.side!=='lr' || this.map.hasSide(tx, ty);
+    }
+
     isPlaceable(pt)
     {
-        if(this.map.getWeight(pt) !== GM.W.EMPTY) {return false;}
         const [tx, ty] = this.map.worldToTile(pt.x, pt.y);
+        if(!this._placeTileOk(tx, ty)) {return false;}
         const [px, py] = this.map.worldToTile(GM.player.x, GM.player.y);
         return Math.abs(tx - px) <= PLACE_RANGE && Math.abs(ty - py) <= PLACE_RANGE;
     }

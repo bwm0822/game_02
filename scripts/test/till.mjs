@@ -86,6 +86,32 @@ run('開墾', async t => {
         return ok;
     }, pt), '');
     t.eq('鋤頭還在（不消耗）', await has(t, 'hoe'), 1);
+    const lr = (pts, c) => pts.length > 0 && pts.every(q => q.y === c.y && Math.abs(q.x - c.x) === 32);
+    t.eq('田只站左右施作（side lr）', await t.eval((d, pt) => {
+        const f = window.__till, pts = f.getPts(d.GM.player);
+        return `${f.side}|${pts.length > 0 && pts.every(q => q.y === pt.y && Math.abs(q.x - pt.x) === 32)}`;
+    }, pt), 'lr|true');
+    const pt2 = await findTill(t);
+    t.check('開墾的 Spot 只站左右', await t.eval((d, pt, src) => {
+        const Spot = d.Ui.get(d.UI.TAG.OPTION).ent?.constructor;
+        return (0, eval)(src)(new Spot(d.game.scene.getScene('GameScene'), pt).getPts(d.GM.player), pt);
+    }, pt2, lr.toString()), '');
+    const sides = await t.eval((d, pt) => {
+        const map = d.game.scene.getScene('GameScene').map, p = d.GM.player;
+        const [tx, ty] = map.worldToTile(pt.x, pt.y);
+        const L = map.tileToWorld(tx - 1, ty), R = map.tileToWorld(tx + 1, ty);
+        const w = [map.getWeight(L), map.getWeight(R)];
+        const x0 = p.x, y0 = p.y;
+        map.setWeight(L, 0); map.setWeight(R, 0);
+        const walls = p.canTill(pt);
+        map.setWeight(L, w[0]);
+        p.removeWeight(); p.x = L.x; p.y = L.y; p.addWeight();
+        const onLeft = p.canTill(pt);
+        p.removeWeight(); p.x = x0; p.y = y0; p.addWeight();
+        map.setWeight(R, w[1]);
+        return [walls, onLeft].join();
+    }, pt2);
+    t.eq('左右都是牆：不能開墾；玩家站左邊、右邊是牆：可以（不算角色）', sides, 'false,true');
     t.eq('存檔：runtime 寫 prefab（沒有 id）', await plot(t, (d, o) => {
         const r = d.Record.game.scenes['m_04x05']?.runtime ?? (d.Record.game.scenes['m/m_04x05']?.runtime);
         return JSON.stringify({type:o.objType, prefab:o._rtPrefab, id:o._rtId});

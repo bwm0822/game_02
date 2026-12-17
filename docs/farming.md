@@ -19,14 +19,22 @@
 
 左鍵順序＝收成＞播種＞澆水＞觀察（澆過水左鍵是觀察，不會一不小心施肥）。
 
+### 只站左右施作（2026-12-17）
+
+種植格（三種都是）上的**所有動作**（播種、澆水、施肥、收成、觀察、剷平、撿種植箱）跟開墾，都只能站在格子的**左邊或右邊**（側面揮鋤頭／倒水動畫才逼真），不站上下：
+
+- 能力宣告：`caps.js` 的 `CAPS.farm.side:'lr'`（`sideOf(usage)`），`Fixture` 設 `root.side`，`GameObject.getPts()` 照它叫 `map.getApproachEps(rect, tile, {side})`→`ringEps(…, {side:'lr'})` 只列左右；開墾的 `Spot` 也是 `'lr'`。
+- **左右都站不了＝不能做**（不退回上下）：右鍵空地不出「開墾」（`map.canTill()` 多看 `map.hasSide()`）、種植箱放置模式不給放（`GameScene._placeTileOk()`，綠色範圍也不畫那格）、Tiled 擺的種植格 `node scripts/maps.js` 警告（`mapcheck.js` 的 `sideIssue()`）。
+- 「站得了」**只看地形＋固定物件，不算角色**（`map._staticWeight()` 扣掉站在那格的角色 weight）：玩家自己站在旁邊、NPC 路過都不影響能不能做；真的走過去才照當下找路，一邊有人就走另一邊。並排的田站得上去（`weight:4`），一排田照樣能從隔壁那塊施作。
+
 ### 開墾／剷平（2026-12-17）
 
 第三種種植格＝**自己開的田**：
 
 1. 跟 musk 買鋤頭（item `hoe`，`CAT_EQUIP`＋`cat_sub:["hoe"]`，20 金，圖暫借十字鎬）。手上或包包有就算（同斧頭／十字鎬，用的時候自動暫拿），不消耗。
 2. **右鍵空地**（沒指著物件、一般模式、玩家閒著）：這格能開墾才跳選單「開墾」，不能就什麼都不做（不跳反灰選單）。
-3. 能開墾＝這格**最上層非空的圖塊**在 tileset 有 `till:true`（`terrain_tiles_v2.tsj` 標了純草地＋純泥土的中心格，過渡邊／懸崖／棧板／水沒標），而且沒被物件或角色佔（weight＝空地）、不擋。
-4. 選「開墾」＝走到那格旁邊、揮一下（1 回合），原地長出一格田：usage `tilled`（`farm`＋`level`）、prefab `field-tilled`（圖先抄 `field-01`），跟著 runtime 存檔（`{x,y,type:'tilled',prefab:'field-tilled'}`，沒有 item id；錨點同 `field-01` 在格子上緣，2026-12-17 從底邊改過來，之前存檔的開墾田會掉一格、剷平重開）。永遠留著、不限數量。
+3. 能開墾＝這格**最上層非空的圖塊**在 tileset 有 `till:true`（`terrain_tiles_v2.tsj` 標了純草地＋純泥土的中心格，過渡邊／懸崖／棧板／水沒標），而且沒被物件或角色佔（weight＝空地）、不擋、左右至少一邊站得了人（見上面「只站左右施作」）。
+4. 選「開墾」＝走到那格左邊或右邊、揮一下（1 回合），原地長出一格田：usage `tilled`（`farm`＋`level`）、prefab `field-tilled`（圖先抄 `field-01`），跟著 runtime 存檔（`{x,y,type:'tilled',prefab:'field-tilled'}`，沒有 item id；錨點同 `field-01` 在格子上緣，2026-12-17 從底邊改過來，之前存檔的開墾田會掉一格、剷平重開）。永遠留著、不限數量。
 5. 田右鍵「**剷平**」：要鋤頭，走過去揮一下，整個物件移除（底下的圖塊從頭到尾沒改過）。有作物先跳確認（作物名），作物直接沒了；空田不問。村子 Tiled 的田（`plot`）沒有剷平。
 
 ## 2. 資料
@@ -95,7 +103,9 @@
 | 檔案 | 內容 |
 |---|---|
 | `src/components/com_farm.js` | `COM_Farm`：狀態 `{seed, at, grow, water, fert, round}`、補算、動作、作物圖、觀察狀態、存讀 |
-| `src/data/caps.js` | `CAPS.farm`（`act`、`pf.cropY`） |
+| `src/data/caps.js` | `CAPS.farm`（`act`、`side:'lr'`、`pf.cropY`）、`sideOf()` |
+| `src/core/gameobject.js` | `root.side`：`getPts()` 傳給 `getApproachEps()` |
+| `src/data/mapcheck.js` | `isSideObj()`／`sideIssue()`：種植格左右都站不了人＝警告（`scripts/maps.js`）；`navgrid.js` 的 `objectWeight()` 也讀 prefab 的 `weight`（同遊戲） |
 | `src/items/fixture.js` | `COMS.farm` |
 | `src/components/com_pickable.js` | pickup 看 `root.canPickup?.()` |
 | `src/scenes/GameScene.js` | `sow(plot)`（同 `fill()`：開包包＋只亮 `grow`＋`Ui.setMode(UI.MODE.SOW, plot)`）、聽 `send('sow')` |
@@ -106,10 +116,10 @@
 | `src/core/setting.js` | `GM.REAP/SOW/WATER/FERT`（ORDER 在 FISH 後面）、`UI.MODE.SOW` |
 | `src/ui/uicursor.js` | `reap`／`sow`／`water` 游標 |
 | `src/ui/uidebuger.js` | `grow [天數]`：玩家 2 格內有作物的直接長 n 天；`till`：上下左右第一個能開墾的格子直接開 |
-| `src/manager/map.js` | `tillGrid`（建圖時照最上層 tile 的 `till`）、`canTill(pt)`、`addRuntime(type, x, y, obj)` |
+| `src/manager/map.js` | `tillGrid`（建圖時照最上層 tile 的 `till`）、`canTill(pt)`、`hasSide(tx,ty)`／`_staticWeight()`（不算角色）、`ringEps({side})`、`addRuntime(type, x, y, obj)` |
 | `src/components/com_till.js` | `COM_Till`（玩家）：`root.canTill(pt)`／`root.till(pt)`／`root.takeTool(cat)`（拿出工具＝回傳放下函式，沒有＝null＋訊息） |
 | `src/components/com_level.js` | `COM_Level`（能力 `level`）：act `level`，`root.level(taker)` |
-| `src/items/spot.js` | `Spot`：空地一格（不是 GameObject），右鍵選單的目標，`getPts()`＝四鄰、`aEmit('till')` 轉給玩家 |
+| `src/items/spot.js` | `Spot`：空地一格（不是 GameObject），右鍵選單的目標，`getPts()`＝左右兩格、`aEmit('till')` 轉給玩家 |
 | `src/scenes/GameScene.js` | `groundOption(pointer)`（右鍵空地）、聽 `send('confirm', msg, cb)`（元件要問是非題） |
 | `src/items/fixture.js` | `init_runtime({prefab})`：沒有道具、直接給 prefab 的 runtime 物件，存檔寫 `prefab` |
 
