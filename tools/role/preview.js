@@ -124,6 +124,16 @@ async function draw(cv, r, items, pdb, st)
         n++;
     });
 
+    // 武器／手持道具的噴發點（equip.tip，只看；試穿分頁才能拖）
+    if (show.tip) parts.forEach((pt, i) => {
+        if (!frames[i] || !HD.hasTip(pt.k) || pt.sprite !== pt.p.sprite) return;
+        g.save();
+        g.translate(vc.x, vc.y);
+        if (P.flip) g.scale(-1, 1);
+        HD.drawTip(g, HD.tipAt(pt.p, frames[i].f.w, frames[i].f.h), 1 / K, {set: !!pt.p.tip});
+        g.restore();
+    });
+
     // 可拖的 body 支點十字（opt.pivots，有勾顯示的）：滑過／拖著變粗
     if (st?.pivots)
     {

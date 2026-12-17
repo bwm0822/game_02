@@ -501,6 +501,39 @@ run('item', async t => {
     t.eq('手腕位移：不是數字／多的 key 警告', wr.warn, 2);
     t.eq('手腕位移：undo', wr.undo, false);
 
+    // 噴發點 equip.tip（nums arr、選填）：只有武器／手持道具的加欄位有；寫成 [u,v]、空的補預設、刪除鈕刪掉、亂填警告
+    const tp = await t.page.evaluate(() => {
+        const ie = window.__ie, S = ie.S, out = {};
+        const inp = (k) => document.querySelector(`#view input[data-k="${k}"]`);
+        const fire = (k, v) => {const el = inp(k); el.value = v; el.dispatchEvent(new Event('change'));};
+        const opts = () => [...(document.querySelector('#view select[data-k="equip.#add"]')?.options ?? [])].map(o => o.value);
+        const add = (f) => {const s = document.querySelector('#view select[data-k="equip.#add"]'); s.value = f; s.dispatchEvent(new Event('change'));};
+        const helm = Object.keys(S.items).find(id => S.items[id].cat === 'CAT_HELMET' && S.items[id].equip);
+        const wp = Object.keys(S.items).find(id => S.items[id].cat === 'CAT_WEAPON' && S.items[id].equip && !S.items[id].equip.tip);
+        S.view = 'form'; S.json = false; S.sel = helm; ie.render(); S.open.equip = true; ie.render();
+        out.helm = opts().includes('tip');
+        S.sel = wp; ie.render(); S.open.equip = true; ie.render();
+        out.weapon = [opts().includes('tip'), !!inp('equip.tip.u')];
+        add('tip');
+        out.ph = [inp('equip.tip.u').placeholder, inp('equip.tip.v').placeholder];
+        fire('equip.tip.u', '1');
+        out.one = JSON.stringify(S.items[wp].equip.tip);
+        fire('equip.tip.v', '0.2');
+        out.two = JSON.stringify(S.items[wp].equip.tip);
+        out.ok = ie.validate(wp).some(w => w.includes('equip.tip'));
+        document.querySelector('#view button[data-del="equip.tip"]').click();
+        out.del = ['tip' in S.items[wp].equip, !!inp('equip.tip.u')];
+        ie.set(wp, ['equip', 'tip'], {u: 1});
+        out.warn = ie.validate(wp).some(w => w.includes('equip.tip 應該是 [u, v]'));
+        ie.undo(); ie.undo(); ie.undo(); ie.undo();
+        out.undo = 'tip' in S.items[wp].equip;
+        return out;
+    });
+    t.eq('噴發點：護具不列、武器加欄位有、沒值不顯示', JSON.stringify([tp.helm, tp.weapon]), JSON.stringify([false, [true, false]]));
+    t.eq('噴發點：灰字＝預設上緣中間', JSON.stringify(tp.ph), JSON.stringify(['0.5', '0']));
+    t.eq('噴發點：只填 u＝[u, 預設 v]、再填 v', JSON.stringify([tp.one, tp.two]), JSON.stringify(['[1,0]', '[1,0.2]']));
+    t.eq('噴發點：合法不警告、刪除鈕刪掉藏回去、不是陣列警告、undo', JSON.stringify([tp.ok, tp.del, tp.warn, tp.undo]), JSON.stringify([false, [false, false], true, false]));
+
     // 選填的 equip 子欄位（女版 f／後片 back／藏頭髮 hideHair）：沒值不顯示（護具也是）、框裡「加欄位」叫出來、空列刪除收回去、有值刪除鈕刪值藏回去
     const fv = await t.page.evaluate(() => {
         const ie = window.__ie, S = ie.S, out = {};

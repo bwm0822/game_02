@@ -19,13 +19,20 @@ run('fit', async t => {
             await p;
             return seen;
         };
-        const fire = (k, v) => {const el = document.querySelector(`[data-k="${k}"]`); el.value = v; el.dispatchEvent(new Event('change'));};
+        const fire = (k, v) => {
+            const el = document.querySelector(`[data-k="${k}"]`);
+            if (!el) throw new Error(`找不到欄位 ${k}`);
+            el.value = v; el.dispatchEvent(new Event('change'));
+        };
         const isDirtyNow = () => !$('dirty').hidden;
         const drawn = async () => {await F.drawPreview(); return +document.querySelector('#pv canvas').dataset.drawn;};
 
         // guard-1 補前後手（紙娃娃型、wristF 有東西）、它的 body（rogue）補前手腕支點
         const roleObj = await (await fetch('/assets/json/role.json')).json();
-        Object.assign(roleObj['guard-1'], {handF: 'hand-man', handB: 'hand-man'});
+        // 原裝／身體固定成測試假設的樣子（實際 guard-1 改穿守衛鎖甲、body-man 也不會弄壞測試）
+        Object.assign(roleObj['guard-1'], {handF: 'hand-man', handB: 'hand-man', body: 'rogue', inv: {equips: ['sword-1', 'helmet_01', 'chest_01']}});
+        delete roleObj['guard-1'].head;
+        out.rogueN = Object.values(roleObj).filter(v => v.body === 'rogue').length;
         const origRole = JSON.stringify(roleObj, null, 2);
         // helmet_01 拿掉 x：後面打不是數字的 x 要是「沒寫的欄位不動」
         const itemObj = await (await fetch('/assets/json/item.json')).json();
@@ -64,7 +71,7 @@ run('fit', async t => {
 
         // 選角色不帶裝備，「穿原裝」才帶入
         F.select('guard-1');
-        // 「顯示 ▾」：點開跳面板、六項預設不勾、點外面收起來
+        // 「顯示 ▾」：點開跳面板、七項（錨點 grid zone 三個支點 噴發點）預設不勾、點外面收起來
         const menu = () => {document.querySelector('#pv .showbtn').click(); return document.querySelector('.showpop');};
         const outside = () => document.body.dispatchEvent(new PointerEvent('pointerdown', {bubbles: true}));
         out.opts = [document.querySelector('#pv .showbtn').textContent, [...menu().querySelectorAll('input')].map(c => c.checked)];
@@ -284,6 +291,25 @@ run('fit', async t => {
         out.wristOfs.push('wristF' in swEq(), 'wristB' in swEq());
         document.querySelector('#view .dragmode [data-drag=body]').click();
         S.cur = 'CAT_HELMET'; F.render();
+
+        // 噴發點 equip.tip：沒勾不畫；勾了畫在預設（上緣中間）、空心；拖＝寫 [u,v]、點跟著游標、一筆 undo
+        {
+            const HD = await import('/tools/common/handles.js');
+            await F.drawPreview();
+            out.tip = [(F.geo.tips ?? []).length];
+            menu().querySelector('[data-show=tip]').click(); outside();
+            await F.drawPreview();
+            const t0 = F.geo.tips.find(t => t.cat === 'CAT_WEAPON'), {f} = await F.IC.frameOf(swd().sprite);
+            const d0 = HD.tipAt({...swd(), tip: undefined}, f.w, f.h);
+            out.tip.push(!!t0, !!t0 && Math.hypot(t0.at.x - d0.x, t0.at.y - d0.y) < 0.01, 'tip' in swEq());
+            const {at, ptr} = cvs();
+            ptr('pointerdown', at(t0.at.x, t0.at.y)); ptr('pointermove', at(t0.at.x + 3, t0.at.y + 2)); ptr('pointerup', at(t0.at.x + 3, t0.at.y + 2));
+            const tip = swEq().tip, now = tip && HD.tipAt(swd(), f.w, f.h);
+            out.tip.push(Array.isArray(tip) && tip.length === 2, !!now && Math.hypot(now.x - t0.at.x - 3, now.y - t0.at.y - 2) < 1);
+            F.undo();
+            out.tip.push('tip' in swEq());
+            menu().querySelector('[data-show=tip]').click(); outside();
+        }
 
         // 動畫模式：pose.js 算時間軸、加影格、畫布拖拉、改名、播放暫停
         const A = () => S.doc['anim.json'].data;
@@ -640,12 +666,12 @@ run('fit', async t => {
     t.eq('一打開不選角色、左欄全部摺起來', JSON.stringify(r.defFold), JSON.stringify([null, 0]));
     t.check('清單只列紙娃娃型角色', r.list[0] === r.list[1], JSON.stringify(r.list));
     t.eq('樹同角色分頁：kind ▸ 子分類、沒有右鍵選單', JSON.stringify(r.tree), JSON.stringify([true, true, true]));
-    t.eq('「顯示 ▾」六項預設不勾、點外面收起來', JSON.stringify(r.opts), JSON.stringify(['顯示（0）▾', Array(6).fill(false), true]));
+    t.eq('「顯示 ▾」七項預設不勾、點外面收起來', JSON.stringify(r.opts), JSON.stringify(['顯示（0）▾', Array(7).fill(false), true]));
     t.eq('支點沒勾顯示拖不動；勾三個記住', JSON.stringify(r.hiddenPivot), JSON.stringify([false, '顯示（3）▾', '{"neck":true,"wristF":true,"wristB":true}']));
     t.eq('選角色不帶原裝', r.slots0, '{}');
     t.eq('穿原裝', r.slots, JSON.stringify({CAT_WEAPON: 'sword-1', CAT_HELMET: 'helmet_01', CAT_CHESTPLATE: 'chest_01'}));
     t.eq('右鍵只選中該格、不開視窗', JSON.stringify(r.rclick), JSON.stringify(['CAT_CHESTPLATE', false]));
-    t.eq('每格正下方一條透明度', r.bars, 5);
+    t.eq('每格正下方一條透明度', r.bars, 6);
     t.eq('透明度：只改那格、預覽套用、不算修改', JSON.stringify(r.alpha.slice(0, 4)), JSON.stringify([0.4, 0.4, false, false]));
     t.eq('換角色裝備、透明度保留', JSON.stringify(r.keep), JSON.stringify([true, 0.4, '40']));
     t.eq('透明度 100% 刪掉', r.alpha[4], false);
@@ -656,15 +682,16 @@ run('fit', async t => {
     t.check('換上手套多畫一張、藏兩隻手', r.gloves[0]);
     t.eq('換裝不寫回 inv.equips', r.gloves[1], JSON.stringify(['sword-1', 'helmet_01', 'chest_01']));
     t.check('挑選視窗只列有 equip 的道具（含卸下）', r.slotOpts.every(n => n >= 2), JSON.stringify(r.slotOpts));
-    t.eq('只有靴子格是空的剪影', r.slotIcons, 1);
+    t.eq('只有靴子格、道具格是空的剪影', r.slotIcons, 2);
     t.eq('點 icon 穿上、關窗、選中該格', JSON.stringify(r.boots), JSON.stringify(['boots_01', false, 'CAT_BOOTS', true]));
     t.eq('卸下', r.unequip, false);
     t.eq('改裝備寫 item.json', r.equipY, 5);
     t.eq('改部件寫 part.json', r.bodyX, -2);
-    t.eq('部位標共用幾個角色', r.shared, '（共用 5 個角色）');
+    t.eq('部位標共用幾個角色', r.shared, `（共用 ${r.rogueN} 個角色）`);
     t.eq('支點：只填 x 補 y、拖十字寫 body、undo、清空刪掉、三列', JSON.stringify(r.pivot), JSON.stringify(['{"x":3,"y":0}', '{"x":2,"y":5}', false, false, 3]));
     t.eq('支點 a：武器跟著轉、清空 a 只刪 a', JSON.stringify(r.rotA), JSON.stringify([90, '{"x":-13,"y":20,"a":90}', '{"x":-13,"y":20}']));
     t.eq('武器手腕位移：寫 equip、武器跟著移、兩列、拖十字寫武器、脖子不動、清空刪掉', JSON.stringify(r.wristOfs), JSON.stringify(['{"x":5}', 5, 2, '{"x":2,"y":3}', false, true, '{"x":5,"a":90}', '{"x":-13,"y":20}', false, false]));
+    t.eq('噴發點：沒勾不畫、勾了在預設位置、拖寫 equip.tip 跟著游標、一筆 undo', JSON.stringify(r.tip), JSON.stringify([0, true, true, false, true, true, false]));
     t.eq('畫布上的部件不理滑鼠：游標不變、點拖不選不改；表格列選身體、點空白不取消',
         JSON.stringify(r.pickUi), JSON.stringify(['', true, 'CAT_WEAPON', true, 'body', 'body', 'body']));
     t.eq('滑過十字／把手 hover、游標、移出清掉', JSON.stringify(r.hover), JSON.stringify(['wristF', 'move', 'wristF', true, null]));

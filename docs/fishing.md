@@ -31,7 +31,7 @@
 **prefab.json `pond-01`**：4×3 格水（`terrain_tiles_v2:153`）、錨點在水面上緣中間、`hoverPoly` 切角八邊形、岸邊 14 個 `pts`；放在 `m_04x06` 的 `obj` 層（錨點格 (54, 6)）。
 
 **item.json**：
-- 魚竿 `fishing_rod`：`CAT_EQUIP`、`cat_sub:["rod"]`、`rod:{range, speed, tip?}`（拋竿範圍格數、釣魚中每回合 ms、竿頭＝魚竿圖上的比例 `[u,v]`，沒寫＝`[0.5,0]` 上緣中間）；釣線每幀從竿頭（`root.itemTip(id, tip)`＝手上那件道具圖上一點的世界座標）畫到浮標
+- 魚竿 `fishing_rod`：`CAT_EQUIP`、`cat_sub:["rod"]`、`rod:{range, speed}`（拋竿範圍格數、釣魚中每回合 ms）；竿頭＝`equip.tip`（噴發點，道具通用，魚竿圖上的比例 `[u,v]`，沒寫＝`[0.5,0]` 上緣中間；2026-12-17 從 `rod.tip` 搬過來，道具編輯器填數字、試穿分頁拖點）；釣線每幀從竿頭（`root.itemTip(id, tip)`＝手上那件道具圖上一點的世界座標）畫到浮標
 - 魚：`fish:{size, bite, window}`——`size` 1～3（魚影長＝8＋size×6 px）、`bite` 每回合咬鉤機率、`window` 反應窗 ms
 
 | 魚 | size | bite | window | 出現 |

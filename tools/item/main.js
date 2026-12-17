@@ -53,6 +53,10 @@ function checkVal(def, v, where, out)
         else if (def.type === 'int' && !Number.isInteger(v)) out.push(`${where} 應該是整數：${v}`);
     }
     else if (def.type === 'enum' && !def.options.includes(v)) out.push(`${where} 不認識的值：${v}`);
+    else if (def.type === 'nums' && def.arr)
+    {
+        if (!Array.isArray(v) || v.length !== def.keys.length || v.some(n => typeof n !== 'number')) out.push(`${where} 應該是 [${def.keys.join(', ')}]：${str(v)}`);
+    }
     else if (def.type === 'nums')
     {
         if (!isObj(v)) out.push(`${where} 應該是 {${def.keys.join(', ')}}：${str(v)}`);

@@ -834,6 +834,20 @@ async function drawPreview()
         });
     }
 
+    // 武器／道具格的噴發點（equip.tip，「顯示 ▾」勾了才畫）：跟著手腕姿勢；擺放分頁可拖（geo.tips）
+    const tips = [];
+    if (show.tip) parts.forEach((pt, i) => {
+        const fr = frames[i];
+        if (!fr || !pt.main || !HD.hasTip(pt.k)) return;
+        const inOther = on && pt.node === on, w = inOther ? ow : tr && pt.node === wn ? wr : null;
+        const at = HD.tipAt(pt.p, fr.f.w, fr.f.h);
+        tips.push({cat: pt.k, p: pt.p, f: fr.f, at});
+        local(() => {
+            if (w) {const pv = inOther ? op : wp; g.translate(w.x, w.y); g.rotate(rad(w.angle - pv.a)); g.translate(-pv.x, -pv.y);}
+            HD.drawTip(g, at, px, {set: !!pt.p.tip, on: (drag?.tip ?? hover) === `tip:${pt.k}`});
+        });
+    });
+
     if (tr && grp.length)
     {
         // 半透明殘影：各排自己的影格（pose.js 補的「停住等」那格不畫）
@@ -886,7 +900,7 @@ async function drawPreview()
         if (S.doc['part.json'].data[bodyId()]) local(() => {
             for (const k of PIVOTS) if (show[k]) HD.drawCross(g, k, pts[k], px, {on: k === live, locked: !dragKeys().includes(k)});
         });
-        geo = {vc: gvc, K, flip, rig, pts, hds};
+        geo = {vc: gvc, K, flip, rig, pts, hds, tips};
     }
     else geo = null;
 
@@ -928,9 +942,12 @@ function onDown(e)
 // 擺放分頁拖 body 的支點十字：寫基準（不分男女）；切到武器時拖的是武器 equip 的手腕位移（男女共用，脖子不能拖）
 // 拖十字＝移位置、拖白點＝轉角度 a（Shift 吸 15°）
 const dragKeys = () => dragWeapon() ? wristKeys() : PIVOTS;
+// 噴發點優先（點小、疊在道具上）；k＝'tip:<cat>'
 function pivotHit(l)
 {
     const near = (p, r) => Math.hypot(l.x - p.x, l.y - p.y) <= r / geo.K;
+    const t = (geo.tips ?? []).find(t => near(t.at, 7));
+    if (t) return {k: `tip:${t.cat}`, kind: 'tip', t};
     const keys = dragKeys().filter(k => show[k]);
     const k = keys.find(k => near(geo.hds[k], 8));
     if (k) return {k, kind: 'nodeRot'};
@@ -950,7 +967,7 @@ let hover = null;
 function onHoverPivot(e)
 {
     const l = geo?.hds ? toLocal(e) : null, hit = l && pivotHit(l);
-    e.currentTarget.style.cursor = hit ? (hit.kind === 'node' ? 'move' : HD.ROT_CURSOR) : '';
+    e.currentTarget.style.cursor = hit ? (hit.kind === 'nodeRot' ? HD.ROT_CURSOR : 'move') : '';
     const h = hit?.k ?? null;
     if (h === hover) return;
     hover = h;
@@ -968,6 +985,16 @@ function onLeave(e)
 function onDownFit(e)
 {
     const w = dragWeapon(), l = toLocal(e), hit = pivotHit(l);
+    // 噴發點：寫道具 equip.tip 的基準（圖片上的位置，不分男女）
+    if (hit?.kind === 'tip')
+    {
+        const it = items()[S.slots[hit.t.cat]];
+        if (!it) return;
+        if (e.isTrusted) e.currentTarget.setPointerCapture(e.pointerId);
+        const path = ['equip', 'tip'];
+        drag = {kind: 'tip', tip: hit.k, t: hit.t, l, p: it, path, orig: structuredClone(getAt(it, path))};
+        return;
+    }
     const p = w ? items()[wristId()] : parts()[bodyId()];
     if (!hit || !p) return;
     if (e.isTrusted) e.currentTarget.setPointerCapture(e.pointerId);
@@ -995,7 +1022,8 @@ function onMove(e)
     if (!drag) return onHoverPivot(e);
     const l = toLocal(e), {kind, an, key, orig} = drag, [dx, dy] = [l.x - drag.l.x, l.y - drag.l.y];
     // 第一次拖（還沒有這個支點）帶上目前的角度
-    if (kind === 'nodeRot') rotNode(e, l);
+    if (kind === 'tip') setAt(drag.p, drag.path, HD.tipFrom(drag.t.p, drag.t.f.w, drag.t.f.h, l));
+    else if (kind === 'nodeRot') rotNode(e, l);
     else if (kind === 'node') setAt(drag.p, drag.path, {...(drag.orig ?? (drag.from.a ? {a: drag.from.a} : {})), x: r1(drag.from.x + dx), y: r1(drag.from.y + dy)});
     else if (kind === 'pivot') an.pivot = {x: r1(orig.x + dx), y: r1(orig.y + dy)};
     else if (kind === 'move')
@@ -1019,7 +1047,7 @@ function onUp()
     if (!drag) return;
     const {kind, an, key, orig, p, path} = drag;
     drag = null;
-    if (kind === 'node' || kind === 'nodeRot')
+    if (kind === 'node' || kind === 'nodeRot' || kind === 'tip')
     {
         const v = structuredClone(getAt(p, path));
         setAt(p, path, orig);

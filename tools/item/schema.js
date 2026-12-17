@@ -1,7 +1,7 @@
 // item.json 的欄位定義：表單、總覽表、檢查都看這份；沒列到的 key 不會被丟掉（道具層級進原始 JSON 區、effect 進額外欄位）
 // type：text / textarea / int / num / bool / enum（下拉，options 固定）/ list（自由輸入＋建議）/ tags（字串陣列）
 //       icon / sprite（選圖器）/ itemref（道具 id）/ color（0xRRGGBB 整數）/ obj（fields 子欄位）/ effects
-//       nums（一排數字存成物件，keys 是哪幾格，如 {x, y, a}；types:{key: 型別} 那格改用別的型別、不掛小標籤）
+//       nums（一排數字存成物件，keys 是哪幾格，如 {x, y, a}；types:{key: 型別} 那格改用別的型別、不掛小標籤；arr:true＝存成陣列 [..]、step＝步進）
 // obj 子欄位的 opt（選填）：沒值就不畫（key 還是算認得的，不會進「其他」），從框裡的「加欄位」叫出來，有值時列尾有「刪除」
 // obj 子欄位的 hint(o)：o 是整個 obj，回傳空格的灰字
 
@@ -60,6 +60,9 @@ export const FIELDS = {
         hideHand: {label: '藏手', type: 'bool', opt: true, offer: (it) => it.cat === 'CAT_GLOVES'},
         hand: {label: '拿在', type: 'enum', options: ['', 'B'], names: {'': '前手（預設）', B: '後手'}, opt: true, offer: (it) => it.cat === 'CAT_WEAPON' || it.cat === 'CAT_EQUIP'},
         wristF: {label: '前手腕', ...XYA}, wristB: {label: '後手腕', ...XYA},
+        // 噴發點＝道具圖上一點 [u,v]（原圖比例，0,0＝左上，沒寫＝上緣中間）：澆水器的壺嘴、釣竿的竿頭；右欄預覽畫點，試穿分頁可拖
+        tip: {label: '噴發點', type: 'nums', keys: ['u', 'v'], arr: true, step: 0.05, hint: () => ({u: 0.5, v: 0}), opt: true,
+              offer: (it) => it.cat === 'CAT_WEAPON' || it.cat === 'CAT_EQUIP'},
         // 拿在手上時的粒子／光源（如火把的火焰＋光），位置相對握點、跟著道具轉，見 docs/prefab.md「手持道具」；
         // 這裡只唯讀列出，到場景分頁編（「加欄位」不出）
         parts: {label: '手上零件', type: 'handParts', opt: true, offer: () => false}}},

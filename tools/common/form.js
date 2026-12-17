@@ -39,16 +39,18 @@ export function fieldInput(def, val, put, k)
         case 'int': case 'num':
             return numInput(k, k.split('.').at(-1), def.type, val, '', put);
         // 一排數字（def.keys，如 x／y／a），存成物件：只寫有填的 key，全清空或按刪除＝刪掉整個；def.hint 是空格的灰字
+        // def.arr＝存成陣列（照 keys 順序，如 [u, v]）：每格都要有值，空的補 hint（沒 hint＝0）；def.step＝↑↓ 步進
         case 'nums':
         {
-            const o = isObj(val) ? val : {};
+            const o = def.arr ? (Array.isArray(val) ? Object.fromEntries(def.keys.map((c, i) => [c, val[i]])) : {}) : isObj(val) ? val : {};
             const set = (c) => (v) => {
                 const n = {...o, [c]: v};
                 if (n[c] === undefined) delete n[c];
-                put(Object.keys(n).length ? n : undefined);
+                if (!Object.keys(n).length) return put(undefined);
+                put(def.arr ? def.keys.map(c => n[c] ?? def.hint?.[c] ?? 0) : n);
             };
             const one = (c) => def.types?.[c] ? fieldInput({type: def.types[c]}, o[c], set(c), `${k}.${c}`)
-                : h('label', null, c, numInput(`${k}.${c}`, c, 'num', o[c], def.hint?.[c], set(c)));
+                : h('label', null, c, numInput(`${k}.${c}`, c, 'num', o[c], def.hint?.[c], set(c), def.step));
             return h('span', {class: 'nums'}, def.keys.map(one),
                 val !== undefined && h('button', {type: 'button', dataset: {del: k}, onclick: () => put(undefined)}, '刪除'));
         }

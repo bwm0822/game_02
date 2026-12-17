@@ -1,7 +1,7 @@
 // 預覽的「顯示 ▾」下拉：一組勾選（記在 localStorage）＋按鈕；createShowMenu() 產生一組
 // 預設那組＝錨點、grid/zone 框、三個支點十字，試穿、角色、部位分頁共用；角色分頁的作息地圖自己一組
 import {h} from './dom.js';
-import {PIVOT_NAMES, PIVOT_COLOR} from './handles.js';
+import {PIVOT_NAMES, PIVOT_COLOR, TIP_COLOR} from './handles.js';
 
 // 名稱過濾：空白／逗號隔開好幾個關鍵字、符合任一個就算、不分大小寫；沒有 * ＝部分比對、有 * ＝萬用字元整個名字要對上；空的＝全部
 export function nameFilter(text)
@@ -94,9 +94,9 @@ export function createShowMenu(key, items, defaults = {})
     return {show, showMenu, nameOk: (name) => pred(name)};
 }
 
-// 預設全部不勾
+// 預設全部不勾；tip＝武器／手持道具的噴發點（equip.tip，試穿可拖）
 const PREVIEW = createShowMenu('tools.preview.show', [['anchor', '錨點', '#ffd700'],
     ['grid', '佔格 grid', '#55dd55'], ['zone', '互動 zone', '#5599ff'], null,
-    ...Object.keys(PIVOT_NAMES).map(k => [k, PIVOT_NAMES[k], PIVOT_COLOR[k]])]);
+    ...Object.keys(PIVOT_NAMES).map(k => [k, PIVOT_NAMES[k], PIVOT_COLOR[k]]), null, ['tip', '噴發點', TIP_COLOR]]);
 export const show = PREVIEW.show;
 export const showMenu = PREVIEW.showMenu;

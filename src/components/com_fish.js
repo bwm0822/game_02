@@ -142,7 +142,7 @@ export class COM_Fish extends Com
     async _cast(taker, pt, spec, putDown)
     {
         const {root} = this.ctx;
-        const f = this._angler = {taker, putDown, rod:spec.id, tip:spec.tip, x:pt.x - root.x, y:pt.y - root.y};
+        const f = this._angler = {taker, putDown, rod:spec.id, tip:DB.item(spec.id)?.equip?.tip, x:pt.x - root.x, y:pt.y - root.y};
         taker.face?.(pt);
         await taker.anim_melee?.({pos:pt});
         if(this._angler !== f) {return;}
@@ -161,7 +161,7 @@ export class COM_Fish extends Com
         });
     }
 
-    // 釣線：從竿頭(item.json rod.tip＝魚竿圖上的比例 [u,v]，沒寫＝上緣中間；拿不到＝約手的高度)到浮標，每幀畫，座標相對錨點
+    // 釣線：從竿頭(item.json equip.tip＝噴發點，魚竿圖上的比例 [u,v]，沒寫＝上緣中間；拿不到＝約手的高度)到浮標，每幀畫，座標相對錨點
     _drawLine()
     {
         const {root} = this.ctx, f = this._angler;

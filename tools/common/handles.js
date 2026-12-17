@@ -38,6 +38,37 @@ export function drawCross(g, k, pt, px, {on = false, locked = false} = {})
     g.restore();
 }
 
+// 噴發點 equip.tip＝道具圖上一點 [u,v]（原圖比例，沒寫＝上緣中間，同遊戲 RoleView._itemTip）：p＝部件（x/y/a/scale/ox/oy），fw/fh＝圖片大小
+export const TIP_DEF = [0.5, 0];
+export const TIP_COLOR = '#4de0ff';
+const TIP_CATS = ['CAT_WEAPON', 'CAT_EQUIP'];
+export const hasTip = (cat) => TIP_CATS.includes(cat);
+export function tipAt(p, fw, fh)
+{
+    const [u, v] = p.tip ?? TIP_DEF, s = p.scale ?? 1, r = rad(p.a ?? 0);
+    const dx = (u - (p.ox ?? 0.5)) * fw * s, dy = (v - (p.oy ?? 1)) * fh * s;
+    return {x: (p.x ?? 0) + dx * Math.cos(r) - dy * Math.sin(r), y: (p.y ?? 0) + dx * Math.sin(r) + dy * Math.cos(r)};
+}
+// 反過來：畫面上一點 l（同 p 的座標系）→ [u,v]（小數 2 位）
+export function tipFrom(p, fw, fh, l)
+{
+    const s = p.scale ?? 1, r = -rad(p.a ?? 0), dx = l.x - (p.x ?? 0), dy = l.y - (p.y ?? 0);
+    const r2 = (n) => Math.round(n * 100) / 100;
+    return [r2((dx * Math.cos(r) - dy * Math.sin(r)) / s / fw + (p.ox ?? 0.5)), r2((dx * Math.sin(r) + dy * Math.cos(r)) / s / fh + (p.oy ?? 1))];
+}
+// 有寫＝實心、沒寫（預設位置）＝虛線空心；on＝滑過／拖著變大
+export function drawTip(g, pt, px, {set = true, on = false} = {})
+{
+    const rr = (on ? 5 : 3.5) * px;
+    g.save();
+    g.lineWidth = 1.5 * px;
+    g.strokeStyle = TIP_COLOR;
+    g.beginPath(); g.arc(pt.x, pt.y, rr, 0, Math.PI * 2);
+    if (set) {g.fillStyle = TIP_COLOR; g.fill(); g.strokeStyle = '#000'; g.stroke();}
+    else {g.setLineDash([2 * px, 1.5 * px]); g.stroke();}
+    g.restore();
+}
+
 // 繞 o 從 a0（弧度）轉到 l 的角度差（度，[-180, 180)）
 export function turnDeg(o, a0, l)
 {
