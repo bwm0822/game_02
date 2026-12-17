@@ -1079,47 +1079,49 @@
     "des": "翻鬆的泥土，可以種東西。",
     "parts": [
       {
-        "img": "terrain_tiles_v2:15"
+        "img": "terrain_tiles_v2:15",
+        "y": 32
       }
     ],
     "thumb": {
       "x": -16,
-      "y": -32,
+      "y": 0,
       "w": 32,
       "h": 32
     },
     "grid": {
       "x": -16,
-      "y": -32,
+      "y": 0,
       "w": 32,
       "h": 32
     },
     "zone": {
       "x": -16,
-      "y": -32,
+      "y": 0,
       "w": 32,
       "h": 32
     },
     "hoverPoly": [
       [
         -14,
-        -30
+        2
       ],
       [
         14,
-        -30
+        2
       ],
       [
         14,
-        -2
+        30
       ],
       [
         -14,
-        -2
+        30
       ]
     ],
     "weight": 4,
-    "hover": "fill"
+    "hover": "fill",
+    "cropY": 24
   },
   "field-tilled": {
     "usage": "tilled",

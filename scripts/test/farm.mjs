@@ -175,7 +175,7 @@ run('種菜', async t => {
     await t.gotoMap('m_04x05/house-02');
     await t.gotoMap('m/m_04x05');
     const after = await t.eval(d => {
-        const f = d.objs().find(g => g.usage === 'plot' && g.x === 1200 && g.y === 1248);
+        const f = d.objs().find(g => g.usage === 'plot' && g.x === 1200 && g.y === 1216);
         return f.farm && JSON.stringify({seed:f.farm.seed, grow:f.farm.grow, water:f.farm.water});
     });
     t.eq('離開地圖再回來：田的狀態還在', after, before);
