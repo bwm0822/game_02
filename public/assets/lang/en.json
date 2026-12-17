@@ -4849,5 +4849,67 @@
       "t": "Someone spotted an orc southeast of the village. That is no foe for ordinary folk.",
       "r": "mt"
     }
+  },
+  "ui.till": {
+    "開墾": {
+      "t": "Till",
+      "r": "mt"
+    }
+  },
+  "ui.level": {
+    "剷平": {
+      "t": "Level",
+      "r": "mt"
+    }
+  },
+  "ui.hoe": {
+    "鋤頭": {
+      "t": "Hoe",
+      "r": "mt"
+    }
+  },
+  "ui._till_need_tool": {
+    "需要 {#tool} 才能開墾": {
+      "t": "Requires {#tool} to till",
+      "r": "mt"
+    }
+  },
+  "ui._till_done": {
+    "開墾了一塊田": {
+      "t": "Tilled a plot of land",
+      "r": "mt"
+    }
+  },
+  "ui._level_done": {
+    "把田剷平了": {
+      "t": "Leveled the field",
+      "r": "mt"
+    }
+  },
+  "ui._level_confirm": {
+    "田裡的 {#crop} 會一起剷掉，確定嗎？": {
+      "t": "The {#crop} in this field will be destroyed too. Are you sure?",
+      "r": "mt"
+    }
+  },
+  "prefab.field-tilled": {
+    "開墾的田": {
+      "t": "Tilled Field",
+      "r": "mt"
+    },
+    "自己用鋤頭翻出來的田，可以種東西；不要了可以用鋤頭剷平。": {
+      "t": "A field you broke with a hoe. You can plant in it, or level it with a hoe when you no longer need it.",
+      "r": "mt"
+    }
+  },
+  "item.hoe": {
+    "鋤頭": {
+      "t": "Hoe",
+      "r": "mt"
+    },
+    "翻土用的鋤頭，放在包包裡就好。右鍵草地或泥土可以開墾成田，也能把自己開的田剷平。": {
+      "t": "A hoe for turning soil. Just keep it in your bag. Right-click grass or dirt to till it into a field, or level fields you have tilled.",
+      "r": "mt"
+    }
   }
 }

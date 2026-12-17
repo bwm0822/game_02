@@ -27,6 +27,9 @@
   "planter": {
     "caps": ["farm", "pickable"]
   },
+  "tilled": {
+    "caps": ["farm", "level"]
+  },
   "door": {
     "caps": ["door"]
   },

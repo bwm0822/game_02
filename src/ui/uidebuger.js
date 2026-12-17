@@ -90,6 +90,17 @@ function cmd_grow(args)
     this.print(`長了 ${near.length} 格\n`);
 }
 
+function cmd_till()
+{
+    // till：玩家上下左右第一個能開墾的格子直接開成田(要有鋤頭)
+    const p = GM.player, map = p.scene.map;
+    const [tx, ty] = map.worldToTile(p.x, p.y);
+    const at = [[0,1],[1,0],[0,-1],[-1,0]].map(([dx,dy])=>map.tileToWorld(tx+dx, ty+dy)).find(pt=>p.canTill(pt));
+    if(!at) {this.print('[color=yellow]旁邊沒有能開墾的格子（或沒有鋤頭）[/color]\n'); return;}
+    p.till(at);
+    this.close();
+}
+
 function cmd_guild(args)
 {
     // guild refresh：馬上重抽布告(不管是不是同一天)
@@ -219,6 +230,10 @@ const CMDS =
     grow:   {usage:'附近 2 格內的種植格直接長幾天（不用澆水）',
             fields:[{key:'n', lab:'天數', def:'1'}],
             build:(v)=>`grow ${v.n}`},
+
+    till:   {usage:'旁邊第一個能開墾的格子直接開成田（要有鋤頭）',
+            fields:[],
+            build:()=>`till`},
 
     guild:  {usage:'馬上重抽委託板的布告',
             fields:[],

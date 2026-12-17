@@ -118,18 +118,22 @@ class Map
         const rows = this.map.height, cols = this.map.width;
         const grid = [];
         const block = [];
+        const till = [];
         for (let ty = 0; ty < rows; ty++)
         {
             let row = [];
             for (let tx = 0; tx < cols; tx++) {row.push(weight);}
             grid.push(row);
             block.push(new Array(cols).fill(0));
+            till.push(new Array(cols).fill(false));
         }
 
         // tile 不可走(collide/weight=0)預設會擋視線，tile 的 block 屬性可明確覆寫
+        // 可開墾＝最上層非空的 tile 有 till(圖層照 Tiled 順序由下往上，後面的蓋前面)
         map.layers.forEach((layer)=>{
             map.setLayer(layer.name);
             map.forEachTile((tile)=>{
+                if(tile && tile.index >= 0) {till[tile.y][tile.x] = !!tile.properties?.till;}
                 //let p = tile.tileset?.tileProperties[tile.index-1];
                 let p = tile?.properties;
                 if(p)
@@ -144,6 +148,7 @@ class Map
 
         this.graph = new Graph(grid,{diagonal:diagonal});
         this.blockGrid = block;
+        this.tillGrid = till;
     }
 
     // 體型圖：每格＝身體左下格放在這裡時，整個身體(往右 tw、往上 th)的最大 weight，有牆或出界＝0
@@ -544,6 +549,20 @@ class Map
     isOpenGround(tx,ty)
     {
         return this.getWeightByTile(tx,ty)>0 && !this.isBlocked(tx,ty);
+    }
+
+    // 可以開墾(docs/farming.md「開墾」)：最上層 tile 有 till、沒被物件／角色佔(weight 跟空地一樣)、不擋
+    canTill(p)
+    {
+        const [tx,ty] = this.worldToTile(p.x,p.y);
+        return !!this.tillGrid?.[ty]?.[tx] && this.getWeightByTile(tx,ty)===GM.W.EMPTY && !this.isBlocked(tx,ty);
+    }
+
+    // 執行期建一個地圖物件(uid -1、跟著 runtime 存檔)；type＝Tiled type／usage，obj＝init_runtime 的參數
+    addRuntime(type, x, y, obj)
+    {
+        const cls = Map.classOf(type);
+        return cls ? new cls(this.scene, x, y).init_runtime(obj) : null;
     }
 
     // 角色可以站上去：可走、不擋，且沒被角色/物件佔用(角色 weight=BLOCK)；tile＝體型，p＝錨點，身體每一格都要；自己佔的格子呼叫端先 removeWeight

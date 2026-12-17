@@ -7,7 +7,7 @@
 ## 1. 玩法
 
 1. 跟 karen 買種子（蘿蔔／馬鈴薯／番茄）、肥料、種植箱、水壺。
-2. 種植格有兩種：
+2. 種植格有三種（第三種＝自己開墾的田，見下面「開墾／剷平」）：
    - **田** `field-01`：Tiled 一格一個擺好的（村子 m_04x05 圍籬菜園 3×2，tile x37–39、y38–39），可以走上去（`weight:4`）、撿不走。
    - **種植箱** `planter-01`：包包裡的裝置（item `planter`），放法同鍋子（放置模式、玩家附近空地）；空的時候右鍵撿回來，有作物撿不起來；跟著 runtime 存檔。
 3. 空格左鍵＝**播種**：走過去開包包（`UI.MODE.SOW`），只有種子（item 有 `grow`）亮，點一包種下（扣 1），包包關掉。
@@ -18,6 +18,16 @@
 8. 右鍵＝**觀察**：名字＋說明下面多一段狀態（`root.farmStatus()`）：空的可以播種／作物 生長 n／m 天／需要澆水 或 已澆水（還有 N 小時長大）／可以施肥 或 已施肥／成熟了可以收成。
 
 左鍵順序＝收成＞播種＞澆水＞觀察（澆過水左鍵是觀察，不會一不小心施肥）。
+
+### 開墾／剷平（2026-12-17）
+
+第三種種植格＝**自己開的田**：
+
+1. 跟 musk 買鋤頭（item `hoe`，`CAT_EQUIP`＋`cat_sub:["hoe"]`，20 金，圖暫借十字鎬）。手上或包包有就算（同斧頭／十字鎬，用的時候自動暫拿），不消耗。
+2. **右鍵空地**（沒指著物件、一般模式、玩家閒著）：這格能開墾才跳選單「開墾」，不能就什麼都不做（不跳反灰選單）。
+3. 能開墾＝這格**最上層非空的圖塊**在 tileset 有 `till:true`（`terrain_tiles_v2.tsj` 標了純草地＋純泥土的中心格，過渡邊／懸崖／棧板／水沒標），而且沒被物件或角色佔（weight＝空地）、不擋。
+4. 選「開墾」＝走到那格旁邊、揮一下（1 回合），原地長出一格田：usage `tilled`（`farm`＋`level`）、prefab `field-tilled`（圖先抄 `field-01`），跟著 runtime 存檔（`{x,y,type:'tilled',prefab:'field-tilled'}`，沒有 item id）。永遠留著、不限數量。
+5. 田右鍵「**剷平**」：要鋤頭，走過去揮一下，整個物件移除（底下的圖塊從頭到尾沒改過）。有作物先跳確認（作物名），作物直接沒了；空田不問。村子 Tiled 的田（`plot`）沒有剷平。
 
 ## 2. 資料
 
@@ -64,10 +74,11 @@
 
 ```json
 "plot":    {"caps": ["farm"]},
-"planter": {"caps": ["farm", "pickable"]}
+"planter": {"caps": ["farm", "pickable"]},
+"tilled":  {"caps": ["farm", "level"]}
 ```
 
-田只有 `farm`＝撿不走；種植箱多 `pickable`，`COM_Pickable` 的 pickup 看 `root.canPickup()`（`COM_Farm` 掛：沒作物才 true）。
+田只有 `farm`＝撿不走；種植箱多 `pickable`，`COM_Pickable` 的 pickup 看 `root.canPickup()`（`COM_Farm` 掛：沒作物才 true）；開墾的田多 `level`（剷平）。
 
 ### prefab.json
 
@@ -94,7 +105,13 @@
 | `src/components/view.js` | `ItemView._occSprites()` 也算 `putUnder` 夾進來的單張圖（作物） |
 | `src/core/setting.js` | `GM.REAP/SOW/WATER/FERT`（ORDER 在 FISH 後面）、`UI.MODE.SOW` |
 | `src/ui/uicursor.js` | `reap`／`sow`／`water` 游標 |
-| `src/ui/uidebuger.js` | `grow [天數]`：玩家 2 格內有作物的直接長 n 天 |
+| `src/ui/uidebuger.js` | `grow [天數]`：玩家 2 格內有作物的直接長 n 天；`till`：上下左右第一個能開墾的格子直接開 |
+| `src/manager/map.js` | `tillGrid`（建圖時照最上層 tile 的 `till`）、`canTill(pt)`、`addRuntime(type, x, y, obj)` |
+| `src/components/com_till.js` | `COM_Till`（玩家）：`root.canTill(pt)`／`root.till(pt)`／`root.takeTool(cat)`（拿出工具＝回傳放下函式，沒有＝null＋訊息） |
+| `src/components/com_level.js` | `COM_Level`（能力 `level`）：act `level`，`root.level(taker)` |
+| `src/items/spot.js` | `Spot`：空地一格（不是 GameObject），右鍵選單的目標，`getPts()`＝四鄰、`aEmit('till')` 轉給玩家 |
+| `src/scenes/GameScene.js` | `groundOption(pointer)`（右鍵空地）、聽 `send('confirm', msg, cb)`（元件要問是非題） |
+| `src/items/fixture.js` | `init_runtime({prefab})`：沒有道具、直接給 prefab 的 runtime 物件，存檔寫 `prefab` |
 
 ### 生長（照種植時間，不靠背景管理員）
 
@@ -143,9 +160,12 @@ _catchUp(): while(round < 目前輪){ if(water===round && grow<days) grow++; rou
 
 `node scripts/test/farm.mjs`：播種／澆水／換輪（23:59 不算、滿 24 小時才長）／沒澆不長／離開三輪只補一輪／施肥／收成數量／觀察字／存讀 null／種子不見＝空格／左鍵動作／SOW 模式（種子亮、其他不亮、種好關包包）／作物圖階段／村子 6 格田（可走、不能撿、觀察、染暗、離開再回來狀態還在）／種植箱（放置、能力、有作物不能撿、cropY、離開再回來還在、收完撿回）／karen 貨架／配方。
 
+`node scripts/test/till.mjs`：tileset till 讀進來／沒鋤頭不跳選單／右鍵空地選單只有開墾（目標 Spot）／不能鋤的格子不跳／開墾（type、prefab、能力、動作、這格不能再開、可走、鋤頭不消耗、runtime 寫 prefab）／種東西離開再回來還在／剷平（有作物問、取消、沒鋤頭不問、確定移除、這格又能開、存檔不復活、空田不問）／村子的田沒剷平／musk 賣鋤頭。
+
 ## 6. 還沒做
 
-- 鋤頭開墾一般地面（主人 2026-12-15 決定維持田＋種植箱）。
+- 鋤頭的圖（現在借十字鎬）、開墾田自己的圖（現在抄 `field-01`）。
+- 地圖整張禁止開墾的開關（城鎮廣場之類，需要時再加）。
 - 澆水壺、一次澆一排、灑水器。
 - 季節、天氣（下雨自動澆）、枯萎、爛掉、蟲害。
 - 多次收成的作物。

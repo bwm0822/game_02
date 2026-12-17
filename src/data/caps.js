@@ -34,6 +34,7 @@ export const CAPS = {
     board:    {act:true, lab:'委託板', pf:{org:'string'}, pfDes:{org:'屬於哪個組織（org.json 的 id）；不填＝org.json 第一個'}},
     farm:     {act:true, lab:'種植', pf:{cropY:['int', -8]},
                pfDes:{cropY:'作物圖底邊的 y（相對錨點，預設 -8）'}},
+    level:    {act:true, lab:'剷平'},      // 開墾的田(usage tilled)：鋤頭剷掉、整個移除
     pickable: {act:true, lab:'可拿取', props:{id:ENUM.item, count:['int', 1], q:'int'}},
     port:     {act:true, lab:'傳送', props:PORT_PROPS},
     node:     {act:true, lab:'出口節點', props:PORT_PROPS},

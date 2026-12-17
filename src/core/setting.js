@@ -194,6 +194,8 @@ export const GM =
     SOW : 'sow',        // 種植格：播種(開包包選種子)
     WATER : 'water',    // 種植格：澆水
     FERT : 'fert',      // 種植格：施肥
+    TILL : 'till',      // 空地：開墾成田(右鍵空地，com_till.js)
+    LEVEL : 'level',    // 開墾的田：剷平
     RESTORE : 'restore',
     // for slot
     BUY : 'buy',
@@ -680,6 +682,7 @@ export const ORDER = [
     GM.SOW,
     GM.WATER,
     GM.FERT,
+    GM.LEVEL,
     GM.BUTCHER,
     GM.REST,
     GM.WAKE,

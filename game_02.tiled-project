@@ -25,6 +25,7 @@
                 "counter-01",
                 "door-01",
                 "field-01",
+                "field-tilled",
                 "forge",
                 "grapetree",
                 "house-01",
@@ -209,6 +210,7 @@
                 "helmet_03",
                 "helmet_04",
                 "helmet_05",
+                "hoe",
                 "ingot-copper",
                 "ingot-gold",
                 "ingot-iron",
@@ -689,7 +691,7 @@
                     "value": ""
                 }
             ],
-            "name": "door",
+            "name": "tilled",
             "type": "class",
             "useAs": [
                 "object"
@@ -707,7 +709,7 @@
                     "value": ""
                 }
             ],
-            "name": "bed",
+            "name": "door",
             "type": "class",
             "useAs": [
                 "object"
@@ -717,6 +719,24 @@
             "color": "#ffa0a0a4",
             "drawFill": true,
             "id": 17,
+            "members": [
+                {
+                    "name": "prefab",
+                    "propertyType": "PrefabId",
+                    "type": "string",
+                    "value": ""
+                }
+            ],
+            "name": "bed",
+            "type": "class",
+            "useAs": [
+                "object"
+            ]
+        },
+        {
+            "color": "#ffa0a0a4",
+            "drawFill": true,
+            "id": 18,
             "members": [
                 {
                     "name": "lit",
@@ -768,7 +788,7 @@
         {
             "color": "#ffa0a0a4",
             "drawFill": true,
-            "id": 18,
+            "id": 19,
             "members": [
                 {
                     "name": "text",
@@ -796,7 +816,7 @@
         {
             "color": "#ffa0a0a4",
             "drawFill": true,
-            "id": 19,
+            "id": 20,
             "members": [
                 {
                     "name": "prefab",
@@ -814,7 +834,7 @@
         {
             "color": "#ffa0a0a4",
             "drawFill": true,
-            "id": 20,
+            "id": 21,
             "members": [
                 {
                     "name": "prefab",
@@ -832,7 +852,7 @@
         {
             "color": "#ffa0a0a4",
             "drawFill": true,
-            "id": 21,
+            "id": 22,
             "members": [
                 {
                     "name": "prefab",
@@ -850,7 +870,7 @@
         {
             "color": "#ffa0a0a4",
             "drawFill": true,
-            "id": 22,
+            "id": 23,
             "members": [
                 {
                     "name": "prefab",
@@ -868,7 +888,7 @@
         {
             "color": "#ffa0a0a4",
             "drawFill": true,
-            "id": 23,
+            "id": 24,
             "members": [
                 {
                     "name": "prefab",
@@ -886,7 +906,7 @@
         {
             "color": "#ffa0a0a4",
             "drawFill": true,
-            "id": 24,
+            "id": 25,
             "members": [
                 {
                     "name": "prefab",
@@ -904,7 +924,7 @@
         {
             "color": "#ffa0a0a4",
             "drawFill": true,
-            "id": 25,
+            "id": 26,
             "members": [
                 {
                     "name": "id",
@@ -932,7 +952,7 @@
         {
             "color": "#ffa0a0a4",
             "drawFill": true,
-            "id": 26,
+            "id": 27,
             "members": [
                 {
                     "name": "id",
@@ -955,7 +975,7 @@
         {
             "color": "#ffa0a0a4",
             "drawFill": true,
-            "id": 27,
+            "id": 28,
             "members": [],
             "name": "point",
             "type": "class",

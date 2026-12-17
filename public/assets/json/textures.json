@@ -258,6 +258,7 @@
     "prefab-counter-01": "textures/prefabs/prefab-counter-01.png",
     "prefab-door-01": "textures/prefabs/prefab-door-01.png",
     "prefab-field-01": "textures/prefabs/prefab-field-01.png",
+    "prefab-field-tilled": "textures/prefabs/prefab-field-tilled.png",
     "prefab-forge": "textures/prefabs/prefab-forge.png",
     "prefab-grapetree": "textures/prefabs/prefab-grapetree.png",
     "prefab-house-01": "textures/prefabs/prefab-house-01.png",

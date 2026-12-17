@@ -1335,5 +1335,33 @@
   "reap": {
     "lab": "收成",
     "grp": "option"
+  },
+  "till": {
+    "lab": "開墾",
+    "grp": "option"
+  },
+  "level": {
+    "lab": "剷平",
+    "grp": "option"
+  },
+  "hoe": {
+    "lab": "鋤頭",
+    "grp": "other"
+  },
+  "_till_need_tool": {
+    "lab": "需要 {#tool} 才能開墾",
+    "grp": "msg"
+  },
+  "_till_done": {
+    "lab": "開墾了一塊田",
+    "grp": "msg"
+  },
+  "_level_done": {
+    "lab": "把田剷平了",
+    "grp": "msg"
+  },
+  "_level_confirm": {
+    "lab": "田裡的 {#crop} 會一起剷掉，確定嗎？",
+    "grp": "msg"
   }
 }

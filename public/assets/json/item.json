@@ -1735,6 +1735,26 @@
       "scale": 0.25
     }
   },
+  "hoe": {
+    "cat": "CAT_EQUIP",
+    "cat_sub": [
+      "hoe"
+    ],
+    "icon": "pickaxe-icon",
+    "gold": 20,
+    "lab": "鋤頭",
+    "des": "翻土用的鋤頭，放在包包裡就好。右鍵草地或泥土可以開墾成田，也能把自己開的田剷平。",
+    "equip": {
+      "sprite": "pickaxe",
+      "scale": 0.25,
+      "a": 90,
+      "oy": 0.85
+    },
+    "drop": {
+      "sprite": "pickaxe",
+      "scale": 0.25
+    }
+  },
   "blacksmith-hammer": {
     "cat": "CAT_EQUIP",
     "cat_sub": [
@@ -1831,7 +1851,7 @@
     "des": "澆菜用的水壺，可以在井邊裝水。",
     "equip": {
       "sprite": "watering-can",
-      "scale": 0.25,
+      "scale": 0.35,
       "oy": 0.5,
       "ox": 0,
       "a": 90,

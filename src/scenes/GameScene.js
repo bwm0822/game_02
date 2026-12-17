@@ -20,6 +20,7 @@ import Fixture from '../items/fixture.js'
 import Utility from '../core/utility.js'
 import DB from '../data/db.js'
 import {prefabGhost} from '../core/prefab.js'
+import Spot from '../items/spot.js'
 
 const PLACE_RANGE = 2;  // 放置範圍：玩家周圍 ±2 格(5x5)
 
@@ -508,6 +509,7 @@ export class GameScene extends Scene
         {
             dlog(T.SCENE)('right');
             if(Ui.mode===UI.MODE.PLACE) {this.exitPlaceMode();}
+            else {this.groundOption(pointer);}
         }
         else if (pointer.middleButtonDown())
         {
@@ -755,6 +757,17 @@ export class GameScene extends Scene
         Ui.setMode(UI.MODE.SOW, plot)
     }
 
+    // 右鍵空地(沒指著物件)：能開墾才跳選單(docs/farming.md「開墾」)，不能＝什麼都不做
+    groundOption(pointer)
+    {
+        if(this._ent || Ui.mode!==UI.MODE.NORMAL) {return;}
+        const sta = GM.player?.sta;
+        if(sta!==GM.ST.IDLE && sta!==undefined) {return;}
+        const pt = {x:pointer.worldX, y:pointer.worldY};
+        if(!GM.player.canTill?.(pt)) {return;}
+        Ui.on(UI.TAG.OPTION, pointer.x, pointer.y-10, {[GM.TILL]:GM.EN}, new Spot(this, pt));
+    }
+
     enterPlaceMode(dat, ent)
     {
         GM.player.wake?.();
@@ -871,6 +884,7 @@ export class GameScene extends Scene
                 .on('clearpath',()=>{this.clearPath();})
                 .on('fill',()=>{this.fill();})
                 .on('sow',(plot)=>{this.sow(plot);})
+                .on('confirm',(msg,cb)=>{Ui.on(UI.TAG.CONFIRM,msg).then(cb);})
                 .on('place',(dat,ent)=>{this.enterPlaceMode(dat,ent);})
         }
 

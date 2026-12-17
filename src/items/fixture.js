@@ -14,11 +14,12 @@ import {COM_Chop, COM_Mine, COM_Harvest} from '../components/com_harvest.js'
 import {COM_Fish} from '../components/com_fish.js'
 import {COM_Farm} from '../components/com_farm.js'
 import {COM_Board} from '../components/com_board.js'
+import {COM_Level} from '../components/com_level.js'
 import {CAPS, capsOf, usageOf} from '../data/caps.js'
 import DB from '../data/db.js'
 
 const COMS = {chop:COM_Chop, mine:COM_Mine, harvest:COM_Harvest, read:COM_Read, bed:COM_Bed, storage:COM_Storage, lock:COM_Lock, door:COM_Door, lamp:COM_Lamp,
-              well:COM_Well, manu:COM_Manu, pickable:COM_Pickable, port:COM_Port, node:COM_Node, fish:COM_Fish, farm:COM_Farm, board:COM_Board};
+              well:COM_Well, manu:COM_Manu, pickable:COM_Pickable, port:COM_Port, node:COM_Node, fish:COM_Fish, farm:COM_Farm, board:COM_Board, level:COM_Level};
 
 // 地圖物件的通用組裝者：usage(usage.json 的 key；有 prefab＝prefab 的 usage)決定能力(caps)，照能力掛元件(docs/prefab.md)
 export default class Fixture extends GameObject
@@ -56,14 +57,17 @@ export default class Fixture extends GameObject
         return this;
     }
 
-    // 放置道具(item.json device.type)／存檔重建(runtime 的 type)：外觀跟數值照 item.json 那筆的 bb
+    // 放置道具(item.json device.type)／存檔重建(runtime 的 type)：外觀跟數值照 item.json 那筆的 bb；
+    // 沒有道具、直接給 prefab 的(開墾的田)寫 obj.prefab
     init_runtime(obj)
     {
         if(!super.init_prefab()) {return;}
         this._rtId = obj.id;
+        this._rtPrefab = obj.prefab;
         this.bb.id = obj.id;
         const dat = DB.item(obj.id);
         if(dat?.bb) {Object.assign(this.bb, dat.bb);}
+        if(obj.prefab) {this.bb.prefab = obj.prefab;}
         this._build();
         this.load(obj);
         return this;
@@ -87,7 +91,8 @@ export default class Fixture extends GameObject
 
     save()
     {
-        super.save(this._rtId!=null ? {...this.pos, type:this.objType, id:this._rtId} : {});
+        const rt = this._rtId!=null ? {id:this._rtId} : this._rtPrefab ? {prefab:this._rtPrefab} : null;
+        super.save(rt ? {...this.pos, type:this.objType, ...rt} : {});
     }
 
     static ghost(scene, obj)
