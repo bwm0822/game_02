@@ -57,6 +57,9 @@ table.keys select { min-width: 0; }
 .timeline .mark.okey { color: #6c9fb8; top: 28px; }
 .timeline .mark.okey.sel { color: #66ccff; }
 table.okeys tr.sel td { background: #1f3540; }
+.timeline .fxbar { position: absolute; height: 4px; background: #4da3ff; opacity: 0.55; pointer-events: none; }
+.timeline .mark.fx { color: #4da3ff; line-height: 14px; font-weight: bold; }
+table.fxs select { max-width: 160px; }
 .timeline .playhead { position: absolute; top: 0; bottom: 0; width: 1px; background: #fff; pointer-events: none; }
 #pv .opts .ms { color: #aaa; font-size: 13px; min-width: 90px; }
 #pv canvas { touch-action: none; }

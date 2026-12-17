@@ -321,6 +321,22 @@ run('fit', async t => {
         const end = poseAt(chop, trackEnd(chop)), raised = poseAt(chop, 120);
         out.chop = [trackEnd(chop), Math.abs(end.x - sw.x) < 1e-6 && Math.abs(end.y - sw.y) < 1e-6 && Math.abs(end.angle - (sw.a ?? 0)) < 1e-6, raised.angle];
         out.playMs = [F.playMs(A().chop, chop, 150), F.playMs(A().chop, chop, 250)];
+        // anim.fx：新增一筆（粒子下拉預設第一個）、時間軸兩個把手＋一條、hit～end 預覽畫藍點、刪光拿掉 fx、undo
+        {
+            const fx = () => A().chop.fx;
+            const tl = () => [document.querySelectorAll('.timeline .mark.fx').length, document.querySelectorAll('.timeline .fxbar').length, document.querySelectorAll('table.fxs tr').length - 1];
+            const cv = () => document.querySelector('#pv canvas');
+            S.pids = ['t-fx'];
+            F.addFx();
+            out.fx = [fx()?.length, !!fx()?.[0].particle, ...tl()];
+            F.setMs(200); await F.drawPreview(); out.fx.push(cv().dataset.fx ?? '');
+            F.setMs(100); await F.drawPreview(); out.fx.push(cv().dataset.fx ?? '');
+            F.delFx(0);
+            out.fx.push('fx' in A().chop, ...tl());
+            F.undo(); out.fx.push(fx()?.length);
+            F.undo(); out.fx.push('fx' in A().chop);
+            F.setMs(0);
+        }
         S.aid = 'sweep'; S.target = 90; F.render();
         const down = poseAt(F.trackOf(), 120);
         S.target = 180; F.render();
@@ -705,6 +721,8 @@ run('fit', async t => {
     t.eq('undo 跨兩個檔', JSON.stringify(r.undo), JSON.stringify([5, undefined]));
     t.eq('redo', r.redo, -2);
     t.eq('動畫分頁：劍沒寫 anim 用預設 chop、表格與時間軸各 2 格', JSON.stringify(r.animUi), JSON.stringify(['anim', 'chop', 2, 2]));
+    t.eq('anim.fx：新增一筆、時間軸把手×2＋條、表格一列、hit～end 畫藍點、之前不畫、刪光拿掉 fx、undo 兩次',
+        JSON.stringify(r.fx), JSON.stringify([1, true, 2, 1, 1, '1', '', false, 0, 0, 0, 1, false]));
     t.eq('下劈總長 200+收回 150', r.chop[0], 350);
     t.check('下劈結束回到原姿勢', r.chop[1]);
     t.eq('舉劍 -90°', r.chop[2], -90);

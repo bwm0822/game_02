@@ -46,7 +46,8 @@
 - 第 0 格隱含＝當下姿勢，最後自動補一格用 `back` ms（`Quad.Out`）收回靜止；這兩段走最短角度，中間影格照數字 lerp（-90→90 就是順時針掃 180°）。
 - `follow:true`：以「目標在正右方」來擺，播放時整組繞 `pivot` 轉到目標方向（瞄準、橫掃）；`false` 只跟著 `face()` 翻面。
 - `ready`：播到這裡停住，等程式做身體位移（普攻／橫掃前撲、衝刺）；`hit`：命中／放箭時刻（沒寫＝最後一格）；`hold:true`：播完最後一格停住等 `anim_end()`（遠程舉著等箭命中）。
-- 遊戲端：`COM_Anim` 的 `root.anim_play(id, pt, {ready})` 回傳的 Promise 在 hit 時 resolve（`true`＝有播），`root.anim_end()` 收回 hold；`view.wrist` 是要動的手腕節點（`_updateEquips()` 照武器／暫拿工具的 `hand` 記在 `view._hand`；裡面空的＝動物、沒手沒武器就不播，直接跑 `ready`）。用哪個動畫：普攻看武器的 `anim`（`item.json` 最上層，如匕首 `stab`；`com_stats.js` 帶進 `total.anim`）；技能看技能的 `anim`（`ability.json`），近戰／遠程型（`travel.type` 是 `melee`/`ranged`）技能沒寫就退回武器的 `anim`；都沒寫的預設：近戰 `chop`、ARC `sweep`、衝刺 `chop`、遠程 `aim`（`com_action.js`；普攻的規則是 `pose.js` 的 `weaponAnim(item)`＝`anim ?? DEFAULT_ANIM[近戰／遠程]`，試穿也用它）。
+- **粒子 `fx:[{particle, from?, to?}]`**（2026-12-17）：動畫期間從動的那隻手上道具的噴發點（`equip.tip`，暫拿的工具優先、再來那隻手的武器／手持道具，`view.handTip(node)`；空手＝手腕）噴 particle.json 的粒子，發射點每幀跟著（噴出去的留在原地）；`from` 沒寫＝`hit`、`to` 沒寫＝`end`（開始收回），`hold` 動畫沒寫 `to`＝噴到放開；到 `to` 只停止發射（落完才消失），burst 只在 `from` 噴一次；被打斷（換動畫、死掉）也停；噴的當下面向左＝鏡像（`flipX`，粒子照面向右寫）。預設值算在 `pose.js` 的 `animFx()`（遊戲跟工具共用）。例：`pour` 的 `water-pour`（澆水）。
+- 遊戲端：`COM_Anim` 的 `root.anim_play(id, pt, {ready})` 回傳的 Promise 在 hit 時 resolve（`true`＝有播），`root.anim_end()` 收回 hold，`root.anim_done()`＝整段播完（收回結束或被打斷）、沒在播馬上 resolve；`view.wrist` 是要動的手腕節點（`_updateEquips()` 照武器／暫拿工具的 `hand` 記在 `view._hand`；裡面空的＝動物、沒手沒武器就不播，直接跑 `ready`）。用哪個動畫：普攻看武器的 `anim`（`item.json` 最上層，如匕首 `stab`；`com_stats.js` 帶進 `total.anim`）；技能看技能的 `anim`（`ability.json`），近戰／遠程型（`travel.type` 是 `melee`/`ranged`）技能沒寫就退回武器的 `anim`；都沒寫的預設：近戰 `chop`、ARC `sweep`、衝刺 `chop`、遠程 `aim`（`com_action.js`；普攻的規則是 `pose.js` 的 `weaponAnim(item)`＝`anim ?? DEFAULT_ANIM[近戰／遠程]`，試穿也用它）。
 - 數學在 `src/core/pose.js`（純函式、不碰 Phaser）：`animTrack()` 攤影格、`poseAt()` 取某 ms 的姿勢；遊戲用 tween 推時間、工具用滑桿推，兩邊一樣；**改動畫數學改 pose.js，不要在 com_anim.js 另寫一份**。
 
 ## 動畫分頁
@@ -54,6 +55,7 @@
 - 上方選武器（同五格），武器的擺放數字也在這（調 `ox/oy` 對握把）；換武器（含選角色帶入原裝）時照遊戲規則 `weaponAnim()` 自動切動畫（有寫 `anim` 用它，沒寫遠程 `aim`／近戰 `chop`）；空手或 `anim` 指到不存在的動畫切到「（無）」（後者狀態列提示）。動畫下拉第一個是「（無）」：選到時隱藏參數／影格表／時間軸，只顯示靜止角色。新增／複製／刪除，名稱欄直接改名（英數字底線）：改名連帶改 `item.json` 裡引用它的 `anim`、刪除連帶清掉（同一筆 undo），刪除後停在（無）；技能 `anim` 跟 `DEFAULT_ANIM` 預設只提示、要自己改。
 - 屬性：轉向目標、舉著等、支點 x/y、ready、hit、back；影格表 `t/x/y/a/ease/path`，點列＝選中並跳到那一格，再點一次（或 ◆、Esc）取消選取；「新增影格」跟播放頭無關，只看選取：選了 #i 插在它跟前一格（或 0）的正中間，沒選接在最後一格 `+ back/2`（沒 back 就 +100），姿勢都取該時間的補間，插完選中新格；中間塞不下（差 1ms）只提示不插。
 - **另一隻手那排**：影格表下面另一張表（`table.okeys`）＋自己的「新增影格」，時間軸下排（青色 ◆，`.mark.okey`）各自拖時間；`S.row`＝選中的格在哪排（`keys`／`otherKeys`）、`S.key` 是那排的 index，同時只選一格，`setMs(ms, row)` 先找那排、沒有再找另一排。下排第一格放在播放頭（在 0 就放上排第一格的時間）、姿勢＝那隻手靜止；之後同上排規則。選了下排的格子，畫布的手腕點（青）、白點把手、拖拉都換成另一隻手（`geo.row`），殘影各排畫自己的影格（不畫 `wait` 格），軌跡黃＝拿武器、青＝另一隻手；下排刪光就刪掉 `otherKeys`。
+- **粒子**：另一隻手那排下面「粒子」表（`table.fxs`：particle 下拉＝particle.json 的 id（`S.pids`，唯讀、粒子分頁存檔時重讀，不存在的標 ⚠）、from／to 灰字＝預設值、✕）＋「新增粒子」，刪光就拿掉 `fx`；時間軸在兩排下面每筆一排淡藍條（`.fxbar`），兩端把手（`.mark.fx`）拖 from／to；播放頭落在 from～to 時預覽在噴發點（沒道具＝手腕）畫閃動的藍點（`canvas.dataset.fx`），不跑真的粒子。粒子分頁的引用 ↗ 傳 `['@anim', 動畫 id]` 切到這裡。
 - 畫布：拖手腕上的東西（前手／武器／手套，或手腕點附近）＝移選中影格的位置、拖白點（旋轉把手，手腕本地往上 16）＝轉角度（Shift 吸 15°）、拖藍點＝支點；只能改選中的影格。虛線＝手腕軌跡，半透明＝其他影格（整組手腕上的東西）。前手腕上沒東西時不能預覽。拖拉中直接改資料、放開才記一筆 undo。`follow` 動畫轉了向也能拖（位移會反轉回影格座標）。
 - 時間軸：◆ 影格、R ready、H hit 都能拖（影格夾在前後格之間、R/H 不超過最後一格），灰底是收回段；點空白跳時間，滑桿靠近影格會吸附。`▶ 播放` 時 ready 停 100ms、hold 停 300ms 模擬遊戲裡等程式的時間。
 - 目標角度：0＝右、90＝下、180＝左。面向跟遊戲的 `face()` 一樣跟著目標翻，動畫分頁「翻面」反灰。

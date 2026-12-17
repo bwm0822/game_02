@@ -107,6 +107,40 @@ const zone = (z)=>{
     return {...z, source:geom(z.source)};
 };
 
+// 數值欄位(數字／{min,max}／{start,end}／{random}／陣列)每個值套 f；min/max 照結果大小擺回去
+function mapVal(v, f)
+{
+    if(typeof v==='number') {return f(v);}
+    if(Array.isArray(v)) {return v.map((x)=>mapVal(x, f));}
+    if(!v || typeof v!=='object') {return v;}
+    const o = {...v};
+    for(const k of ['start', 'end', 'min', 'max']) {if(typeof o[k]==='number') {o[k] = f(o[k]);}}
+    if(Array.isArray(o.random)) {o.random = o.random.map(f);}
+    if(typeof o.min==='number' && typeof o.max==='number' && o.min > o.max) {[o.min, o.max] = [o.max, o.min];}
+    return o;
+}
+
+function mirrorGeom(s)
+{
+    if(!s || typeof s!=='object') {return s;}
+    if('r' in s) {return {...s, x:-(s.x ?? 0)};}
+    if('x1' in s) {return {...s, x1:-s.x1, x2:-s.x2};}
+    if('w' in s) {return {...s, x:-((s.x ?? -s.w/2) + s.w)};}
+    return s;
+}
+const mirrorZone = (z)=>!z ? z : Array.isArray(z) ? z.map(mirrorZone) : {...z, source:mirrorGeom(z.source)};
+
+// 左右鏡像(粒子照「面向右」寫，面向左時用)：x 方向的速度／加速度／重力／偏移取負、angle→180−a、rotate 取負、emitZone／deathZone 鏡像
+export function mirrorDef(def)
+{
+    const o = {...def};
+    for(const k of ['speedX', 'accelerationX', 'gravityX', 'x', 'rotate']) {if(k in o) {o[k] = mapVal(o[k], (v)=>-v);}}
+    if('angle' in o) {o.angle = mapVal(o.angle, (v)=>180 - v);}
+    if(o.emitZone) {o.emitZone = mirrorZone(o.emitZone);}
+    if(o.deathZone) {o.deathZone = mirrorZone(o.deathZone);}
+    return o;
+}
+
 // def(particle.json 一筆) → Phaser 的 emitter config(不含自己的欄位)
 export function emitterConfig(def={}, {emoji=false}={})
 {
@@ -133,11 +167,13 @@ export function emitterConfig(def={}, {emoji=false}={})
 //  opts.depth     : 數字，蓋掉預設深度
 //  opts.followDepth : true＝world 模式「最上層」＝target.depth+0.5 跟著更新(prefab 零件)，沒給＝Infinity
 //  opts.screen    : true＝跟著鏡頭(環境粒子：下雨…)，發射點在畫面上緣中間＋def.x/y，scrollFactor 0
+//  opts.flipX     : true＝左右鏡像(mirrorDef)
+//  opts.at        : ()=>{x,y}｜null：每幀把發射點挪到這個世界座標(＋def.x/y)，已經噴出去的不跟著；回傳 null＝不動
 //--------------------------------------------------
 export function playParticle(scene, def, opts={})
 {
     if(!def) {return null;}
-    return new ParticleFx(scene, def, opts);
+    return new ParticleFx(scene, opts.flipX ? mirrorDef(def) : def, opts);
 }
 
 export class ParticleFx
@@ -165,10 +201,13 @@ export class ParticleFx
         }
 
         // follow 時粒子出生在 target＋followOffset，再套 emitter 自己的 transform，所以 emitter 要放 0,0
+        const p0 = opts.at?.() ?? opts;
         const [x, y] = parent ? [dx, dy]
                      : target ? [0, 0]
                      : opts.screen ? [scene.cameras.main.width/2 + dx, dy]
-                     : [(opts.x ?? 0) + dx, (opts.y ?? 0) + dy];
+                     : [(p0.x ?? 0) + dx, (p0.y ?? 0) + dy];
+        this.at = !parent && !target && opts.at ? opts.at : null;
+        this.dx = dx; this.dy = dy;
         const em = this.emitter = scene.add.particles(x, y, tex.key, cfg);
         if(opts.screen) {em.setScrollFactor(0);}
         this.target = target;
@@ -206,6 +245,7 @@ export class ParticleFx
         const t = this.target;
         if(t && em.emitting && (!t.active || !t.scene)) {this.stop();}
         else if(t && this.dz!==null && !em.parentContainer) {em.setDepth((t.depth ?? 0) + this.dz);}
+        if(this.at && em.emitting) {const p = this.at(); if(p) {em.setPosition(p.x + this.dx, p.y + this.dy);}}
         if(this._started && !em.emitting && em.getAliveParticleCount()===0) {em.destroy();}
     }
 

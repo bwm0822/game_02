@@ -1,6 +1,6 @@
 // 武器動畫(anim.json)的姿勢數學(純函式、不碰 Phaser)：COM_Anim 用 tween 推時間，tools/fit 用滑桿推，兩邊算出來一樣
 // 座標都是 rig 本地(面向右，rig＝body 的 x/y/a，見 equip.js 的 rigOf)，面向左時 shape 已鏡像；姿勢是拿武器那隻手的手腕節點(equip.hand，空手／沒寫＝wristF 前手腕，弓＝wristB 後手腕，見 equip.js 的 handOf)的 {x, y, angle}，手、武器、手套掛在上面一起動，待機＝body 的那個支點（位置＋靜止角度 a），影格是絕對姿勢，前後手共用
-// anim: {follow, pivot:{x,y}, ready, hit, back, hold, keys:[{t, x, y, a, ease, path}], otherKeys?:[同 keys]}，t/ready/hit/back 單位 ms
+// anim: {follow, pivot:{x,y}, ready, hit, back, hold, keys:[{t, x, y, a, ease, path}], otherKeys?:[同 keys], fx?:[{particle, from?, to?}]}，t/ready/hit/back/from/to 單位 ms
 // otherKeys＝另一隻手(不拿武器那隻)的影格，同樣是 rig 座標、follow 一樣繞 pivot 轉；沒寫＝另一隻手不動。兩條各自成一條 track，end 取兩條最晚的那格
 
 export const BACK_EASE = 'Quad.Out';
@@ -57,6 +57,15 @@ export function shortest(a, b)
 export const dirTo = (dx, dy, sign=1)=>Math.atan2(dy, dx*sign)*180/Math.PI;
 
 export const animEnd = (anim)=>Math.max(anim.keys.at(-1)?.t ?? 0, anim.otherKeys?.at(-1)?.t ?? 0);
+
+// anim.fx：[{particle, from?, to?}]＝動畫期間從動的那隻手上道具的噴發點(equip.tip，空手＝手腕)噴粒子；
+// from 沒寫＝hit、to 沒寫＝end(開始收回)，hold 動畫沒寫 to＝噴到放開(anim_end)；到 to 停止發射(噴出去的落完)，burst 只在 from 噴一次
+export function animFx(anim)
+{
+    const end = animEnd(anim), hit = anim.hit ?? end;
+    return (anim.fx ?? []).map((f, src)=>({particle:f?.particle, from:f?.from ?? hit, to:f?.to ?? end, release:f?.to==null && !!anim.hold, src}))
+                          .filter((f)=>f.particle);
+}
 
 // 把動畫攤成一串影格：第 0 格是 from(當下姿勢)，最後補一格收回 rest；follow 的影格繞 pivot 轉 dir 度
 // 進第一格跟收回用最短角度(兩端不是編輯出來的姿勢)，中間影格照數字 lerp，所以轉向由數字決定

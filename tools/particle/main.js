@@ -12,9 +12,11 @@ import * as SC from './schema.js';
 import {createPForm, pIcon, validateDef, isBurst, easeNames} from './pform.js';
 import {previewEl, PV} from './preview.js';
 
-const REF_FILES = ['ability.json', 'item.json', 'fx.json', 'prefab.json'];
-const TAB_OF = {'ability.json': 'ability', 'item.json': 'item', 'fx.json': 'fx', 'prefab.json': 'scene'};
-const TAB_NAME = {ability: '能力', item: '道具', fx: '特效', scene: '場景（prefab）'};
+const REF_FILES = ['ability.json', 'item.json', 'fx.json', 'prefab.json', 'anim.json'];
+const TAB_OF = {'ability.json': 'ability', 'item.json': 'item', 'fx.json': 'fx', 'prefab.json': 'scene', 'anim.json': 'fit'};
+const TAB_NAME = {ability: '能力', item: '道具', fx: '特效', scene: '場景（prefab）', fit: '試穿（動畫）'};
+// 試穿分頁的 goto 路徑：['@anim', 動畫 id]
+const gotoPath = (r) => r.tab === 'fit' ? ['@anim', r.id] : [r.id];
 const REF_KEYS = ['particle', 'tickParticle'];
 
 // 改名只動 particle.json 的 key；確認框列出其他檔案的引用（doc.js 掃 assets），不跟著改
@@ -74,7 +76,7 @@ function refsEl(id)
 {
     const refs = refsOf(id);
     return h('div', {class: 'refs'}, h('span', null, '用到的：'),
-        refs.length ? refs.map(r => r.tab ? h('a', {class: 'go', title: `跳到${TAB_NAME[r.tab]}分頁（${r.at}）`, onclick: () => SH.gotoTab(r.tab, [r.id])}, `${TAB_NAME[r.tab]} ${r.id}・${r.at} ↗`)
+        refs.length ? refs.map(r => r.tab ? h('a', {class: 'go', title: `跳到${TAB_NAME[r.tab]}分頁（${r.at}）`, onclick: () => SH.gotoTab(r.tab, gotoPath(r))}, `${TAB_NAME[r.tab]} ${r.id}・${r.at} ↗`)
                                           : h('span', {title: 'Tiled 的自訂屬性 particle（到 Tiled 改）'}, `${r.id}・${r.at}`))
                     : h('span', {class: 'dim'}, '（還沒有人用）'));
 }

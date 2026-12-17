@@ -29,7 +29,7 @@ h.stop(true);      // 立刻清掉
 await h.done;      // 銷毀時 resolve（預設不等，粒子只是裝飾）
 ```
 
-`opts`：`x`/`y`（沒 target 時的世界座標）、`target`、`parent`（local 用，沒給＝target）、`ox`/`oy`、`duration`、`count`、`area:{w,h,cells}`（區域：發射範圍改成置中的 w×h 矩形，stream 的 `quantity`／burst 的 `count` 乘 `cells`）、`depth`、`followDepth`（world 模式的「最上層」改成 target depth +0.5 每幀跟著，不是 `Infinity`；只有 prefab 粒子零件用，技能／狀態特效／Tiled 物件粒子照舊蓋過全場景）。
+`opts`：`x`/`y`（沒 target 時的世界座標）、`target`、`parent`（local 用，沒給＝target）、`ox`/`oy`、`duration`、`count`、`area:{w,h,cells}`（區域：發射範圍改成置中的 w×h 矩形，stream 的 `quantity`／burst 的 `count` 乘 `cells`）、`depth`、`followDepth`（world 模式的「最上層」改成 target depth +0.5 每幀跟著，不是 `Infinity`；只有 prefab 粒子零件用，技能／狀態特效／Tiled 物件粒子照舊蓋過全場景）、`flipX`（左右鏡像：`mirrorDef()` 把 `speedX`／`accelerationX`／`gravityX`／`x`／`rotate` 取負、`angle`→`180−a`、emitZone／deathZone 鏡像；粒子一律照「面向右」寫）、`at`（`()=>{x,y}`：沒 target／parent 時每幀把發射點挪過去＋`def.x/y`，已經噴出去的留在原地；回傳 null＝不動）。
 
 生命週期：
 - follow 模式 emitter 放 (0,0)（Phaser 的 follow 是粒子出生在 target＋offset 再套 emitter transform）
@@ -46,6 +46,7 @@ ADD 粒子放進掛了 postFX（hover 外框 rexOutline）的 container：Phaser
   - `travel.particle`：`Projectile` 的 `trail`（spell／fall／ranged 都有），world＋follow 投射物，命中時 `stop()` 讓殘留的飄散；emitter 比投射物先建，同 depth 畫在後面
   - `fx.particle`：`_hitFx()` 在命中點（目標的 pos，或補位空格）噴，不等；`fx.img` 寫 `''` 就不跳 icon
   - 能力分頁檢查 `cast`／`travel`／`fx` 的 `particle` 在 particle.json 有沒有（這三個物件在表單的「特效框」改，見 [ability-tool.md](ability-tool.md)）
+- 武器動畫（2026-12-17，`anim.json` 的 `fx:[{particle, from?, to?}]`）：`COM_Anim` 時間軸到 `from`（沒寫＝hit）開始噴、到 `to`（沒寫＝end＝開始收回；`hold` 動畫沒寫＝放開 `anim_end()` 才停）`stop()`，被打斷也停；發射點＝動的那隻手上道具的 `equip.tip`（暫拿工具優先，`view.handTip(node)`，空手＝手腕）用 `at` 每幀跟著，噴的當下照 `root.faceDir()` 帶 `flipX`；粒子分頁把 anim.json 算進引用（↗ 跳試穿動畫分頁）。見 [fit-tool.md](fit-tool.md)
 - fx.json（已完成）：上層 `particle`（狀態期間持續）／`tickParticle`（tick 時噴、不等），`img` 改選填
   - 效果特效（`com_disp.js`）：`_fxOn` 開 `particle`（follow 角色，位置＝`cellPos()`＝cell 的 align＋ox/oy，`fxcell.js` 跟 attachCell 共用），閃一下的特效也常駐粒子（沒 particle 的閃一下照舊不建 entry）；`_fxTick` 噴 `tickParticle`；`_fxOff` stop。沒 img＝不建 cell（body 照樣能套，`bodyTween` 的 holder 可以是空的）
   - 區域（`ZoneView`）：`_playSpawn` 播完才開整片一個 emitter（`area`＝有效格子的外框，`cells`＝有生成的格數），`_playTick` 在那格噴 `tickParticle`，`_playEnd` stop，`_remove` 立刻清；沒 img 的區域格子照樣登記（權重、`hasCell`），只是沒有圖

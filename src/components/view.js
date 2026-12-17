@@ -1568,7 +1568,8 @@ export class RoleView extends View
         if(this._isCorpse) {return;}
 
         this._removeEquips();
-        const dats = (bb.equips ?? []).filter(Boolean).map(eq=>DB.item(eq.id??eq));
+        const ids = (bb.equips ?? []).filter(Boolean).map(eq=>eq.id??eq);
+        const dats = ids.map(id=>DB.item(id));
         // 暫拿的工具：同一隻手原本拿的(武器／手持道具，連 equip.parts)這段時間不建，那隻手的位移只看工具的；另一隻手照舊
         const held = this._holdId ? DB.item(this._holdId) : null;
         const k = held && handOf(held.equip);
@@ -1578,6 +1579,7 @@ export class RoleView extends View
         this._hand = handOf(inHand);
         this._placeWrists(inHand);
         dats.forEach((dat)=>{if(!isHandheld(dat, GM.CAT) || hands.includes(dat)) {this._addEquip(dat);}});
+        this._handIds = [this._holdId, ...ids.filter((id, i)=>hands.includes(dats[i]))].filter(Boolean);
         this._held = null;
         if(held)
         {
@@ -1591,15 +1593,29 @@ export class RoleView extends View
     }
 
     // 手上那件道具圖上一點的世界座標：u/v＝圖片比例(0,0 左上)，沒寫＝上緣中間；道具不在手上＝null
-    _itemTip(id, [u, v]=[0.5, 0])
+    //  node＝只找掛在這個節點上的
+    _itemTip(id, [u, v]=[0.5, 0], node=null)
     {
         const key = DB.item(id)?.equip?.sprite?.split(':')[0];
         if(!key) {return null;}
         const sp = [...(this._held ?? []), ...(this._handSps ?? []), ...(this._weapon ?? [])]
-                    .find((s)=>s.visible && s.texture?.key === key);
+                    .find((s)=>s.visible && s.texture?.key === key && (!node || s.parentContainer === node));
         if(!sp) {return null;}
         const p = sp.getWorldTransformMatrix().transformPoint(u*sp.frame.width - sp.displayOriginX, v*sp.frame.height - sp.displayOriginY);
         return {x:p.x, y:p.y};
+    }
+
+    // 手腕節點 node 上那件道具的噴發點(equip.tip，暫拿的工具優先)，手上沒東西＝手腕本身
+    handTip(node)
+    {
+        if(!node?.active) {return null;}
+        for(const id of this._handIds ?? [])
+        {
+            const p = this._itemTip(id, DB.item(id)?.equip?.tip, node);
+            if(p) {return p;}
+        }
+        const m = node.getWorldTransformMatrix();
+        return {x:m.tx, y:m.ty};
     }
 
     _isFaceRight() {return (this._shape.scaleX < 0) !== this._faceR;}
@@ -1697,7 +1713,7 @@ export class RoleView extends View
         root.fadout = this._fadout.bind(this);
         root.waitDying = ()=>this._dying ?? Promise.resolve();
         root.hold = this._hold.bind(this);
-        root.itemTip = this._itemTip.bind(this);
+        root.itemTip = (id, uv)=>this._itemTip(id, uv);
 
         // 3.註冊(event)給其他元件或外部呼叫
         root.on(GM.EVT.ONDEAD, this._ondead.bind(this));

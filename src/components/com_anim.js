@@ -1,7 +1,8 @@
 import Com from './com.js'
 import {GM} from '../core/setting.js'
 import DB from '../data/db.js'
-import {dirTo, animTrack, setRest, poseAt, trackEnd} from '../core/pose.js'
+import {dirTo, animTrack, setRest, poseAt, trackEnd, animFx} from '../core/pose.js'
+import {playParticle} from '../core/particle.js'
 const _tag = 'anim';
 const IDLE_BREATH = false;  // idle 呼吸動畫暫時關掉（比對遊戲跟試穿的比例時會干擾）
 
@@ -139,6 +140,7 @@ export class COM_Anim extends Com
     // 時間軸 from→to(ms) 線性推進，緩動在 poseAt 裡算；被 _stop 打斷回傳 false
     _seg(run, from, to)
     {
+        this._fxAt(run, from);
         if(to<=from) {return Promise.resolve(this._run===run);}
         const proxy = {ms:from};
         return new Promise((resolve)=>{
@@ -149,11 +151,35 @@ export class COM_Anim extends Com
                 onUpdate: ()=>{
                     this._place(run.sp, poseAt(run.track, proxy.ms));
                     if(run.other) {this._place(run.other.sp, poseAt(run.other.track, proxy.ms));}
+                    this._fxAt(run, proxy.ms);
                 },
-                onComplete: ()=>resolve(this._run===run),
+                onComplete: ()=>{this._fxAt(run, to); resolve(this._run===run);},
                 onStop: ()=>resolve(false),
             });
         });
+    }
+
+    // anim.fx(core/pose.js 的 animFx)：時間軸到 from 開始噴、到 to 停止發射；release＝hold 動畫沒寫 to，放開之後才停
+    _fxAt(run, ms)
+    {
+        if(this._run!==run) {return;}
+        for(const f of run.fx)
+        {
+            if(!f.on && !f.off && ms >= f.from)
+            {
+                const {root} = this.ctx;
+                f.on = playParticle(this.scene, DB.particle(f.particle), {at:()=>root.view?.handTip?.(run.sp), flipX:root.faceDir?.() < 0}) ?? {stop(){}};
+            }
+            if(f.on && ms >= f.to && (!f.release || run.released)) {this._fxOff(f);}
+        }
+    }
+
+    _fxOff(f) {f.on?.stop(); f.on = null; f.off = true;}
+
+    _finish(run)
+    {
+        run.fx.forEach((f)=>this._fxOff(f));
+        run.finish();
     }
 
     _stop()
@@ -162,6 +188,7 @@ export class COM_Anim extends Com
         this._run = null;
         run?.tw?.stop();
         run?.release();
+        if(run) {this._finish(run);}
         // 另一隻手直接回原位(下一個動畫不一定用到它)、搬到前面的手腕搬回去
         if(run?.other?.sp.active) {this._place(run.other.sp, this._wristRest(run.other.sp));}
         if(run) {this.ctx.root.view?.liftWrist?.(run.sp, false);}
@@ -184,8 +211,9 @@ export class COM_Anim extends Com
         // 動畫有 otherKeys：另一隻手自己一條 track
         const osp = anim.otherKeys?.length ? this.ctx.root.view.otherWrist : null;
         const other = osp && {sp:osp, track:animTrack(anim, pose(osp), this._wristRest(osp), dir, anim.otherKeys)};
-        const run = {sp, track, other};
+        const run = {sp, track, other, fx:animFx(anim)};
         const free = new Promise((resolve)=>{run.release = resolve;});
+        run.done = new Promise((resolve)=>{run.finish = resolve;});
         this._run = run;
         // 動後手(弓)時整組舉到頭、身體前面，收回播完才搬回(setting.js 的 NODE_DEPTH_ANIM)
         this.ctx.root.view.liftWrist?.(sp, true);
@@ -199,18 +227,23 @@ export class COM_Anim extends Com
                 resolve(true);
                 if(!await this._seg(run, hitAt, end)) {return;}
                 if(anim.hold) {await free;}
+                run.released = true;
                 setRest(track, this._wristRest(sp));
                 if(other) {setRest(other.track, this._wristRest(other.sp));}
                 if(this._run===run && await this._seg(run, end, trackEnd(track)))
                 {
                     this._run = null;
                     this.ctx.root.view?.liftWrist?.(sp, false);
+                    this._finish(run);
                 }
             })();
         });
     }
 
     _end() {this._run?.release();}
+
+    // 目前這段動畫整個播完(收回結束或被打斷)；沒在播＝馬上
+    _done() {return this._run?.done ?? Promise.resolve();}
 
     _ondead()
     {
@@ -240,6 +273,7 @@ export class COM_Anim extends Com
         root.anim_hit = this._hit.bind(this);
         root.anim_play = this._play.bind(this);
         root.anim_end = this._end.bind(this);
+        root.anim_done = this._done.bind(this);
 
         // 3.註冊(event)給其他元件或外部呼叫
         root.on(GM.EVT.ONDEAD, this._ondead.bind(this));

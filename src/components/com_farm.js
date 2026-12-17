@@ -2,15 +2,11 @@ import Com from './com.js'
 import DB from '../data/db.js'
 import TimeSystem from '../systems/time.js'
 import AudioManager from '../manager/audio.js'
-import Utility from '../core/utility.js'
 import {GM} from '../core/setting.js'
-import {playParticle} from '../core/particle.js'
 const _tag = 'farm';
 const ROUND = 24*60;     // 一輪＝種下起每 24 小時(遊戲分鐘)
 const CAN = 'watering';         // 澆水器的 cat_sub
-const POUR_ANIM = 'pour';       // 倒水的動畫(anim.json)
-const POUR_FX = 'water-pour';   // 倒水的粒子(particle.json)
-const POUR_HOLD = 400;          // 倒下去之後停多久(ms)才放回去，跟 anim.json pour 的停格一樣長
+const POUR_ANIM = 'pour';       // 倒水的動畫(anim.json，水滴是它的 fx)
 
 //--------------------------------------------------
 // 類別 : 元件(component)
@@ -114,16 +110,12 @@ export class COM_Farm extends Com
         return [can, all.length > 0, water, eq.includes(can)];
     }
 
-    // 拿著澆水器倒水：播 anim.json 的 pour(不寫在 item.json 的 anim，那個會變成裝備時的普攻動畫)，倒下去那一刻從壺嘴(equip.tip)噴水滴；回傳 hit 有沒有播到
-    async _pour(taker, id)
+    // 拿著澆水器倒水：播 anim.json 的 pour(不寫在 item.json 的 anim，那個會變成裝備時的普攻動畫；水從壺嘴噴＝pour 的 fx)；回傳 hit 有沒有播到
+    async _pour(taker)
     {
         const pos = this.ctx.root.pos;
         taker.face?.(pos);
-        const ok = await taker.anim_play?.(POUR_ANIM, pos);
-        if(!ok) {return false;}
-        const tip = taker.itemTip?.(id, DB.item(id).equip?.tip);
-        if(tip) {playParticle(this.ctx.scene, DB.particle(POUR_FX), {x:tip.x, y:tip.y});}
-        return true;
+        return !!await taker.anim_play?.(POUR_ANIM, pos);
     }
 
     // 播種：seed＝種子 id，扣 taker 1 個
@@ -150,7 +142,7 @@ export class COM_Farm extends Com
         const [can, hasCan, water, inHand] = this._can(taker);
         if(!can) {send('msg', (hasCan ? '_farm_no_water' : '_farm_no_bottle').lab()); return false;}
         const putDown = inHand ? null : taker.hold?.(can.id);
-        const poured = await this._pour(taker, can.id);
+        const poured = await this._pour(taker);
         const ok = !!this._s && !this._ripe && !this._wet && water(can) > 0;
         if(ok)
         {
@@ -159,7 +151,7 @@ export class COM_Farm extends Com
             send('msg', '_farm_water'.lab());
             this._done();
         }
-        if(poured) {await Utility.delay(POUR_HOLD);}
+        if(poured) {await taker.anim_done?.();}
         putDown?.();
         return ok;
     }

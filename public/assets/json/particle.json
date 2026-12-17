@@ -30,34 +30,27 @@
     "quantity": 1
   },
   "water-pour": {
-    "img": "p-soft",
-    "mode": "burst",
-    "count": 14,
-    "speed": {
-      "min": 20,
-      "max": 50
-    },
-    "angle": {
-      "min": 60,
-      "max": 120
-    },
-    "lifespan": {
-      "min": 250,
-      "max": 400
-    },
+    "img": "p-dot",
     "scale": {
-      "start": 0.35,
-      "end": 0.15
+      "start": 0.5,
+      "end": 0.5
     },
     "alpha": {
-      "start": 0.9,
-      "end": 0
+      "start": 0.5,
+      "end": 0.5
     },
-    "tint": {
-      "start": "#e8f6ff",
-      "end": "#4aa3ff"
+    "gravityY": 270,
+    "speedX": {
+      "min": 10,
+      "max": 45
     },
-    "gravityY": 300
+    "quantity": 2,
+    "speedY": -20,
+    "frequency": 100,
+    "lifespan": {
+      "min": 300,
+      "max": 500
+    }
   },
   "fire-burst": {
     "img": "p-square",

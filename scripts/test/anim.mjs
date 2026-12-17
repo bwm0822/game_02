@@ -133,6 +133,44 @@ run('武器動畫', async t => {
             out.ofs.push(wb()[0] === wb0[0] && wb()[1] === wb0[1]);
         }
 
+        // anim.fx：hit 開始從劍的噴發點噴、到 end 停；面向左鏡像；anim_done 等收回完；打斷也停；hold 沒寫 to＝放開才停
+        {
+            d.DB._particleDB['t-fx'] = {img: 'p-dot', speedX: {min: 10, max: 20}, quantity: 1, frequency: 20, lifespan: 200};
+            d.DB._animDB.fxA = {follow: false, pivot: {x: 0, y: 0}, hit: 100, back: 100, keys: [{t: 100, x: -13, y: 18, a: 20}, {t: 400, x: -13, y: 18, a: 20}], fx: [{particle: 't-fx'}]};
+            d.DB._animDB.fxH = {...d.DB._animDB.fxA, hold: true};
+            const ems = () => p.scene.children.list.filter(o => o.type === 'ParticleEmitter' && o.texture?.key === 'p-dot' && o.emitting);
+            const sx = (em) => {const o = em.ops.speedX; return [o.start, o.end].map(Math.sign);};
+            const put = p.hold('t-sword');
+            const tipOf = () => p.itemTip('t-sword', d.DB.item('t-sword').equip?.tip);
+            p.face(right);
+            const n0 = ems().length;
+            const t0 = Date.now();
+            const hit = p.anim_play('fxA', right);
+            out.fx = [ems().length - n0];
+            await hit;
+            await sleep(40);
+            const em = ems()[0], tip = tipOf();
+            out.fx.push(ems().length - n0, !!em && Math.hypot(em.x - tip.x, em.y - tip.y) < 1.5, em && JSON.stringify(sx(em)));
+            await p.anim_done();
+            out.fx.push(Date.now() - t0 >= 450, ems().length - n0);
+            p.face({x: p.pos.x - 100, y: p.pos.y});
+            await p.anim_play('fxA', {x: p.pos.x - 100, y: p.pos.y});
+            await sleep(40);
+            out.fx.push(ems()[0] && JSON.stringify(sx(ems()[0])));
+            await p.anim_play('chop', right);
+            out.fx.push(ems().length - n0);
+            await p.anim_done();
+            p.face(right);
+            await p.anim_play('fxH', right);
+            await sleep(500);
+            out.fx.push(ems().length - n0);
+            p.anim_end();
+            await sleep(40);
+            out.fx.push(ems().length - n0);
+            await p.anim_done();
+            put();
+        }
+
         // 普攻動畫看武器的 anim(item.json)，沒寫就預設 chop
         const eqs = p.bb.equips, saved = [...eqs], play = p.anim_play, played = [];
         p.anim_play = (id, ...a) => {played.push(id); return play(id, ...a);};
@@ -165,6 +203,8 @@ run('武器動畫', async t => {
     t.eq('otherKeys：轉向目標時前手的影格一樣繞支點轉', JSON.stringify(r.otherTurn), JSON.stringify([14, 25, 100, true]));
     t.eq('武器手腕位移：穿上移過去、暫拿工具用工具的、放下恢復、播到一半放下收回武器位置、脫下回原位',
         JSON.stringify(r.ofs), JSON.stringify([[-9, 16, 30], 1, 1, [-13, 18, 20], [-9, 16, 30], [-9, 16, 30], true]));
+    t.eq('anim.fx：hit 前不噴、hit 從噴發點噴（面向右 speedX 正）、anim_done 等收回完且已停、面向左鏡像、被打斷停、hold 噴到放開',
+        JSON.stringify(r.fx), JSON.stringify([0, 1, true, '[1,1]', true, 0, '[-1,-1]', 0, 1, 0]));
     t.eq('武器 anim 帶進 total', JSON.stringify(r.weaponAnim), JSON.stringify(['stab', null]));
     t.eq('匕首普攻刺、劍普攻劈', JSON.stringify(r.played), JSON.stringify(['stab', 'chop']));
 });

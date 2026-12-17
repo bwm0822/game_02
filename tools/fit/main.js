@@ -18,7 +18,7 @@ import {hidden, hideChecks} from '../common/headhide.js';
 import {fillBg, ANCHOR, drawBoxes, drawAnchor} from '../role/preview.js';
 import {DEPTH, BACK_DEPTH, REAR_DEPTH, BACK_NODE, CAT, roleTree, nodeOf, depthOf, ANIM_LIFT} from '../role/schema.js';
 import {treeEls} from '../common/views.js';
-import {EASE, dirTo, animTrack, animEnd, poseAt as trackPose, trackEnd, weaponAnim as animOf} from '../../src/core/pose.js';
+import {EASE, dirTo, animTrack, animEnd, animFx, poseAt as trackPose, trackEnd, weaponAnim as animOf} from '../../src/core/pose.js';
 import {equipFor, equipParts, partFor, sexOk, hiddenParts, PIVOTS, WRISTS, pivotOf, atPivot, fromPivot, rigOf, handOf, heldOf, handItems, isHandheld} from '../../src/core/equip.js';
 
 const FILES = ['role.json', 'part.json', 'item.json', 'anim.json'];
@@ -169,12 +169,20 @@ async function setRoot(dir)
     for (const f of FILES) if (!await FS.tryFile(json, f)) throw new Error(`「${dir.name}」裡沒有 public/assets/json/${f}`);
     S.json = json;
     for (const f of FILES) await load(f);
+    await loadPids();
     // 數字欄的步進看 tools/settings.json，讀不到用內建值
     await ST.load(dir).catch(e => showWarn(`tools/settings.json 讀不到：${e.message}`));
     resetHist();
     if (!role() || !isDoll(role())) select(null);
     else render();
     status('');
+}
+
+// 粒子 id（anim.json 的 fx 下拉用，唯讀；粒子分頁存檔時重讀）
+async function loadPids()
+{
+    try {S.pids = Object.keys(JSON.parse(await FS.readText(S.json, 'particle.json')));}
+    catch {S.pids = [];}
 }
 
 async function load(file)
@@ -187,6 +195,7 @@ async function reload()
 {
     if (isDirty() && await ask('重新讀取', '還沒存檔的修改會不見', [['ok', '重新讀取'], ['cancel', '取消']]) !== 'ok') return;
     for (const f of FILES) await load(f);
+    await loadPids();
     resetHist();
     select(S.rid);
 }
@@ -224,6 +233,7 @@ async function save()
 // 別的分頁存了檔：沒改過就重讀（undo 紀錄從現在重算），改過就只提示（存檔時會合併）
 async function onSaved(file)
 {
+    if (file === 'particle.json' && S.json) {await loadPids(); return render();}
     if (!FILES.includes(file) || !S.json) return;
     if (dirtyOf(file)) return showWarn(`${file} 在別的分頁存過了，存檔時會合併`);
     await load(file);
@@ -641,6 +651,20 @@ function renameAnim(to)
 
 const animUsers = (aid) => Object.keys(items()).filter(id => items()[id].anim === aid);
 
+// anim.fx：[{particle, from?, to?}]，刪光就拿掉 fx
+function addFx()
+{
+    commit(() => {(anim().fx ??= []).push({particle: S.pids?.[0] ?? ''});});
+}
+function delFx(i)
+{
+    commit(() => {
+        const an = anim();
+        an.fx.splice(i, 1);
+        if (!an.fx.length) delete an.fx;
+    });
+}
+
 async function delAnim()
 {
     const users = animUsers(S.aid);
@@ -672,6 +696,18 @@ function animView(slots)
         rowKeys(row).map(keyRow(row)));
     const addBtn = (row) => h('button', {onclick: () => addKey(row), title: '選了這排的影格插在它跟前一格中間、沒選接在最後；姿勢取該時間的補間'},
         row === S.row && S.key >= 0 ? `＋ 插在 #${S.key + 1} 之前` : '＋ 新增影格（最後）');
+    const pids = S.pids ?? [];
+    const fxRow = (f, i) => h('tr', null,
+        h('td', {class: 'k'}, `#${i + 1}`),
+        h('td', null, sel([...(pids.includes(f.particle) ? [] : [[f.particle ?? '', `${f.particle || '（空）'} ⚠`]]), ...pids.map(k => [k, k])], f.particle ?? '',
+            (e) => commit(() => {f.particle = e.target.value;})),
+            !pids.includes(f.particle) && h('span', {class: 'warn', title: 'particle.json 沒有這個 id，遊戲不會噴'}, ' ⚠')),
+        h('td', null, numInput(F, S.aid, ['fx', i, 'from'], `${an.hit ?? animEnd(an)}`)),
+        h('td', null, numInput(F, S.aid, ['fx', i, 'to'], an.hold ? '放開' : `${animEnd(an)}`)),
+        h('td', null, h('button', {title: '刪除粒子', onclick: () => delFx(i)}, '✕')));
+    const fxTable = () => h('table', {class: 'fit fxs'},
+        h('tr', null, ['', 'particle', 'from (ms)', 'to (ms)', ''].map(t => h('th', null, t))),
+        (an.fx ?? []).map(fxRow));
     return [
         slots,
         h('div', {class: 'equipname'}, h('span', {class: 'k'}, '武器'),
@@ -698,6 +734,9 @@ function animView(slots)
             h('div', {class: 'title'}, `另一隻手（${otherName()}，otherKeys：自己一排影格，座標同上、轉向目標一樣繞支點轉；沒有影格＝不動，刪光就拿掉）`),
             keyTable('otherKeys', 'okeys'),
             addBtn('otherKeys'),
+            h('div', {class: 'title'}, '粒子（fx：從動的那隻手上道具的噴發點 equip.tip 噴、跟著動，空手＝手腕；from 沒寫＝hit、to 沒寫＝開始收回（舉著等＝放開才停）；到 to 停止發射、噴出去的落完；面向左自動鏡像。預覽只畫藍點）'),
+            fxTable(),
+            h('button', {onclick: addFx}, '＋ 新增粒子'),
             h('div', {class: 'hint'}, '畫布：拖手／武器＝移手腕位置、拖白點＝轉手腕角度（Shift 吸 15°）、拖藍點＝支點；只能改選中的影格（時間軸 ◆ 或表格列，再點一次或 Esc 取消選取），選了另一隻手那排拖的就是另一隻手。虛線＝手腕軌跡（黃＝拿武器、青＝另一隻手）、半透明＝其他影格。動畫長度＝兩排最晚的那格，先結束的那排停住等。角度照數字補間，-90→90 是順時針掃 180°；弧線繞支點、方向跟角度變化同向。'),
         ],
     ];
@@ -847,6 +886,22 @@ async function drawPreview()
             HD.drawTip(g, at, px, {set: !!pt.p.tip, on: (drag?.tip ?? hover) === `tip:${pt.k}`});
         });
     });
+
+    // anim.fx 噴的時段：動的那隻手上道具的噴發點（沒道具＝手腕）畫閃動的藍點（試穿跑不了粒子）
+    if (tr && wr && animFx(anim()).some(f => S.ms >= f.from && S.ms <= f.to))
+    {
+        const i = parts.findIndex((pt, j) => frames[j] && pt.main && pt.node === wn && HD.hasTip(pt.k));
+        const at = i >= 0 ? HD.tipAt(parts[i].p, frames[i].f.w, frames[i].f.h) : {x: wp.x, y: wp.y};
+        local(() => {
+            g.translate(wr.x, wr.y); g.rotate(rad(wr.angle - wp.a)); g.translate(-wp.x, -wp.y);
+            g.globalAlpha = Math.floor(performance.now() / 150) % 2 ? 1 : 0.35;
+            g.fillStyle = '#4da3ff'; g.strokeStyle = '#fff'; g.lineWidth = px;
+            g.beginPath(); g.arc(at.x, at.y, 3.5 * px, 0, Math.PI * 2); g.fill(); g.stroke();
+            g.globalAlpha = 1;
+        });
+        cv.dataset.fx = '1';
+    }
+    else delete cv.dataset.fx;
 
     if (tr && grp.length)
     {
@@ -1071,7 +1126,7 @@ function onUp()
 function timeline(tr)
 {
     const an = anim(), total = trackEnd(tr) || 1, pct = (t) => `${t / total * 100}%`;
-    const mark = (cls, t, text, title, onset) => h('div', {class: `mark ${cls}`, style: `left:${pct(t)}`, title,
+    const mark = (cls, t, text, title, onset) => h('div', {class: `mark ${cls}`, style: `left:${pct(t)}${onset.top != null ? `;top:${onset.top}px` : ''}`, title,
         onpointerdown: (e) => {
             e.stopPropagation();
             const bar = e.currentTarget.parentElement, rc = bar.getBoundingClientRect(), el = e.currentTarget;
@@ -1092,14 +1147,25 @@ function timeline(tr)
         clamp: (v) => Math.min(tr.end, v),
         set: (v) => commit(() => {an[k] = v;}),
     });
-    return h('div', {class: 'timeline two', onpointerdown: (e) => {
+    // 粒子：每筆一排淡藍條（from～to），拖兩端改時間；沒寫的照預設（pose.js 的 animFx）畫
+    const spans = animFx(an), FX_TOP = 44, FX_H = 12;
+    const fxs = (an.fx ?? []).map((f, i) => {
+        const s = spans.find(x => x.src === i) ?? {from: f.from ?? an.hit ?? tr.end, to: f.to ?? tr.end};
+        const top = FX_TOP + i * FX_H;
+        return [
+            h('div', {class: 'fxbar', style: `left:${pct(s.from)};width:${pct(Math.max(0, s.to - s.from))};top:${top + 5}px`}),
+            mark('fx', s.from, '▏', `粒子 #${i + 1} ${f.particle} from`, {top, clamp: (v) => Math.min(s.to, v), set: (v) => commit(() => {f.from = v;})}),
+            mark('fx', s.to, '▕', `粒子 #${i + 1} ${f.particle} to${f.to == null && an.hold ? '（沒寫＝放開才停）' : ''}`, {top, clamp: (v) => Math.max(s.from, v), set: (v) => commit(() => {f.to = v;})}),
+        ];
+    });
+    return h('div', {class: 'timeline two', style: fxs.length ? `height:${FX_TOP + fxs.length * FX_H + 2}px` : '', onpointerdown: (e) => {
         const rc = e.currentTarget.getBoundingClientRect();
         setMs(Math.round(Math.min(1, Math.max(0, (e.clientX - rc.left) / rc.width)) * total));
         playing++;
         render();
     }},
         h('div', {class: 'back', style: `left:${pct(tr.end)}`, title: '收回'}),
-        keys, flag('ready', 'R', 'ready'), flag('hit', 'H', 'hit'),
+        keys, flag('ready', 'R', 'ready'), flag('hit', 'H', 'hit'), fxs,
         h('div', {class: 'playhead', style: `left:${pct(S.ms)}`}));
 }
 
@@ -1184,7 +1250,15 @@ SH.onPartRenamed((from, to) => {
     });
 });
 // 部位分頁的「↗ 到試穿調」：path = [角色 id, 部位 kind]，選角色並把游標放到那個部位的數字欄；還沒讀檔就先記在 S.rid（setRoot 找得到會留著）
+// 粒子分頁的引用 ↗：['@anim', 動畫 id]＝切到動畫分頁選那個動畫
 SH.onGoto(([rid, k]) => {
+    if (rid === '@anim')
+    {
+        S.mode = 'anim';
+        S.aid = anims()[k] ? k : S.aid;
+        setMs(0);
+        return render();
+    }
     S.mode = 'fit';
     if (!S.json) {S.rid = rid; return;}
     select(rid);
@@ -1197,4 +1271,4 @@ render();
 
 // 給無頭測試用
 window.__fit = {S, V: PZ.V, show, IC,setRoot, reload, save, undo, redo, commit, select, wearOrig, setAlpha, setSlot, pickEquip, drawPreview, render, partsOf,
-    trackOf, otherTrackOf, liftNow, setMs, addKey, pickKey, delKey, newAnim, renameAnim, delAnim, play, playMs, get geo() {return geo;}, get hover() {return hover;}};
+    trackOf, otherTrackOf, liftNow, setMs, addKey, pickKey, delKey, newAnim, renameAnim, delAnim, play, playMs, addFx, delFx, get geo() {return geo;}, get hover() {return hover;}};
