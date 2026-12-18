@@ -58,7 +58,8 @@ const S = {
     pfJson: false,                  // prefab 右欄整筆 JSON 模式（換實例保持）
     pfJsonBad: null,                // 整筆 JSON 有錯沒套用 {id, text, msg}
     anchorEdit: null,               // 「✥ 編輯錨點」開著的實例 key（anchorEditing()）
-    act: 'attack',                  // 動作下拉：attack／walk／ab:<技能 id>
+    act: 'attack',                  // 動作下拉：attack／walk／ab:<技能 id>／an:<動畫 id>
+    hold: {},                       // 動畫拿著什麼 {動畫 id: 道具 id／''＝身上的／'-'＝空手}，沒有＝預設道具（只在記憶體）
     arm: null,                      // 指定目標中 {key, kind, id}
     maps: ['sandbox'],              // 底圖下拉
     playing: false,                 // ▶ 時間在走
@@ -3047,7 +3048,38 @@ function drawRight()
 }
 
 // ---------- 動作（表演：不寫檔、不進 undo；「重置」回到場景檔的樣子） ----------
-const actOf = (v, key) => v === 'attack' || v === 'walk' ? {key, kind: v} : {key, kind: 'ability', id: v.slice(3)};
+const actOf = (v, key) => {
+    if (v === 'attack' || v === 'walk') return {key, kind: v};
+    const id = v.slice(3);
+    if (!v.startsWith('an:')) return {key, kind: 'ability', id};
+    const hd = holdOf(id);
+    return {key, kind: 'anim', id, ...(hd && {hold: hd === '-' ? null : hd})};
+};
+
+const ANIM_NAME = {pour: '澆水', sow: '播種', fert: '施肥', reap: '收成', chop: '劈砍', smith: '打鐵', sweep: '橫掃', stab: '刺', aim: '拉弓'};  // 沒列的只顯示 id
+// 動畫預設拿的道具：照 cat_sub 找第一個不是武器的；不在表裡＝普攻會用這個動畫的武器，再沒有就拿身上的；'-'＝空手
+const ANIM_TOOL = {pour: 'watering', sow: 'seed', fert: 'fertilizer', reap: '-', chop: 'axe', smith: 'hammer', sweep: 'rake'};
+const HOLD_CATS = ['CAT_EQUIP', 'CAT_ITEM', 'CAT_WEAPON'];
+const holdIds = () => HOLD_CATS.flatMap(c => Object.entries(S.refs.items).filter(([, it]) => it.cat === c && it.equip).map(([id]) => id));
+function defHold(an)
+{
+    const sub = ANIM_TOOL[an], items = S.refs.items;
+    if (sub === '-') return '-';
+    return holdIds().find(id => sub ? items[id].cat !== 'CAT_WEAPON' && [].concat(items[id].cat_sub ?? []).includes(sub) : items[id].anim === an) ?? '';
+}
+const holdOf = (an) => S.hold[an] ?? defHold(an);
+
+// ▶：朝目前面向直接播（不用指定目標）
+const playAct = () => toGame({sb: 'do', act: actOf(S.act, S.pick)});
+
+function holdSelect(an)
+{
+    const name = (id) => id === '' ? '（身上的）' : id === '-' ? '（空手）' : `${S.refs.items[id]?.lab ?? ''}（${id}）`;
+    const sel = h('select', {dataset: {k: 'hold'}, title: '播的時候拿著什麼，做完放下（不存檔）', onchange: () => {S.hold[an] = sel.value; if (S.arm) arm(true);}},
+        ['', '-', ...holdIds()].map(id => h('option', {value: id}, name(id) + (id === defHold(an) ? '　預設' : ''))));
+    sel.value = holdOf(an);
+    return sel;
+}
 
 function arm(on)
 {
@@ -3058,15 +3090,20 @@ function arm(on)
 
 function actPanel(r)
 {
-    const sel = h('select', {dataset: {k: 'act'}, onchange: () => {S.act = sel.value; if (S.arm) arm(true);}},
+    const sel = h('select', {dataset: {k: 'act'}, onchange: () => {S.act = sel.value; if (S.arm) arm(true); else renderRight();}},
         h('option', {value: 'attack'}, '普攻（照武器）'), h('option', {value: 'walk'}, '走路'),
+        h('optgroup', {label: '動畫（anim.json，含粒子、音效；田不會變）'}, Object.keys(S.refs.anims).map(id => h('option', {value: `an:${id}`}, ANIM_NAME[id] ? `${ANIM_NAME[id]}（${id}）` : id))),
         h('optgroup', {label: '技能（不管學沒學、忽略 MP／冷卻／射程）'}, Object.keys(S.refs.abilities).map(id => h('option', {value: `ab:${id}`}, id))));
     sel.value = S.act;
+    const an = S.act.startsWith('an:') ? S.act.slice(3) : null;
     const armed = S.arm?.key === r.key;
     const send = (sb) => () => toGame({sb, key: r.key});
     return h('div', null,
         h('div', {class: 'sec'}, '動作', h('span', {class: 'dim'}, '（表演，不存檔；工具列「重置」回原樣）')),
-        h('div', {class: 'row2'}, sel, h('button', {class: armed ? 'on' : '', dataset: {k: 'arm'}, title: '按下後點畫面上的角色或格子當目標（右鍵／Esc 取消）', onclick: () => arm(!armed)}, armed ? '🎯 取消' : '🎯 指定目標')),
+        h('div', {class: 'row2'}, sel,
+            an && h('button', {dataset: {k: 'playAct'}, title: '朝目前的面向直接播（空白鍵重播）', onclick: (e) => {e.currentTarget.blur(); playAct();}}, '▶ 播放'),
+            h('button', {class: armed ? 'on' : '', dataset: {k: 'arm'}, title: '按下後點畫面上的角色或格子當目標（右鍵／Esc 取消）', onclick: () => arm(!armed)}, armed ? '🎯 取消' : '🎯 指定目標')),
+        an && h('div', {class: 'row2'}, h('span', {class: 'dim'}, '拿著'), holdSelect(an)),
         armed && h('div', {class: 'hint'}, '點畫面上的角色或格子；右鍵／Esc 取消；空白鍵重播上一個動作'),
         h('div', {class: 'row2 acts'}, h('button', {onclick: send('hit')}, '被打'), h('button', {onclick: send('die')}, '倒地'), h('button', {onclick: send('revive')}, '復活')),
     );
@@ -3324,7 +3361,7 @@ async function loadRefs()
 {
     const json = await FS.tryDir(await FS.tryDir(await FS.tryDir(S.root, 'public'), 'assets'), 'json');
     const read = async (name) => {const fh = json && await FS.tryFile(json, name); return fh ? JSON.parse(await (await fh.getFile()).text()) : {};};
-    S.refs = {roles: await read('role.json'), items: await read('item.json'), abilities: await read('ability.json'),
+    S.refs = {roles: await read('role.json'), items: await read('item.json'), abilities: await read('ability.json'), anims: await read('anim.json'),
               fx: await read('fx.json'), particles: await read('particle.json'), local: await read('local.json'), usages: await read('usage.json')};
     S.maps = await scanMaps(await FS.tryDir(await FS.tryDir(S.root, 'public'), 'assets'));
 }
@@ -3372,7 +3409,7 @@ SH.onSaved((file) => {
     else if (file === ST.PARTICLE) queue(async () => {await loadRefs(); refresh();}).then(draftConflict);
     else if (GAME_FILES.includes(file))
     {
-        if (['role.json', 'item.json', 'ability.json', 'fx.json', 'local.json', 'usage.json'].includes(file)) queue(async () => {await loadRefs(); refresh();}).then(() => file === 'item.json' && draftConflict());
+        if (['role.json', 'item.json', 'ability.json', 'anim.json', 'fx.json', 'local.json', 'usage.json'].includes(file)) queue(async () => {await loadRefs(); refresh();}).then(() => file === 'item.json' && draftConflict());
         // 加了圖（包括「存檔…」存進 textures/）：sandbox 自己補載新 key，不重開；同 key 換內容要按重開
         if (file === 'textures.json') toGame({sb: 'textures'});
         else reloadGame();

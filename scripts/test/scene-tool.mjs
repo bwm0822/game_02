@@ -100,7 +100,7 @@ run('scene-tool', async t => {
 
         // ---------- 第 2 步：角色 ----------
         const json = await proj.getDirectoryHandle('public').then(d => d.getDirectoryHandle('assets')).then(d => d.getDirectoryHandle('json'));
-        for (const f of ['role.json', 'item.json', 'ability.json', 'fx.json', 'particle.json']) await write(json, f, await (await fetch(`/assets/json/${f}`)).text());
+        for (const f of ['role.json', 'item.json', 'ability.json', 'anim.json', 'fx.json', 'particle.json']) await write(json, f, await (await fetch(`/assets/json/${f}`)).text());
         const maps = await dir(proj, 'public', 'assets', 'maps');
         for (const f of ['sandbox.json', '_m_00x00.json']) await write(maps, f, '{}');
         await write(await dir(maps, 'm'), 'm_04x05.json', '{}');
@@ -254,6 +254,46 @@ run('scene-tool', async t => {
         out.fireball = [hits.length > 0, hp('r2')[2], doc.getElementById('status').textContent.includes('放不出來')];
         await sb()._do({key: 'r1', kind: 'ability', id: 'firewall', tx: 3, ty: 10});
         out.firewall = Object.values(sb().gos).some(g => g.constructor.name === 'HazardZone');
+
+        // 動畫（anim.json）：下拉全列、▶ 朝目前面向播、自動帶預設道具、噴粒子＋音效、做完放下、空白鍵重播、換道具／空手、不寫檔
+        {
+            const before = await disk(), p = pup('r1'), held = [], played = [], ems = [];
+            const hold = p.hold, add = sb().sound.add.bind(sb().sound), part = sb().add.particles.bind(sb().add);
+            p.hold = (id) => {held.push(id); const down = hold(id); return () => {held.push('down'); down();};};
+            sb().sound.add = (k, o) => {played.push(k); return add(k, o);};
+            sb().add.particles = (...a) => {ems.push(1); return part(...a);};
+            const act = doc.querySelector('[data-k="act"]');
+            const list = [...act.options].filter(o => o.value.startsWith('an:')).map(o => o.value.slice(3));
+            const pick = (v) => {const s = doc.querySelector('[data-k="act"]'); s.value = v; s.dispatchEvent(new Event('change'));};
+            const before0 = !!doc.querySelector('[data-k="playAct"]');
+            const idle = async (n) => await until(() => held.filter(x => x === 'down').length === n && !p._busy);
+            pick('an:pour');
+            const dir = p.faceDir();
+            doc.querySelector('[data-k="playAct"]').click();
+            await sleep(350);
+            if (window.__snap) await window.__snap();
+            await idle(1);
+            out.anim = [list.join() === Object.keys(await (await fetch('/assets/json/anim.json')).json()).join(), before0, held.join(), played.join(), ems.length, p.faceDir() === dir];
+            sc.toGame({sb: 'replay'});
+            await idle(2);
+            out.animReplay = [held.join(), played.length];
+            held.length = 0;
+            pick('an:sow');
+            const hs = doc.querySelector('[data-k="hold"]');
+            const def = hs.value;
+            hs.value = 'seed_corn'; hs.dispatchEvent(new Event('change'));
+            doc.querySelector('[data-k="playAct"]').click();
+            await idle(1);
+            pick('an:reap');
+            const reap = doc.querySelector('[data-k="hold"]').value;
+            const [tx, ty] = tileOf(p);
+            await sb()._do({...{key: 'r1', kind: 'anim', id: 'reap', hold: null}, tx: tx + dir * -2, ty});
+            out.animHold = [def, held.map(String).join(), reap, p.faceDir() === -dir, await disk() === before];
+            await sb()._do({key: 'r1', kind: 'anim', id: 'aim', hold: 'bow-1'});
+            out.animAim = [p._busy, held.slice(-2).join()];
+            p.hold = hold; delete sb().sound.add; delete sb().add.particles;
+            pick('attack');
+        }
 
         // 走路：真的沿路徑走過去、不寫檔；重置回場景檔的位置
         const before3 = await disk();
@@ -1099,6 +1139,10 @@ run('scene-tool', async t => {
     t.check('空白鍵重播上一個動作', r.replay);
     t.eq('技能（忽略射程）：fireball 命中、目標沒死、沒報錯', JSON.stringify(r.fireball), JSON.stringify([true, true, false]));
     t.check('技能：firewall 在空格生出區域', r.firewall);
+    t.eq('動畫：下拉全列、普攻沒有 ▶、澆水帶澆水器、有音效有粒子、面向不變', JSON.stringify(r.anim), JSON.stringify([true, false, 'watering-can,down', 'pour', 1, true]));
+    t.eq('動畫：空白鍵重播', JSON.stringify(r.animReplay), JSON.stringify(['watering-can,down,watering-can,down', 2]));
+    t.eq('動畫：播種預設種子、換成玉米、收成空手、指定目標轉身、不寫檔', JSON.stringify(r.animHold), JSON.stringify(['seed_carrot', 'seed_corn,down,null,down', '-', true, true]));
+    t.eq('動畫：拉弓（hold）會自己放開', JSON.stringify(r.animAim), JSON.stringify([false, 'bow-1,down']));
     t.eq('走路：沿路徑走到那格、不寫檔', JSON.stringify(r.walk), JSON.stringify([[5, 8], true]));
     t.eq('重置：回到場景檔的位置、火牆清掉', JSON.stringify(r.reset), JSON.stringify([[5, 4], false]));
     t.eq('倒地／復活', JSON.stringify(r.die), JSON.stringify([true, true]));

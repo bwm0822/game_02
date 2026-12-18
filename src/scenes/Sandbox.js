@@ -23,6 +23,7 @@ const HANDLE = 6;   // 擺設大小把手（螢幕 px）
 const SEL_COLOR = 0xffffff;   // 選中的記號（不能跟占地方塊 grid/zone 撞色）
 const ANCHOR_EDIT_COLOR = 0xff8800;   // 「✥ 編輯錨點」開著時的準星
 const FOCUS_PAN = 250, FLASH_MS = 600, FLASH_N = 3, FLASH_COLOR = 0xffdd33;
+const HOLD_MS = 500;            // hold 動畫停在最後一格多久
 const DEFAULT_TIME = '08:00';   // 同 Record.game_def 的開局時間
 
 let dataLoaded = false;
@@ -1039,21 +1040,24 @@ export class Sandbox extends GameScene
 
     //------------------------------------------------------
     //  表演（不改場景檔，「重置」回到場景檔的樣子）
-    //  act = {key（誰做）, kind:'attack'|'ability'|'walk', id（技能）, tx, ty（目標格子）, tkey?（點到的角色）}
+    //  act = {key（誰做）, kind:'attack'|'ability'|'walk'|'anim', id（技能／動畫）, tx, ty（目標格子；anim 沒寫＝朝目前面向）, tkey?（點到的角色）,
+    //         hold?（anim 拿著什麼：道具 id、null＝空手、沒寫＝身上的）}
     //------------------------------------------------------
     async _do(act)
     {
         const p = this._puppet(act?.key);
         if(!p?.active || !p.isAlive) {return;}
+        if(p._busy && act.kind==='anim') {return;}
         if(p._busy) {this._send({sb:'error', msg:`${p.id} 還在動`}); return;}
         this._last = act;
-        const pt = this.map.tileToWorld(act.tx, act.ty);
+        const pt = act.tx===undefined ? null : this.map.tileToWorld(act.tx, act.ty);
         const t = this._puppet(act.tkey);
         const target = t?.active && t!==p && t.isAlive ? t : null;
         p._busy = true;
         try
         {
             if(act.kind==='walk') {await this._walk(p, pt);}
+            else if(act.kind==='anim') {await this._playAnim(p, act, pt);}
             else if(act.kind==='attack')
             {
                 if(target) {await p.attack([target], null);}
@@ -1075,6 +1079,28 @@ export class Sandbox extends GameScene
             p._busy = false;
             if(p.active) {p.updateDepth();}
         }
+    }
+
+    // 只播 anim.json 的動畫（粒子 fx、音效 sfx 跟遊戲同一條路 COM_Anim），不碰田；hold 動畫（拉弓）停一下再放
+    async _playAnim(p, {id, hold}, pt)
+    {
+        const anim = DB.anim(id);
+        if(!anim) {this._send({sb:'error', msg:`anim.json 沒有 ${id}`}); return;}
+        if(!p.view?.wrist) {this._send({sb:'error', msg:`${p.id} 沒有手，播不了動畫`}); return;}
+        this.sound.context?.resume?.();     // 使用者點的是外面的分頁，iframe 的音效還鎖著
+        if(pt && Math.abs(pt.x-p.x)>1) {p.face(pt);}
+        const putDown = hold===undefined ? null : p.hold(hold);
+        try
+        {
+            await p.anim_play(id, pt ?? {x:p.x+(p.faceDir() || 1)*GM.TILE_W, y:p.y});
+            if(anim.hold)
+            {
+                await new Promise(r=>this.time.delayedCall(HOLD_MS, r));
+                p.anim_end();
+            }
+            await p.anim_done();
+        }
+        finally {if(p.active) {putDown?.();}}
     }
 
     async _walk(p, pt)
