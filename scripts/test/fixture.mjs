@@ -84,7 +84,7 @@ run('fixture', async t => {
     t.eq('箱子：storage＋lock', h1.find(o => o.p === 'case')?.coms, 'inv,lock,view');
     const m = await kinds('m/m_04x05');
     t.eq('井：well', m.find(o => o.p === 'well')?.coms, 'view,well');
-    t.eq('門口 port：踩上去', JSON.stringify(m.filter(o => o.p === 'port' && !o.pf).map(o => [o.coms, o.step])[0]), JSON.stringify(['port,view', true]));
+    t.eq('門口 port：踩上去', JSON.stringify(m.filter(o => o.p === 'port').map(o => [o.coms, o.step])[0]), JSON.stringify(['port,view', true]));
     const wp = await t.eval(d => {const w = d.objs().find(o => o.usage === 'well'), g = w.posG; const ps = w.getPts(d.GM.player);
         return [w.stepOn, ps.length > 0, ps.every(p => Math.hypot(p.x - g.x, p.y - g.y) >= 32)];});
     t.eq('井：沒互動點、有格子＝站旁邊（不踩上去）', JSON.stringify(wp), JSON.stringify([false, true, true]));

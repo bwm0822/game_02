@@ -23,6 +23,7 @@ Npc.process()                       src/roles/npc.js
 
 | 行為 | 分數 | 條件 | act |
 |---|---|---|---|
+| `BehRetreat` | 3.5 | 剛被玩家打（`hurtByPlayer`）或還在退，而且走不到玩家旁邊、也沒有射程打得到的站位、玩家還看得到牠；本來就會逃的 style 不用 | 走到最近一個玩家看不到的格子（視線被擋或離 9 格以上），沒地方躲就 `root.flee()`；躲好、走得到玩家或打得到了就停，清掉 `lastKnownPos`。見「隔著水、牆打不到」 |
 | `BehFlee` | `w.flee` | 感知到玩家，且（`skittish` 或 `fav() ≤ HATE`） | `root.flee()`，`idleCnt=5` |
 | `BehAttack` | `w.attack` | 感知到玩家，且（`aggressive` 或 `fav() ≤ HATE`） | 血量低於 50% 先補血 → `useAb('atk')` → 在攻擊範圍就 `attack`，不然追擊；記錄 `lastKnownPos`，`idleCnt=5` |
 | `BehInvestigate` | 1.5 | 沒感知到玩家，但有 `lastKnownPos` | 走到最後看到玩家的位置 |
@@ -40,6 +41,8 @@ Npc.process()                       src/roles/npc.js
 |---|---|---|
 | `sensePlayer` | `COM_Sense._sensePlayer()`（看到或聽到；睡覺時 null，見 §3.1） | Flee / Attack / Investigate |
 | `seePlayer` | `COM_AI._updateBB()`：`sensePlayer` 而且 `canSee()`（只聽到時是 false） | `_updateBB()` 自己：false→true 時觸發 storylet 的 `see` 事件 |
+| `hurtByPlayer` | `COM_AI` 聽到 `UNDERATK`（打的是玩家） | Retreat.score 讀完就清掉 |
+| `retreat` | Retreat.score：正在退 | Retreat |
 | `approach` | `root.approach(node)`（`Story.onSee` 的 `approach` 指令）；Approach 抵達／放棄時清掉 | Approach |
 | `lastKnownPos` | Attack.act 寫入；Investigate 放棄時清掉 | Investigate |
 | `idleCnt` | Flee / Attack 設成 5，Respond 抵達時設成 3；Idle.score 每次被評分就減 1 | Idle |
@@ -69,7 +72,7 @@ Npc.process()                       src/roles/npc.js
 
 | 狀況 | Investigate | Attack 追擊 |
 |---|---|---|
-| 找不到路（`bb.path.state===GM.PATH.NONE`，物件**沒有 `pts`**） | 清掉 `lastKnownPos`，放棄 | `clearPath()`、原地盯著，不放棄目標 |
+| 找不到路（`bb.path.state===GM.PATH.NONE`，物件**沒有 `pts`**；目標旁邊完全沒地方站時 `bb.path` 是 undefined，判斷寫 `!(bb.path?.state>GM.PATH.NONE)`） | 清掉 `lastKnownPos`，放棄 | 有射程的走到打得到的位置（`root.shootPos()`），沒有就 `clearPath()`、原地盯著，不放棄目標 |
 | `blocked`，人類 | `checkBlock()`：門就打開，其他障礙物下回合重新找路 | 同左 |
 | `blocked`，動物被門擋住 | 放棄 | 不處理（門關著也會擋住視線） |
 | `reach` | 清掉 `lastKnownPos` | — |
@@ -78,6 +81,12 @@ Npc.process()                       src/roles/npc.js
 - 動物 = `role.json` 的 `animal:true`（跟 `kind:"animal"` 無關，`kind` 只給編輯器分類）。判斷寫在 `Behavior._onBlocked()`
 - 追擊時不關門（作息才會 `closeDoorIfNeed()`）
 - 門沒有上鎖機制（`COM_Lock` 只用在容器上），所以人類一定開得了門
+
+### 隔著水、牆打不到（2026-12-18）
+
+- `root.canReach(target)`（`COM_Nav`）：走不走得到旁邊，不動 `bb.path`。
+- `root.atkReach()`（`COM_Ability`）：武器跟攻擊技能（含冷卻中的，衝刺不算）最遠幾格；`root.shootPos(target)`：有射程（大於 1）時打得到目標的站位，現在就行＝自己的位置。
+- 挨打、兩個都不行 → RETREAT。只是走不到、沒挨打＝照舊原地盯著。退好之後又看到玩家、走得到了，就由 ATTACK 照常追。
 
 ## 6. 呼救與目擊（`COM_Alarm`）
 

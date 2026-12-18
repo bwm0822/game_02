@@ -4314,6 +4314,16 @@
       "r": "mt"
     }
   },
+  "item.boat": {
+    "木船": {
+      "t": "Wooden Boat",
+      "r": "mt"
+    },
+    "放在水邊就能坐上去划，停在岸邊可以收回來": {
+      "t": "Place it at the water’s edge to row it; it can be picked up again at the shore",
+      "r": "mt"
+    }
+  },
   "prefab.field-01": {
     "田": {
       "t": "Field",
@@ -5038,6 +5048,16 @@
       "r": "mt"
     }
   },
+  "prefab.boat-01": {
+    "小船": {
+      "t": "Boat",
+      "r": "mt"
+    },
+    "可以坐上去划的小木船。": {
+      "t": "A small wooden boat you can row.",
+      "r": "mt"
+    }
+  },
   "item.shovel": {
     "鏟子": {
       "t": "Shovel",
@@ -5060,6 +5080,18 @@
       "r": "mt"
     }
   },
+  "ui.sail": {
+    "上船": {
+      "t": "Board Boat",
+      "r": "mt"
+    }
+  },
+  "ui.unsail": {
+    "下船": {
+      "t": "Disembark",
+      "r": "mt"
+    }
+  },
   "ui._bridge_need": {
     "蓋橋需要 {#item}": {
       "t": "Requires {#item} to build a bridge",
@@ -5075,6 +5107,12 @@
   "ui._unbridge_done": {
     "把橋拆掉了一格": {
       "t": "Removed a bridge tile",
+      "r": "mt"
+    }
+  },
+  "ui._no_waterway": {
+    "前面沒有水路": {
+      "t": "There is no waterway ahead",
       "r": "mt"
     }
   },

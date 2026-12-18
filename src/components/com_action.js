@@ -58,12 +58,13 @@ export class COM_Action extends Com
     {
         if(!pt) {return;}
         const {root,bb}=this.ctx
+        if(root.sailing && !this.scene.map.isWater(...this.scene.map.worldToTile(pt.x, pt.y))) {root.disembark();}      // 往岸上走＝下船
         // pt.x=bb.meta.w>32?pt.x+16:pt.x;// 如果格子寬度大於角色寬度，則讓角色的座標對齊到格子中心
         root.face?.(pt);
         root.removeWeight?.();
         root.addWeight?.(pt);
         root.anim_idle?.(false);
-        root.anim_walk?.(duration/2);
+        if(!root.sailing) {root.anim_walk?.(duration/2);}
         // await this._step(pt,duration,ease,{onUpdate:this._setLightPos.bind(this)});
         await this._step(pt, duration, ease);
         root.updateDepth();
@@ -457,6 +458,7 @@ export class COM_Action extends Com
 
         // 2.在上層(root)綁定API/Property，提供給其他元件或外部使用
         root.move = this._move.bind(this);
+        root.stepTo = this._moveTo.bind(this);
         root.moveToward = this._moveToward.bind(this);
         root.attack = this._attack.bind(this);
         root.attackDecor = this._attackDecor.bind(this);

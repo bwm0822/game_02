@@ -20,6 +20,7 @@ export class COM_Cmd extends Com
 
         if(!root.isAlive || bb.sta===GM.ST.ACTION) {return;}     // ACTION＝正在做播種／澆水之類的動作
         root.wake?.();
+        if(ent===root && act) {await root.aEmit(act, root); return;}      // 對自己下的指令(下船)
 
         if(bb.sta===GM.ST.ABILITY) {root.useAbility(ent, undefined, pt);}
         else

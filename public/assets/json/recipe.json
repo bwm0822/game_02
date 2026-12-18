@@ -9,6 +9,7 @@
   "veggie_soup": {"grp": "food", "at": "stove", "in": {"carrot": 1, "potato": 1, "tomato": 1}, "out": "veggie_soup", "time": 30},
   "torch": {"grp": "tool", "at": "hand", "in": {"wood": 1}, "out": "torch", "time": 10},
   "fishing_rod": {"grp": "tool", "at": "bench", "in": {"plank": 2}, "tool": "axe", "out": "fishing_rod", "time": 60},
+  "boat": {"grp": "tool", "at": "bench", "in": {"plank": 10}, "tool": "axe", "out": "boat", "time": 180},
   "planter": {"grp": "tool", "at": "bench", "in": {"plank": 4}, "out": "planter", "time": 30},
   "plank": {"grp": "material", "at": "bench", "in": {"wood": 1}, "tool": "axe", "out": {"id": "plank", "n": 2}, "time": 20}
 }

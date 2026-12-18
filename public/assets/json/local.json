@@ -1456,6 +1456,14 @@
     "lab": "拆橋",
     "grp": "option"
   },
+  "sail": {
+    "lab": "上船",
+    "grp": "option"
+  },
+  "unsail": {
+    "lab": "下船",
+    "grp": "option"
+  },
   "_bridge_need": {
     "lab": "蓋橋需要 {#item}",
     "grp": "msg"
@@ -1466,6 +1474,10 @@
   },
   "_unbridge_done": {
     "lab": "把橋拆掉了一格",
+    "grp": "msg"
+  },
+  "_no_waterway": {
+    "lab": "前面沒有水路",
     "grp": "msg"
   },
   "_bridge_busy": {

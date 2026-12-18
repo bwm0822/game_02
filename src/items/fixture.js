@@ -15,11 +15,12 @@ import {COM_Pool} from '../components/com_pool.js'
 import {COM_Farm} from '../components/com_farm.js'
 import {COM_Board} from '../components/com_board.js'
 import {COM_Level} from '../components/com_level.js'
+import {COM_Boat} from '../components/com_boat.js'
 import {CAPS, capsOf, usageOf, sideOf} from '../data/caps.js'
 import DB from '../data/db.js'
 
 const COMS = {chop:COM_Chop, mine:COM_Mine, harvest:COM_Harvest, read:COM_Read, bed:COM_Bed, storage:COM_Storage, lock:COM_Lock, door:COM_Door, lamp:COM_Lamp,
-              well:COM_Well, manu:COM_Manu, pickable:COM_Pickable, port:COM_Port, node:COM_Node, pool:COM_Pool, scoop:COM_Scoop, farm:COM_Farm, board:COM_Board, level:COM_Level};
+              well:COM_Well, manu:COM_Manu, pickable:COM_Pickable, port:COM_Port, node:COM_Node, pool:COM_Pool, scoop:COM_Scoop, farm:COM_Farm, board:COM_Board, level:COM_Level, boat:COM_Boat};
 
 // 地圖物件的通用組裝者：usage(usage.json 的 key；有 prefab＝prefab 的 usage)決定能力(caps)，照能力掛元件(docs/prefab.md)
 export default class Fixture extends GameObject
@@ -89,8 +90,9 @@ export default class Fixture extends GameObject
 
     // 地圖邊界出口：每次 create() 整批重新產生，不登記 scene.gos、不存讀檔
     // icon＝"spritesheet:frame"；bb 的 key 不能叫 pos(View._setData() 會把 bb 每個 key 塞進元件，撞到唯讀 getter)，用 dest
-    init_exit({icon, map, entry, dest}={})
+    init_exit({icon, map, entry, dest, water=false}={})
     {
+        this.onWater = water;
         Object.assign(this.bb, {map, entry, dest, wid:32, hei:32, keepRatio:true, weight:1});
         if(icon)
         {

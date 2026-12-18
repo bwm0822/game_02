@@ -69,7 +69,7 @@ export class COM_Pool extends Com
 
     _setBridge(on)
     {
-        const {root} = this.ctx;
+        const {root, scene} = this.ctx;
         if(this.bridged === on) {return;}
         this._bridge = on;
         root.removeWeight();
@@ -77,7 +77,8 @@ export class COM_Pool extends Com
         root.view.weight = on ? DECK_W : this._water.weight;
         root.addWeight();
         root._defAct = on ? ACT_NONE : this._water.defAct;
-        root.walkOver = on;     // 左鍵點橋＝走上去(GameScene)
+        scene.map.setWater(...this._tile, !on);
+        scene.events.emit('waterway');
         if(!on) {this._deck?.destroy(); this._deck = null;}
         this._mgr.drawBridges();
     }
@@ -87,10 +88,10 @@ export class COM_Pool extends Com
     async _build(taker)
     {
         const {root, send} = this.ctx;
-        if(this.bridged || !this._shore) {return false;}
+        if(this.bridged || !this._shore || this._boat) {return false;}
         if(!this._hasPlank(taker)) {send('msg', '_bridge_need'.lab({item:_lab(PLANK)})); return false;}
         await taker.anim_melee?.(root, ()=>AudioManager.chop());
-        if(!root.scene || this.bridged || !this._hasPlank(taker)) {return false;}
+        if(!root.scene || this.bridged || this._boat || !this._hasPlank(taker)) {return false;}
         taker.consumeItem({id:PLANK, count:1});
         this._setBridge(true);
         send('msg', '_bridge_done'.lab());
@@ -126,11 +127,13 @@ export class COM_Pool extends Com
     {
         const {root, scene} = this.ctx, map = scene.map;
         const eps = (go)=>map.getApproachEps(go.footprint(), mover?.bb.tile);
-        if(this._shore) {return eps(root);}
+        if(this._shore || mover?.sailing) {return eps(root);}
         const c = this._center, from = mover ?? c;
         const far = (p)=>Math.hypot(p.x - from.x, p.y - from.y) + Math.hypot(p.x - c.x, p.y - c.y);
         return (this._pool?.cells ?? []).flatMap(eps).map(p=>({p, d:far(p)})).sort((a, b)=>a.d - b.d).slice(0, NEAR).map(e=>e.p);
     }
+
+    get _boat() {return this.ctx.scene.map.waterTaken(...this._tile);}      // 上面停著船(含玩家坐的)：不能蓋橋、填平
 
     get _shore() {return this.ctx.scene.map.hasSide(...this._tile, {around:true});}
 
@@ -162,7 +165,7 @@ export class COM_Pool extends Com
     async _bury(taker)
     {
         const {root, send} = this.ctx;
-        if(this.bridged || !this._fillable || this._pool.water.busy || !this._shore) {return false;}
+        if(this.bridged || !this._fillable || this._pool.water.busy || !this._shore || this._boat) {return false;}
         const putDown = taker.takeTool?.(TOOL, '_bury_need_tool');
         if(!putDown) {return false;}
         const lost = this._pool.count - (this._pool.cap - 1);
@@ -173,7 +176,7 @@ export class COM_Pool extends Com
         }
         await taker.anim_melee?.(root, ()=>AudioManager.chop());
         putDown();
-        if(!root.scene) {return false;}
+        if(!root.scene || this._boat) {return false;}
         send('msg', '_bury_done'.lab());
         if(this.wild) {this._mgr.gone.add(this._key);}
         root._remove();
@@ -220,13 +223,15 @@ export class COM_Pool extends Com
             Object.defineProperty(root, 'des', {get:()=>'water_des'.lab(), configurable:true});
         }
         this._mgr.add(this._key, this);
+        scene.map.setWater(x0, y0, true);
+        Object.defineProperty(root, 'walkOver', {get:()=>this.bridged || !!GM.player?.sailing, configurable:true});   // 左鍵點橋＝走上去、在船上點水面＝划過去(GameScene)
 
         const water = (ok)=>()=>this.bridged ? GM.HIDE : ok() ? GM.EN : GM.DIS;
         root._setAct(GM.FISH, water(()=>true));
         root._setAct(GM.STOCK, ()=>this.bridged || this._pool?.wild ? GM.HIDE : this._pool?.room > 0 ? GM.EN : GM.DIS);
-        root._setAct(GM.BRIDGE, water(()=>this._shore));
+        root._setAct(GM.BRIDGE, water(()=>this._shore && !this._boat));
         root._setAct(GM.UNBRIDGE, ()=>this.bridged && !this.fixed ? GM.EN : GM.HIDE);
-        root._setAct(GM.BURY, ()=>this._fillable ? water(()=>this._shore)() : GM.HIDE);
+        root._setAct(GM.BURY, ()=>this._fillable ? water(()=>this._shore && !this._boat)() : GM.HIDE);
 
         root.getPts = this._getPts.bind(this);
         root.inWater = (pt)=>!!this._pool?.water.inWater(pt);
@@ -237,6 +242,7 @@ export class COM_Pool extends Com
         root.fixBridge = this._fixBridge.bind(this);
         root.setDecor = this._setDecor.bind(this);
         root.poolStatus = this._status.bind(this);
+        this.addRt('bridged', {get:()=>this.bridged});
         this.addRt('pool', {get:()=>this._pool});
         this.addRt('fishShadows', {get:()=>this._pool?.water.list() ?? []});
 
@@ -253,6 +259,7 @@ export class COM_Pool extends Com
         this._fixed?.forEach(i=>i.destroy());
         this._decor?.forEach(i=>i.destroy());
         this._mgr.remove(this._key);
+        this.ctx.scene.map.setWater(...this._tile, false);
     }
 
     load(data)

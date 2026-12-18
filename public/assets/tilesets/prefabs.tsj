@@ -8,7 +8,7 @@
  "margin":0,
  "name":"prefabs",
  "spacing":0,
- "tilecount":34,
+ "tilecount":35,
  "tiledversion":"1.11.0",
  "tileheight":245,
  "tiles":[
@@ -215,6 +215,12 @@
          "image":"..\/textures\/prefabs\/prefab-pool-dug.png",
          "imagewidth":32,
          "imageheight":32
+        }, 
+        {
+         "id":35,
+         "image":"..\/textures\/prefabs\/prefab-boat-01.png",
+         "imagewidth":48,
+         "imageheight":24
         }],
  "tilewidth":256,
  "type":"tileset",

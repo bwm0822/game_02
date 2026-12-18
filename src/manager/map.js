@@ -243,11 +243,88 @@ class Map
     }
 
     // 體型圖用到才建(從當下的 1x1 算)；只照尺寸分，錨點偏移(ax,ay)在 _base() 換算
-    _graphOf({tw=1, th=1}={})
+    _graphOf({tw=1, th=1, water=false}={})
     {
+        if(water) {return this._ferry ??= this._createFerry();}
         if(tw===1 && th===1) {return this.graph;}
         const key = `${tw}x${th}`;
         return this.graphExt[key] ??= this._createGraphExt(tw, th);
+    }
+
+    //------------------------------------------------------
+    //  水面(docs/boat.md)：船上的角色體型帶 water:true，尋路、站位改看水面圖；
+    //  水上的東西(船、船上的玩家)佔的格子記在 _afloat，不進 graph(水格 0 加上去會變成走得進去)
+    //------------------------------------------------------
+    _createFerry()
+    {
+        const rows = this.map.height, cols = this.map.width;
+        const grid = Array.from({length:rows}, (_, ty)=>Array.from({length:cols}, (_, tx)=>this._ferryWeight(tx, ty)));
+        const graph = new Graph(grid, {diagonal:this._diagonal});
+        const around = graph.neighbors;
+        // 上下船：上岸只能上下左右；岸上不能自己走回水裡(船已經留在岸邊了)
+        graph.neighbors = (n)=>{
+            const wet = (c)=>this.isWater(c.y, c.x), from = wet(n);
+            return around.call(graph, n).filter(c=>wet(c) ? from : !from || c.x===n.x || c.y===n.y);
+        };
+        return graph;
+    }
+
+    _ferryWeight(tx,ty)
+    {
+        return this.isWater(tx,ty) ? GM.W.EMPTY + (this._afloat[keyOf(tx,ty)] ?? 0) : this.graph.grid[ty][tx].weight;
+    }
+
+    _updateFerry(tx,ty)
+    {
+        if(this._ferry) {this._ferry.grid[ty][tx].weight = this._ferryWeight(tx,ty);}
+    }
+
+    // 這格現在是不是划得過去的水(蓋了橋的不算)
+    isWater(tx,ty) {return !!this._wet[keyOf(tx,ty)];}
+
+    // 曾經是水的格子(含蓋了橋的)
+    wasWater(tx,ty) {return keyOf(tx,ty) in this._wet;}
+
+    setWater(tx,ty,on)
+    {
+        this._wet[keyOf(tx,ty)] = on;
+        this._updateFerry(tx,ty);
+    }
+
+    // 水面上有船
+    waterTaken(tx,ty) {return (this._afloat[keyOf(tx,ty)] ?? 0)>=GM.W.BLOCK;}
+
+    // 同 updateGrid()，水上的東西用
+    occupy(p,weight,{w,h})
+    {
+        this.gridTiles(p,{w,h}).forEach(([tx,ty])=>{
+            if(!this.isInside(tx,ty)) {return;}
+            const k = keyOf(tx,ty);
+            this._afloat[k] = (this._afloat[k] ?? 0) + weight;
+            this._updateFerry(tx,ty);
+        });
+    }
+
+    // 從 from 走得到的格子裡，離起點步數最少又符合 ok(世界座標) 的那一格(不算起點)；整個身體站得下、不穿過別的角色，最多找 limit 格
+    nearest(from, tile, ok, limit=600)
+    {
+        const graph = this._graphOf(tile), {ax=0, ay=0} = tile ?? {};
+        const [bx,by] = this._base(...this.worldToTile(from.x,from.y), tile);
+        const start = graph.grid[by]?.[bx];
+        if(!start) {return null;}
+        const seen = new Set([start]), queue = [start];
+        for(let i=0; i<queue.length && i<limit; i++)
+        {
+            const n = queue[i], p = this.tileToWorld(n.y+ax, n.x-ay);
+            if(i && ok(p)) {return p;}
+            for(const c of graph.neighbors(n))
+            {
+                if(seen.has(c) || c.weight<=0 || c.weight>=GM.W.BLOCK) {continue;}
+                seen.add(c);
+                queue.push(c);
+            }
+        }
+        return null;
     }
 
     // 錨點格 → 身體左下格(體型圖的格子)
@@ -295,6 +372,9 @@ class Map
         // 5) 產生 graphs
         this._createGraph(map, diagonal, weight);
         this.graphExt = {};
+        this._wet = {};         // 水格 key → 現在是不是水(com_pool 登記)
+        this._afloat = {};      // 水格 key → 水上的東西佔的 weight
+        this._ferry = null;     // 水面圖，第一次用到才建
 
         // 6) 繪製 object layer
         this._createObjectLayer(scene, map, mapName);
@@ -557,6 +637,7 @@ class Map
         {
             this._setGridExt(gExt[key],tx,ty);
         }
+        this._updateFerry(tx,ty);
     }
 
     // (tx,ty) 變了：身體會蓋到它的左下格(往左 tw-1、往下 th-1)都重算
@@ -662,16 +743,17 @@ class Map
         return cls ? new cls(this.scene, x, y).init_runtime(obj) : null;
     }
 
-    // 角色可以站上去：可走、不擋，且沒被角色/物件佔用(角色 weight=BLOCK)；tile＝體型，p＝錨點，身體每一格都要；自己佔的格子呼叫端先 removeWeight
+    // 角色可以站上去：可走、不擋，且沒被角色/物件佔用(角色 weight=BLOCK)；tile＝體型，p＝錨點，身體每一格都要；自己佔的格子呼叫端先 removeWeight；船上的(tile.water)只能是沒有船的水面
     isStandable(p, tile)
     {
         const [tx,ty] = this.worldToTile(p.x,p.y);
+        if(tile?.water) {return this.isWater(tx,ty) && !this.waterTaken(tx,ty);}
         return bodyTiles(tx, ty, tile).every(([x,y])=>this.isOpenGround(x,y) && this.getWeightByTile(x,y)<GM.W.BLOCK);
     }
 
     // 視線判定：supercover 走過 from→to 經過的格子(起終點不檢查)，isBlocked(地圖外/牆/isBlock 物件) 就擋；
-    // 剛好穿過角點時，兩側都擋才算擋；roles:true 時活著的角色也會擋；walk:true 時站不上去的格子(桌子等)也會擋
-    los(from, to, {roles=true, walk=false}={})
+    // 剛好穿過角點時，兩側都擋才算擋；roles:true 時活著的角色也會擋；walk:true 時站不上去的格子(桌子等)也會擋(tile＝誰要走)
+    los(from, to, {roles=true, walk=false, tile}={})
     {
         const [x0,y0] = this.worldToTile(from.x, from.y);
         const [x1,y1] = this.worldToTile(to.x, to.y);
@@ -688,7 +770,7 @@ class Map
             });
         }
         const blocked = (tx,ty)=>this.isBlocked(tx,ty) || occ.has(`${tx},${ty}`) ||
-                                 (walk && !this.isStandable(this.tileToWorld(tx,ty)));
+                                 (walk && !this.isStandable(this.tileToWorld(tx,ty), tile?.water ? tile : undefined));
 
         const dx = Math.abs(x1-x0), dy = Math.abs(y1-y0);
         const sx = Math.sign(x1-x0), sy = Math.sign(y1-y0);

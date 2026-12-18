@@ -1,5 +1,7 @@
 // Tiled 畫的水（湖泊、河流）的規則（純函式，docs/fishing.md「湖泊／河流」）：哪些格子是水、設定物件管哪一片、補魚；遊戲、scripts/maps.js、地圖分頁共用
-import {decodeLayer} from './navgrid.js'
+import {decodeLayer, placeObject} from './navgrid.js'
+import {CAPS} from './caps.js'
+import {DIRS, adjacentMap, edgeTiles, landing} from './edge.js'
 import {keyOf, components} from './pooldata.js'
 
 export const isWaterObj = (o)=>o.type==='water';
@@ -40,14 +42,15 @@ export function assignLakes(keys, objs, waters)
 // 設定物件在哪一格（點＝點本身、有大小＝中心）
 export const waterObjTile = (o, tw=32, th=32)=>[Math.floor((o.x + (o.width ?? 0)/2) / tw), Math.floor((o.y + (o.height ?? 0)/2) / th)];
 
-// 地圖的水格 {key: 底下有沒有地面}：有 water 屬性的圖塊，上面再疊什麼（橋、裝飾）都還是水（同 Map._createGraph()）；covered＝收集上面疊了地面（till）的水格
-export function waterTiles(map, tilesets, covered=new Set())
+// 地圖的水格 {key: 底下有沒有地面}：有 water 屬性的圖塊，上面再疊什麼（橋、裝飾）都還是水（同 Map._createGraph()）；covered／bridged＝收集上面疊了地面（till）／橋的水格
+export function waterTiles(map, tilesets, {covered, bridged}={})
 {
-    const props = {}, tills = new Set();
+    const props = {}, tills = new Set(), decks = new Set();
     map.tilesets.forEach((ts, i)=>(tilesets[i]?.tiles ?? []).forEach(t=>{
         const on = (name)=>t.properties?.some(p=>p.name===name && p.value);
         if(on('water')) {props[ts.firstgid + t.id] = true;}
         if(on('till')) {tills.add(ts.firstgid + t.id);}
+        if(on('bridge')) {decks.add(ts.firstgid + t.id);}
     }));
     const out = {};
     if(!Object.keys(props).length) {return out;}
@@ -58,7 +61,11 @@ export function waterTiles(map, tilesets, covered=new Set())
         decodeLayer(layer).forEach((gid, i)=>{
             if(!gid) {return;}
             const k = keyOf(i % map.width, Math.floor(i / map.width));
-            if(k in out) {if(tills.has(gid)) {covered.add(k);}}
+            if(k in out)
+            {
+                if(tills.has(gid)) {covered?.add(k);}
+                if(decks.has(gid)) {bridged?.add(k);}
+            }
             else if(props[gid]) {out[k] = ground.has(k);}
             else {ground.add(k);}
         });
@@ -69,12 +76,41 @@ export function waterTiles(map, tilesets, covered=new Set())
 // 一張地圖的水域檢查：d＝navgrid 的 loadMap()；回傳 [{id（物件，整張圖的問題沒有）, level, msg}]
 export function waterIssues(d, waters)
 {
-    const covered = new Set(), tiles = waterTiles(d.map, d.tilesets, covered), keys = Object.keys(tiles);
+    const covered = new Set(), tiles = waterTiles(d.map, d.tilesets, {covered}), keys = Object.keys(tiles);
     const objs = d.objs.filter(isWaterObj).map(o=>{const [tx, ty] = waterObjTile(o, d.map.tilewidth, d.map.tileheight); return {id:o.id, tx, ty, props:o.props};});
     const out = assignLakes(keys, objs, waters).issues;
+    for(const o of d.objs)
+    {
+        if(!o.caps?.some(c=>CAPS[c].on==='water')) {continue;}
+        const {posG} = placeObject(o), k = keyOf(Math.floor(posG.x/d.map.tilewidth), Math.floor(posG.y/d.map.tileheight));
+        if(!(k in tiles)) {out.push({id:o.id, level:'warn', msg:`船不在水上（格 ${k}）`});}
+    }
     const bare = keys.filter(k=>!tiles[k]);
     if(bare.length) {out.push({level:'warn', msg:`${bare.length} 格水底下沒有地面（如 ${bare[0]}），岸邊圓角、填平後會露出黑底；水要畫在地面上面的圖層`});}
     if(covered.size) {out.push({level:'warn', msg:`${covered.size} 格地面塗在水上（如 ${[...covered][0]}），還是會當成水；要做小島請擦掉水圖塊`});}
+    return out;
+}
+
+// 邊界的水路(docs/boat.md)：這張圖邊界上的水格，划船出去落腳的那格在鄰圖不是水＝過不去；world＝main.world 的 maps、load(地圖名)＝navgrid 的 loadMap()
+export async function edgeIssues(name, d, world, load)
+{
+    const cur = world.find(m=>m.fileName===`${name}.json`), out = [];
+    if(!cur) {return out;}
+    const open = ({map, tilesets})=>{
+        const bridged = new Set(), tiles = waterTiles(map, tilesets, {bridged});
+        return (x, y)=>keyOf(x, y) in tiles && !bridged.has(keyOf(x, y));
+    };
+    const here = open(d), {width:w, height:h, tilewidth:tw, tileheight:th} = d.map;
+    for(const dir of DIRS)
+    {
+        const cells = edgeTiles(dir, w, h).slice(1, -1).filter(([x, y])=>here(x, y));
+        const next = cells.length ? adjacentMap(world, cur, dir) : null;
+        const to = next && await load(next.fileName.replace(/\.json$/, ''));
+        if(!to) {continue;}
+        const there = open(to);
+        const bad = cells.map(c=>[c, landing(cur, next, dir, ...c, tw, th)]).filter(([, p])=>!there(...p));
+        if(bad.length) {out.push({level:'warn', msg:`${bad.length} 格水流到「${next.fileName.replace(/\.json$/, '')}」，但對面不是水（如 ${bad[0][0]} → ${bad[0][1]}），船划不過去`});}
+    }
     return out;
 }
 

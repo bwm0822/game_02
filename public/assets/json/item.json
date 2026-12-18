@@ -4107,5 +4107,18 @@
     },
     "lab": "種植箱",
     "des": "放在地上就能種菜，空的時候可以收回來"
+  },
+  "boat": {
+    "cat": "CAT_DEVICE",
+    "icon": "boat",
+    "gold": 200,
+    "bb": {
+      "prefab": "boat-01"
+    },
+    "device": {
+      "type": "boat"
+    },
+    "lab": "木船",
+    "des": "放在水邊就能坐上去划，停在岸邊可以收回來"
   }
 }

@@ -1028,6 +1028,40 @@
     "weight": -1,
     "hover": "fill"
   },
+  "boat-01": {
+    "usage": "boat",
+    "lab": "小船",
+    "des": "可以坐上去划的小木船。",
+    "parts": [
+      {
+        "img": "boat-back",
+        "y": 4
+      },
+      {
+        "img": "boat-front",
+        "y": 4,
+        "depth": 1
+      }
+    ],
+    "thumb": {
+      "x": -24,
+      "y": -20,
+      "w": 48,
+      "h": 24
+    },
+    "grid": {
+      "x": -16,
+      "y": -32,
+      "w": 32,
+      "h": 32
+    },
+    "zone": {
+      "x": -24,
+      "y": -20,
+      "w": 48,
+      "h": 24
+    }
+  },
   "planter-01": {
     "usage": "planter",
     "lab": "種植箱",

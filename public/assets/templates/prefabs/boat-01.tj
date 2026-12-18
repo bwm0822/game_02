@@ -1,0 +1,25 @@
+{ "object":
+    {
+     "gid":36,
+     "height":24,
+     "id":1,
+     "name":"",
+     "properties":[
+            {
+             "name":"prefab",
+             "propertytype":"PrefabId",
+             "type":"string",
+             "value":"boat-01"
+            }],
+     "rotation":0,
+     "type":"boat",
+     "visible":true,
+     "width":48
+    },
+ "tileset":
+    {
+     "firstgid":1,
+     "source":"..\/..\/tilesets\/prefabs.tsj"
+    },
+ "type":"template"
+}

@@ -419,11 +419,18 @@ class View extends Phaser.GameObjects.Container
         return this;
     }
 
+    _occupy(p,wei)
+    {
+        const {map} = this.scene;
+        if(this._root.onWater) {map.occupy(p,wei,this._grid);}
+        else {map.updateGrid(p,wei,this._grid);}
+    }
+
     _removeWeight(weight)
     {
         if(!this._grid) {return this;}
         const wei = weight ?? this.weight;
-        wei!=0 && this.scene.map.updateGrid(this.posG,-wei,this._grid);
+        wei!=0 && this._occupy(this.posG,-wei);
         this.isBlock && this.scene.map.updateBlock(this.posG,-1,this._grid);
 
         return this;
@@ -434,7 +441,7 @@ class View extends Phaser.GameObjects.Container
         if(!this._grid) {return this;}
         const wei = weight ?? this.weight;
         const p = pt?this._pos2posG(pt):this.posG;
-        wei!=0 && this.scene.map.updateGrid(p,wei,this._grid);
+        wei!=0 && this._occupy(p,wei);
         this.isBlock && this.scene.map.updateBlock(p,1,this._grid);
 
         return this;

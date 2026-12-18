@@ -62,6 +62,9 @@
     "caps": ["pool", "scoop"],
     "defAct": "fish"
   },
+  "boat": {
+    "caps": ["boat", "pickable"]
+  },
   "deco": {
     "caps": []
   }

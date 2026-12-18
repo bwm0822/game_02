@@ -26,7 +26,7 @@ export class BehApproach extends Behavior
         const player = GM.player;
 
         root.findPath?.({ent: player});
-        if (bb.path?.state === GM.PATH.NONE) { return this._done(ctx, 'unreachable'); }
+        if (!(bb.path?.state > GM.PATH.NONE)) { return this._done(ctx, 'unreachable'); }
 
         await root.move?.();
 

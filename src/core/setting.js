@@ -201,6 +201,8 @@ export const GM =
     BURY : 'bury',      // 挖的水池：填平這一格
     BRIDGE : 'bridge',  // 挖的水池：在這格水上蓋橋
     UNBRIDGE : 'unbridge',  // 挖的水池：拆橋
+    SAIL : 'sail',      // 船：上船
+    UNSAIL : 'unsail',  // 玩家在船上：下船
     RESTORE : 'restore',
     // for slot
     BUY : 'buy',
@@ -695,6 +697,7 @@ export const ORDER = [
     GM.UNBRIDGE,
     GM.BURY,
     GM.BUTCHER,
+    GM.SAIL,
     GM.REST,
     GM.WAKE,
     GM.BUY,
@@ -707,6 +710,7 @@ export const ORDER = [
     GM.PLACE,
     GM.LOCK,
     GM.UNLOCK,
+    GM.UNSAIL,
     GM.RESTORE,
     GM.PICKUP,
 ];

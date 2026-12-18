@@ -30,6 +30,7 @@ export default class UiCursor extends Phaser.GameObjects.Container
         mine:   {sprite:GM.ICON.AXE,    origin:{x:0.5,y:0.5}, scale:1},
         harvest:{sprite:GM.ICON.PICKUP, origin:{x:0.5,y:0.5}, scale:1},
         fish:   {sprite:GM.ICON.TOOL, origin:{x:0.5,y:0.5}, scale:1},
+        sail:   {sprite:GM.ICON.ENTER, origin:{x:0.5,y:0.5}, scale:1},
         reap:   {sprite:GM.ICON.PICKUP, origin:{x:0.5,y:0.5}, scale:1},
         sow:    {sprite:GM.ICON.TOOL, origin:{x:0.5,y:0.5}, scale:1},
         water:  {sprite:GM.ICON.TOOL, origin:{x:0.5,y:0.5}, scale:1},

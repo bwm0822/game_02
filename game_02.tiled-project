@@ -19,6 +19,7 @@
                 "bed-01",
                 "bench-01",
                 "board-01",
+                "boat-01",
                 "cabinet-01",
                 "case-01",
                 "chair-01",
@@ -126,6 +127,7 @@
                 "baked_apple",
                 "baked_potato",
                 "blacksmith-hammer",
+                "boat",
                 "boots-clo-1",
                 "boots-clo-2",
                 "boots-clo-3",
@@ -927,6 +929,40 @@
             "id": 26,
             "members": [
                 {
+                    "name": "id",
+                    "propertyType": "ItemId",
+                    "type": "string",
+                    "value": ""
+                },
+                {
+                    "name": "count",
+                    "type": "int",
+                    "value": 1
+                },
+                {
+                    "name": "q",
+                    "type": "int",
+                    "value": 0
+                },
+                {
+                    "name": "prefab",
+                    "propertyType": "PrefabId",
+                    "type": "string",
+                    "value": ""
+                }
+            ],
+            "name": "boat",
+            "type": "class",
+            "useAs": [
+                "object"
+            ]
+        },
+        {
+            "color": "#ffa0a0a4",
+            "drawFill": true,
+            "id": 27,
+            "members": [
+                {
                     "name": "prefab",
                     "propertyType": "PrefabId",
                     "type": "string",
@@ -942,7 +978,7 @@
         {
             "color": "#ffa0a0a4",
             "drawFill": true,
-            "id": 27,
+            "id": 28,
             "members": [
                 {
                     "name": "id",
@@ -970,7 +1006,7 @@
         {
             "color": "#ffa0a0a4",
             "drawFill": true,
-            "id": 28,
+            "id": 29,
             "members": [
                 {
                     "name": "id",
@@ -993,7 +1029,7 @@
         {
             "color": "#ffa0a0a4",
             "drawFill": true,
-            "id": 29,
+            "id": 30,
             "members": [],
             "name": "point",
             "type": "class",
@@ -1004,7 +1040,7 @@
         {
             "color": "#ffa0a0a4",
             "drawFill": true,
-            "id": 30,
+            "id": 31,
             "members": [
                 {
                     "name": "water",

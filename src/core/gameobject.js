@@ -78,6 +78,7 @@ export class GameObject extends Phaser.GameObjects.Container
     // 左鍵的預設指令：有 _defAct(defAct，prefab＞usage.json)且可用就是它，否則依 ORDER 取第一個可用的；ACT_NONE＝左鍵只走過去
     get act()
     {
+        if(this.walkOver) {return undefined;}
         if(this._defAct===ACT_NONE) {return undefined;}
         if(this._defAct && this._acts[this._defAct]===GM.EN) {return this._defAct;}
         return ORDER.find(key=>this._acts[key]===GM.EN && key!==GM.OBSERVE);
@@ -325,6 +326,10 @@ export class GameObject extends Phaser.GameObjects.Container
     // 可以走上去的物件(蓋了橋的水格)：左鍵沒有預設動作時＝走到那一格，不是走到旁邊
     get walkOver() {return this._walkOver ?? false;}
     set walkOver(v) {this._walkOver = v;}
+
+    // 浮在水上(船、船上的玩家)：佔格記在水面上(map.occupy)
+    get onWater() {return this._onWater ?? !!this.bb.tile?.water;}
+    set onWater(v) {this._onWater = v;}
 
     // 站哪裡施作(caps.js 的 side)：'lr'＝只站佔格左右(種植格)，null＝四周；Fixture 照能力設
     get side() {return this._side ?? null;}

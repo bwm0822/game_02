@@ -27,6 +27,7 @@ export class COM_Bed extends Com
     _rest(user) 
     {
         const{root}=this.ctx;
+        if(user.sailing) {return;}
         user.sleepAt?.(root);
         root.putUnder(user, this._blanket);
         root.setZone(false, this.tag);

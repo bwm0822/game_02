@@ -21,7 +21,11 @@ import Utility from '../core/utility.js'
 import DB from '../data/db.js'
 import {prefabGhost} from '../core/prefab.js'
 import Spot from '../items/spot.js'
-import {sideOf, usageOf} from '../data/caps.js'
+import {sideOf, onOf, usageOf} from '../data/caps.js'
+import {DIRS, adjacentMap, edgeTiles, landing} from '../data/edge.js'
+import {waterTiles} from '../data/waterdata.js'
+import {keyOf} from '../data/pooldata.js'
+import TileMap from '../core/tilemap.js'
 
 const PLACE_RANGE = 2;  // 放置範圍：玩家周圍 ±2 格(5x5)
 
@@ -92,30 +96,12 @@ export class GameScene extends Scene
         const cols = this.map.map.width, rows = this.map.map.height;
         [[0,0],[cols-1,0],[0,rows-1],[cols-1,rows-1]].forEach(([tx,ty])=>{
             this.map.setWeight(this.map.tileToWorld(tx,ty), 0);
-        });
-    }
-
-    // 依方向('l'/'r'/'t'/'b')找出 main.world 裡與目前地圖邊界相接的鄰圖
-    _findAdjacentMap(dir)
-    {
-        const cur = this._worldMap;
-        const world = this.cache.json.get('world');
-        const overlapX = (a,b)=>a.x<b.x+b.width && a.x+a.width>b.x;
-        const overlapY = (a,b)=>a.y<b.y+b.height && a.y+a.height>b.y;
-
-        return world.maps.find(m=>{
-            if(m===cur) {return false;}
-            switch(dir)
-            {
-                case 'b': return m.y===cur.y+cur.height && overlapX(m,cur);
-                case 't': return m.y+m.height===cur.y && overlapX(m,cur);
-                case 'r': return m.x===cur.x+cur.width && overlapY(m,cur);
-                case 'l': return m.x+m.width===cur.x && overlapY(m,cur);
-            }
+            if(this.map.isWater(tx,ty)) {this.map.setWater(tx,ty,false);}
         });
     }
 
     // 在有鄰圖的邊界上，每一格可通行的 tile 建立一個 Port 出口物件，點擊後切到鄰圖對應座標(不用走到才判斷)
+    // 水格的出口(docs/boat.md)：在船上才看得到，蓋了橋就跟陸地一樣
     _createEdgeExits()
     {
         if(!this._worldMap) {return;}
@@ -126,42 +112,55 @@ export class GameScene extends Scene
         const tw = this.map.map.tileWidth, th = this.map.map.tileHeight;
         // frame 對照 textures/icons/cursors_atlas.json 的座標換算成 cursors spritesheet(33x33,margin 1,14 欄) 的 index：
         // arrow_n=1, arrow_s=2, arrow_e=0, arrow_w=29
-        const dirCfg = {
-            t: {frame:1,  tiles:()=>Array.from({length:cols},(_,tx)=>[tx,0])},
-            b: {frame:2,  tiles:()=>Array.from({length:cols},(_,tx)=>[tx,rows-1])},
-            l: {frame:29, tiles:()=>Array.from({length:rows},(_,ty)=>[0,ty])},
-            r: {frame:0,  tiles:()=>Array.from({length:rows},(_,ty)=>[cols-1,ty])},
-        };
+        const frames = {t:1, b:2, l:29, r:0};
+        const isCorner = (tx,ty)=>(tx===0 || tx===cols-1) && (ty===0 || ty===rows-1);
 
-        for(const dir in dirCfg)
+        for(const dir of DIRS)
         {
-            const next = this._findAdjacentMap(dir);
+            const next = adjacentMap(this.cache.json.get('world').maps, this._worldMap, dir);
             if(!next) {continue;}
 
             const map = next.fileName.replace(/\.json$/,'');
-            const {frame,tiles} = dirCfg[dir];
 
-            tiles().forEach(([tx,ty])=>{
-                if(this.map.getWeightByTile(tx,ty)===0) {return;}   // 碰撞格不放出口
+            edgeTiles(dir, cols, rows).forEach(([tx,ty])=>{
+                const water = this.map.wasWater(tx,ty);
+                if(isCorner(tx,ty) || (!water && this.map.getWeightByTile(tx,ty)===0)) {return;}   // 碰撞格不放出口
 
-                // 跨越邊界的那一軸落在鄰圖邊界「內側一格」，避免一過去又站在邊界上；平行邊界的那一軸依世界座標換算
-                let ntx, nty;
-                if(dir==='b'||dir==='t')
-                {
-                    ntx = tx + (this._worldMap.x-next.x)/tw;
-                    nty = dir==='b' ? 1 : next.height/th-2;
-                }
-                else
-                {
-                    nty = ty + (this._worldMap.y-next.y)/th;
-                    ntx = dir==='r' ? 1 : next.width/tw-2;
-                }
+                const [ntx, nty] = landing(this._worldMap, next, dir, tx, ty, tw, th);
                 const pos = {x:ntx*tw+tw/2, y:nty*th+th/2};
 
                 const {x,y} = this.map.tileToWorld(tx,ty);
-                new (Fixture.of('port'))(this,x,y).init_exit({icon:`cursors:${frame}`, map, dest:pos});
+                const exit = new (Fixture.of('port'))(this,x,y).init_exit({icon:`cursors:${frames[dir]}`, map, dest:pos, water});
+                if(water) {this._waterExits.push({exit,tx,ty});}
             });
         }
+        this._syncWaterExits();
+    }
+
+    _syncWaterExits() {this._waterExits.forEach(({exit,tx,ty})=>exit.setVisible(!this.map.isWater(tx,ty) || !!GM.player?.sailing));}
+
+    // 坐船去另一張圖：落腳的那格現在是不是划得過去的水(照那張圖的圖塊＋存檔裡填掉的、蓋的橋)
+    async _waterAt({map, pos})
+    {
+        await TileMap.load(this, map);
+        const data = this.cache.tilemap.get(map).data, bridged = new Set();
+        const k = keyOf(Math.floor(pos.x/data.tilewidth), Math.floor(pos.y/data.tileheight));
+        const rec = Record.game.scenes?.[map]?._water;
+        return k in waterTiles(data, data.tilesets, {bridged}) && !bridged.has(k) && !rec?.gone?.includes(k) && !rec?.cells?.[k]?.bridge;
+    }
+
+    async _changeScene(config)
+    {
+        if(this._transitioning) {return;}
+        this._transitioning = true;
+        GM.player.stop();
+        if(config.water && !await this._waterAt(config))
+        {
+            this._transitioning = false;
+            this.events.emit('msg', '_no_waterway'.lab());
+            return;
+        }
+        Ui.get(UI.TAG.CHANGESCENE).start(()=>{this.gotoScene(config);});
     }
 
     _refreshCursor()
@@ -213,6 +212,7 @@ export class GameScene extends Scene
         this._lastAct = null;
         this._transitioning = false;
         this._worldMap = null;
+        this._waterExits = [];
         this.roles = [];
         this.occlusion = new Occlusion(this);
         // this.entities = [];
@@ -692,6 +692,7 @@ export class GameScene extends Scene
 
     gotoScene(config)
     {
+        if(!config.water) {GM.player?.disembark?.();}      // 不是划船過去的：船留在這張圖
         this.save();
         Ui.closeAll(GM.UI_ALL);
         this.scene.start('GameScene',config);
@@ -783,7 +784,8 @@ export class GameScene extends Scene
         Ui.closeAll();
         this.clearPath();
         const pf = dat.bb?.prefab ? DB.prefab(dat.bb.prefab) : null;
-        this._placeData = {dat, ent, side:sideOf(usageOf(dat.device?.type, pf), DB.usages())};
+        const usage = usageOf(dat.device?.type, pf);
+        this._placeData = {dat, ent, side:sideOf(usage, DB.usages()), on:onOf(usage, DB.usages())};
         Ui.setMode(UI.MODE.PLACE);
         UiCursor.hide();
         this._onPlaceEsc = ()=>{this.exitPlaceMode();};
@@ -832,9 +834,10 @@ export class GameScene extends Scene
         return this._placeData?.dat.bb?.prefab ? {cx, cy:cy + this.map.map.tileHeight/2} : {cx, cy};
     }
 
-    // 空地；只站左右施作的(種植箱，caps.js 的 side)左右至少一邊要站得了人
+    // 空地；只站左右施作的(種植箱，caps.js 的 side)左右至少一邊要站得了人；船(caps.js 的 on)＝靠岸的空水格
     _placeTileOk(tx, ty)
     {
+        if(this._placeData?.on==='water') {return this.map.isWater(tx, ty) && !this.map.waterTaken(tx, ty) && this.map.hasSide(tx, ty, {around:true});}
         if(this.map.getWeightByTile(tx, ty) !== GM.W.EMPTY) {return false;}
         return this._placeData?.side!=='lr' || this.map.hasSide(tx, ty);
     }
@@ -888,12 +891,8 @@ export class GameScene extends Scene
                 .on('refresh', ()=>{Ui.refreshAll()})
                 .on('msg', (msg)=>{Ui.get(UI.TAG.MESSAGE).push(msg);})
                 .on('pop', (msg)=>{Ui.get(UI.TAG.POPUP).push(msg);})
-                .on('scene', (config)=>{
-                    if(this._transitioning) {return;}
-                    this._transitioning = true;
-                    GM.player.stop();
-                    Ui.get(UI.TAG.CHANGESCENE).start(()=>{this.gotoScene(config);})
-                })
+                .on('scene', (config)=>{this._changeScene(config);})
+                .on('waterway', ()=>{this._syncWaterExits();})
                 .on('gameover',()=>{this.gameOver();})
                 .on('craft',(owner)=>{Ui.on(UI.TAG.CRAFT,owner);})
                 .on('board',(org,mode)=>{Ui.on(UI.TAG.BOARD,org,mode);})

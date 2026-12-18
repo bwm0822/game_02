@@ -2,9 +2,9 @@ import fs from 'fs'
 import path from 'path'
 import {loadMap, buildGrid} from '../src/data/navgrid.js'
 import {checkMapRoles, isPortObj, portIssue, isPrefabObj, prefabIssue, typeIssue, isReadObj, readIssue, isSideObj, sideIssue} from '../src/data/mapcheck.js'
-import {waterIssues, checkWaters} from '../src/data/waterdata.js'
+import {waterIssues, edgeIssues, checkWaters} from '../src/data/waterdata.js'
 
-// 地圖檢查（同工具地圖分頁的 ⚠）：角色不存在／是玩家／站在地圖外、門指到不存在的地圖、prefab 不存在、作息 do 不在 work.json → 錯誤；具名 NPC、站在擋住的格子、門的落腳點找不到、work.json 沒有 prefab kind 對得到、物件／template 的 type 遊戲不認識、種植格左右都站不了人、水域設定沒放在水上／重複、水底下沒有地面 → 警告（範本不存在、water.json 的魚不存在＝錯誤）；有錯誤 exit code 1
+// 地圖檢查（同工具地圖分頁的 ⚠）：角色不存在／是玩家／站在地圖外、門指到不存在的地圖、prefab 不存在、作息 do 不在 work.json → 錯誤；具名 NPC、站在擋住的格子、門的落腳點找不到、work.json 沒有 prefab kind 對得到、物件／template 的 type 遊戲不認識、種植格左右都站不了人、水域設定沒放在水上／重複、水底下沒有地面、船不在水上、邊界的水跟鄰圖沒接上 → 警告（範本不存在、water.json 的魚不存在＝錯誤）；有錯誤 exit code 1
 const ASSETS = './public/assets';
 const MAP_DIR = `${ASSETS}/maps`;
 
@@ -13,6 +13,7 @@ const readJson = (rel) => {try {return JSON.parse(fs.readFileSync(`${ASSETS}/${r
 const prefabs = readJson('json/prefab.json') ?? {};
 const usages = readJson('json/usage.json') ?? {};
 const waters = readJson('json/water.json') ?? {};
+const world = readJson('maps/main.world')?.maps ?? [];
 
 function mapNames(dir, pre = '', out = [])
 {
@@ -67,6 +68,7 @@ for (const name of all)
         if (x) report(x.level, `maps/${name}.json 物件 ${o.id}`, x.msg);
     }
     for (const x of waterIssues(d, waters)) report(x.level, `maps/${name}.json${x.id ? ` 物件 ${x.id}` : ''}（水）`, x.msg);
+    for (const x of await edgeIssues(name, d, world, load)) report(x.level, `maps/${name}.json（水）`, x.msg);
     const sides = d.objs.filter(isSideObj);
     const grid = sides.length ? buildGrid(d.map, d.tilesets, d.objs) : null;
     for (const o of sides)

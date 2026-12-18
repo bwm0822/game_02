@@ -6,6 +6,7 @@
 // pfAxis＝pf 參數裡相對錨點的座標 {名字: 'x'|'y'}：場景分頁搬錨點時跟著零件一起挪（沒寫的值當預設值，預設沒寫＝0）
 // acts＝元件登記的動作 id（GM.*，工具的左鍵動作下拉照它列；改了元件的 _setAct 要一起改，fixture.mjs 會比對）；pfActs＝有 prefab 時元件不登記，動作由 prefab 的 acts 管
 // side＝站哪裡施作：'lr'＝只站佔格的左右（動畫才逼真），左右都站不了＝不能做（不退回上下）
+// on＝'water'：只能放在水上（船）
 export const ENUM = {prefab:'PrefabId', role:'RoleId', item:'ItemId', map:'MapName', particle:'ParticleId', water:'WaterId'};
 // prefab 參數的特殊型別：toolcat＝item.json 的 cat_sub 之一、yield＝{id: item.json 的 id, count}
 export const PF_TYPE = {toolcat:'toolcat', yield:'yield'};
@@ -40,6 +41,7 @@ export const CAPS = {
     farm:     {act:true, lab:'種植', acts:['reap', 'sow', 'water', 'fert'], side:'lr', pf:{cropY:['int', -8]}, pfAxis:{cropY:'y'},
                pfDes:{cropY:'作物圖底邊的 y（相對錨點，預設 -8）'}},
     level:    {act:true, lab:'剷平', acts:['level']},      // 開墾的田(usage tilled)：鋤頭剷掉、整個移除
+    boat:     {act:true, pre:true, lab:'船', acts:['sail'], on:'water'},      // 停在水上的船，玩家坐上去划(docs/boat.md)
     pickable: {act:true, lab:'可拿取', acts:['pickup'], props:{id:ENUM.item, count:['int', 1], q:'int'}},
     port:     {act:true, lab:'傳送', acts:['enter'], props:PORT_PROPS},
     node:     {act:true, lab:'出口節點', acts:['enter'], props:PORT_PROPS},
@@ -93,6 +95,9 @@ export function capsOf(usage, usages)
 
 // usage 站哪裡施作(CAPS 的 side，第一個有寫的)；null＝佔格四周
 export const sideOf = (usage, usages)=>capsOf(usage, usages).map(c=>CAPS[c].side).find(Boolean) ?? null;
+
+// usage 放在哪裡(CAPS 的 on)：'water'＝水上，null＝地上
+export const onOf = (usage, usages)=>capsOf(usage, usages).map(c=>CAPS[c].on).find(Boolean) ?? null;
 
 // prefab 能寫的 defAct（不含 ACT_NONE）＝usage 能力的動作＋prefab 自己的 acts
 export const defActsOf = (pf, usages)=>[...new Set([...capsOf(usageOf(null, pf ?? {}), usages).filter(c=>!CAPS[c].pfActs).flatMap(c=>CAPS[c].acts ?? []), ...Object.keys(pf?.acts ?? {})])];

@@ -86,7 +86,13 @@ export class BehAttack extends Behavior
         {
             root.findPath?.({ent:t})
             // 找不到路就原地盯著，下回合再判斷；路徑要清掉，不然 Schedule 會拿這個沒有 pts 的 path 去 move
-            if(bb.path?.state===GM.PATH.NONE) {root.clearPath?.(); return { ok:true, note:'unreachable' };}
+            if(!(bb.path?.state>GM.PATH.NONE))
+            {
+                // 有射程的走到打得到的地方(隔著水、牆)，已經在那裡＝等冷卻
+                const ep = root.shootPos?.(t);
+                if(ep) {root.findPath?.({ep});}
+                if(!ep || !bb.path?.pts?.length) {root.clearPath?.(); return { ok:true, note:'unreachable' };}
+            }
             await root.move?.();
             if(bb.cACT.st==='blocked') {await this._onBlocked(ctx);}
             return { ok:true, note:'chase' };

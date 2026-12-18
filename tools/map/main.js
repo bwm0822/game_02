@@ -24,7 +24,7 @@ import * as RT from '../common/schedroute.js';
 import {spotsOn, clashOf, occupyEl} from '../role/occupy.js';
 import {isRoleObj, roleObjs, placeOf, spriteOf, forgetSprites, SPRITE_HALF} from './roles.js';
 import {roleIssues, checkMapRoles, isPortObj, portIssue, isPrefabObj, prefabIssue, typeIssue, isReadObj, readIssue, FIG} from '../../src/data/mapcheck.js';
-import {isWaterObj, waterIssues} from '../../src/data/waterdata.js';
+import {isWaterObj, waterIssues, edgeIssues} from '../../src/data/waterdata.js';
 import {buildPlan, hhmm, mod, parseAt} from '../../src/data/schedplan.js';
 import {daySegs} from '../role/schedbar.js';
 import '../common/splitter.js';
@@ -295,7 +295,7 @@ async function summarize(name)
             const o = attachCaps(resolveObject(raw, tpl), S.prefabs, S.usages);
             if (o.name) names.add(o.name);
             if (isPortObj(o)) ports.push(o);
-            if (isWaterObj(o)) water = true;
+            if (isWaterObj(o) || o.caps.includes('boat')) water = true;
             if (isPrefabObj(o)) {const x = prefabIssue(o, S.prefabs); if (x) issues.push(`物件 ${o.id}：${x.msg}`);}
             {const x = typeIssue(o, S.usages); if (x) issues.push(`物件 ${o.id}：${x.msg}`);}
             if (isReadObj(o)) {const x = readIssue(o, S.prefabs, S.usages); if (x) issues.push(`物件 ${o.id}：${x.msg}`);}
@@ -315,6 +315,8 @@ async function summarize(name)
     {
         const d = await loadMap(name, MV.readJson);
         for (const x of waterIssues(d, S.waters)) issues.push(`${x.id ? `物件 ${x.id}：` : ''}${x.msg}`);
+        const world = S.world.map(w => ({fileName: `${w.name}.json`, x: w.x, y: w.y, width: w.w, height: w.h}));
+        for (const x of await edgeIssues(name, d, world, n => loadMap(n, MV.readJson))) issues.push(x.msg);
     }
     return {roles, groups, issues, roleIssues: issues, dots, named, names, ports, tile: [map.tilewidth, map.tileheight]};
 }

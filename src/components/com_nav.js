@@ -93,6 +93,29 @@ export class COM_Nav extends Com
         return this.map.getPath(sp, eps, bb.tile);
     }
 
+    // 走得到 target 旁邊嗎(關著的門算走得到)；不動 bb.path
+    _canReach(target)
+    {
+        const {root} = this.ctx;
+        root.removeWeight?.();
+        const path = this._getPath(root.pos, target.getPts(root));
+        root.addWeight?.();
+        return path?.state > GM.PATH.NONE;
+    }
+
+    // 有射程的攻擊打得到 target 的站位：現在這裡就行＝自己的位置，不然是最近走得到的；沒有射程或到不了＝null
+    _shootPos(target)
+    {
+        const {root, bb} = this.ctx, reach = root.atkReach?.() ?? 1;
+        if(reach <= 1) {return null;}
+        const ok = (p)=>{
+            const t = target.aimAt(p);
+            return Math.max(Math.abs(t.x-p.x)/GM.TILE_W, Math.abs(t.y-p.y)/GM.TILE_H) <= reach && this.map.los(p, t, {roles:false});
+        };
+        const me = this.map.getPt(root);
+        return ok(me) ? me : this.map.nearest(me, bb.tile, ok);
+    }
+
     _setPath(path) {this.bb.path = path;}
 
     _clearPath() {this.bb.path = null;}
@@ -139,6 +162,8 @@ export class COM_Nav extends Com
         root.setPath=this._setPath.bind(this);
         root.checkPath=this._checkPath.bind(this);
         root.getPath=this._getPath.bind(this);
+        root.canReach=this._canReach.bind(this);
+        root.shootPos=this._shootPos.bind(this);
         
         // 3.註冊(event)給其他元件或外部呼叫
         root.on(GM.EVT.ONDEAD, this._ondead.bind(this));

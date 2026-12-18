@@ -220,6 +220,7 @@ export class COM_Ability extends Com
         const loose = ability?.tag===GM.SUMMON || ability?.scope===GM.AREA;
         const dash = ability?.scope===GM.DASH;
         const map = this.scene.map;
+        const tile = this.ctx.bb.tile, sail = tile?.water ? tile : undefined;
 
         for(let xi=0; xi<w; xi++)
         {
@@ -230,7 +231,7 @@ export class COM_Ability extends Com
                 const [tx,ty] = map.worldToTile(px,py);
                 const p = {x:px, y:py};
                 const block = loose ? !map.isInside(tx,ty)
-                            : dash  ? !(map.isStandable(p) || this._roleAt(p)) || !this._dashLandingAt(this._roleAt(p)?.footprint?.() ?? this._tileRect(p), ability.range)
+                            : dash  ? !(map.isStandable(p, sail) || this._roleAt(p)) || !this._dashLandingAt(this._roleAt(p)?.footprint?.() ?? this._tileRect(p), ability.range)
                                     : map.isBlocked(tx,ty) || (checkBlock && !map.los(this, p, {roles:ability?.roles ?? false}));
                 a[yi][xi] = {x:px-tw_2, y:py-th_2, width:tw, height:th, block:block};
             }
@@ -406,7 +407,7 @@ export class COM_Ability extends Com
         const near = (p)=>map.tileToWorld(Math.min(rect.x1, Math.max(rect.x0, map.worldToTile(p.x,p.y)[0])), Math.min(rect.y1, Math.max(rect.y0, map.worldToTile(p.x,p.y)[1])));
         const t = near(me);
         const dist = gap(body(mx,my));
-        if(dist>range || !map.los(me, t, {walk:true})) {return null;}
+        if(dist>range || !map.los(me, t, {walk:true, tile:bb.tile})) {return null;}
         if(dist<=1) {return me;}
 
         const dir = Math.atan2(t.y-me.y, t.x-me.x);
@@ -415,7 +416,7 @@ export class COM_Ability extends Com
         for(const [ax,ay] of map.ringEps(rect, bb.tile, {diag:true}))
         {
             const p = map.tileToWorld(ax, ay);
-            if(cheb(p)>range || !map.isStandable(p, bb.tile) || !map.los(me, p, {walk:true})) {continue;}
+            if(cheb(p)>range || !map.isStandable(p, bb.tile) || !map.los(me, p, {walk:true, tile:bb.tile})) {continue;}
             const d = Math.hypot(p.x-me.x, p.y-me.y);
             const q = near(p);
             const diff = Math.abs(Phaser.Math.Angle.Wrap(Math.atan2(q.y-p.y, q.x-p.x)-dir));
@@ -486,6 +487,13 @@ export class COM_Ability extends Com
     }
 
     _find(id) {return this._abilities[id];}
+
+    // 攻擊最遠打得到幾格：武器跟攻擊技能(含冷卻中的)取最大；衝刺要走得過去，不算
+    _atkReach()
+    {
+        const abs = Object.keys(this._abilities).filter(id=>this._canUse(id)).map(id=>DB.ability(id)).filter(a=>a?.tag===GM.ATK && a.scope!==GM.DASH);
+        return Math.max(this.root.total.range ?? 1, ...abs.map(a=>a.range ?? 1));
+    }
 
     // ability：用這份資料代替 DB.ability(id)（開發版 sandbox 放大 range 來忽略射程）
     async _use(target, id, pt, ability)
@@ -728,6 +736,7 @@ export class COM_Ability extends Com
         root.queryAb = this._query.bind(this);
         root.findAb = this._find.bind(this);
         root.canUseAb = this._canUse.bind(this);
+        root.atkReach = this._atkReach.bind(this);
         
         // 3.註冊(event)給其他元件或外部呼叫
         root.on(GM.EVT.TURNSTART, this._turnStart.bind(this));

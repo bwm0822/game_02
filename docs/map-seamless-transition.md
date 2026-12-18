@@ -1,6 +1,6 @@
 # 地圖邊界切換筆記
 
-修改地圖邊界轉場（`main.world`、`GameScene.js` 的 `_createEdgeExits`/`_findAdjacentMap` 相關方法、`items/fixture.js` 的 `init_exit()`；2026-12-06 `Port` class 併進 `Fixture`，見 [prefab.md](prefab.md)「能力 caps」）之前先看這份筆記。涵蓋設計決策、Tiled World 檔案用法、程式架構、以及除錯過程中踩過的坑。
+修改地圖邊界轉場（`main.world`、`GameScene.js` 的 `_createEdgeExits`、`src/data/edge.js`、`items/fixture.js` 的 `init_exit()`；2026-12-06 `Port` class 併進 `Fixture`，見 [prefab.md](prefab.md)「能力 caps」）之前先看這份筆記。涵蓋設計決策、Tiled World 檔案用法、程式架構、以及除錯過程中踩過的坑。
 
 > ⚠️ **架構已改版**：原本「玩家走到邊界 tile 自動偵測切換」（`_checkMapEdge()`，每幀/每回合輪詢玩家座標)的做法已經**整個拿掉**，改成「在邊界每個可走的 tile 建立一個 `Port` 出口物件，玩家要點擊才會觸發切換」（見 §1/§3 新版說明)。§5 的除錯記錄大部分是針對**舊版**（輪詢自動偵測)踩過的坑，原理（座標計算、競態防護)大多還適用，但引用的方法名稱/呼叫時機已經對不上目前程式碼，讀的時候要對照目前原始碼、不要照抄行號。
 
@@ -43,7 +43,7 @@ Tiled 內建的 World 功能：純**編輯器輔助**用途，記錄多張地圖
 
 ```
 create() 時執行一次 _createEdgeExits()
-  → 對每個方向('l'/'r'/'t'/'b')先查有沒有鄰圖(_findAdjacentMap)，沒有就跳過整個方向
+  → 對每個方向('l'/'r'/'t'/'b')先查有沒有鄰圖(edge.js 的 adjacentMap)，沒有就跳過整個方向
   → 該方向邊界上每一個「可走的 tile」(weight!==0，角落已被 _blockCorners() 擋掉)
     算出鄰圖 + 對應落點座標，建立一個 new (Fixture.of('port'))(this,x,y).init_exit({icon,map,dest})
   → 玩家點擊這個 Port 物件（跟點門、點樓梯同一套互動系統）
@@ -61,12 +61,14 @@ create() 時執行一次 _createEdgeExits()
 | 方法 | 位置 | 用途 |
 |---|---|---|
 | `_findWorldMap(mapName)` | `GameScene.js` `_findWorldMap` | 依地圖檔名查 `main.world`，回傳該圖的 `{x,y,width,height}` |
-| `_findAdjacentMap(dir)` | `GameScene.js` `_findAdjacentMap` | 依方向（`'l'/'r'/'t'/'b'`）找矩形邊界剛好相接、且有重疊的鄰圖 |
+| `adjacentMap(maps, cur, dir)`／`edgeTiles()`／`landing()` | `src/data/edge.js`（純函式，地圖檢查共用，2026-12-18 從 `GameScene` 搬出來） | 鄰圖、邊界上的格子、落腳點換算；`adjacentMap` 依方向（`'l'/'r'/'t'/'b'`）找矩形邊界剛好相接、且有重疊的鄰圖 |
 | `_blockCorners()` | `GameScene.js` `_blockCorners` | 把地圖 4 個角的 tile weight 設成 0（不可走），避免角落同時符合兩個方向、出口物件重疊 |
 | `_createEdgeExits()` | `GameScene.js` `_createEdgeExits` | `create()` 時執行一次，在有鄰圖的邊界上、每個可通行 tile 建立一個 `Port` 出口物件 |
 | `Fixture.init_exit({icon,map,entry,dest})` | `src/items/fixture.js` | 讓 port（`Fixture.of('port')`）可以像 `Pickup` 一樣用程式動態建立（不用先在 Tiled 裡放物件），`icon` 是 `"spritesheet:frame"` 字串（例如 `"cursors:1"`），會直接設 `bb.key`/`bb.frame`，繞過 Tiled tileset 的 gid 系統 |
 | `COM_Port._enter()` | `src/components/com_port.js` | 點擊觸發，`send('scene',{map,entry,pos})`（`entry`＝門的 Tiled 屬性，落腳點＝目的地圖上同名的物件）——多送一個 `pos`，讓「沒有具名落腳點、只有算出來的座標」這種出口也能用同一套機制 |
 | `initAmbient()` | `GameScene.js` | 環境光由**目的地圖自己的地圖屬性**決定：`ambient`（色碼字串）＝固定環境光，優先；沒寫時 `indoor:true`（bool，室內）固定全亮 `0xffffff`、室外（沒寫）照時間查 `lutAmbient`；門不帶 ambient、存檔也不存。`indoor` 之後也給天氣（室內不下雨）、施法條件用 |
+
+**水格的出口**（坐船過去，2026-12-18，見 [boat.md](boat.md)）：邊界上的水格也建出口（`init_exit({water:true})`，佔格記在水面上），收在 `_waterExits`；`_syncWaterExits()` 只在玩家坐在船上時顯示（蓋了橋的照陸地），玩家上下船、蓋橋拆橋時送 `waterway` 事件重算。轉場時 config 帶 `water:true`，`_changeScene()` 先用 `_waterAt()` 看對面落腳的那格是不是水，不是就提示「前面沒有水路」、不轉場。
 
 ### 3.3 落點座標怎麼算
 
@@ -85,12 +87,14 @@ nty = 1;                                        // 跨越軸：鄰圖內側第 1
 `setEvent()`（`GameScene.js` 的 `setEvent()`）裡的 `'scene'` event handler 是**所有**轉場來源（邊界出口 Port + 一般門/樓梯 Port）共用的唯一入口，用 `this._transitioning` 擋住重複觸發，同時呼叫 `GM.player.stop()` 避免玩家點擊當下手上還有排隊中的移動路徑繼續跑：
 
 ```js
-.on('scene', (config)=>{
+async _changeScene(config)      // 'scene' 事件
+{
     if(this._transitioning) {return;}
     this._transitioning = true;
     GM.player.stop();
-    Ui.get(UI.TAG.CHANGESCENE).start(()=>{this.gotoScene(config);})
-})
+    if(config.water && !await this._waterAt(config)) {…提示、_transitioning 設回 false、return}
+    Ui.get(UI.TAG.CHANGESCENE).start(()=>{this.gotoScene(config);});
+}
 ```
 
 ## 4. 素材

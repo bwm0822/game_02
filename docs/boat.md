@@ -1,0 +1,69 @@
+# 船
+
+自己划的小船（2026-12-18 定案＋完成）。改船、水面尋路、邊界水路之前先看這份。水本身（湖泊／河流、挖的水池、橋）見 [fishing.md](fishing.md) §5、§6。
+
+## 1. 玩起來
+
+- 船佔 1 格，只載玩家，NPC 不搭船。兩種來源：
+  - **公用船**：Tiled 用 template `templates/prefabs/boat-01.tj` 擺在水上，不能收進包包。
+  - **自己的船**：道具 `boat`（工作台、手上或包包有斧頭、木板 ×10、3 小時；商人不賣），放在靠岸的空水格（自己挖的水池也行），「拾取」收回包包。
+- 左鍵船（或右鍵「上船」）＝走過去坐上去。船上點水面＝划過去，一格一回合，速度同走路；點岸上＝划到最近的岸邊、下船、走過去；右鍵自己「下船」＝上下左右有能站的地才能按。上岸只能上下左右，不能斜的。
+- 船停在哪就留在哪，公用船也一樣，換地圖、讀檔都不歸位。
+- 橋擋船，但可以當碼頭（從橋上直接上下船）。水上的裝飾圖塊不擋船。
+- 有船的水格不能蓋橋、不能填平。
+- 船上釣魚、裝水、說話、打鬥都照常；被打退只退到水面，衝刺也只能落在水面上。不能從船上直接睡床。
+- 船上可以存檔，讀檔後還坐著。原本那格不能停了（地圖改過）：往外找 5 格，找不到＝自己的船回包包。
+- **跨地圖**：邊界的水格也有出口，坐在船上才看得到。對面落腳的那格不是水（或蓋了橋）＝不讓過，提示「前面沒有水路」。
+- 隔著水打得到怪、怪打不到你：怪會退到看不見你的地方，見 [ai-architecture.md](ai-architecture.md)「RETREAT」。
+
+## 2. 程式
+
+| 檔案 | 做什麼 |
+| --- | --- |
+| `src/components/com_boat.js` | 停著的船（usage `boat`，能力 `boat`＋`pickable`）：動作 `sail`、對齊格子、沒有道具 id 的不能收 |
+| `src/components/com_sail.js` | 玩家：`root.sail(船)` 上船、`root.disembark()` 下船、`root.sailing`、船圖、存讀 |
+| `src/manager/map.js`「水面」 | 水面圖、哪裡是水、水上的佔格 |
+| `src/data/edge.js` | 邊界出口的鄰圖、落腳點換算（遊戲、地圖檢查共用） |
+| `src/scenes/GameScene.js` | 水格的出口（`_waterExits`）、對面是不是水（`_waterAt()`）、船的放置 |
+
+### 船上＝換一種體型
+
+玩家上船時 `bb.tile` 換成 `{tw:1, th:1, ax:0, ay:0, water:true}`。尋路、站位、擊退、衝刺、靠近目標本來就都帶 `bb.tile`，`Map._graphOf()` 看到 `water` 就改用**水面圖**，不用一處一處改：
+
+- 水面圖 `_ferry`（第一次用到才建）：水格＝1＋水上的佔格，陸地＝一般的 weight。`neighbors` 另外限制：水→陸只有上下左右，陸→水不通。格子變動時 `_updateFerry()` 同步。
+- `map.isWater()`＝現在划得過去（水格登記、蓋橋／填平時拿掉），`wasWater()`＝曾經是水（含蓋了橋的）。
+- **水上的東西佔的格子記在 `_afloat`、不進一般的圖**（`root.onWater` → `map.occupy()`）：水格在一般的圖是 0，直接加 1000 會剛好變成「有東西擋著但走得進去」，怪就會走進水裡。
+- `isStandable(p, tile)` 的 `tile.water`＝沒有船的水面；`los({walk, tile})` 同。
+
+### 上下船
+
+上船：走到船旁邊 → 走一步到船的位置 → 船物件 `_remove()`（Tiled 的記 `removed`）→ 船的圖畫到玩家身上。圖照 prefab 的 png 零件：`depth` 大於 0 的是前片（蓋住腳），其他墊在身體後面。
+
+下船：`COM_Action._moveTo()` 下一步不是水就先 `root.disembark()`，在原本那格水上建一艘 runtime 船（自己的寫 `id`、公用的寫 `prefab`）。不是走路離開的（`gotoScene()` 沒帶 `water`）也會先下船；不在岸邊就把船移到最近的岸邊，不然再也拿不到。
+
+存檔：玩家 `{sail:{prefab, id?}}`。
+
+### 點水面
+
+水格的 `root.walkOver` 在船上時是 true：`root.act` 回傳 undefined，左鍵當成點地面。右鍵選單照舊。
+
+## 3. 資料
+
+- `usage.json` 的 `boat`；`caps.js` 的 `on:'water'`＝只能放在水上。
+- `prefab.json` 的 `boat-01`、`item.json`／`recipe.json` 的 `boat`。要加別種船：新 prefab（usage `boat`，前片寫 `depth:1`）＋道具＋配方，不用改程式。
+- 船的錨點在格子底邊中間。
+
+## 4. 地圖檢查
+
+`scripts/maps.js`、地圖分頁的 ⚠（都是警告）：
+
+- 船不在水上（`waterIssues()`）。
+- 邊界上的水格，對面落腳的那格不是水（`edgeIssues()`）。地圖分頁只查有放水域設定或船的圖。
+
+## 5. 還沒做
+
+- 圖是程式畫的頂替圖：`textures/prefabs/boat-01/boat-back.png`、`boat-front.png`、縮圖 `prefab-boat-01.png`、道具圖 `textures/items/boat.png`。前後片都是 48×24；換了圖要在場景分頁重產縮圖。
+- 划船動畫、槳、水花、音效。
+- 石塊之類會擋船的水上裝飾。
+
+測試：`node scripts/test/boat.mjs`。

@@ -9,6 +9,7 @@ import {BehTest} from './behtest.js'
 import {BehInvestigate} from './behinvestigate.js'
 import {BehRespond} from './behrespond.js'
 import {BehApproach} from './behapproach.js'
+import {BehRetreat} from './behretreat.js'
 import Story from '../../systems/story.js'
 import {GM} from '../../core/setting.js'
 import {T,dlog,dtable} from '../../core/debug.js'
@@ -124,6 +125,7 @@ export class COM_AI extends Com
         this.behaviors =
         [
             // new BehDrinkPotion({ weight: 1.0 }),
+            new BehRetreat({weight:3.5}),
             new BehFlee({weight:w.flee}),
             new BehAttack({weight:w.attack}),
             new BehInvestigate({weight:1.5}),
@@ -213,6 +215,7 @@ export class COM_AI extends Com
 
         // 3.註冊(event)給其他元件或外部呼叫
         // root.on('think', this._think.bind(this));
+        root.on(GM.EVT.UNDERATK, (id)=>{if(id===GM.player?.id) {this.ctx.bb.hurtByPlayer = true;}});
     }
 
 }
