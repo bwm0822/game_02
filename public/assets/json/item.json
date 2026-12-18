@@ -3567,12 +3567,18 @@
     "equip": {
       "sprite": "cabbage-seed",
       "scale": 0.2,
-      "oy": 0.6,
+      "oy": 0.55,
       "a": 90,
       "tip": [
         0.5,
         0.05
-      ]
+      ],
+      "ox": 0.15,
+      "wristF": {
+        "x": 0,
+        "y": -4,
+        "a": -50
+      }
     }
   },
   "seed_potato": {
@@ -3601,12 +3607,18 @@
     "equip": {
       "sprite": "potato-seed",
       "scale": 0.2,
-      "oy": 0.6,
+      "oy": 0.55,
       "a": 90,
       "tip": [
         0.5,
         0.05
-      ]
+      ],
+      "ox": 0.15,
+      "wristF": {
+        "x": 0,
+        "y": -4,
+        "a": -50
+      }
     }
   },
   "seed_tomato": {
@@ -3635,12 +3647,18 @@
     "equip": {
       "sprite": "tomato-seed",
       "scale": 0.2,
-      "oy": 0.6,
+      "oy": 0.55,
       "a": 90,
       "tip": [
         0.5,
         0.05
-      ]
+      ],
+      "ox": 0.15,
+      "wristF": {
+        "x": 0,
+        "y": -4,
+        "a": -50
+      }
     }
   },
   "seed_onion": {
@@ -3669,12 +3687,18 @@
     "equip": {
       "sprite": "onion-seed",
       "scale": 0.2,
-      "oy": 0.6,
+      "oy": 0.55,
       "a": 90,
       "tip": [
         0.5,
         0.05
-      ]
+      ],
+      "ox": 0.15,
+      "wristF": {
+        "x": 0,
+        "y": -4,
+        "a": -50
+      }
     }
   },
   "seed_corn": {
@@ -3703,12 +3727,18 @@
     "equip": {
       "sprite": "corn-seed",
       "scale": 0.2,
-      "oy": 0.6,
+      "oy": 0.55,
       "a": 90,
       "tip": [
         0.5,
         0.05
-      ]
+      ],
+      "ox": 0.15,
+      "wristF": {
+        "x": 0,
+        "y": -4,
+        "a": -50
+      }
     }
   },
   "seed_wheat": {
@@ -3737,12 +3767,18 @@
     "equip": {
       "sprite": "wheat-seed",
       "scale": 0.2,
-      "oy": 0.6,
+      "oy": 0.55,
       "a": 90,
       "tip": [
         0.5,
         0.05
-      ]
+      ],
+      "ox": 0.15,
+      "wristF": {
+        "x": 0,
+        "y": -4,
+        "a": -50
+      }
     }
   },
   "seed_rice": {
@@ -3771,12 +3807,18 @@
     "equip": {
       "sprite": "rice-seed",
       "scale": 0.2,
-      "oy": 0.6,
+      "oy": 0.55,
       "a": 90,
       "tip": [
         0.5,
         0.05
-      ]
+      ],
+      "ox": 0.15,
+      "wristF": {
+        "x": 0,
+        "y": -4,
+        "a": -50
+      }
     }
   },
   "seed_pumpkin": {
@@ -3805,12 +3847,18 @@
     "equip": {
       "sprite": "pumpkin-seed",
       "scale": 0.2,
-      "oy": 0.6,
+      "oy": 0.55,
       "a": 90,
       "tip": [
         0.5,
         0.05
-      ]
+      ],
+      "ox": 0.15,
+      "wristF": {
+        "x": 0,
+        "y": -4,
+        "a": -50
+      }
     }
   },
   "carrot": {
