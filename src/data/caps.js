@@ -37,7 +37,7 @@ export const CAPS = {
     // 魚種表 fish:[{id, w, time?}] 也寫在 prefab 最上層，但不列在 pf(場景分頁沒有這種表單，手寫 prefab.json)；水面＝hoverPoly
     fish:     {act:true, lab:'釣魚', acts:['fish'], pf:{shadows:['int', 3], respawn:['int', 120]},
                pfDes:{shadows:'同時有幾條魚影（預設 3）', respawn:'釣走一條後過幾分鐘（遊戲時間）補回來（預設 120）'}},
-    pool:     {act:true, lab:'養魚池', acts:['fish', 'stock', 'bury']},      // 挖的水池的一格，相鄰的合成一池(manager/pools.js)
+    pool:     {act:true, lab:'養魚池', acts:['fish', 'stock', 'bridge', 'unbridge', 'bury']},      // 挖的水池的一格，相鄰的合成一池(manager/pools.js)
     manu:     {act:true, lab:'製作', acts:['craft']},
     board:    {act:true, lab:'委託板', acts:['board'], pf:{org:'string'}, pfDes:{org:'屬於哪個組織（org.json 的 id）；不填＝org.json 第一個'}},
     farm:     {act:true, lab:'種植', acts:['reap', 'sow', 'water', 'fert'], side:'lr', pf:{cropY:['int', -8]}, pfAxis:{cropY:'y'},

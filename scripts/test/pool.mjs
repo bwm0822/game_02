@@ -1,6 +1,6 @@
-// 挖水池養魚（com_dig.js、com_pool.js、manager/pools.js、data/pooldata.js）：規則、挖、擋路、合併／斷開、放魚、繁殖、釣魚、填平、裝水、存讀；node scripts/test/pool.mjs
+// 挖水池養魚（com_dig.js、com_pool.js、manager/pools.js、data/pooldata.js）：規則、挖、合併／斷開、放魚、繁殖、釣魚、填平、裝水、蓋橋、存讀；node scripts/test/pool.mjs
 import {run} from './harness.mjs'
-import {components, maskOf, LAND, shoreAt, breed} from '../../src/data/pooldata.js'
+import {components, maskOf, LAND, shoreAt, breed, bridgeOf} from '../../src/data/pooldata.js'
 
 const has = (t, id) => t.eval((d, id) => d.GM.player.queryItem(i => i.id === id).reduce((s, i) => s + i.count, 0), id);
 const sleep = ms => new Promise(r => setTimeout(r, ms));
@@ -24,6 +24,8 @@ run('水池', async t => {
     const set = new Set(['0,0', '1,0', '0,1']);
     t.eq('岸邊形狀：內轉角', maskOf(k => set.has(k), 0, 0), LAND.N | LAND.W | LAND.SE);
     t.check('單格：中間在水裡、角落在圓角外', shoreAt(15, 16, 16).d > 0 && shoreAt(15, 1, 1).d < 0, '');
+    const six = new Set(['0,0', '1,0', '2,0', '0,1', '1,1', '2,1']), on = new Set(['0,0', '1,0']);
+    t.eq('橋面：接岸／接橋的邊打開、方向照接法', JSON.stringify(bridgeOf(k => six.has(k), k => on.has(k), 1, 0)), JSON.stringify({cut: 0, open: LAND.N | LAND.W, dir: 'h'}));
     const D = 1440, days = id => ({a:2, b:3})[id] ?? 0;
     const br = (n, cap, at, now) => {const born = breed(n, cap, at, now, days); return `${born.join('')}|${JSON.stringify(n)}|${JSON.stringify(at)}`;};
     t.eq('一條不會生', br({a:1}, 5, {}, 9*D), '|{"a":1}|{}');
@@ -73,15 +75,13 @@ run('水池', async t => {
     const stop = await ev(`const p = pl.dig(at(0, 1)); pl.stopBusy('cancel'); return [await p, sum(), pl.sta].join();`);
     t.eq('挖到一半取消＝沒挖', stop, 'false,0/1,idle');
 
-    // ---- 擋路 ----
-    t.eq('空曠的地方不擋路', await ev(`return map.digBlocks(at(1, 0));`), false);
-    const block = await ev(`const ws = []; const set = (i, j) => {const p = at(i, j); ws.push([p, map.getWeight(p)]); map.setWeight(p, 0);};
+    // ---- 擋路也可以挖 ----
+    t.eq('唯一的通道也能挖', await ev(`const ws = [];
         const [tx, ty] = map.worldToTile(at(3, 2).x, at(3, 2).y);
         for(let x = 0; x < map.map.width; x++) {if(x !== tx) {const p = map.tileToWorld(x, ty); ws.push([p, map.getWeight(p)]); map.setWeight(p, 0);}}
-        const r = [map.digBlocks(at(3, 2)), await pl.dig(at(3, 2))];
+        const r = pl.canDig(at(3, 2));
         ws.forEach(([p, w]) => map.setWeight(p, w));
-        return r.join();`);
-    t.eq('唯一的通道：擋路、挖不下去', block, 'true,false');
+        return r;`), true);
 
     // ---- 合併、放魚 ----
     await ev(`water(1, 0); water(2, 0);`);
@@ -148,4 +148,37 @@ run('水池', async t => {
     await ev(`const p = cell(1, 0).pool; [...p.water.fish].forEach(f => p.water.remove(f)); await cell(1, 0).aEmit('fish', pl);`);
     t.eq('池裡沒魚：不拋竿', await ev(`return pl.sta;`), 'idle');
     t.check('musk 賣鏟子', await t.eval(d => d.DB.role('musk').inv.storage.items.some(i => (i.id ?? i) === 'shovel')), '');
+
+    // ---- 蓋橋 ----（第 0 列：水 1～4；玩家在下面一列）
+    await ev(`const p = cell(1, 0).pool; ['raw_fish', 'raw_fish', 'fish_carp'].forEach(i => p.add(i)); p.update(); stand(2, 1);`);
+    t.eq('沒木板不能蓋', await ev(`return await cell(2, 0).bridge(pl);`), false);
+    await t.give('plank', 2);
+    t.eq('蓋橋：扣 1 片木板', [await ev(`return await cell(2, 0).bridge(pl);`), await has(t, 'plank')].join(), 'true,1');
+    t.eq('橋下還是同一池、魚沒少、還在倒數', await ev(`return sum() + ' ' + Object.keys(cell(1, 0).pool.due()).join();`), '3/4 raw_fish');
+    t.eq('橋走得過去、旁邊的水不行、不能當空地', await ev(`return [map.isStandable(at(2, 0)), map.isStandable(at(1, 0)), pl.canDig(at(2, 0)), pl.canTill(at(2, 0))].join();`), 'true,false,false,false');
+    const shown = `const acts = c => Object.keys(c._acts).filter(k => c._acts[k] !== d.GM.HIDE).sort().join();`;
+    t.eq('橋的動作只有拆橋、觀察；左鍵＝走上去', await ev(`${shown} const c = cell(2, 0); return [acts(c), c.act, c.walkOver].join('|');`), 'observe,unbridge||true');
+    t.eq('水格有蓋橋、沒有拆橋', await ev(`${shown} return acts(cell(1, 0));`), 'bridge,bury,fill,fish,observe,stock');
+    await ev(`const p = at(2, 0), ptr = {worldX:p.x, worldY:p.y, x:400, y:300, leftButtonDown:() => true, rightButtonDown:() => false, middleButtonDown:() => false};
+        gs._ent = cell(2, 0); gs.onPointerMove(ptr); gs.onPointerDown(ptr); gs._ent = null;`);
+    await t.waitFor(d => {
+        const map = d.game.scene.getScene('GameScene').map, [x, y] = window.__o;
+        return d.GM.player.sta === 'idle' && map.worldToTile(d.GM.player.x, d.GM.player.y).join() === [x + 2, y].join();
+    }, {what:'左鍵點橋走上去'});
+    t.ok('左鍵點橋：走到橋上');
+    t.eq('橋上有人不能拆', await ev(`return await cell(2, 0).unbridge(pl);`), false);
+    t.eq('有橋不能填', await ev(`return await cell(2, 0).bury(pl);`), false);
+    t.eq('站在橋上就搆得到下一格水', await ev(`const on = map.worldToTile(pl.x, pl.y).join(); pl.removeWeight();
+        const ok = cell(3, 0).getPts(pl).some(p => map.worldToTile(p.x, p.y).join() === on); pl.addWeight(); return ok;`), true);
+    await ev(`await cell(1, 0).aEmit('fish', pl);`);
+    t.eq('不能拋竿在橋上、旁邊的水可以', await ev(`const r = pl.aimPick(at(2, 0)); const q = pl.aimPick(at(1, 0));
+        for(let i = 0; i < 60 && pl.sta !== 'busy'; i++) {await wait(50);} pl.stopBusy('cancel'); return [r, q].join();`), 'false,true');
+    await sleep(2500);
+    t.check('魚還在水裡（含橋下）', await ev(`const c = cell(1, 0); return c.fishShadows.length === 3 && c.fishShadows.every(s => c.inWater(s));`), '');
+
+    await t.gotoMap('m_04x05/house-02');
+    await t.gotoMap('m/m_04x05');
+    t.eq('離開再回來：橋還在、走得過去', await ev(`return [cell(2, 0).walkOver, map.isStandable(at(2, 0)), sum()].join();`), 'true,true,3/4');
+    await ev(`stand(2, 1);`);
+    t.eq('拆橋：木板還來、又變回水', [await ev(`return await cell(2, 0).unbridge(pl);`), await has(t, 'plank'), await ev(`return [map.isStandable(at(2, 0)), cell(2, 0).act, sum()].join();`)].join(), 'true,2,false,fish,3/4');
 });

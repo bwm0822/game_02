@@ -3,16 +3,21 @@ import DB from '../data/db.js'
 import AudioManager from '../manager/audio.js'
 import Pools from '../manager/pools.js'
 import {keyOf} from '../data/pooldata.js'
+import {ACT_NONE} from '../data/caps.js'
 import {GM} from '../core/setting.js'
 const _tag = 'pool';
 const TOOL = 'shovel';
 const STOCK_ANIM = 'stock';
+const PLANK = 'plank';      // 蓋一格橋用一片，拆掉還回來
+const DECK_W = 1;           // 橋面自己的 weight(加上地面 1＝2)：走得過去，又不會被當成空地(開墾、放東西、道具掉上去)
+const DECK_DEPTH = 0.6;     // 水面(0)、魚影(0.5)上面，角色下面
 
 //--------------------------------------------------
 // 類別 : 元件(component)
 // 標籤 : pool
 // 功能 : 挖的水池的一格(usage pool，docs/fishing.md「挖水池」)：釣魚、放魚、填平；相鄰的水格合成一池，魚、繁殖在 manager/pools.js
-//  存檔：每格存游在這格裡的魚＋這池的繁殖倒數 {pool:{fish:[id], at:{id:總分鐘}}}，讀檔時同一池的再合起來
+//  蓋橋：這格還是水(同一池、算 1 條魚的位置、魚從底下游過去)，多一片橋面、人走得過去；蓋著橋只能拆橋、觀察，要先拆才能填
+//  存檔：每格存游在這格裡的魚＋這池的繁殖倒數 {pool:{fish:[id], at:{id:總分鐘}, bridge?}}，讀檔時同一池的再合起來
 //--------------------------------------------------
 const _lab = (id)=>DB.item(id)?.lab || id;
 
@@ -23,6 +28,70 @@ export class COM_Pool extends Com
 
     // pools.js 照岸邊形狀換圖
     setImg(key, frame) {this.ctx.root.partsWhere?.(()=>true)[0]?.list[0]?.setTexture(key, frame);}
+
+    get bridged() {return !!this._bridge;}
+
+    // pools.js 照四周接法換橋面的圖
+    setDeck(key, frame)
+    {
+        const {scene} = this.ctx, {x, y} = this._center;
+        this._deck ??= scene.add.image(x, y, key, frame).setDepth(DECK_DEPTH).setPipeline('Light2D');
+        this._deck.setTexture(key, frame);
+    }
+
+    _setBridge(on)
+    {
+        const {root} = this.ctx;
+        if(this.bridged === on) {return;}
+        this._bridge = on;
+        root.removeWeight();
+        this._water ??= {weight:root.view.weight, defAct:root._defAct};
+        root.view.weight = on ? DECK_W : this._water.weight;
+        root.addWeight();
+        root._defAct = on ? ACT_NONE : this._water.defAct;
+        root.walkOver = on;     // 左鍵點橋＝走上去(GameScene)
+        if(!on) {this._deck?.destroy(); this._deck = null;}
+        this._mgr.drawBridges();
+    }
+
+    _hasPlank(taker) {return (taker.queryItem?.(itm=>itm.id===PLANK).length ?? 0) > 0;}
+
+    async _build(taker)
+    {
+        const {root, send} = this.ctx;
+        if(this.bridged || !this._shore) {return false;}
+        if(!this._hasPlank(taker)) {send('msg', '_bridge_need'.lab({item:_lab(PLANK)})); return false;}
+        await taker.anim_melee?.(root, ()=>AudioManager.chop());
+        if(!root.scene || this.bridged || !this._hasPlank(taker)) {return false;}
+        taker.consumeItem({id:PLANK, count:1});
+        this._setBridge(true);
+        send('msg', '_bridge_done'.lab());
+        send(GM.EVT.REFRESH);
+        return true;
+    }
+
+    // 橋上有角色或地上的道具
+    _occupied()
+    {
+        const {scene} = this.ctx, [tx, ty] = this._tile;
+        return scene.roles.some(r=>(r.tiles?.() ?? []).some(([x, y])=>x===tx && y===ty)) || scene.map.hasDrop(tx, ty);
+    }
+
+    async _unbuild(taker)
+    {
+        const {root, send, dropItem} = this.ctx;
+        if(!this.bridged) {return false;}
+        const busy = ()=>this._occupied() && (send('msg', '_bridge_busy'.lab()), true);
+        if(busy()) {return false;}
+        await taker.anim_melee?.(root, ()=>AudioManager.chop());
+        if(!root.scene || !this.bridged || busy()) {return false;}     // 拆的時候有人走上來
+        this._setBridge(false);
+        const remain = taker.receive?.({id:PLANK, count:1}) ?? 1;
+        if(remain) {dropItem({id:PLANK, count:remain});}
+        send('msg', '_unbridge_done'.lab());
+        send(GM.EVT.REFRESH);
+        return true;
+    }
 
     // 靠岸的格子站它旁邊；四面都是水的站整池的岸邊
     _getPts(mover)
@@ -62,7 +131,7 @@ export class COM_Pool extends Com
     async _bury(taker)
     {
         const {root, send} = this.ctx;
-        if(this._pool.water.busy || !this._shore) {return false;}
+        if(this.bridged || this._pool.water.busy || !this._shore) {return false;}
         const putDown = taker.takeTool?.(TOOL, '_bury_need_tool');
         if(!putDown) {return false;}
         const lost = this._pool.count - (this._pool.cap - 1);
@@ -113,14 +182,19 @@ export class COM_Pool extends Com
         this._mgr = Pools.of(scene);
         this._mgr.add(this._key, this);
 
-        root._setAct(GM.FISH, ()=>GM.EN);
-        root._setAct(GM.STOCK, ()=>this._pool?.room > 0 ? GM.EN : GM.DIS);
-        root._setAct(GM.BURY, ()=>this._shore ? GM.EN : GM.DIS);
+        const water = (ok)=>()=>this.bridged ? GM.HIDE : ok() ? GM.EN : GM.DIS;
+        root._setAct(GM.FISH, water(()=>true));
+        root._setAct(GM.STOCK, water(()=>this._pool?.room > 0));
+        root._setAct(GM.BRIDGE, water(()=>this._shore));
+        root._setAct(GM.UNBRIDGE, ()=>this.bridged ? GM.EN : GM.HIDE);
+        root._setAct(GM.BURY, water(()=>this._shore));
 
         root.getPts = this._getPts.bind(this);
         root.inWater = (pt)=>!!this._pool?.water.inWater(pt);
         root.sow = this._stock.bind(this);       // 選一包的模式(UI.MODE.SOW)點了包包裡的魚
         root.bury = this._bury.bind(this);
+        root.bridge = this._build.bind(this);
+        root.unbridge = this._unbuild.bind(this);
         root.poolStatus = this._status.bind(this);
         this.addRt('pool', {get:()=>this._pool});
         this.addRt('fishShadows', {get:()=>this._pool?.water.list() ?? []});
@@ -128,15 +202,27 @@ export class COM_Pool extends Com
         root.on(GM.FISH, this._fish.bind(this));
         root.on(GM.STOCK, ()=>this.ctx.send('sow', root, 'fish'));
         root.on(GM.BURY, this._bury.bind(this));
+        root.on(GM.BRIDGE, this._build.bind(this));
+        root.on(GM.UNBRIDGE, this._unbuild.bind(this));
     }
 
-    unbind() {this._mgr.remove(this._key);}
+    unbind()
+    {
+        this._deck?.destroy();
+        this._mgr.remove(this._key);
+    }
 
-    load(data) {if(data?.[_tag]) {this._mgr.load(this._key, data[_tag]);}}
+    load(data)
+    {
+        const d = data?.[_tag];
+        if(!d) {return;}
+        this._mgr.load(this._key, d);
+        if(d.bridge) {this._setBridge(true);}
+    }
 
     save()
     {
         const p = this._pool;
-        return p ? {[_tag]:{fish:p.fishIn(this._key), at:{...p.at}}} : {};
+        return p ? {[_tag]:{fish:p.fishIn(this._key), at:{...p.at}, ...(this.bridged && {bridge:true})}} : {};
     }
 }

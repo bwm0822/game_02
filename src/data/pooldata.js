@@ -61,6 +61,18 @@ export function shoreAt(mask, lx, ly, size=32)
     return best;
 }
 
+// 橋面：{open, cut, dir}——open＝哪幾邊接得到路(陸地或另一格橋)，橋面貼到那一邊，其他邊(水)往內縮；
+//  cut＝兩邊都打開、斜角卻是水的角(轉彎、岔路)，要缺一角才接得上旁邊窄一點的橋面；
+//  dir＝走的方向 'h'／'v'(木板跟它垂直)，接著橋的方向優先、其次接著陸地的
+export function bridgeOf(has, bridged, tx, ty)
+{
+    const score = (dx, dy)=>{const k = keyOf(tx+dx, ty+dy); return !has(k) ? 1 : bridged(k) ? 2 : 0;};
+    const n = score(0, -1), e = score(1, 0), s = score(0, 1), w = score(-1, 0);
+    const cut = (a, b, dx, dy)=>a && b && score(dx, dy)===0;
+    return {cut:(cut(n, e, 1, -1) && LAND.NE) | (cut(s, e, 1, 1) && LAND.SE) | (cut(s, w, -1, 1) && LAND.SW) | (cut(n, w, -1, -1) && LAND.NW),
+            open:(n && LAND.N) | (e && LAND.E) | (s && LAND.S) | (w && LAND.W), dir:e + w >= n + s ? 'h' : 'v'};
+}
+
 // 繁殖：同種兩條以上、池子有空位，滿 days(id) 天多一條；條件不成立＝倒數取消，恢復後重新算
 //  n＝{id: 幾條}、at＝{id: 這輪倒數從哪個總分鐘開始}，都就地改到 now；回傳生出來的 id（照時間先後）
 export function breed(n, cap, at, now, days)

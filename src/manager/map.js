@@ -569,62 +569,13 @@ class Map
     {
         const [tx,ty] = this.worldToTile(p.x,p.y);
         if(tx<2 || ty<2 || tx>=this.map.width-2 || ty>=this.map.height-2) {return false;}
-        return this._softGround(tx,ty) && this.hasSide(tx,ty,{around:true}) && !this._gosAt(tx,ty).some(go=>go.isDrop);
+        return this._softGround(tx,ty) && this.hasSide(tx,ty,{around:true}) && !this.hasDrop(tx,ty);
     }
 
-    _gosAt(tx,ty)
+    // 這格地上有沒有道具、屍體
+    hasDrop(tx,ty)
     {
-        return Object.values(this.scene.gos).filter(go=>{const [x,y] = this.worldToTile(go.x,go.y); return x===tx && y===ty;});
-    }
-
-    // 這格變成水會不會擋路：周圍原本走得到的格子會被切開、作息要去這格、或有物件(門口、工作的位置…)只剩這格能站
-    digBlocks(p)
-    {
-        const [tx,ty] = this.worldToTile(p.x,p.y);
-        const W = this.map.width, H = this.map.height;
-        const key = (x,y)=>y*W + x;
-        const here = key(tx,ty);
-
-        // 走得過去＝不算角色的權重 < BLOCK；門關著也算(NPC 會開)
-        const w = new Float64Array(W*H), open = new Set();
-        for(let y=0; y<H; y++) {for(let x=0; x<W; x++) {w[key(x,y)] = this.graph.grid[y][x].weight;}}
-        for(const r of this.scene.roles ?? [])
-        {
-            if(r.view?._grid && r.view.weight) {r.tiles().forEach(([x,y])=>{if(this.isInside(x,y)) {w[key(x,y)] -= r.view.weight;}});}
-        }
-        const gos = Object.values(this.scene.gos).filter(go=>!this.scene.roles?.includes(go));
-        gos.filter(go=>go.hasCap?.('door')).forEach(go=>go.tiles().forEach(([x,y])=>open.add(key(x,y))));
-        const pass = (x,y)=>this.isInside(x,y) && (open.has(key(x,y)) || (w[key(x,y)] > 0 && w[key(x,y)] < GM.W.BLOCK));
-        const around = (x,y)=>[[1,0],[-1,0],[0,1],[0,-1],[1,1],[1,-1],[-1,1],[-1,-1]].map(([dx,dy])=>[x+dx, y+dy])
-                                .filter(([a,b])=>key(a,b)!==here && pass(a,b));
-
-        // 從其中一個鄰格出發，其他鄰格都還走得到才算沒切開
-        const want = new Set(around(tx,ty).map(([x,y])=>key(x,y)));
-        const queue = around(tx,ty).slice(0, 1), seen = new Set(queue.map(([x,y])=>key(x,y)));
-        seen.forEach(k=>want.delete(k));
-        for(let i=0; i<queue.length && want.size; i++)
-        {
-            for(const c of around(...queue[i]))
-            {
-                const k = key(...c);
-                if(seen.has(k)) {continue;}
-                seen.add(k);
-                want.delete(k);
-                queue.push(c);
-            }
-        }
-        if(want.size) {return true;}
-
-        for(const id of DB.roleIds())
-        {
-            if(DB.role(id).schedule?.some(s=>s.map===this.scene.mapName && s.at?.[0]===tx && s.at?.[1]===ty)) {return true;}
-        }
-
-        return gos.some(go=>{
-            if(go.pool || !(go.stepOn || go._pts || go.view?.interactive)) {return false;}
-            const ks = go.getPts().map(q=>this.worldToTile(q.x,q.y)).filter(([x,y])=>pass(x,y)).map(([x,y])=>key(x,y));
-            return ks.includes(here) && ks.every(k=>k===here);
-        });
+        return Object.values(this.scene.gos).some(go=>{const [x,y] = this.worldToTile(go.x,go.y); return go.isDrop && x===tx && y===ty;});
     }
 
     // 不算角色的權重(地形＋固定物件)：判斷能不能施作，不受路過的角色(或玩家自己)影響

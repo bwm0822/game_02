@@ -2,7 +2,7 @@ import DB from '../data/db.js'
 import TimeSystem from '../systems/time.js'
 import {FishWater, MARGIN} from '../core/fishwater.js'
 import {playParticle} from '../core/particle.js'
-import {keyOf, components, maskOf, shoreAt, breed} from '../data/pooldata.js'
+import {keyOf, components, maskOf, shoreAt, breed, bridgeOf, LAND} from '../data/pooldata.js'
 
 //--------------------------------------------------
 // 挖的水池(docs/fishing.md「挖水池」)：地圖上每一格水＝一個物件(usage pool，com_pool.js)，相鄰的水格合成一個 Pool
@@ -12,6 +12,8 @@ import {keyOf, components, maskOf, shoreAt, breed} from '../data/pooldata.js'
 const WATER = ['terrain_tiles_v2', 153];
 const CELL = 'cell';     // texOf() 的 frame
 const DEPTH = 0.5;      // 魚影、釣線：在水面(depth 0)上面、所有角色下面
+const TOP = 0.7;        // 橋面(com_pool 的 0.6)上面：浮標、釣線
+const DECK = [0xa87848, 0x94683c, 0x9f7042], BEAM = 0x6b4726, INSET = 4;    // 橋：木板(輪流)、兩側的邊條、靠水那邊往內縮幾 px
 const WALL = [0x5f4129, 0x7a5636], LINE = 0x3a2616, SHADE = 0.72;    // 坑壁(暗、亮)、外框線、坑壁在水面上的影子
 
 const _now = ()=>TimeSystem.toTotalMinutes(TimeSystem.time);
@@ -48,6 +50,52 @@ function texOf(scene, mask, size)
     return key;
 }
 
+// 一格橋面的圖：木板跟走的方向垂直，靠水的邊往內縮、有邊條，南邊在水面上留一條影子
+function deckOf(scene, {open, cut, dir}, size)
+{
+    const key = `_bridge_${open}_${cut}${dir}`;
+    if(scene.textures.exists(key)) {return key;}
+    const tex = scene.textures.createCanvas(key, size+1, size), ctx = tex.getContext();     // 多一欄：同 texOf()
+    const hex = (c)=>`#${c.toString(16).padStart(6, '0')}`;
+    const inset = (b)=>open & b ? 0 : INSET;
+    const x0 = inset(LAND.W), y0 = inset(LAND.N), x1 = size - inset(LAND.E), y1 = size - inset(LAND.S);
+    const w = x1 - x0, h = y1 - y0;
+    const rect = (c, ...r)=>{ctx.fillStyle = c; ctx.fillRect(...r);};
+    if(y1 < size) {rect('rgba(10,26,40,0.35)', x0, y1, w, 3);}
+    const P = 8;        // 一片木板多寬(含 1px 縫)
+    for(let i=0; i*P<size; i++)
+    {
+        const c = hex(DECK[i % DECK.length]);
+        if(dir==='h')
+        {
+            const a = Math.max(i*P, x0), b = Math.min((i+1)*P, x1);
+            if(b > a) {rect(c, a, y0, b-a, h); rect(hex(LINE), b-1, y0, 1, h);}
+        }
+        else
+        {
+            const a = Math.max(i*P, y0), b = Math.min((i+1)*P, y1);
+            if(b > a) {rect(c, x0, a, w, b-a); rect(hex(LINE), x0, b-1, w, 1);}
+        }
+    }
+    const edge = (b, beam, line)=>{if(!(open & b)) {rect(hex(BEAM), ...beam); rect(hex(LINE), ...line);}};
+    edge(LAND.N, [x0, y0, w, 3], [x0, y0, w, 1]);
+    edge(LAND.S, [x0, y1-3, w, 3], [x0, y1-1, w, 1]);
+    edge(LAND.W, [x0, y0, 3, h], [x0, y0, 1, h]);
+    edge(LAND.E, [x1-3, y0, 3, h], [x1-1, y0, 1, h]);
+    for(const [b, cx, cy] of [[LAND.NW, 0, 0], [LAND.NE, 1, 0], [LAND.SW, 0, 1], [LAND.SE, 1, 1]])
+    {
+        if(!(cut & b)) {continue;}
+        const at = (n)=>[cx*(size-n), cy*(size-n), n, n];
+        rect(hex(BEAM), ...at(INSET+3));
+        rect(hex(LINE), ...at(INSET+1));
+        ctx.clearRect(...at(INSET));
+    }
+    ctx.drawImage(tex.canvas, size-1, 0, 1, size, size, 0, 1, size);
+    tex.add(CELL, 0, 0, 0, size, size);
+    tex.refresh();
+    return key;
+}
+
 class Pool
 {
     constructor(mgr, keys, sig)
@@ -59,7 +107,8 @@ class Pool
         this.at = {};       // 繁殖倒數的起點 {魚 id: 總分鐘}
         this.size = mgr.map.map.tileWidth;
         this.layer = mgr.scene.add.container(0, 0).setDepth(DEPTH);
-        this.water = new FishWater({scene:mgr.scene, layer:this.layer, origin:()=>({x:0, y:0}),
+        this.top = mgr.scene.add.container(0, 0).setDepth(TOP);
+        this.water = new FishWater({scene:mgr.scene, layer:this.layer, top:this.top, covered:(pt)=>!!mgr.cells.get(this._key(pt.x, pt.y))?.bridged, origin:()=>({x:0, y:0}),
                                     inside:(x, y, m)=>this._inside(x, y, m), randPt:(from)=>this._randPt(from),
                                     send:(...a)=>mgr.scene.events.emit(...a), onCatch:()=>this.update()});
         this._masks = Object.fromEntries(keys.map(k=>[k, maskOf(n=>this._has.has(n), ...k.split(',').map(Number))]));
@@ -150,6 +199,7 @@ class Pool
     {
         this.water.destroy();
         this.layer.destroy();
+        this.top.destroy();
     }
 }
 
@@ -220,6 +270,17 @@ export default class Pools
         }
         this._loads = [];
         this._list.forEach(p=>p.update());
+        this.drawBridges();
+    }
+
+    // 水格或橋變了：每格橋重挑圖(接法看四周)
+    drawBridges()
+    {
+        const has = (k)=>this.cells.has(k), bridged = (k)=>!!this.cells.get(k)?.bridged;
+        for(const [k, com] of this.cells)
+        {
+            if(com.bridged) {com.setDeck(deckOf(this.scene, bridgeOf(has, bridged, ...k.split(',').map(Number)), this.map.map.tileWidth), CELL);}
+        }
     }
 
     _joinAt(p, at) {for(const [id, t] of Object.entries(at)) {p.at[id] = Math.min(p.at[id] ?? Infinity, t);}}

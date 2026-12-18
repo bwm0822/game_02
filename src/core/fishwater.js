@@ -8,6 +8,8 @@ import DB from '../data/db.js'
 //   randPt(from)    水裡隨便一點；from＝要從那裡直直游得過去(凹的水域)
 //   send(type,…)    場景事件
 //   onCatch(id)     釣走一條之後
+//   top             選填，浮標、釣線的 container(沒給＝同 layer)：要蓋過橋面
+//   covered(pt)     選填，世界座標的點上面有橋，不能拋竿在那裡
 //  魚影大小看魚的 item.json fish.size(1～3)
 //--------------------------------------------------
 const SPEED = 18;       // 魚影游的速度 px/s
@@ -18,9 +20,9 @@ const SPEED_NOTICE = 30;// 注意到之後游過去的速度 px/s
 
 export class FishWater
 {
-    constructor({scene, layer, origin, inside, randPt, send, onCatch, onStep})
+    constructor({scene, layer, top=layer, origin, inside, randPt, send, onCatch, onStep, covered})
     {
-        Object.assign(this, {scene, _layer:layer, _origin:origin, _inside:inside, _randPt:randPt, _send:send, _onCatch:onCatch, _onStep:onStep});
+        Object.assign(this, {scene, _layer:layer, _top:top, _covered:covered, _origin:origin, _inside:inside, _randPt:randPt, _send:send, _onCatch:onCatch, _onStep:onStep});
         this._shadows = [];
         this._angler = null;
     }
@@ -83,7 +85,7 @@ export class FishWater
         const putDown = eq ? null : taker.hold?.(rod.id);
         const spec = DB.item(rod.id)?.rod ?? {};
         taker.aim({range: spec.range ?? 4,
-                   valid: (pt)=>this.inWater(pt),
+                   valid: (pt)=>this.inWater(pt) && !this._covered?.(pt),
                    pick: (pt)=>this._cast(taker, pt, {...spec, id:rod.id}, putDown),
                    cancel: ()=>putDown?.()});
     }
@@ -112,7 +114,7 @@ export class FishWater
         f.line = this.scene.add.graphics();
         f.bob = this.scene.add.graphics().fillStyle(0xffffff, 1).fillCircle(0, 0, 3).fillStyle(0xe03030, 1).fillCircle(0, -2, 2.5)
                     .setPosition(f.x, f.y);
-        this._layer.add([f.line, f.bob]);
+        this._top.add([f.line, f.bob]);
         f.tw = this.scene.tweens.add({targets:f.bob, y:f.y + 1.5, duration:700, yoyo:true, repeat:-1, ease:'Sine.easeInOut'});
         this._drawLine();
         this.scene.events.on('update', this._drawLine, this);

@@ -124,7 +124,7 @@ function cmd_dig()
     // dig：玩家上下左右第一個能挖的格子挖水池(要有鏟子；持續動作)
     const p = GM.player, map = p.scene.map;
     const [tx, ty] = map.worldToTile(p.x, p.y);
-    const at = [[0,1],[1,0],[0,-1],[-1,0]].map(([dx,dy])=>map.tileToWorld(tx+dx, ty+dy)).find(pt=>p.canDig(pt) && !map.digBlocks(pt));
+    const at = [[0,1],[1,0],[0,-1],[-1,0]].map(([dx,dy])=>map.tileToWorld(tx+dx, ty+dy)).find(pt=>p.canDig(pt));
     if(!at) {this.print('[color=yellow]旁邊沒有能挖的格子（或沒有鏟子）[/color]\n'); return;}
     this.close();
     p.dig(at);

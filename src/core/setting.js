@@ -199,6 +199,8 @@ export const GM =
     DIG : 'dig',        // 空地：挖水池(右鍵空地，com_dig.js)
     STOCK : 'stock',    // 挖的水池：放魚(開包包選魚)
     BURY : 'bury',      // 挖的水池：填平這一格
+    BRIDGE : 'bridge',  // 挖的水池：在這格水上蓋橋
+    UNBRIDGE : 'unbridge',  // 挖的水池：拆橋
     RESTORE : 'restore',
     // for slot
     BUY : 'buy',
@@ -689,6 +691,8 @@ export const ORDER = [
     GM.FERT,
     GM.LEVEL,
     GM.STOCK,
+    GM.BRIDGE,
+    GM.UNBRIDGE,
     GM.BURY,
     GM.BUTCHER,
     GM.REST,

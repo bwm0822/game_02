@@ -1392,10 +1392,6 @@
     "lab": "不挖了",
     "grp": "msg"
   },
-  "_dig_blocked": {
-    "lab": "挖在這裡會擋住路",
-    "grp": "msg"
-  },
   "_bury_need_tool": {
     "lab": "需要 {#tool} 才能填平",
     "grp": "msg"
@@ -1443,5 +1439,29 @@
   "pool_pair": {
     "lab": "同一種魚要兩條以上才會生小魚",
     "grp": "farm"
+  },
+  "bridge": {
+    "lab": "蓋橋",
+    "grp": "option"
+  },
+  "unbridge": {
+    "lab": "拆橋",
+    "grp": "option"
+  },
+  "_bridge_need": {
+    "lab": "蓋橋需要 {#item}",
+    "grp": "msg"
+  },
+  "_bridge_done": {
+    "lab": "蓋好了一格橋",
+    "grp": "msg"
+  },
+  "_unbridge_done": {
+    "lab": "把橋拆掉了一格",
+    "grp": "msg"
+  },
+  "_bridge_busy": {
+    "lab": "橋上有東西，不能拆",
+    "grp": "msg"
   }
 }

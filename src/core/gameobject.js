@@ -322,6 +322,10 @@ export class GameObject extends Phaser.GameObjects.Container
     get stepOn() {return this._stepOn ?? false;}
     set stepOn(v) {this._stepOn = v;}
 
+    // 可以走上去的物件(蓋了橋的水格)：左鍵沒有預設動作時＝走到那一格，不是走到旁邊
+    get walkOver() {return this._walkOver ?? false;}
+    set walkOver(v) {this._walkOver = v;}
+
     // 站哪裡施作(caps.js 的 side)：'lr'＝只站佔格左右(種植格)，null＝四周；Fixture 照能力設
     get side() {return this._side ?? null;}
     set side(v) {this._side = v;}

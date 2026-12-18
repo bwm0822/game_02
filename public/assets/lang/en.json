@@ -4954,12 +4954,6 @@
       "r": "mt"
     }
   },
-  "ui._dig_blocked": {
-    "挖在這裡會擋住路": {
-      "t": "Digging here would block the way",
-      "r": "mt"
-    }
-  },
   "ui._bury_need_tool": {
     "需要 {#tool} 才能填平": {
       "t": "Requires {#tool} to fill it in",
@@ -5049,6 +5043,42 @@
     },
     "挖土用的鏟子，放在包包裡就好。右鍵草地或泥土可以挖水池養魚，也能把自己挖的水池填平。": {
       "t": "A shovel for digging. Just keep it in your bag. Right-click grass or dirt to dig a fish pool, or fill in pools you have dug.",
+      "r": "mt"
+    }
+  },
+  "ui.bridge": {
+    "蓋橋": {
+      "t": "Build Bridge",
+      "r": "mt"
+    }
+  },
+  "ui.unbridge": {
+    "拆橋": {
+      "t": "Remove Bridge",
+      "r": "mt"
+    }
+  },
+  "ui._bridge_need": {
+    "蓋橋需要 {#item}": {
+      "t": "Requires {#item} to build a bridge",
+      "r": "mt"
+    }
+  },
+  "ui._bridge_done": {
+    "蓋好了一格橋": {
+      "t": "Built a bridge tile",
+      "r": "mt"
+    }
+  },
+  "ui._unbridge_done": {
+    "把橋拆掉了一格": {
+      "t": "Removed a bridge tile",
+      "r": "mt"
+    }
+  },
+  "ui._bridge_busy": {
+    "橋上有東西，不能拆": {
+      "t": "Something is on the bridge",
       "r": "mt"
     }
   }

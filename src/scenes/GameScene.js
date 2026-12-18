@@ -189,6 +189,9 @@ export class GameScene extends Scene
     // 選了技能或在拋竿瞄準：游標由瞄準自己管
     _aiming() {const s = GM.player?.sta; return s===GM.ST.ABILITY || s===GM.ST.AIM;}
 
+    // 左鍵走過去的目標：點橋＝走到那一格，當成點地面
+    get _goEnt() {return this._ent?.walkOver && !this._ent.act ? null : this._ent;}
+
     // 睡覺時只有自己(右鍵起床)可互動，其他物件維持預設游標
     _cursorAct(ent)
     {
@@ -536,7 +539,7 @@ export class GameScene extends Scene
             else if(this._path?.state===GM.PATH_OK)
             {
                 if(!this._follow) {this.cameraPan(pt);}
-                GM.player.cmd({pt:pt,ent:this._ent,path:this._path});
+                GM.player.cmd({pt:pt,ent:this._goEnt,path:this._path});
                 UiMark.close();
                 // this._path=null;
             }
@@ -578,7 +581,7 @@ export class GameScene extends Scene
         else if(GM.player.sta===GM.ST.IDLE)
         {
             const ep = {x:pointer.worldX,y:pointer.worldY};
-            this.showPath(ep, this._ent);
+            this.showPath(ep, this._goEnt);
         }
     }
 

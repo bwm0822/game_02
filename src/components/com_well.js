@@ -14,7 +14,7 @@ export class COM_Scoop extends Com
     bind(root)
     {
         super.bind(root);
-        root._setAct(GM.FILL, ()=>GM.EN);
+        root._setAct(GM.FILL, ()=>root.walkOver ? GM.HIDE : GM.EN);     // 蓋了橋的水格不能裝
         root.on(GM.FILL, ()=>this.ctx.send('fill'));
     }
 }
