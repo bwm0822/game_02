@@ -15,7 +15,7 @@
 
 ## 2. 資料
 
-**usage.json**：`"pond": {"caps": ["fish"]}`。
+**usage.json**：`"pond": {"caps": ["fish", "scoop"], "defAct": "fish"}`（`scoop`＝可以裝水，`COM_Scoop`，井的 `COM_Well` 繼承它；`ORDER` 裡裝水排在釣魚前面，所以要寫 `defAct`）；自己挖的水池 `pool` 見 §6。
 
 **caps.js `CAPS.fish`**：`act:true`，prefab 參數（`pf`）：
 
@@ -64,13 +64,43 @@
 
 ## 5. 水域 `COM_Fish`（Fixture 的 `fish` 能力）
 
+- 魚影怎麼游、怎麼釣（拋竿、浮標、咬鉤、收竿）在 `src/core/fishwater.js` 的 `FishWater`，池塘跟挖的水池共用；水域只提供範圍 `inside()`、隨便一點 `randPt()`、釣走之後 `onCatch()`。`COM_Fish` 只剩池塘自己的：水面多邊形、魚種表、重生
 - 魚影：Graphics 橢圓＋尾巴，放在 `root.putUnder()` 的容器裡（水面零件上面），照真實時間在水面內慢慢游（離邊 `MARGIN` px），出生時照魚種表＋現在時間抽種類
-- 擲骰走 `com._roll()`（測試換成固定值；不要動 `Math.random`，Phaser 的 texture UUID 會撞名）
+- 擲骰走 `com.water._roll()`（測試換成固定值；不要動 `Math.random`，Phaser 的 texture UUID 會撞名）
 - 重生：`TimeSystem.register()` 每分鐘檢查＋釣魚中每回合也檢查；場景 shutdown 時取消註冊
 - 存讀：只在有魚還沒補回來時存 `{fish:{n, respawns}}`（剩幾條＋每條補回的時間），種類下次進地圖重抽
 - 對外：`root.inWater(pt)`、`root.fishShadows`（`[{id, size, x, y}]` 世界座標，測試用）
 
-## 6. 頂替的圖（之後要換）
+## 6. 挖水池（自己養魚，2026-12-18）
+
+**玩起來**：
+1. 鏟子 `shovel`（`cat_sub:["shovel"]`，musk 賣，放包包就能用、不消耗）。右鍵空地 →「挖水池」，走到旁邊挖 3 下（3 回合的持續動作），好了直接有水；中斷＝沒挖。
+2. 能挖的地同開墾（tileset `till`），另外：四周至少一邊站得了人、地上沒有掉落物、離地圖邊 2 格以上（`map.canDig()`）。會擋住路的不給挖（`map.digBlocks()`：把周圍走得到的格子切開、作息要去那格、門口或某個物件只剩那格能站；角色不算、關著的門算通）。
+3. 上下左右相鄰＝同一池（斜角不算），格數沒有上限。
+4. 1 格養 1 條，可以混養。右鍵「放魚」開包包只亮魚（`UI.MODE.SOW`，同播種），一次 1 條。左鍵＝釣魚，釣一條少一條、不會自動補；沒魚＝只跳訊息。
+5. 同種 ≥2 條而且有空位，每 `fish.breed` 天多一條（生魚 2、鯉魚 3、鯰魚 5，不用餵）。滿了或不足兩條＝倒數取消，恢復後重新算。離開地圖、快轉會補算。
+6. 右鍵「填平」一次 1 格（要鏟子）：裝得下直接填，裝不下先問，確定後多的魚消失。四面都是水的那格不能填；釣魚中不能填。填平後恢復原地，可以再挖或開墾。
+7. 接起來＝魚合在一起、同種倒數取比較快的；斷成兩池＝照魚的位置分，擠不下的移到另一邊，倒數兩邊沿用。
+
+**資料**：usage `pool`（`["pool","scoop"]`、`defAct:"fish"`）、prefab `pool-dug`（`weight:-1`＝牆但不擋視線）。每格水是一個 runtime 物件，Tiled 也可以直接擺（`templates/prefabs/pool-dug.tj`）。
+
+**程式**：
+
+| 檔案 | 做什麼 |
+|---|---|
+| `src/data/pooldata.js` | 規則純函式：分池 `components()`、岸邊形狀 `maskOf()`／`shoreAt()`、繁殖補算 `breed()` |
+| `src/manager/pools.js` | `Pools`（每個場景一份）：水格增減後延後一次重新分池；`Pool`：一池的魚（`FishWater`）、繁殖、畫岸邊的圖（`_pool_<形狀>`，同形狀共用） |
+| `src/components/com_pool.js` | 一格水：釣魚、放魚、填平、觀察的狀態、存讀 |
+| `src/components/com_dig.js` | 玩家的 `root.canDig(pt)`／`root.dig(pt)` |
+
+- **存檔**：每格存游在那格裡的魚＋這池的倒數 `{pool:{fish:[id], at:{id:總分鐘}}}`，讀檔時所有水格建好才合起來算容量。item 裡找不到的魚 id＝沒有那條
+- `root.dig()` 要等回合往下走才會做完，走到定位後的互動（`Spot.aEmit`）不能 await 它，不然回合卡住
+- 岸邊的貼圖多畫一欄（33×32）：邊長是 2 的次方的貼圖 WebGL 會循環取樣，格子接縫會出現暗線
+- 放魚動作＝anim.json 的 `stock`（音效 `splash`）、水花＝particle.json 的 `splash`；魚的 `equip` 只給這個動作暫拿
+- 除錯指令 `dig`＝玩家旁邊第一個能挖的格子
+- 測試：`node scripts/test/pool.mjs`
+
+## 7. 頂替的圖（之後要換）
 
 | 用途 | 現在 | 之後 |
 |---|---|---|
@@ -79,9 +109,10 @@
 | 浮標、釣線 | Graphics 紅白圓點、白線 | 浮標圖 |
 | 鯉魚、鯰魚 icon | `icons:259`（同 raw_fish） | 每種魚一張 icon |
 | 揮竿動作 | `anim_melee`（武器揮擊） | `anim.json` 新增 `cast` |
+| 鏟子 | 鋤頭的圖（`hoe`／`hoe-icon`） | 鏟子圖 |
 | 瞄準游標 | `fish` 借 `GM.ICON.TOOL` | 釣魚游標 |
 
-## 7. 還沒做
+## 8. 還沒做
 
 - 魚餌（等製作系統）
 - NPC 釣魚（作息 `do:"fish"`）
