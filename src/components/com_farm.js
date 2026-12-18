@@ -15,7 +15,7 @@ const POUR_ANIM = 'pour', SOW_ANIM = 'sow', FERT_ANIM = 'fert', REAP_ANIM = 'rea
 //  狀態 {seed, at, grow, water, fert, round}：at＝種下的時間(總分鐘)，第 n 輪＝floor((現在−at)/ROUND)
 //  一輪結束時這輪有澆水(water＝這輪)就長一天(grow+1)，沒澆不長、不會死；grow≥種子的 grow.days＝成熟
 //  不靠背景管理員：進地圖／時間前進時 _catchUp() 補算到目前這輪
-//  動作：空＝sow(開包包選種子)、成熟＝reap、這輪沒澆＝water、沒施肥＝fert；左鍵＝收成＞播種＞澆水＞觀察(不會誤施肥)
+//  動作：空＝sow(開包包選種子)、成熟＝reap、這輪沒澆＝water、沒施肥＝fert；都從右鍵選單做，左鍵只走過去
 //  外觀：土 look dry／wet(prefab 沒有寫 wet 的零件＝png 染暗頂替)；作物＝種子 grow.img 照進度挑一張，
 //  疊在 prefab 最上面(root.putUnder)，底邊在 prefab 的 cropY
 //--------------------------------------------------
@@ -57,7 +57,6 @@ export class COM_Farm extends Com
         {
             root.partsWhere?.(()=>true).forEach(h=>h.list[0]?.[wet ? 'setTint' : 'clearTint'](WET_TINT));
         }
-        root._defAct = this._ripe ? GM.REAP : !this._s ? GM.SOW : !this._wet ? GM.WATER : GM.OBSERVE;
         this._showCrop();
     }
 
@@ -85,7 +84,7 @@ export class COM_Farm extends Com
         root.putUnder?.(this._crop);
     }
 
-    // 做完一個動作：換外觀／左鍵動作、存檔、包包畫面更新(扣了種子／水／肥料)
+    // 做完一個動作：換外觀、存檔、包包畫面更新(扣了種子／水／肥料)
     _done()
     {
         this._refresh();

@@ -22,7 +22,7 @@ import {cutDialog, editPieces} from './cut.js';
 import {hoverPolyDialog} from './hoverpoly.js';
 import * as P from './panel.js';
 import {thumbOf, thumbBoxImgs} from '../../src/core/prefab.js';
-import {CAPS, PF_TYPE, PF_KEYS, capsOf, usageOf, pfParams, pfDes, shiftPfCoords} from '../../src/data/caps.js';
+import {CAPS, PF_TYPE, PF_KEYS, ACT_NONE, defActsOf, capsOf, usageOf, pfParams, pfDes, shiftPfCoords} from '../../src/data/caps.js';
 import {scan, listTextures} from '../texture/scan.js';
 import * as RN from '../texture/rename.js';
 
@@ -990,8 +990,11 @@ const BOXES = [['grid', '占格（grid）'], ['zone', '可點（zone）']];
 const pfCaps = (pf) => capsOf(usageOf(null, pf ?? {}), S.refs.usages);
 const noZone = (pf) => !pf?.zone && (!!pf?.lab || Object.keys(pf?.acts ?? {}).length > 0 || pfCaps(pf).some(c => CAPS[c]?.act));
 
+// prefab 寫的左鍵動作（defAct）不是它的能力動作、也不是它的 acts
+const badDefAct = (pf) => !!pf.defAct && pf.defAct !== ACT_NONE && !defActsOf(pf, S.refs.usages).includes(pf.defAct);
+
 // prefab 的 usage（usage.json 的 key，src/data/caps.js）：決定能力（遊戲照它掛元件）跟下面列的 prefab 參數；deco＝純裝飾（不寫）
-//  換 usage：不屬於新 usage 的參數一起拿掉
+//  換 usage：不屬於新 usage 的參數、左鍵動作一起拿掉
 function usageSel(pf, set)
 {
     const usage = usageOf(null, pf), keys = Object.keys(S.refs.usages);
@@ -999,7 +1002,7 @@ function usageSel(pf, set)
     const sel = h('select', {dataset: {k: 'usage'}, onchange: () => {
         const v = sel.value, keep = Object.keys(pfParams(v, S.refs.usages));
         const dropBlanket = !capsOf(v, S.refs.usages).includes('bed') && (pf.parts ?? []).some(p => p.blanket);
-        set({usage: v === 'deco' ? undefined : v, ...Object.fromEntries(PF_KEYS.filter(k => !keep.includes(k) && pf[k] !== undefined).map(k => [k, undefined])),
+        set({usage: v === 'deco' ? undefined : v, ...(badDefAct({...pf, usage: v}) && {defAct: undefined}), ...Object.fromEntries(PF_KEYS.filter(k => !keep.includes(k) && pf[k] !== undefined).map(k => [k, undefined])),
             ...(dropBlanket && {parts: pf.parts.map(({blanket, ...p}) => p)})});
     }}, keys.map(k => h('option', {value: k}, `${k}（${capLab(k)}）`)), !keys.includes(usage) && h('option', {value: usage}, `⚠ ${usage}`));
     sel.value = usage;
@@ -1168,7 +1171,10 @@ function prefabPanel(id)
     const row = (k, ...v) => h('tr', null, h('td', {class: 'k'}, k), h('td', null, ...v));
     const acts = Object.entries(pf.acts ?? {}), api = Object.entries(pf.api ?? {});
     const setPf1 = (patch) => setPf(id, patch);
-    const setActs = (list) => setPf1({acts: list.length ? Object.fromEntries(list) : undefined, ...(pf.defAct && !list.some(([a]) => a === pf.defAct) && {defAct: undefined})});
+    const setActs = (list) => {
+        const next = list.length ? Object.fromEntries(list) : undefined;
+        setPf1({acts: next, ...(badDefAct({...pf, acts: next}) && {defAct: undefined})});
+    };
     const setApi = (list) => setPf1({api: list.length ? Object.fromEntries(list) : undefined});
     // acts（玩家選單，要有 local.json 文字）跟 api（只有功能、程式 op(id) 呼叫）同一種列
     const opRow = (list, set, key, menu) => ([a, v], i) => h('tr', {dataset: {[key]: a}},
@@ -1185,8 +1191,14 @@ function prefabPanel(id)
         for (let i = 2; [...acts, ...api].some(([a]) => a === n); i++) n = `${base}${i}`;
         set([...list, [n, pf.look ?? '']]);
     };
+    // 左鍵動作：prefab 的 defAct＞usage.json 的 defAct＞遊戲的 ORDER
+    const usageDef = S.refs.usages[usageOf(null, pf)]?.defAct;
+    const actName = (a) => (a === ACT_NONE ? 'none（只走過去）' : S.refs.local[a]?.lab ? `${a}（${S.refs.local[a].lab}）` : a);
     const defSel = h('select', {dataset: {k: 'defAct'}, onchange: () => setPf1({defAct: defSel.value || undefined})},
-        h('option', {value: ''}, '（沒有：照遊戲預設）'), acts.map(([a]) => h('option', {value: a}, a)));
+        h('option', {value: ''}, usageDef ? `（沒設定：照 usage＝${actName(usageDef)}）` : '（沒設定：照遊戲預設順序）'),
+        h('option', {value: ACT_NONE}, actName(ACT_NONE)),
+        defActsOf(pf, S.refs.usages).map(a => h('option', {value: a}, actName(a))),
+        badDefAct(pf) && h('option', {value: pf.defAct}, `⚠ ${pf.defAct}`));
     defSel.value = pf.defAct ?? '';
     const lb = (f) => h('span', {class: 'dim'}, ` ${f} `);
     const boxRow = ([k, name]) => {
@@ -1233,7 +1245,8 @@ function prefabPanel(id)
                     h('input', {type: 'checkbox', checked: !!pf.isBlock, dataset: {k: 'isBlock'}, onchange: (e) => setPf1({isBlock: e.target.checked || undefined})}),
                     ' isBlock')),
                 row(kd('預設狀態', '一開始（還沒存檔時）的 look；有寫 look 的零件只在那個狀態出現'), lookSelect(id, pf.look, (v) => setPf1({look: v}), '（沒有）')),
-                row(kd('左鍵動作', '左鍵直接做哪個右鍵動作；沒選＝照遊戲預設'), defSel),
+                row(kd('左鍵動作', '滑鼠移上去的游標＋左鍵做哪個動作；沒設定＝照 usage.json 的 defAct，再沒有照遊戲預設順序（ORDER）；選的動作當下不能用時也照順序挑；none＝只走過去'), defSel,
+                    badDefAct(pf) && h('span', {class: 'warn', dataset: {k: 'defActWarn'}, title: `這個 prefab 沒有「${pf.defAct}」動作：遊戲當成沒設定，照預設順序`}, ' ⚠')),
                 row(kd('hover', '滑鼠移上去／技能瞄準時的樣子：只有外框，或外框＋半透明填色'), hoverSel(pf, setPf1)),
                 row(kd('外框', '手繪的 hover 外框多邊形；沒有＝照 png／zone 方框描'), h('button', {dataset: {k: 'hoverPoly'}, title: '手繪 hover 時的外框多邊形（相對錨點）：有＝遊戲照多邊形畫框線（＋填色），不照 png 描；觸發範圍還是 zone',
                     onclick: () => editHoverPoly(id)}, '編輯外框…'),

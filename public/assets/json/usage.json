@@ -19,16 +19,20 @@
     "caps": ["manu"]
   },
   "well": {
-    "caps": ["well"]
+    "caps": ["well"],
+    "defAct": "none"
   },
   "plot": {
-    "caps": ["farm"]
+    "caps": ["farm"],
+    "defAct": "none"
   },
   "planter": {
-    "caps": ["farm", "pickable"]
+    "caps": ["farm", "pickable"],
+    "defAct": "none"
   },
   "tilled": {
-    "caps": ["farm", "level"]
+    "caps": ["farm", "level"],
+    "defAct": "none"
   },
   "door": {
     "caps": ["door"]

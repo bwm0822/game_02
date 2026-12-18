@@ -48,6 +48,7 @@ export default class Fixture extends GameObject
         this._caps.filter(c=>CAPS[c].pre).forEach(c=>this.addCom(new COMS[c]()));
         this.addCom(new ItemView(this.scene), {modify:true, ...viewCfg});
         this._caps.filter(c=>!CAPS[c].pre).forEach(c=>this.addCom(new COMS[c]()));
+        this._defAct ??= DB.usage(this.usage)?.defAct;      // prefab 的 defAct 在 ItemView 已經設好，優先
     }
 
     init_prefab({noCaps=false}={})

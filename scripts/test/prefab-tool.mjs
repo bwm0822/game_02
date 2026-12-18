@@ -849,6 +849,21 @@ run('prefab-tool', async t => {
         await until(() => sc.S.draft?.pf.drop?.id === 'wood');
         await until(() => game().__dbg.DB.prefab('fire_pit')?.usage === 'chop' && sb()._insts.f1?.go.view);
         out.clsSb = [sb()._insts.f1.go.caps.length, Object.keys(sb()._insts.f1.go.coms).join(), (await pfDisk()).fire_pit.usage ?? null];
+        // 左鍵動作下拉：沒設定／none／能力動作；換 usage 清掉不屬於的、none 留著
+        const daSet = async (v) => {fld('defAct').value = v; fld('defAct').dispatchEvent(new win.Event('change')); await until(() => (sc.S.draft?.pf.defAct ?? '') === v);};
+        const daBase = sc.S.draft.pf.defAct ?? '';
+        await setCls('well', 'well');
+        out.daWell = [[...fld('defAct').options].map(o => o.value).join(), /usage＝none/.test(fld('defAct').options[0].textContent)];
+        await daSet('fill');
+        out.daWell.push(sc.S.draft.pf.defAct);
+        await setCls('chop', 'chop');
+        out.daDrop = [sc.S.draft.pf.defAct ?? null, [...fld('defAct').options].map(o => o.value).join(), /usage＝/.test(fld('defAct').options[0].textContent)];
+        await daSet('none');
+        await setCls('bed', 'bed');
+        out.daNone = sc.S.draft.pf.defAct;
+        await sc.setPf('fire_pit', {defAct: 'nope'});
+        out.daBad = [fld('defAct').value, !!fld('defActWarn')];
+        await sc.setPf('fire_pit', {defAct: daBase || undefined});
         await setCls('harvest', 'harvest');
         out.clsSwitch = [sc.S.draft.pf.hits ?? null, sc.S.draft.pf.drop ?? null, !!fld('times.v'), !!fld('hits.v'), !!fld('yield')];
         await setCls('deco', null);
@@ -1182,6 +1197,9 @@ run('prefab-tool', async t => {
     t.eq('drop 沒填：挑選器沒有框起來的', r.dropNoCur, true);
     t.eq('drop 有填：挑選器切到它的分類、框起目前那個、捲到看得到', JSON.stringify(r.dropCur), JSON.stringify(['wood', 1, true, true]));
     t.eq('usage：寫草稿、sandbox 實例不掛元件、prefab.json 不動', JSON.stringify(r.clsSb), JSON.stringify([0, 'view', null]));
+    t.eq('左鍵動作下拉：沒設定（標 usage 的預設）／none／能力動作、選了寫草稿', JSON.stringify(r.daWell), JSON.stringify([',none,drink,fill', true, 'fill']));
+    t.eq('左鍵動作：換 usage 清掉不屬於的、沒 usage 預設照順序', JSON.stringify(r.daDrop), JSON.stringify([null, ',none,chop', false]));
+    t.eq('左鍵動作：none 換 usage 留著、不認識的標 ⚠', JSON.stringify([r.daNone, r.daBad]), JSON.stringify(['none', ['nope', true]]));
     t.eq('換 usage：清掉不屬於的參數、列新 usage 的', JSON.stringify(r.clsSwitch), JSON.stringify([null, null, true, false, true]));
     t.eq('usage 選 deco＝拿掉欄位、沒有參數', JSON.stringify(r.clsNone), JSON.stringify([true, true]));
     t.check('被子：usage 沒有 bed＝沒有被子勾', r.blDeco);

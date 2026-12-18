@@ -30,7 +30,6 @@ export class COM_Read extends Com
 
         // 1.提供 [外部操作的指令]
         root._setAct(GM.READ, ()=>GM.EN);
-        root._defAct = GM.READ;
 
         // 2.在上層(root)綁定API/Property，提供給其他元件或外部使用
         root.addP('readable', {get:this._readable.bind(this), ro:true});

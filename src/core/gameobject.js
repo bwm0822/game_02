@@ -2,6 +2,7 @@
 import {Evt} from './event.js'
 import Record from '../infra/record.js'
 import {GM, ORDER} from './setting.js'
+import {ACT_NONE} from '../data/caps.js'
 import {DEBUG,DBG,T,dlog} from '../core/debug.js'
 import Utility from './utility.js'
 import TimeSystem from '../systems/time.js'
@@ -74,9 +75,10 @@ export class GameObject extends Phaser.GameObjects.Container
     // 所有可操作的指令
     get acts() {return this._acts;}
 
-    // 左鍵的預設指令：有 _defAct(prefab 的 defAct)且可用就是它，否則依 ORDER 取第一個可用的
+    // 左鍵的預設指令：有 _defAct(defAct，prefab＞usage.json)且可用就是它，否則依 ORDER 取第一個可用的；ACT_NONE＝左鍵只走過去
     get act()
     {
+        if(this._defAct===ACT_NONE) {return undefined;}
         if(this._defAct && this._acts[this._defAct]===GM.EN) {return this._defAct;}
         return ORDER.find(key=>this._acts[key]===GM.EN && key!==GM.OBSERVE);
     }

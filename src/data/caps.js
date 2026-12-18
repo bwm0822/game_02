@@ -4,42 +4,46 @@
 //   型別＝string/int/float/bool 或 ENUM 的值（下拉）；遊戲預設不是 0/''/false 的寫 [型別, 預設值]
 // pf＝只能寫在 prefab 的參數（prefab 最上層，場景分頁屬性區照 usage 列），同 props 格式，另有 PF_TYPE 的型別
 // pfAxis＝pf 參數裡相對錨點的座標 {名字: 'x'|'y'}：場景分頁搬錨點時跟著零件一起挪（沒寫的值當預設值，預設沒寫＝0）
+// acts＝元件登記的動作 id（GM.*，工具的左鍵動作下拉照它列；改了元件的 _setAct 要一起改，fixture.mjs 會比對）；pfActs＝有 prefab 時元件不登記，動作由 prefab 的 acts 管
 // side＝站哪裡施作：'lr'＝只站佔格的左右（動畫才逼真），左右都站不了＝不能做（不退回上下）
 export const ENUM = {prefab:'PrefabId', role:'RoleId', item:'ItemId', map:'MapName', particle:'ParticleId'};
 // prefab 參數的特殊型別：toolcat＝item.json 的 cat_sub 之一、yield＝{id: item.json 的 id, count}
 export const PF_TYPE = {toolcat:'toolcat', yield:'yield'};
 
+// defAct（左鍵預設動作，prefab＞usage.json＞setting.js 的 ORDER）寫這個＝左鍵只走過去
+export const ACT_NONE = 'none';
+
 const PORT_PROPS = {map:ENUM.map, entry:'string'};
 export const CAPS = {
     // needLooks＝prefab 要有零件寫這些 look（場景分頁標 ⚠）；pfDes＝pf 參數的說明（場景分頁欄名 hover）
-    chop:     {act:true, lab:'砍伐', needLooks:['full'], pf:{tool:PF_TYPE.toolcat, hits:['int', 1], drop:PF_TYPE.yield, respawn:['int', 60]},
+    chop:     {act:true, lab:'砍伐', acts:['chop'], needLooks:['full'], pf:{tool:PF_TYPE.toolcat, hits:['int', 1], drop:PF_TYPE.yield, respawn:['int', 60]},
                pfDes:{tool:'要哪一類工具才能砍（item.json 的 cat_sub）；包包裡有但沒裝備，會自動拿出來用；不填＝空手也能砍',
                       hits:'砍幾下才倒（預設 1）', drop:'倒下時掉在地上的道具＋數量', respawn:'倒下後過幾分鐘（遊戲時間）長回來（預設 60）'}},
-    mine:     {act:true, lab:'挖礦', needLooks:['full'], pf:{tool:PF_TYPE.toolcat, hits:['int', 1], drop:PF_TYPE.yield, respawn:['int', 60]},
+    mine:     {act:true, lab:'挖礦', acts:['mine'], needLooks:['full'], pf:{tool:PF_TYPE.toolcat, hits:['int', 1], drop:PF_TYPE.yield, respawn:['int', 60]},
                pfDes:{tool:'要哪一類工具才能挖（item.json 的 cat_sub）；包包裡有但沒裝備，會自動拿出來用；不填＝空手也能挖',
                       hits:'敲幾下才碎（預設 1）', drop:'敲碎時掉在地上的道具＋數量', respawn:'敲碎後過幾分鐘（遊戲時間）長回來（預設 60）'}},
-    harvest:  {act:true, lab:'採集', side:'lr', needLooks:['full'], pf:{yield:PF_TYPE.yield, times:['int', 1], respawn:['int', 60]},
+    harvest:  {act:true, lab:'採集', acts:['harvest'], side:'lr', needLooks:['full'], pf:{yield:PF_TYPE.yield, times:['int', 1], respawn:['int', 60]},
                pfDes:{yield:'每摘一次得到的道具＋數量（必填）', times:'長滿時能摘幾次（預設 1），摘完變成 empty', respawn:'摘完後過幾分鐘（遊戲時間）再長滿（預設 60）'}},
-    read:     {act:true, pre:true, lab:'閱讀', props:{text:'string', title:'string'}},
-    bed:      {act:true, lab:'床', pf:{sleepX:'int', sleepY:'int'}, pfAxis:{sleepX:'x', sleepY:'y'},
+    read:     {act:true, pre:true, lab:'閱讀', acts:['read'], props:{text:'string', title:'string'}},
+    bed:      {act:true, lab:'床', acts:['rest'], pf:{sleepX:'int', sleepY:'int'}, pfAxis:{sleepX:'x', sleepY:'y'},
                pfDes:{sleepX:'睡覺時人的位置 x（相對錨點）', sleepY:'睡覺時人的位置 y（相對錨點）'}},
-    storage:  {act:true, lab:'收納', props:{storage:'string'}},
-    lock:     {act:true, lab:'鎖', props:{lock:'string'}},
-    door:     {act:true, lab:'門', needLooks:['open', 'close']},
-    lamp:     {act:true, lab:'燈', props:{lit:'bool', color:['int', 0xffaa00], radius:['int', 200], lamp_on:'string', lamp_off:'string',
+    storage:  {act:true, lab:'收納', acts:['open'], props:{storage:'string'}},
+    lock:     {act:true, lab:'鎖', acts:['lock', 'unlock'], props:{lock:'string'}},
+    door:     {act:true, lab:'門', acts:['open_door', 'close_door'], needLooks:['open', 'close']},
+    lamp:     {act:true, lab:'燈', acts:['turn_on', 'turn_off'], pfActs:true, props:{lit:'bool', color:['int', 0xffaa00], radius:['int', 200], lamp_on:'string', lamp_off:'string',
                dir:'float', arc:['float', 360], soft:['float', 0.2]}},   // flicker_i/r/xy/hz 不列（光源零件在 prefab 設，要用手動加）
-    well:     {act:true, lab:'水井'},
+    well:     {act:true, lab:'水井', acts:['drink', 'fill']},
     // 魚種表 fish:[{id, w, time?}] 也寫在 prefab 最上層，但不列在 pf(場景分頁沒有這種表單，手寫 prefab.json)；水面＝hoverPoly
-    fish:     {act:true, lab:'釣魚', pf:{shadows:['int', 3], respawn:['int', 120]},
+    fish:     {act:true, lab:'釣魚', acts:['fish'], pf:{shadows:['int', 3], respawn:['int', 120]},
                pfDes:{shadows:'同時有幾條魚影（預設 3）', respawn:'釣走一條後過幾分鐘（遊戲時間）補回來（預設 120）'}},
-    manu:     {act:true, lab:'製作'},
-    board:    {act:true, lab:'委託板', pf:{org:'string'}, pfDes:{org:'屬於哪個組織（org.json 的 id）；不填＝org.json 第一個'}},
-    farm:     {act:true, lab:'種植', side:'lr', pf:{cropY:['int', -8]}, pfAxis:{cropY:'y'},
+    manu:     {act:true, lab:'製作', acts:['craft']},
+    board:    {act:true, lab:'委託板', acts:['board'], pf:{org:'string'}, pfDes:{org:'屬於哪個組織（org.json 的 id）；不填＝org.json 第一個'}},
+    farm:     {act:true, lab:'種植', acts:['reap', 'sow', 'water', 'fert'], side:'lr', pf:{cropY:['int', -8]}, pfAxis:{cropY:'y'},
                pfDes:{cropY:'作物圖底邊的 y（相對錨點，預設 -8）'}},
-    level:    {act:true, lab:'剷平'},      // 開墾的田(usage tilled)：鋤頭剷掉、整個移除
-    pickable: {act:true, lab:'可拿取', props:{id:ENUM.item, count:['int', 1], q:'int'}},
-    port:     {act:true, lab:'傳送', props:PORT_PROPS},
-    node:     {act:true, lab:'出口節點', props:PORT_PROPS},
+    level:    {act:true, lab:'剷平', acts:['level']},      // 開墾的田(usage tilled)：鋤頭剷掉、整個移除
+    pickable: {act:true, lab:'可拿取', acts:['pickup'], props:{id:ENUM.item, count:['int', 1], q:'int'}},
+    port:     {act:true, lab:'傳送', acts:['enter'], props:PORT_PROPS},
+    node:     {act:true, lab:'出口節點', acts:['enter'], props:PORT_PROPS},
 };
 
 // 所有 Fixture 都讀的 Tiled 屬性；text/title 是 read 能力的（只有 usage 有 read 才讀得到）
@@ -88,6 +92,9 @@ export function capsOf(usage, usages)
 
 // usage 站哪裡施作(CAPS 的 side，第一個有寫的)；null＝佔格四周
 export const sideOf = (usage, usages)=>capsOf(usage, usages).map(c=>CAPS[c].side).find(Boolean) ?? null;
+
+// prefab 能寫的 defAct（不含 ACT_NONE）＝usage 能力的動作＋prefab 自己的 acts
+export const defActsOf = (pf, usages)=>[...new Set([...capsOf(usageOf(null, pf ?? {}), usages).filter(c=>!CAPS[c].pfActs).flatMap(c=>CAPS[c].acts ?? []), ...Object.keys(pf?.acts ?? {})])];
 
 // usage 的 prefab 參數 {名字: [型別, 預設值]}（照能力順序合併）
 export function pfParams(usage, usages)

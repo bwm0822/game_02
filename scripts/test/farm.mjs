@@ -133,14 +133,14 @@ run('種菜', async t => {
     await plot(t, (d, o) => o.sow(d.GM.player, 'seed_tomato'));
     t.eq('除錯 farmGrow(99)：直接成熟（不超過 days）', await plot(t, (d, o) => {o.farmGrow(99); return `${o.farm.grow}:${o.farm.ripe}`;}), '5:true');
     t.eq('成熟：作物圖＝最後一張', await plot(t, (d, o) => o._coms.farm._cropKey), 'tomato-mature');
-    t.eq('成熟：左鍵＝收成、選單只有收成', await plot(t, (d, o) => `${o.act}|${Object.keys(o._acts).filter(k => o._acts[k] === d.GM.EN)}`), 'reap|reap');
+    t.eq('成熟：左鍵沒有動作、選單只有收成', await plot(t, (d, o) => `${o.act}|${Object.keys(o._acts).filter(k => o._acts[k] === d.GM.EN)}`), 'undefined|reap');
     const tm0 = await has(t, 'tomato');
     await plot(t, async (d, o) => {await o.aEmit(d.GM.REAP, d.GM.player);});
     t.eq('走過去收成：番茄 +3', await has(t, 'tomato'), tm0 + 3);
     t.eq('收完：作物圖拿掉', await plot(t, (d, o) => o._coms.farm._cropKey), null);
 
     // 互動：左鍵動作、播種模式（包包只亮種子）
-    t.eq('空的：左鍵＝播種、選單只有播種', await plot(t, (d, o) => `${o.act}|${Object.keys(o._acts).filter(k => o._acts[k] === d.GM.EN)}`), 'sow|sow');
+    t.eq('空的：左鍵沒有動作、選單只有播種', await plot(t, (d, o) => `${o.act}|${Object.keys(o._acts).filter(k => o._acts[k] === d.GM.EN)}`), 'undefined|sow');
     await t.give('wood', 1);
     const mode = await plot(t, async (d, o) => {
         await o.aEmit(d.GM.SOW, d.GM.player);
@@ -167,13 +167,13 @@ run('種菜', async t => {
     });
     t.eq('點種子：包包先關、播完種下、回一般模式', sowed.join(), 'true,seed_carrot,false,true,');
     t.eq('剛種：作物圖＝第一張（芽）', await plot(t, (d, o) => o._coms.farm._cropKey), 'carrot-sprout');
-    t.eq('剛種：左鍵＝澆水、選單有澆水＋施肥', await plot(t, (d, o) => `${o.act}|${Object.keys(o._acts).filter(k => o._acts[k] === d.GM.EN)}`), 'water|water,fert');
+    t.eq('剛種：左鍵沒有動作、選單有澆水＋施肥', await plot(t, (d, o) => `${o.act}|${Object.keys(o._acts).filter(k => o._acts[k] === d.GM.EN)}`), 'undefined|water,fert');
     t.eq('前面用掉 3 格', await can(t), 17);
     await t.eval(d => {d.GM.player.queryItem(i => i.id === 'watering-can')[0].capacity = 0;});
     t.eq('澆水器空的澆不了', await plot(t, (d, o) => o.water(d.GM.player)), false);
     await t.eval(d => {d.GM.player.queryItem(i => i.id === 'watering-can')[0].capacity = 10;});
     await plot(t, async (d, o) => {await o.aEmit(d.GM.WATER, d.GM.player);});
-    t.eq('澆過：左鍵改成觀察（不會誤施肥）、選單剩施肥', await plot(t, (d, o) => `${o._defAct}|${Object.keys(o._acts).filter(k => o._acts[k] === d.GM.EN)}`), 'observe|fert');
+    t.eq('澆過：左鍵沒有動作、選單剩施肥', await plot(t, (d, o) => `${o.act}|${Object.keys(o._acts).filter(k => o._acts[k] === d.GM.EN)}`), 'undefined|fert');
     await plot(t, (d, o) => o.farmGrow(2));
     t.eq('長 2／3 天：作物圖＝第二張（小苗）', await plot(t, (d, o) => o._coms.farm._cropKey), 'carrot-growing');
 
@@ -196,6 +196,30 @@ run('種菜', async t => {
         return ok;
     }), '');
     t.check('田可以走過去（weight 不是牆）', f0[3] > 0 && f0[3] < 1000, String(f0[3]));
+    // 左鍵田、井：走到旁邊就停，不做事、不開面板
+    const walk = usage => t.eval(async (d, usage) => {
+        const p = d.GM.player, o = usage === 'well' ? d.objs().find(g => g.usage === 'well') : window.__plot;
+        const g = o.posG, m = p.scene.map, old = p.pos, emits = [], real = o.aEmit;
+        const put = q => {p.removeWeight(); p.x = q.x; p.y = q.y; p.addWeight(); p.updateDepth();};
+        const far = [[2, 0], [-2, 0], [0, 2], [0, -2], [3, 0], [0, 3]].map(([x, y]) => ({x: g.x + x*32, y: g.y + y*32})).find(q => m.isStandable(q));
+        put(far);
+        o.aEmit = (...a) => {emits.push(a[0]); return real.call(o, ...a);};
+        const at0 = p.isAt(o);
+        p.cmd({ent: o});
+        for (let i = 0; i < 100 && !(p.isAt(o) && p.sta === d.GM.ST.IDLE); i++) await new Promise(r => setTimeout(r, 100));
+        await new Promise(r => setTimeout(r, 300));
+        const stop = p.pos;
+        p.cmd({ent: o});
+        await new Promise(r => setTimeout(r, 300));
+        const open = ['INV', 'OBSERVE', 'OPTION'].filter(k => d.Ui.get(d.UI.TAG[k])?.isOpen);
+        const out = [o.act ?? null, at0, p.isAt(o) && p.x === stop.x && p.y === stop.y, p.sta, emits.length, open.join(), d.Ui.mode === d.UI.MODE.NORMAL];
+        delete o.aEmit;
+        put(old);
+        return JSON.stringify(out);
+    }, usage);
+    t.eq('左鍵田：只走過去，再點也沒事', await walk('plot'), '[null,false,true,"idle",0,"",true]');
+    t.eq('左鍵井：只走過去，再點也沒事', await walk('well'), '[null,false,true,"idle",0,"",true]');
+    t.eq('井：右鍵照樣能喝水、裝水', await t.eval(d => {const w = d.objs().find(g => g.usage === 'well'); return [d.GM.DRINK, d.GM.FILL].map(k => w._acts[k] === d.GM.EN).join();}), 'true,true');
     const obs = await plot(t, (d, o) => {
         const ui = d.Ui.get(d.UI.TAG.OBSERVE);
         ui.show(o);
