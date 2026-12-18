@@ -9,7 +9,7 @@
         "tx": 12,
         "ty": 3,
         "equip": {
-          "CAT_EQUIP": "watering-can"
+          "CAT_EQUIP": ""
         }
       }
     ],
