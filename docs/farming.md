@@ -10,14 +10,29 @@
 2. 種植格有三種（第三種＝自己開墾的田，見下面「開墾／剷平」）：
    - **田** `field-01`：Tiled 一格一個擺好的（村子 m_04x05 圍籬菜園 3×2，tile x37–39、y38–39），可以走上去（`weight:4`）、撿不走。**錨點在格子上緣中間**（同椅子，2026-12-17）：田跟作物是同一個 `_shape`、depth＝錨點 y，站在田那格的角色（錨點＝格子中心）比它大＝整個人在土跟作物前面；站在上面那格的角色照樣被長高的作物擋腳。`cropY` 相對錨點（田寫 24＝底邊往上 8）。
    - **種植箱** `planter-01`：包包裡的裝置（item `planter`），放法同鍋子（放置模式、玩家附近空地）；空的時候右鍵撿回來，有作物撿不起來；跟著 runtime 存檔。
-3. 空格左鍵＝**播種**：走過去開包包（`UI.MODE.SOW`），只有種子（item 有 `grow`）亮，點一包種下（扣 1），包包關掉。
-4. 每一輪左鍵＝**澆水**：要**澆水器**（`cat_sub` 有 `watering` 的道具，如 `watering-can`；水瓶 `bottle` 不行，2026-12-17），手上的先用、再來包包裡第一個有水的；包包的暫拿到手上（`root.hold()`），播 `anim.json` 的 `pour`（倒下去那一刻＝hit），水滴是 pour 的 `fx`（`water-pour`，stream：hit 開始從壺嘴噴、開始收回時停，壺嘴＝item `equip.tip`＝圖上比例 `[u,v]`，面向左自動鏡像，見 [fit-tool.md](fit-tool.md)），`root.anim_done()` 等手收回來才放回去；hit 那一刻扣 1 格、土變濕。動畫不寫在 item 的 `anim`（那是裝備時的普攻動畫）。同一輪澆過不扣；沒澆水器／澆水器空的各有訊息（「澆水」照樣出現，點了才說）。沒音效。澆過的土變暗。
+3. 空格左鍵＝**播種**：走過去開包包（`UI.MODE.SOW`），只有種子（item 有 `grow`）亮，點一包：包包先關，再做動作（見下面「動作」）種下（扣 1）。
+4. 每一輪左鍵＝**澆水**：要**澆水器**（`cat_sub` 有 `watering` 的道具，如 `watering-can`；水瓶 `bottle` 不行，2026-12-17），手上的先用、再來包包裡第一個有水的；包包的暫拿到手上（`root.hold()`），播 `anim.json` 的 `pour`（倒下去那一刻＝hit），水滴是 pour 的 `fx`（`water-pour`，stream：hit 開始從壺嘴噴、開始收回時停，壺嘴＝item `equip.tip`＝圖上比例 `[u,v]`，面向左自動鏡像，見 [fit-tool.md](fit-tool.md)），`root.anim_done()` 等手收回來才放回去；hit 那一刻扣 1 格、土變濕。動畫不寫在 item 的 `anim`（那是裝備時的普攻動畫）。同一輪澆過不扣；沒澆水器／澆水器空的各有訊息（「澆水」照樣出現，點了才說）。音效＝`pour` 的 `sfx`。澆過的土變暗。
 5. 一輪結束（種下後滿 24 小時的倍數）：這輪有澆＝長一天、土變乾；沒澆＝停著。
 6. 右鍵＝**施肥**（扣 1 個 `cat_sub` 有 `fertilizer` 的道具，一格一次，成熟前）：收成多 `fert` 個。
 7. 成熟左鍵＝**收成**：作物進包包（滿了掉地上），格子變空。成熟的放著不會爛。
 8. 右鍵＝**觀察**：名字＋說明下面多一段狀態（`root.farmStatus()`）：空的可以播種／作物 生長 n／m 天／需要澆水 或 已澆水（還有 N 小時長大）／可以施肥 或 已施肥／成熟了可以收成。
 
 左鍵順序＝收成＞播種＞澆水＞觀察（澆過水左鍵是觀察，不會一不小心施肥）。
+
+### 播種／澆水／施肥的動作（2026-12-18）
+
+三個共用 `COM_Farm._use(taker, id, anim, apply)`：面向這格、暫拿道具（`root.hold()`，手上本來就有的不用）→ 播 `anim.json` → **hit 那一刻**才扣道具、改狀態、發訊息（`apply()`）→ `root.anim_done()` 手收回來才放下。
+
+| 動作 | 拿 | 動畫 | 粒子（動畫的 `fx`） | 音效（動畫的 `sfx`） |
+|---|---|---|---|---|
+| 播種 | 那包種子 | `sow`：抖兩下 | `seed-pour`（抖一下一撮） | `sow` ×2 |
+| 施肥 | 肥料 | `fert`：左右橫掃 | `fert-pour` | `fert` |
+| 澆水 | 澆水器 | `pour`：往前倒 | `water-pour` | `pour` |
+
+- hit 前動畫被打斷＝沒做、不扣；hit 後＝做完了。播不了動畫（沒有手腕、沒這個動畫）＝直接生效。
+- 期間玩家 `sta=GM.ST.ACTION`：點畫面、`root.cmd()`、`root.next()` 都不理，做完回原本的狀態。
+- 種子、肥料是 `CAT_ITEM`，寫 `equip`（圖、大小、握點、角度、噴發點 `tip`）就能暫拿（`isHandheld()`），不能裝備；沒寫 `equip`＝手上不畫東西，粒子從手腕噴。擺放在試穿分頁的「道具」格調。
+- 音效是 `node scripts/sfx.mjs` 合成的 wav，要調聲音改那支的數字重跑。
 
 ### 只站左右施作（2026-12-17）
 
@@ -45,7 +60,8 @@
 "seed_carrot": {
   "cat": "CAT_ITEM", "cat_sub": ["seed"], "icon": "carrot-seed", "gold": 5, "cps": 20,
   "lab": "蘿蔔種子", "des": "種在田裡，每天澆水，三天收成",
-  "grow": {"days": 3, "out": {"id": "carrot", "n": 2}, "fert": 1, "img": ["carrot-sprout", "carrot-growing", "carrot-mature"]}
+  "grow": {"days": 3, "out": {"id": "carrot", "n": 2}, "fert": 1, "img": ["carrot-sprout", "carrot-growing", "carrot-mature"]},
+  "equip": {"sprite": "carrot-seed", "scale": 0.2, "oy": 0.6, "a": 90, "tip": [0.5, 0.05]}
 }
 ```
 
@@ -140,7 +156,7 @@ _catchUp(): while(round < 目前輪){ if(water===round && grow<days) grow++; rou
 | | |
 |---|---|
 | `farm` | 狀態副本＋`ripe`／`wet`，空＝null |
-| `sow(taker, seedId)`／`water(taker)`／`fert(taker)`／`reap(taker)` | 成功回傳 true；失敗發訊息 |
+| `sow(taker, seedId)`／`water(taker)`／`fert(taker)`／`reap(taker)` | 前三個是 async（等動作做完）；成功回傳 true，失敗發訊息 |
 | `farmStatus()` | 觀察的字（陣列一行一筆） |
 | `farmGrow(n)` | 除錯：直接長 n 天 |
 | `canPickup()` | 沒作物＝true |
@@ -168,7 +184,7 @@ _catchUp(): while(round < 目前輪){ if(water===round && grow<days) grow++; rou
 
 ## 5. 測試
 
-`node scripts/test/farm.mjs`：播種／澆水（水瓶不行、澆的時候澆水器在手上、澆完放回）／換輪（23:59 不算、滿 24 小時才長）／沒澆不長／離開三輪只補一輪／施肥／收成數量／觀察字／存讀 null／種子不見＝空格／左鍵動作／SOW 模式（種子亮、其他不亮、種好關包包）／作物圖階段／村子 6 格田（可走、不能撿、觀察、染暗、離開再回來狀態還在）／種植箱（放置、能力、有作物不能撿、cropY、離開再回來還在、收完撿回）／karen 貨架／配方。
+`node scripts/test/farm.mjs`：播種／澆水（水瓶不行、澆的時候澆水器在手上、澆完放回）／換輪（23:59 不算、滿 24 小時才長）／沒澆不長／離開三輪只補一輪／施肥／收成數量／觀察字／存讀 null／種子不見＝空格／左鍵動作／SOW 模式（種子亮、其他不亮、先關包包再播動作）／播種、施肥拿在手上、hit 前不扣、鎖操作、打斷不扣／作物圖階段／村子 6 格田（可走、不能撿、觀察、染暗、離開再回來狀態還在）／種植箱（放置、能力、有作物不能撿、cropY、離開再回來還在、收完撿回）／karen 貨架／配方。
 
 `node scripts/test/till.mjs`：tileset till 讀進來／沒鋤頭不跳選單／右鍵空地選單只有開墾（目標 Spot）／不能鋤的格子不跳／開墾（type、prefab、能力、動作、這格不能再開、可走、鋤頭不消耗、runtime 寫 prefab）／種東西離開再回來還在／剷平（有作物問、取消、沒鋤頭不問、確定移除、這格又能開、存檔不復活、空田不問）／村子的田沒剷平／musk 賣鋤頭。
 

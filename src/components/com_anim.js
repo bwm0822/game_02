@@ -1,8 +1,9 @@
 import Com from './com.js'
 import {GM} from '../core/setting.js'
 import DB from '../data/db.js'
-import {dirTo, animTrack, setRest, poseAt, trackEnd, animFx} from '../core/pose.js'
+import {dirTo, animTrack, setRest, poseAt, trackEnd, animFx, animSfx} from '../core/pose.js'
 import {playParticle} from '../core/particle.js'
+import AudioManager from '../manager/audio.js'
 const _tag = 'anim';
 const IDLE_BREATH = false;  // idle 呼吸動畫暫時關掉（比對遊戲跟試穿的比例時會干擾）
 
@@ -172,6 +173,10 @@ export class COM_Anim extends Com
             }
             if(f.on && ms >= f.to && (!f.release || run.released)) {this._fxOff(f);}
         }
+        for(const s of run.sfx)
+        {
+            if(!s.done && ms >= s.from) {s.done = true; s.on = AudioManager.startSfx(s.key, this.scene);}
+        }
     }
 
     _fxOff(f) {f.on?.stop(); f.on = null; f.off = true;}
@@ -188,7 +193,7 @@ export class COM_Anim extends Com
         this._run = null;
         run?.tw?.stop();
         run?.release();
-        if(run) {this._finish(run);}
+        if(run) {run.sfx.forEach((s)=>s.on?.stop()); this._finish(run);}
         // 另一隻手直接回原位(下一個動畫不一定用到它)、搬到前面的手腕搬回去
         if(run?.other?.sp.active) {this._place(run.other.sp, this._wristRest(run.other.sp));}
         if(run) {this.ctx.root.view?.liftWrist?.(run.sp, false);}
@@ -211,7 +216,7 @@ export class COM_Anim extends Com
         // 動畫有 otherKeys：另一隻手自己一條 track
         const osp = anim.otherKeys?.length ? this.ctx.root.view.otherWrist : null;
         const other = osp && {sp:osp, track:animTrack(anim, pose(osp), this._wristRest(osp), dir, anim.otherKeys)};
-        const run = {sp, track, other, fx:animFx(anim)};
+        const run = {sp, track, other, fx:animFx(anim), sfx:animSfx(anim)};
         const free = new Promise((resolve)=>{run.release = resolve;});
         run.done = new Promise((resolve)=>{run.finish = resolve;});
         this._run = run;

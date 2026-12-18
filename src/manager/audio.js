@@ -1,5 +1,5 @@
 import Record from '../infra/record'
-import {dlog} from '../core/debug.js'
+import {T, dlog} from '../core/debug.js'
 
 export default class AudioManager
 {
@@ -25,6 +25,17 @@ export default class AudioManager
     static playSfx(sfx)
     {
         this.scene.sound.play(sfx, {volume:this.sfxVolume});
+    }
+
+    // 會被中途停掉的音效(動畫的 sfx)：回傳 {stop}，沒有這個音效＝null；scene 給 sandbox 用(沒跑 init)
+    static startSfx(sfx, scene=this.scene)
+    {
+        if(!scene?.cache.audio.exists(sfx)) {dlog(T.WARN)(`音效 ${sfx} 不存在`); return null;}
+        let s = scene.sound.add(sfx, {volume:this.sfxVolume});
+        const free = ()=>{s?.destroy(); s = null;};
+        s.once('complete', free);
+        s.play();
+        return {stop:free};
     }
 
     static bgmStart()

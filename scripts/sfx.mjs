@@ -1,0 +1,90 @@
+// 合成動畫音效（anim.json 的 sfx）：node scripts/sfx.mjs [key…] → public/assets/audios/sfx/<key>.wav
+// 全部是濾過的雜訊＋短粒子聲，亂數種子固定（重跑內容一樣）；要調聲音改下面 SFX 的數字再重跑
+import fs from 'fs';
+
+const RATE = 22050, OUT = 'public/assets/audios/sfx';
+
+function rng(seed)
+{
+    return () => {
+        seed = (seed + 0x6d2b79f5) | 0;
+        let t = Math.imul(seed ^ (seed >>> 15), 1 | seed);
+        t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+        return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+}
+
+// 帶通（RBJ biquad）；f 可以是 (秒)=>Hz，掃頻用
+function band(src, f, q)
+{
+    const out = new Float32Array(src.length), at = typeof f === 'function' ? f : () => f;
+    let x1 = 0, x2 = 0, y1 = 0, y2 = 0;
+    for (let i = 0; i < src.length; i++)
+    {
+        const w = 2 * Math.PI * at(i / RATE) / RATE, al = Math.sin(w) / (2 * q), a0 = 1 + al;
+        const y = (al * src[i] - al * x2 + 2 * Math.cos(w) * y1 - (1 - al) * y2) / a0;
+        [x2, x1, y2, y1] = [x1, src[i], y1, y];
+        out[i] = y;
+    }
+    return out;
+}
+
+const noise = (sec, r) => Float32Array.from({length: Math.round(sec * RATE)}, () => r() * 2 - 1);
+const env = (t, sec, a, d) => Math.min(1, t / a, Math.max(0, (sec - t) / d));
+
+// 很短、快速衰減的正弦：水滴（往上滑）、種子落地（高頻）
+function blip(out, at, {f, up = 0, len, v})
+{
+    let ph = 0;
+    for (let i = 0, n = len * RATE, s = Math.round(at * RATE); i < n && s + i < out.length; i++)
+    {
+        const u = i / n;
+        ph += 2 * Math.PI * f * (1 + up * u) / RATE;
+        out[s + i] += Math.sin(ph) * v * Math.exp(-5 * u) * Math.min(1, i / 8);
+    }
+}
+
+const SFX = {
+    // 澆水：細水聲＋水滴
+    pour(r)
+    {
+        const sec = 0.65, n = noise(sec, r), hi = band(n, 3200, 0.8), lo = band(n, 900, 1.2);
+        const out = hi.map((v, i) => {const t = i / RATE; return (v * 0.6 + lo[i] * 0.4) * env(t, sec, 0.05, 0.25) * (0.85 + 0.15 * Math.sin(2 * Math.PI * 11 * t));});
+        for (let t = 0.05; t < sec - 0.1; t += 0.02 + r() * 0.035) blip(out, t, {f: 700 + r() * 1100, up: 0.6, len: 0.03, v: 0.12 + r() * 0.12});
+        return out;
+    },
+    // 播種：抖一下袋子＋一小撮種子落下（動畫抖兩下＝播兩次）
+    sow(r)
+    {
+        const sec = 0.28, out = band(noise(sec, r), 4500, 1).map((v, i) => v * 0.7 * Math.exp(-i / RATE * 22) * Math.min(1, i / 60));
+        for (let k = 0; k < 22; k++) blip(out, 0.02 + r() * 0.2, {f: 2600 + r() * 2800, len: 0.008 + r() * 0.008, v: 0.08 + r() * 0.2});
+        return out;
+    },
+    // 施肥：低沉的「唰」，頻率先升後降
+    fert(r)
+    {
+        const sec = 0.6, n = noise(sec, r), body = band(n, t => 700 + 1100 * Math.sin(Math.PI * t / sec), 0.9), grain = band(n, 3000, 1);
+        return body.map((v, i) => {const t = i / RATE; return (v + grain[i] * 0.25 * (r() < 0.5 ? 1 : 0.3)) * Math.sin(Math.PI * t / sec) ** 1.3;});
+    },
+};
+
+function wav(data, peak = 0.6)
+{
+    const max = data.reduce((m, v) => Math.max(m, Math.abs(v)), 1e-6), b = Buffer.alloc(44 + data.length * 2);
+    b.write('RIFF', 0); b.writeUInt32LE(36 + data.length * 2, 4); b.write('WAVEfmt ', 8);
+    b.writeUInt32LE(16, 16); b.writeUInt16LE(1, 20); b.writeUInt16LE(1, 22);
+    b.writeUInt32LE(RATE, 24); b.writeUInt32LE(RATE * 2, 28); b.writeUInt16LE(2, 32); b.writeUInt16LE(16, 34);
+    b.write('data', 36); b.writeUInt32LE(data.length * 2, 40);
+    data.forEach((v, i) => b.writeInt16LE(Math.round(v / max * peak * 32767), 44 + i * 2));
+    return b;
+}
+
+fs.mkdirSync(OUT, {recursive: true});
+const want = process.argv.slice(2);
+for (const [i, [key, fn]] of Object.entries(SFX).entries())
+{
+    if (want.length && !want.includes(key)) continue;
+    const data = fn(rng(1000 + i)), rms = Math.sqrt(data.reduce((s, v) => s + v * v, 0) / data.length) / data.reduce((m, v) => Math.max(m, Math.abs(v)), 0);
+    fs.writeFileSync(`${OUT}/${key}.wav`, wav(data));
+    console.log(`${key}.wav　${(data.length / RATE).toFixed(2)} 秒　rms/峰值 ${rms.toFixed(2)}`);
+}

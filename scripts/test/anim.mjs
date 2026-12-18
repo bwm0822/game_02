@@ -205,6 +205,21 @@ run('武器動畫', async t => {
         JSON.stringify(r.ofs), JSON.stringify([[-9, 16, 30], 1, 1, [-13, 18, 20], [-9, 16, 30], [-9, 16, 30], true]));
     t.eq('anim.fx：hit 前不噴、hit 從噴發點噴（面向右 speedX 正）、anim_done 等收回完且已停、面向左鏡像、被打斷停、hold 噴到放開',
         JSON.stringify(r.fx), JSON.stringify([0, 1, true, '[1,1]', true, 0, '[-1,-1]', 0, 1, 0]));
+    const sfx = await t.eval(async d => {
+        const p = d.GM.player, sm = p.scene.sound, put = p.hold('t-sword');
+        const on = () => sm.sounds.filter(s => !s.pendingRemove && ['pour', 'sow', 'fert'].includes(s.key)).length, out = [];
+        out.push(['pour', 'sow', 'fert'].every(k => p.scene.cache.audio.exists(k)));
+        d.DB._animDB.sfA = {pivot: {x: 0, y: 0}, hit: 100, back: 50, keys: [{t: 100, x: -13, y: 18, a: 20}, {t: 400, x: -13, y: 18, a: 20}], sfx: [{key: 'pour'}, {key: 'no-such'}]};
+        const w = p.anim_play('sfA');
+        out.push(on());
+        await w;
+        out.push(on());
+        p._coms.anim._stop();
+        out.push(on());
+        put();
+        return JSON.stringify(out);
+    });
+    t.eq('anim.sfx：三個音效載好、hit 前不放、hit 放、打斷就停、沒有的檔不炸', sfx, '[true,0,1,0]');
     t.eq('武器 anim 帶進 total', JSON.stringify(r.weaponAnim), JSON.stringify(['stab', null]));
     t.eq('匕首普攻刺、劍普攻劈', JSON.stringify(r.played), JSON.stringify(['stab', 'chop']));
 });

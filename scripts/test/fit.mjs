@@ -336,6 +336,27 @@ run('fit', async t => {
             F.undo(); out.fx.push(fx()?.length);
             F.undo(); out.fx.push('fx' in A().chop);
             F.setMs(0);
+            F.addSfx();
+            out.sfx = [A().chop.sfx?.length, document.querySelectorAll('table.sfxs tr').length - 1];
+            F.delSfx(0);
+            out.sfx.push('sfx' in A().chop);
+            F.undo(); F.undo();
+        }
+        // 道具格也收有 equip 的 CAT_ITEM（種子袋、肥料），穿上畫在前手腕
+        {
+            const keep = S.slots.CAT_EQUIP, cur = S.cur;
+            F.pickEquip('CAT_EQUIP');
+            const ids = [...document.querySelectorAll('#dlgEquip .tile')].map(e => e.dataset.id);
+            document.getElementById('dlgEquip').close();
+            const wid = S.slots.CAT_WEAPON;
+            F.setSlot('CAT_WEAPON', null);
+            F.setSlot('CAT_EQUIP', 'seed_carrot');
+            const pt = F.partsOf(S.doc['role.json'].data[S.rid]).find(p => p.sprite === 'carrot-seed');
+            out.bag = [ids.includes('seed_carrot'), ids.includes('fertilizer'), ids.includes('wood'), pt?.node];
+            F.setSlot('CAT_EQUIP', keep);
+            F.setSlot('CAT_WEAPON', wid);
+            S.cur = S.pick = cur;
+            F.render();
         }
         S.aid = 'sweep'; S.target = 90; F.render();
         const down = poseAt(F.trackOf(), 120);
@@ -721,6 +742,8 @@ run('fit', async t => {
     t.eq('undo 跨兩個檔', JSON.stringify(r.undo), JSON.stringify([5, undefined]));
     t.eq('redo', r.redo, -2);
     t.eq('動畫分頁：劍沒寫 anim 用預設 chop、表格與時間軸各 2 格', JSON.stringify(r.animUi), JSON.stringify(['anim', 'chop', 2, 2]));
+    t.eq('anim.sfx：新增一筆、表格一列、刪光拿掉', JSON.stringify(r.sfx), '[1,1,false]');
+    t.eq('道具格列得到種子袋、肥料（沒 equip 的不列），畫在前手腕', JSON.stringify(r.bag), '[true,true,false,"wristF"]');
     t.eq('anim.fx：新增一筆、時間軸把手×2＋條、表格一列、hit～end 畫藍點、之前不畫、刪光拿掉 fx、undo 兩次',
         JSON.stringify(r.fx), JSON.stringify([1, true, 2, 1, 1, '1', '', false, 0, 0, 0, 1, false]));
     t.eq('下劈總長 200+收回 150', r.chop[0], 350);

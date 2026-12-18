@@ -23,7 +23,21 @@ run('種菜', async t => {
     t.eq('沒種子播不了', await plot(t, (d, o) => o.sow(d.GM.player, 'seed_carrot')), false);
     t.eq('不是種子播不了', await plot(t, (d, o) => o.sow(d.GM.player, 'wood')), false);
     await t.give('seed_carrot', 2);
-    t.eq('播種', await plot(t, (d, o) => o.sow(d.GM.player, 'seed_carrot')), true);
+    const use = (act, ...a) => t.eval(async (d, act, a) => {
+        const p = d.GM.player, o = window.__plot, am = p._coms.anim, calls = [], play = am._play.bind(am);
+        const real = p.anim_play;
+        p.anim_play = (id, pt) => {calls.push(id); return real(id, pt);};
+        const n = id => p.queryItem(i => i.id === id).reduce((s, i) => s + i.count, 0), id = a[0] ?? 'fertilizer', n0 = n(id);
+        const w = o[act](p, ...a);
+        await new Promise(r => setTimeout(r, 60));
+        const during = [p.view._holdId, n(id) - n0, p.sta, p.view._held?.length];
+        const twice = await o[act](p, ...a);
+        const ok = await w;
+        p.anim_play = real;
+        return JSON.stringify({ok, calls, during, twice, after: [p.view._holdId, n(id) - n0, p.sta]});
+    }, act, a);
+    t.eq('播種：拿種子袋播 sow、hit 前不扣、鎖住操作、做完扣 1 放下', await use('sow', 'seed_carrot'),
+        JSON.stringify({ok: true, calls: ['sow'], during: ['seed_carrot', 0, 'action', 1], twice: false, after: [null, -1, 'idle']}));
     t.eq('種子 -1', await has(t, 'seed_carrot'), 1);
     t.eq('狀態 grow 0、還沒澆', await plot(t, (d, o) => `${o.farm.seed}:${o.farm.grow}:${o.farm.wet}`), 'seed_carrot:0:false');
     t.eq('有東西了不能再播', await plot(t, (d, o) => o.sow(d.GM.player, 'seed_carrot')), false);
@@ -59,7 +73,14 @@ run('種菜', async t => {
 
     t.eq('施肥：沒肥料', await plot(t, (d, o) => o.fert(d.GM.player)), false);
     await t.give('fertilizer', 2);
-    t.eq('施肥', await plot(t, (d, o) => o.fert(d.GM.player)), true);
+    t.eq('施肥 hit 前被打斷：沒施、肥料不扣、放下、解鎖', await plot(t, async (d, o) => {
+        const p = d.GM.player, w = o.fert(p);
+        await new Promise(r => setTimeout(r, 60));
+        p._coms.anim._stop();
+        return JSON.stringify([await w, o.farm.fert, p.queryItem(i => i.id === 'fertilizer')[0].count, p.view._holdId, p.sta]);
+    }), '[false,false,2,null,"idle"]');
+    t.eq('施肥：拿肥料播 fert、hit 前不扣、做完扣 1 放下', await use('fert'),
+        JSON.stringify({ok: true, calls: ['fert'], during: ['fertilizer', 0, 'action', 1], twice: false, after: [null, -1, 'idle']}));
     t.eq('肥料 -1', await has(t, 'fertilizer'), 1);
     t.eq('一格只能施一次', await plot(t, (d, o) => o.fert(d.GM.player)), false);
 
@@ -123,13 +144,15 @@ run('種菜', async t => {
         slots.find(s => s.id === 'wood').sow();
     });
     t.eq('點木頭：沒反應、還在播種模式', await plot(t, (d, o) => `${o.farm}:${d.Ui.mode === d.UI.MODE.SOW}`), 'null:true');
-    const sowed = await plot(t, (d, o) => {
+    const sowed = await plot(t, async (d, o) => {
         const inv = d.Ui.get(d.UI.TAG.INV), slots = [];
         inv._bag.loop(s => s && slots.push(s));
-        slots.find(s => s.id === 'seed_carrot').sow();
-        return [o.farm?.seed, inv.isOpen, d.Ui.mode === d.UI.MODE.NORMAL, d.Ui.modeData];
+        const w = slots.find(s => s.id === 'seed_carrot').sow();
+        const closed = !inv.isOpen && !o.farm;
+        await w;
+        return [closed, o.farm?.seed, inv.isOpen, d.Ui.mode === d.UI.MODE.NORMAL, d.Ui.modeData];
     });
-    t.eq('點種子：種下、包包關掉、回一般模式', sowed.join(), 'seed_carrot,false,true,');
+    t.eq('點種子：包包先關、播完種下、回一般模式', sowed.join(), 'true,seed_carrot,false,true,');
     t.eq('剛種：作物圖＝第一張（芽）', await plot(t, (d, o) => o._coms.farm._cropKey), 'carrot-sprout');
     t.eq('剛種：左鍵＝澆水、選單有澆水＋施肥', await plot(t, (d, o) => `${o.act}|${Object.keys(o._acts).filter(k => o._acts[k] === d.GM.EN)}`), 'water|water,fert');
     t.eq('前面用掉 3 格', await can(t), 17);
@@ -169,7 +192,7 @@ run('種菜', async t => {
     });
     t.check('觀察田：名字＋說明＋狀態', obs.includes('田') && obs.includes('空的，可以播種'), obs);
     await t.give('seed_potato', 1);
-    await plot(t, async (d, o) => {o.sow(d.GM.player, 'seed_potato'); await o.water(d.GM.player);});
+    await plot(t, async (d, o) => {await o.sow(d.GM.player, 'seed_potato'); await o.water(d.GM.player);});
     t.check('澆過的田：土染暗（沒有 wet 零件的頂替）', await plot(t, (d, o) => o.partsWhere(() => true)[0].list[0].isTinted), '');
     const before = await plot(t, (d, o) => JSON.stringify({seed:o.farm.seed, grow:o.farm.grow, water:o.farm.water}));
     await t.gotoMap('m_04x05/house-02');
@@ -202,7 +225,7 @@ run('種菜', async t => {
         t.eq('種植箱：type＝usage planter、能力 farm＋pickable', `${placed[0]}|${placed[1]}`, 'planter|farm,pickable');
         t.eq('空的種植箱：可以撿、播種、觀察', placed[2], 'observe,pickup,sow');
         await t.give('seed_carrot', 1);
-        t.eq('有作物：不能撿', await plot(t, (d, o) => {o.sow(d.GM.player, 'seed_carrot'); return o._acts[d.GM.PICKUP];}), 'hide');
+        t.eq('有作物：不能撿', await plot(t, async (d, o) => {await o.sow(d.GM.player, 'seed_carrot'); return o._acts[d.GM.PICKUP];}), 'hide');
         t.eq('作物圖在 cropY', await plot(t, (d, o) => o._coms.farm._crop?.y), -14);
         t.eq('種植箱只站左右施作（side lr）', await plot(t, (d, o) => {
             const g = o.posG, pts = o.getPts(d.GM.player);

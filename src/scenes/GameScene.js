@@ -492,6 +492,8 @@ export class GameScene extends Scene
             return;
         }
 
+        if(GM.player.sta===GM.ST.ACTION) {return;}
+
         if(GM.player.sta===GM.ST.BUSY)
         {
             if(pointer.leftButtonDown()) {GM.player.busyClick({x:pointer.worldX, y:pointer.worldY});}

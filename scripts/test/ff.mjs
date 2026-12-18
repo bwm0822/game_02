@@ -120,7 +120,7 @@ run('ff', async t => {
         const p = d.GM.player;
         window.__plot = new cls(scene, p.x + 32, p.y).init_runtime({id:'pot'});
         p.reward([{type:'item', id:'seed_carrot', count:1}, {type:'item', id:'watering-can', count:1}]);
-        return window.__plot.sow(p, 'seed_carrot') && await window.__plot.water(p);
+        return await window.__plot.sow(p, 'seed_carrot') && await window.__plot.water(p);
     });
     t.check('播種＋澆水', grow, '');
     await t.ff('1d');

@@ -34,6 +34,10 @@ const FEMALE = {label: '女版', type: 'nums', keys: ['scale', 'x', 'y'], hint: 
 
 export const SEXES = ['m', 'f'];
 
+// 拿在手上的分類；CAT_ITEM＝播種／施肥時暫拿的種子袋、肥料
+const HELD_CATS = ['CAT_WEAPON', 'CAT_EQUIP', 'CAT_ITEM'];
+const HOLD_SUBS = ['seed', 'fertilizer'];
+
 export const FIELDS = {
     lab: {label: '名稱', type: 'text'},
     cat: {label: '分類', type: 'enum', options: ['', ...CATS], names: CAT_NAMES},
@@ -58,11 +62,11 @@ export const FIELDS = {
     equip: {label: '裝備圖', type: 'obj', fields: {...SPRITE, f: FEMALE, back: {label: '後片', type: 'sprite', opt: true},
         handB: {label: '後手', type: 'obj', opt: true, offer: (it) => it.cat === 'CAT_GLOVES', fields: {sprite: {label: '前片', type: 'sprite'}, back: {label: '後片', type: 'sprite'}}}, hideHair: {label: '藏頭髮', type: 'bool', opt: true},
         hideHand: {label: '藏手', type: 'bool', opt: true, offer: (it) => it.cat === 'CAT_GLOVES'},
-        hand: {label: '拿在', type: 'enum', options: ['', 'B'], names: {'': '前手（預設）', B: '後手'}, opt: true, offer: (it) => it.cat === 'CAT_WEAPON' || it.cat === 'CAT_EQUIP'},
+        hand: {label: '拿在', type: 'enum', options: ['', 'B'], names: {'': '前手（預設）', B: '後手'}, opt: true, offer: (it) => HELD_CATS.includes(it.cat)},
         wristF: {label: '前手腕', ...XYA}, wristB: {label: '後手腕', ...XYA},
         // 噴發點＝道具圖上一點 [u,v]（原圖比例，0,0＝左上，沒寫＝上緣中間）：澆水器的壺嘴、釣竿的竿頭；右欄預覽畫點，試穿分頁可拖
         tip: {label: '噴發點', type: 'nums', keys: ['u', 'v'], arr: true, step: 0.05, hint: () => ({u: 0.5, v: 0}), opt: true,
-              offer: (it) => it.cat === 'CAT_WEAPON' || it.cat === 'CAT_EQUIP'},
+              offer: (it) => HELD_CATS.includes(it.cat)},
         // 拿在手上時的粒子／光源（如火把的火焰＋光），位置相對握點、跟著道具轉，見 docs/prefab.md「手持道具」；
         // 這裡只唯讀列出，到場景分頁編（「加欄位」不出）
         parts: {label: '手上零件', type: 'handParts', opt: true, offer: () => false}}},
@@ -90,7 +94,8 @@ export const CAT_FIELDS = {
 // 表單要顯示的欄位：基本＋這個分類建議的＋已經有值的已知欄位
 export function shownFields(item)
 {
-    const keys = new Set([...BASE, ...(CAT_FIELDS[item.cat] ?? []), ...Object.keys(item).filter(k => FIELDS[k])]);
+    const held = item.cat === 'CAT_ITEM' && HOLD_SUBS.some(s => item.cat_sub?.includes?.(s)) ? ['equip'] : [];
+    const keys = new Set([...BASE, ...(CAT_FIELDS[item.cat] ?? []), ...held, ...Object.keys(item).filter(k => FIELDS[k])]);
     return Object.keys(FIELDS).filter(k => keys.has(k));
 }
 

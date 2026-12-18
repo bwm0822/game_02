@@ -3519,6 +3519,16 @@
         "carrot-growing",
         "carrot-mature"
       ]
+    },
+    "equip": {
+      "sprite": "carrot-seed",
+      "scale": 0.2,
+      "oy": 0.6,
+      "a": 90,
+      "tip": [
+        0.5,
+        0.05
+      ]
     }
   },
   "seed_cabbage": {
@@ -3542,6 +3552,16 @@
         "cabbage-sprout",
         "cabbage-growing",
         "cabbage-mature"
+      ]
+    },
+    "equip": {
+      "sprite": "cabbage-seed",
+      "scale": 0.2,
+      "oy": 0.6,
+      "a": 90,
+      "tip": [
+        0.5,
+        0.05
       ]
     }
   },
@@ -3567,6 +3587,16 @@
         "potato-growing",
         "potato-mature"
       ]
+    },
+    "equip": {
+      "sprite": "potato-seed",
+      "scale": 0.2,
+      "oy": 0.6,
+      "a": 90,
+      "tip": [
+        0.5,
+        0.05
+      ]
     }
   },
   "seed_tomato": {
@@ -3590,6 +3620,16 @@
         "tomato-sprout",
         "tomato-growing",
         "tomato-mature"
+      ]
+    },
+    "equip": {
+      "sprite": "tomato-seed",
+      "scale": 0.2,
+      "oy": 0.6,
+      "a": 90,
+      "tip": [
+        0.5,
+        0.05
       ]
     }
   },
@@ -3615,6 +3655,16 @@
         "onion-growing",
         "onion-mature"
       ]
+    },
+    "equip": {
+      "sprite": "onion-seed",
+      "scale": 0.2,
+      "oy": 0.6,
+      "a": 90,
+      "tip": [
+        0.5,
+        0.05
+      ]
     }
   },
   "seed_corn": {
@@ -3638,6 +3688,16 @@
         "corn-sprout",
         "corn-growing",
         "corn-mature"
+      ]
+    },
+    "equip": {
+      "sprite": "corn-seed",
+      "scale": 0.2,
+      "oy": 0.6,
+      "a": 90,
+      "tip": [
+        0.5,
+        0.05
       ]
     }
   },
@@ -3663,6 +3723,16 @@
         "wheat-growing",
         "wheat-mature"
       ]
+    },
+    "equip": {
+      "sprite": "wheat-seed",
+      "scale": 0.2,
+      "oy": 0.6,
+      "a": 90,
+      "tip": [
+        0.5,
+        0.05
+      ]
     }
   },
   "seed_rice": {
@@ -3687,6 +3757,16 @@
         "rice-growing",
         "rice-mature"
       ]
+    },
+    "equip": {
+      "sprite": "rice-seed",
+      "scale": 0.2,
+      "oy": 0.6,
+      "a": 90,
+      "tip": [
+        0.5,
+        0.05
+      ]
     }
   },
   "seed_pumpkin": {
@@ -3710,6 +3790,16 @@
         "pumpkin-sprout",
         "pumpkin-growing",
         "pumpkin-mature"
+      ]
+    },
+    "equip": {
+      "sprite": "pumpkin-seed",
+      "scale": 0.2,
+      "oy": 0.6,
+      "a": 90,
+      "tip": [
+        0.5,
+        0.05
       ]
     }
   },
@@ -3856,7 +3946,17 @@
     "gold": 8,
     "cps": 20,
     "lab": "肥料",
-    "des": "施在作物上，收成會多一些"
+    "des": "施在作物上，收成會多一些",
+    "equip": {
+      "sprite": "icons:322",
+      "scale": 0.5,
+      "oy": 0.6,
+      "a": 90,
+      "tip": [
+        0.5,
+        0.05
+      ]
+    }
   },
   "baked_potato": {
     "cat": "CAT_FOOD",

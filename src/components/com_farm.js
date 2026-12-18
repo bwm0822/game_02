@@ -6,7 +6,8 @@ import {GM} from '../core/setting.js'
 const _tag = 'farm';
 const ROUND = 24*60;     // 一輪＝種下起每 24 小時(遊戲分鐘)
 const CAN = 'watering';         // 澆水器的 cat_sub
-const POUR_ANIM = 'pour';       // 倒水的動畫(anim.json，水滴是它的 fx)
+// 各動作的動畫(anim.json，粒子是它的 fx、聲音是它的 sfx)；不寫在 item.json 的 anim，那個會變成裝備時的普攻動畫
+const POUR_ANIM = 'pour', SOW_ANIM = 'sow', FERT_ANIM = 'fert';
 
 //--------------------------------------------------
 // 類別 : 元件(component)
@@ -110,26 +111,45 @@ export class COM_Farm extends Com
         return [can, all.length > 0, water, eq.includes(can)];
     }
 
-    // 拿著澆水器倒水：播 anim.json 的 pour(不寫在 item.json 的 anim，那個會變成裝備時的普攻動畫；水從壺嘴噴＝pour 的 fx)；回傳 hit 有沒有播到
-    async _pour(taker)
+    // 拿著 id(inHand＝本來就在手上，不然暫拿)面向這格播 anim，hit 那一刻做 apply()(回傳成不成功)，手收回來才放下；
+    // hit 前被打斷＝不做，播不了動畫(沒有手腕、沒這個動畫)＝直接做。期間 sta＝ACTION：點畫面、下指令都不理
+    async _use(taker, id, anim, apply, {inHand=false}={})
     {
-        const pos = this.ctx.root.pos;
-        taker.face?.(pos);
-        return !!await taker.anim_play?.(POUR_ANIM, pos);
+        const bb = taker.bb, pos = this.ctx.root.pos;
+        if(bb.sta === GM.ST.ACTION) {return false;}
+        const sta = bb.sta;
+        bb.sta = GM.ST.ACTION;
+        const putDown = inHand ? null : taker.hold?.(id);
+        try
+        {
+            taker.face?.(pos);
+            const can = !!(taker.anim_play && taker.view?.wrist && DB.anim(anim));
+            if(can && !await taker.anim_play(anim, pos)) {return false;}
+            const ok = !!this.ctx.root.scene && apply();
+            if(can) {await taker.anim_done?.();}
+            return ok;
+        }
+        finally
+        {
+            putDown?.();
+            if(bb.sta === GM.ST.ACTION) {bb.sta = sta;}
+        }
     }
 
-    // 播種：seed＝種子 id，扣 taker 1 個
-    _sow(taker, seed)
+    // 播種：seed＝種子 id，拿著種子袋抖一抖，扣 taker 1 個
+    async _sow(taker, seed)
     {
         const {send} = this.ctx;
         if(this._s || !DB.item(seed)?.grow) {return false;}
         if(this._count(taker, seed) <= 0) {send('msg', '_farm_no_seed'.lab()); return false;}
-        taker.consumeItem({id:seed, count:1});
-        const at = _now();
-        this._s = {seed, at, grow:0, water:-1, fert:false, round:0};
-        send('msg', '_farm_sow'.lab({item:_lab(seed)}));
-        this._done();
-        return true;
+        return this._use(taker, seed, SOW_ANIM, ()=>{
+            if(this._s || this._count(taker, seed) <= 0) {return false;}
+            taker.consumeItem({id:seed, count:1});
+            this._s = {seed, at:_now(), grow:0, water:-1, fert:false, round:0};
+            send('msg', '_farm_sow'.lab({item:_lab(seed)}));
+            this._done();
+            return true;
+        });
     }
 
     // 澆水：拿出有水的澆水器(包包的暫拿到手上)倒一下，扣 1 格
@@ -141,33 +161,31 @@ export class COM_Farm extends Com
         if(this._wet) {send('msg', '_farm_watered'.lab()); return false;}
         const [can, hasCan, water, inHand] = this._can(taker);
         if(!can) {send('msg', (hasCan ? '_farm_no_water' : '_farm_no_bottle').lab()); return false;}
-        const putDown = inHand ? null : taker.hold?.(can.id);
-        const poured = await this._pour(taker);
-        const ok = !!this._s && !this._ripe && !this._wet && water(can) > 0;
-        if(ok)
-        {
+        return this._use(taker, can.id, POUR_ANIM, ()=>{
+            if(!this._s || this._ripe || this._wet || water(can) <= 0) {return false;}
             can.capacity = water(can) - 1;
             this._s.water = this._cur;
             send('msg', '_farm_water'.lab());
             this._done();
-        }
-        if(poured) {await taker.anim_done?.();}
-        putDown?.();
-        return ok;
+            return true;
+        }, {inHand});
     }
 
-    // 施肥：一格一次，扣 taker 1 個 cat_sub fertilizer 的道具
-    _fert(taker)
+    // 施肥：一格一次，拿著肥料撒過去，扣 taker 1 個 cat_sub fertilizer 的道具
+    async _fert(taker)
     {
         const {send} = this.ctx;
         if(!this._s || this._ripe || this._s.fert) {return false;}
         const f = taker.findItem?.(itm=>DB.item(itm.id)?.cat_sub?.includes('fertilizer'));
         if(!f) {send('msg', '_farm_no_fert'.lab()); return false;}
-        taker.consumeItem({id:f.id, count:1});
-        this._s.fert = true;
-        send('msg', '_farm_fert'.lab());
-        this._done();
-        return true;
+        return this._use(taker, f.id, FERT_ANIM, ()=>{
+            if(!this._s || this._ripe || this._s.fert || this._count(taker, f.id) <= 0) {return false;}
+            taker.consumeItem({id:f.id, count:1});
+            this._s.fert = true;
+            send('msg', '_farm_fert'.lab());
+            this._done();
+            return true;
+        });
     }
 
     // 收成：成熟才收，作物進 taker 包包(滿了掉地上)，格子變空

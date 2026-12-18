@@ -48,6 +48,13 @@ export class Preloader extends Scene
         this.load.once('filecomplete-json-textures', (key, type, tex) => {queueTextures(this.load, tex); maps();});
         this.load.once('filecomplete-json-prefab', maps);
         this.load.json('textures', 'json/textures.json');
+        // 動畫音效(anim.json 的 sfx)：key＝audios/sfx/ 底下的檔名
+        this.load.once('filecomplete-json-anim', (key, type, anims)=>{
+            for(const k of new Set(Object.values(anims).flatMap((a)=>(a.sfx ?? []).map((s)=>s.key)).filter(Boolean)))
+            {
+                this.load.audio(k, `audios/sfx/${k}.wav`);
+            }
+        });
 
         // this.load.plugin('rexbbcodetextplugin', 'https://raw.githubusercontent.com/rexrainbow/phaser3-rex-notes/master/dist/rexbbcodetextplugin.min.js', true);
         // this.load.plugin('rextexteditplugin', 'https://raw.githubusercontent.com/rexrainbow/phaser3-rex-notes/master/dist/rextexteditplugin.min.js', true);

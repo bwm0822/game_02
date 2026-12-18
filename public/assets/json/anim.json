@@ -140,6 +140,11 @@
       {
         "particle": "water-pour"
       }
+    ],
+    "sfx": [
+      {
+        "key": "pour"
+      }
     ]
   },
   "aim": {
@@ -175,6 +180,115 @@
         "y": -32,
         "a": -90,
         "ease": "Linear"
+      }
+    ]
+  },
+  "sow": {
+    "follow": false,
+    "pivot": {
+      "x": -12,
+      "y": -12
+    },
+    "hit": 240,
+    "back": 150,
+    "keys": [
+      {
+        "t": 150,
+        "x": 6,
+        "y": -28,
+        "a": 10,
+        "ease": "Quad.Out"
+      },
+      {
+        "t": 240,
+        "x": 11,
+        "y": -25,
+        "a": 45,
+        "ease": "Quad.In"
+      },
+      {
+        "t": 330,
+        "x": 10,
+        "y": -28,
+        "a": 20,
+        "ease": "Quad.Out"
+      },
+      {
+        "t": 420,
+        "x": 11,
+        "y": -25,
+        "a": 45,
+        "ease": "Quad.In"
+      },
+      {
+        "t": 600,
+        "x": 11,
+        "y": -26,
+        "a": 40,
+        "ease": "Linear"
+      }
+    ],
+    "fx": [
+      {
+        "particle": "seed-pour",
+        "to": 330
+      },
+      {
+        "particle": "seed-pour",
+        "from": 420,
+        "to": 520
+      }
+    ],
+    "sfx": [
+      {
+        "key": "sow"
+      },
+      {
+        "key": "sow",
+        "from": 420
+      }
+    ]
+  },
+  "fert": {
+    "follow": false,
+    "pivot": {
+      "x": -12,
+      "y": -12
+    },
+    "hit": 220,
+    "back": 150,
+    "keys": [
+      {
+        "t": 220,
+        "x": 2,
+        "y": -27,
+        "a": 35,
+        "ease": "Quad.Out"
+      },
+      {
+        "t": 520,
+        "x": 17,
+        "y": -25,
+        "a": 50,
+        "ease": "Sine.InOut"
+      },
+      {
+        "t": 800,
+        "x": 7,
+        "y": -27,
+        "a": 40,
+        "ease": "Sine.InOut"
+      }
+    ],
+    "fx": [
+      {
+        "particle": "fert-pour",
+        "to": 760
+      }
+    ],
+    "sfx": [
+      {
+        "key": "fert"
       }
     ]
   }

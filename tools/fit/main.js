@@ -18,7 +18,7 @@ import {hidden, hideChecks} from '../common/headhide.js';
 import {fillBg, ANCHOR, drawBoxes, drawAnchor} from '../role/preview.js';
 import {DEPTH, BACK_DEPTH, REAR_DEPTH, BACK_NODE, CAT, roleTree, nodeOf, depthOf, ANIM_LIFT} from '../role/schema.js';
 import {treeEls} from '../common/views.js';
-import {EASE, dirTo, animTrack, animEnd, animFx, poseAt as trackPose, trackEnd, weaponAnim as animOf} from '../../src/core/pose.js';
+import {EASE, dirTo, animTrack, animEnd, animFx, poseAt as trackPose, trackEnd, animSfx, weaponAnim as animOf} from '../../src/core/pose.js';
 import {equipFor, equipParts, partFor, sexOk, hiddenParts, PIVOTS, WRISTS, pivotOf, atPivot, fromPivot, rigOf, handOf, heldOf, handItems, isHandheld} from '../../src/core/equip.js';
 
 const FILES = ['role.json', 'part.json', 'item.json', 'anim.json'];
@@ -99,7 +99,7 @@ const wristId = () => {
     return w && isObj(items()[w]?.equip) ? w : null;
 };
 // 道具只能改它那隻手的位移（heldOf 只加那隻手）；武器兩隻手都能改
-const wristKeys = () => {const id = wristId(); return id && items()[id].cat === 'CAT_EQUIP' ? [handOf(items()[id].equip)] : WRISTS;};
+const wristKeys = () => {const id = wristId(); return id && slotOf(items()[id]) === 'CAT_EQUIP' ? [handOf(items()[id].equip)] : WRISTS;};
 const bodyPivot = (k) => pivotOf(partFor(parts(), role(), 'body'), k);
 const rigNow = () => rigOf(partFor(parts(), role(), 'body'));
 const pivot = (k) => pivotOf(partFor(parts(), role(), 'body'), k, heldEquip());
@@ -289,6 +289,9 @@ function weaponAnim()
     if (aid !== S.aid) {S.aid = aid; setMs(0);}
 }
 
+// 道具格也收有 equip 的 CAT_ITEM（播種／施肥暫拿的種子袋、肥料）
+const slotOf = (it) => it?.cat === 'CAT_ITEM' ? 'CAT_EQUIP' : it?.cat;
+
 const emptyIcon = (cat, size) => {
     const el = IC.iconEl(SLOTS.find(([c]) => c === cat)[2], size);
     el.classList.add('empty');
@@ -304,7 +307,7 @@ function pickEquip(cat)
     const dlg = $('dlgEquip'), name = SLOTS.find(([c]) => c === cat)[1];
     // 只列 sex 符合角色的；目前穿的不符也留著、標 ⚠
     const sex = role()?.sex, cur = S.slots[cat];
-    const opts = Object.keys(items()).filter(i => items()[i].cat === cat && isObj(items()[i].equip) && (sexOk(items()[i], sex) || i === cur));
+    const opts = Object.keys(items()).filter(i => slotOf(items()[i]) === cat && isObj(items()[i].equip) && (sexOk(items()[i], sex) || i === cur));
     const tile = (id, icon, lab) => h('div', {class: 'tile' + ((cur ?? '') === id ? ' sel' : ''), dataset: {id}, title: id || '卸下',
         onclick: () => {dlg.close(); setSlot(cat, id);}}, icon, h('div', {class: 'lab'}, lab));
     dlg.replaceChildren(
@@ -479,7 +482,7 @@ function pivotTable()
 {
     const pid = bodyId(), p = parts()[pid];
     if (!p) return null;
-    const wid = wristId(), wn = wid && items()[wid].cat === 'CAT_EQUIP' ? '道具' : '武器';
+    const wid = wristId(), wn = wid && slotOf(items()[wid]) === 'CAT_EQUIP' ? '道具' : '武器';
     const wcells = (k) => !wid ? null : wristKeys().includes(k)
         ? ['x', 'y', 'a'].map(c => h('td', {class: 'wrist'}, numInput('item.json', wid, ['equip', k, c], '0')))
         : ['x', 'y', 'a'].map(() => h('td'));
@@ -665,6 +668,21 @@ function delFx(i)
     });
 }
 
+// anim.sfx：[{key, from?}]，key＝audios/sfx/ 的檔名（scripts/sfx.mjs 合成）；試聽跟預覽播放直接放檔案
+const playSfx = (key) => key && new Audio(`/assets/audios/sfx/${key}.wav`).play().catch(() => showWarn(`audios/sfx/${key}.wav 放不出來`));
+function addSfx()
+{
+    commit(() => {(anim().sfx ??= []).push({key: ''});});
+}
+function delSfx(i)
+{
+    commit(() => {
+        const an = anim();
+        an.sfx.splice(i, 1);
+        if (!an.sfx.length) delete an.sfx;
+    });
+}
+
 async function delAnim()
 {
     const users = animUsers(S.aid);
@@ -708,6 +726,15 @@ function animView(slots)
     const fxTable = () => h('table', {class: 'fit fxs'},
         h('tr', null, ['', 'particle', 'from (ms)', 'to (ms)', ''].map(t => h('th', null, t))),
         (an.fx ?? []).map(fxRow));
+    const sfxRow = (s, i) => h('tr', null,
+        h('td', {class: 'k'}, `#${i + 1}`),
+        h('td', null, h('input', {type: 'text', value: s.key ?? '', placeholder: '檔名（不含 .wav）', dataset: {k: `${F}|${S.aid}|sfx.${i}.key`},
+            onchange: (e) => commit(() => {s.key = e.target.value.trim();})})),
+        h('td', null, numInput(F, S.aid, ['sfx', i, 'from'], `${an.hit ?? animEnd(an)}`)),
+        h('td', null, h('button', {title: '試聽', onclick: () => playSfx(s.key)}, '▶'), h('button', {title: '刪除音效', onclick: () => delSfx(i)}, '✕')));
+    const sfxTable = () => h('table', {class: 'fit sfxs'},
+        h('tr', null, ['', 'key', 'from (ms)', ''].map(t => h('th', null, t))),
+        (an.sfx ?? []).map(sfxRow));
     return [
         slots,
         h('div', {class: 'equipname'}, h('span', {class: 'k'}, '武器'),
@@ -737,6 +764,9 @@ function animView(slots)
             h('div', {class: 'title'}, '粒子（fx：從動的那隻手上道具的噴發點 equip.tip 噴、跟著動，空手＝手腕；from 沒寫＝hit、to 沒寫＝開始收回（舉著等＝放開才停）；到 to 停止發射、噴出去的落完；面向左自動鏡像。預覽只畫藍點）'),
             fxTable(),
             h('button', {onclick: addFx}, '＋ 新增粒子'),
+            h('div', {class: 'title'}, '音效（sfx：到 from 放一次 public/assets/audios/sfx/<key>.wav，沒寫＝hit；動畫被打斷就停。▶ 播放時一起放）'),
+            sfxTable(),
+            h('button', {onclick: addSfx}, '＋ 新增音效'),
             h('div', {class: 'hint'}, '畫布：拖手／武器＝移手腕位置、拖白點＝轉手腕角度（Shift 吸 15°）、拖藍點＝支點；只能改選中的影格（時間軸 ◆ 或表格列，再點一次或 Esc 取消選取），選了另一隻手那排拖的就是另一隻手。虛線＝手腕軌跡（黃＝拿武器、青＝另一隻手）、半透明＝其他影格。動畫長度＝兩排最晚的那格，先結束的那排停住等。角度照數字補間，-90→90 是順時針掃 180°；弧線繞支點、方向跟角度變化同向。'),
         ],
     ];
@@ -1175,10 +1205,12 @@ function play()
     const an = anim(), tr = trackOf();
     if (!tr) return;
     const len = playLen(an, tr), total = trackEnd(tr), t0 = performance.now(), id = ++playing;
+    const sfx = animSfx(an);
     const step = (now) => {
         if (id !== playing) return;
         const e = Math.min(len, now - t0);
         setMs(playMs(an, tr, e));
+        while (sfx.some(s => s.from <= S.ms)) playSfx(sfx.splice(sfx.findIndex(s => s.from <= S.ms), 1)[0].key);
         const range = $('pv').querySelector('input[type=range]'), head = $('pv').querySelector('.playhead');
         if (range) range.value = S.ms;
         if (head) head.style.left = `${S.ms / total * 100}%`;
@@ -1271,4 +1303,4 @@ render();
 
 // 給無頭測試用
 window.__fit = {S, V: PZ.V, show, IC,setRoot, reload, save, undo, redo, commit, select, wearOrig, setAlpha, setSlot, pickEquip, drawPreview, render, partsOf,
-    trackOf, otherTrackOf, liftNow, setMs, addKey, pickKey, delKey, newAnim, renameAnim, delAnim, play, playMs, addFx, delFx, get geo() {return geo;}, get hover() {return hover;}};
+    trackOf, otherTrackOf, liftNow, setMs, addKey, pickKey, delKey, newAnim, renameAnim, delAnim, play, playMs, addFx, delFx, addSfx, delSfx, get geo() {return geo;}, get hover() {return hover;}};

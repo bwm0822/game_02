@@ -18,7 +18,7 @@ export class COM_Cmd extends Com
     {
         const {root,bb} = this.ctx;
 
-        if(!root.isAlive) {return;}
+        if(!root.isAlive || bb.sta===GM.ST.ACTION) {return;}     // ACTION＝正在做播種／澆水之類的動作
         root.wake?.();
 
         if(bb.sta===GM.ST.ABILITY) {root.useAbility(ent, undefined, pt);}

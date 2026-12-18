@@ -22,8 +22,8 @@ export function pivotOf(body, k, held)
 export const weaponOf = (items, cat) => items.find(it => it?.cat === cat.WEAPON)?.equip;
 // 手上那把東西掛在哪個手腕節點：equip.hand 'B'＝後手（如弓），沒寫＝前手；武器動畫也動這隻手
 export const handOf = (held) => (held?.hand === 'B' ? 'wristB' : 'wristF');
-// 拿在手上的道具＝武器、CAT_EQUIP（如火把），有 equip 才佔 equip.hand 那隻手；同一隻手只能拿一樣
-export const isHandheld = (it, cat) => !!it?.equip && (it.cat === cat.WEAPON || it.cat === cat.EQUIP);
+// 拿在手上的道具＝武器、CAT_EQUIP（如火把）、CAT_ITEM（種子袋、肥料：不能裝備，只有 hold() 暫拿），有 equip 才佔 equip.hand 那隻手；同一隻手只能拿一樣
+export const isHandheld = (it, cat) => !!it?.equip && (it.cat === cat.WEAPON || it.cat === cat.EQUIP || it.cat === cat.ITEM);
 export const handClash = (a, b, cat) => a !== b && isHandheld(a, cat) && isHandheld(b, cat) && handOf(a.equip) === handOf(b.equip);
 // 手上掛的東西：equip.parts＝[{particle, x, y, under?} | {light:{r, color, i, spot?}, x, y}]，位置相對握點，off＝不建
 export const equipParts = (e) => (e?.parts ?? []).filter(p => !p.off && (p.particle || p.light));

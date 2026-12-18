@@ -47,6 +47,8 @@
 - `follow:true`：以「目標在正右方」來擺，播放時整組繞 `pivot` 轉到目標方向（瞄準、橫掃）；`false` 只跟著 `face()` 翻面。
 - `ready`：播到這裡停住，等程式做身體位移（普攻／橫掃前撲、衝刺）；`hit`：命中／放箭時刻（沒寫＝最後一格）；`hold:true`：播完最後一格停住等 `anim_end()`（遠程舉著等箭命中）。
 - **粒子 `fx:[{particle, from?, to?}]`**（2026-12-17）：動畫期間從動的那隻手上道具的噴發點（`equip.tip`，暫拿的工具優先、再來那隻手的武器／手持道具，`view.handTip(node)`；空手＝手腕）噴 particle.json 的粒子，發射點每幀跟著（噴出去的留在原地）；`from` 沒寫＝`hit`、`to` 沒寫＝`end`（開始收回），`hold` 動畫沒寫 `to`＝噴到放開；到 `to` 只停止發射（落完才消失），burst 只在 `from` 噴一次；被打斷（換動畫、死掉）也停；噴的當下面向左＝鏡像（`flipX`，粒子照面向右寫）。預設值算在 `pose.js` 的 `animFx()`（遊戲跟工具共用）。例：`pour` 的 `water-pour`（澆水）。
+- **音效 `sfx:[{key, from?}]`**（2026-12-18）：時間軸到 `from`（沒寫＝`hit`）放一次 `public/assets/audios/sfx/<key>.wav`（Preloader 照 anim.json 用到的 key 載，`AudioManager.startSfx()`，音量＝設定的音效），動畫被打斷就停、正常播完讓尾音放完；動畫分頁的「音效」表可試聽，▶ 播放時一起放。檔案由 `node scripts/sfx.mjs [key…]` 合成（澆水 `pour`、播種 `sow`、施肥 `fert`），也可以直接換成別的 wav。
+- 道具格也列有 `equip` 的 `CAT_ITEM`（播種／施肥暫拿的種子袋、肥料），動畫分頁要看 `sow`／`fert` 拿著袋子：武器格清空、道具格選種子再選動畫。
 - 遊戲端：`COM_Anim` 的 `root.anim_play(id, pt, {ready})` 回傳的 Promise 在 hit 時 resolve（`true`＝有播），`root.anim_end()` 收回 hold，`root.anim_done()`＝整段播完（收回結束或被打斷）、沒在播馬上 resolve；`view.wrist` 是要動的手腕節點（`_updateEquips()` 照武器／暫拿工具的 `hand` 記在 `view._hand`；裡面空的＝動物、沒手沒武器就不播，直接跑 `ready`）。用哪個動畫：普攻看武器的 `anim`（`item.json` 最上層，如匕首 `stab`；`com_stats.js` 帶進 `total.anim`）；技能看技能的 `anim`（`ability.json`），近戰／遠程型（`travel.type` 是 `melee`/`ranged`）技能沒寫就退回武器的 `anim`；都沒寫的預設：近戰 `chop`、ARC `sweep`、衝刺 `chop`、遠程 `aim`（`com_action.js`；普攻的規則是 `pose.js` 的 `weaponAnim(item)`＝`anim ?? DEFAULT_ANIM[近戰／遠程]`，試穿也用它）。
 - 數學在 `src/core/pose.js`（純函式、不碰 Phaser）：`animTrack()` 攤影格、`poseAt()` 取某 ms 的姿勢；遊戲用 tween 推時間、工具用滑桿推，兩邊一樣；**改動畫數學改 pose.js，不要在 com_anim.js 另寫一份**。
 

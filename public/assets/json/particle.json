@@ -442,5 +442,55 @@
     "tint": "#ffffff",
     "frequency": 250,
     "quantity": 1
+  },
+  "seed-pour": {
+    "img": "p-dot",
+    "tint": "#e8c878",
+    "scale": {
+      "start": 0.35,
+      "end": 0.35
+    },
+    "gravityY": 270,
+    "speedX": {
+      "min": 5,
+      "max": 45
+    },
+    "speedY": {
+      "min": -20,
+      "max": 0
+    },
+    "quantity": 2,
+    "frequency": 35,
+    "lifespan": {
+      "min": 350,
+      "max": 430
+    }
+  },
+  "fert-pour": {
+    "img": "p-dot",
+    "tint": "#6b4426",
+    "scale": {
+      "start": 0.25,
+      "end": 0.25
+    },
+    "alpha": {
+      "start": 0.9,
+      "end": 0.5
+    },
+    "gravityY": 240,
+    "speedX": {
+      "min": -10,
+      "max": 50
+    },
+    "speedY": {
+      "min": -25,
+      "max": 5
+    },
+    "quantity": 4,
+    "frequency": 25,
+    "lifespan": {
+      "min": 350,
+      "max": 480
+    }
   }
 }

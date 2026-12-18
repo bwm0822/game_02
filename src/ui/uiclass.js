@@ -353,12 +353,13 @@ export class Slot extends Icon
         else {DragService.onSlotDown(this, x, y);}
     }
 
-    // 播種模式：點一包種子＝種進模式帶的種植格，種好就關包包
+    // 播種模式：點一包種子＝先關包包(看得到動作)，再種進模式帶的種植格
     sow()
     {
         if(this.isEmpty || !this.enabled) {return;}
-        if(Ui.modeData?.sow?.(this.owner, this.id)) {Ui.off(UI.TAG.INV);}
-        else {this.update();}
+        const [plot, owner, id] = [Ui.modeData, this.owner, this.id];
+        Ui.off(UI.TAG.INV);
+        return plot?.sow?.(owner, id);
     }
 
     async stolen()

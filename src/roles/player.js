@@ -152,7 +152,7 @@ export class Player extends Role
     load() {super.load(); this.equip?.();}
 
     // 跳過這一回合
-    next() { this._resume();}
+    next() { if(this.sta!==GM.ST.ACTION) {this._resume();} }
 
     isInteractive() {return true;}
 

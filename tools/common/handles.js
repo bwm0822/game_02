@@ -41,7 +41,7 @@ export function drawCross(g, k, pt, px, {on = false, locked = false} = {})
 // 噴發點 equip.tip＝道具圖上一點 [u,v]（原圖比例，沒寫＝上緣中間，同遊戲 RoleView._itemTip）：p＝部件（x/y/a/scale/ox/oy），fw/fh＝圖片大小
 export const TIP_DEF = [0.5, 0];
 export const TIP_COLOR = '#4de0ff';
-const TIP_CATS = ['CAT_WEAPON', 'CAT_EQUIP'];
+const TIP_CATS = ['CAT_WEAPON', 'CAT_EQUIP', 'CAT_ITEM'];
 export const hasTip = (cat) => TIP_CATS.includes(cat);
 export function tipAt(p, fw, fh)
 {
