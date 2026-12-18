@@ -3608,16 +3608,6 @@
       "r": "mt"
     }
   },
-  "prefab.pond-01": {
-    "池塘": {
-      "t": "Pond",
-      "r": "mt"
-    },
-    "水很清，看得到魚在游。": {
-      "t": "The water is clear; you can see fish swimming.",
-      "r": "mt"
-    }
-  },
   "item.fishing_rod": {
     "魚竿": {
       "t": "Fishing rod",
@@ -4973,8 +4963,20 @@
     }
   },
   "ui._pool_no_fish": {
-    "池子裡沒有魚": {
-      "t": "There are no fish in the pool",
+    "水裡沒有魚": {
+      "t": "There are no fish in the water",
+      "r": "mt"
+    }
+  },
+  "ui.water_lab": {
+    "水面": {
+      "t": "Water",
+      "r": "mt"
+    }
+  },
+  "ui.water_des": {
+    "水很清，可以裝水、釣魚。": {
+      "t": "Clear water. Good for filling bottles and fishing.",
       "r": "mt"
     }
   },

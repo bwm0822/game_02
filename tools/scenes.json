@@ -15,12 +15,6 @@
     ],
     "prefabs": [
       {
-        "key": "f1",
-        "prefab": "pond-01",
-        "x": 224,
-        "y": 160
-      },
-      {
         "key": "f2",
         "prefab": "stove-01",
         "x": 514,
@@ -49,6 +43,12 @@
         "prefab": "field-tilled",
         "x": 656,
         "y": 192
+      },
+      {
+        "key": "f7",
+        "prefab": "pool-dug",
+        "x": 368,
+        "y": 224
       }
     ]
   }

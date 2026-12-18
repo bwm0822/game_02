@@ -312,6 +312,7 @@ export class GameScene extends Scene
             });
             Record.game.scenes[this._data.map].runtime = [];
         }
+        if(this._pools) {this._pools.hold = false;}     // 地圖的水、挖的水都建好了才分池
     }
 
     loadRecord()
@@ -663,6 +664,7 @@ export class GameScene extends Scene
         // console.log('gos:',this.gos)
         // this.gos.forEach(go=>go.save?.())
         Object.values(this.gos).forEach(go=>go.save?.())
+        this._pools?.save();
         this.roles.forEach(role=>role.save())
         TimeSystem.save();
         Record.saveGame();

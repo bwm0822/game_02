@@ -58,6 +58,7 @@ export default class DB
         this._usageDB = scene.cache.json.get('usage') ?? {};
 
         this._recipeDB = scene.cache.json.get('recipe') ?? {};
+        this._waterDB = scene.cache.json.get('water') ?? {};
 
         this._orgDB = scene.cache.json.get('org') ?? {};
         this._localize(this._orgDB, 'org');
@@ -163,6 +164,9 @@ export default class DB
     static recipe(id) { return this._recipeDB?.[id]; }
 
     static recipes() { return this._recipeDB ?? {}; }
+
+    // water.json＝湖泊／河流的範本 {<id>:{fish:[{id, w, time?}], count, respawn, bury}}(docs/fishing.md)
+    static waters() { return this._waterDB ?? {}; }
 
     // org.json＝可加入的組織 {<id>:{lab, staff, board, active, fail, ranks:[{id, lab, pts, gift, board, active}]}}(docs/guild.md §2)
     static org(id) { return this._orgDB?.[id]; }

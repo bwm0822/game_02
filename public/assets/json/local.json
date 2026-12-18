@@ -1405,7 +1405,15 @@
     "grp": "msg"
   },
   "_pool_no_fish": {
-    "lab": "池子裡沒有魚",
+    "lab": "水裡沒有魚",
+    "grp": "msg"
+  },
+  "water_lab": {
+    "lab": "水面",
+    "grp": "msg"
+  },
+  "water_des": {
+    "lab": "水很清，可以裝水、釣魚。",
     "grp": "msg"
   },
   "_pool_full": {

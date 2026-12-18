@@ -270,7 +270,6 @@
     "prefab-inn-01": "textures/prefabs/prefab-inn-01.png",
     "prefab-mushtree": "textures/prefabs/prefab-mushtree.png",
     "prefab-planter-01": "textures/prefabs/prefab-planter-01.png",
-    "prefab-pond-01": "textures/prefabs/prefab-pond-01.png",
     "prefab-pool-dug": "textures/prefabs/prefab-pool-dug.png",
     "prefab-sign-01": "textures/prefabs/prefab-sign-01.png",
     "prefab-stairdn-01": "textures/prefabs/prefab-stairdn-01.png",
@@ -659,6 +658,13 @@
     "sheet": {
       "32x32GridItemsAll": {
         "url": "textures/maps/tiles/32x32GridItemsAll.png",
+        "w": 32,
+        "h": 32,
+        "margin": 0,
+        "spacing": 0
+      },
+      "bridge_wood": {
+        "url": "textures/maps/tiles/bridge_wood.png",
         "w": 32,
         "h": 32,
         "margin": 0,

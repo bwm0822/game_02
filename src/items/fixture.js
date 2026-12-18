@@ -11,7 +11,6 @@ import {COM_Manu} from '../components/com_manufacture.js'
 import {COM_Pickable} from '../components/com_pickable.js'
 import {COM_Port, COM_Node} from '../components/com_port.js'
 import {COM_Chop, COM_Mine, COM_Harvest} from '../components/com_harvest.js'
-import {COM_Fish} from '../components/com_fish.js'
 import {COM_Pool} from '../components/com_pool.js'
 import {COM_Farm} from '../components/com_farm.js'
 import {COM_Board} from '../components/com_board.js'
@@ -20,7 +19,7 @@ import {CAPS, capsOf, usageOf, sideOf} from '../data/caps.js'
 import DB from '../data/db.js'
 
 const COMS = {chop:COM_Chop, mine:COM_Mine, harvest:COM_Harvest, read:COM_Read, bed:COM_Bed, storage:COM_Storage, lock:COM_Lock, door:COM_Door, lamp:COM_Lamp,
-              well:COM_Well, manu:COM_Manu, pickable:COM_Pickable, port:COM_Port, node:COM_Node, fish:COM_Fish, pool:COM_Pool, scoop:COM_Scoop, farm:COM_Farm, board:COM_Board, level:COM_Level};
+              well:COM_Well, manu:COM_Manu, pickable:COM_Pickable, port:COM_Port, node:COM_Node, pool:COM_Pool, scoop:COM_Scoop, farm:COM_Farm, board:COM_Board, level:COM_Level};
 
 // 地圖物件的通用組裝者：usage(usage.json 的 key；有 prefab＝prefab 的 usage)決定能力(caps)，照能力掛元件(docs/prefab.md)
 export default class Fixture extends GameObject
@@ -76,6 +75,18 @@ export default class Fixture extends GameObject
         return this;
     }
 
+    // Tiled 畫的一格水(map.js 的 _createWater)：不存 runtime，填掉的格子、魚、橋由 pools.js 整張圖一起存；data＝那格的 {fish, at, bridge}；decks／decor＝疊在上面的橋／裝飾的圖塊
+    init_water({prefab, lake, data, decks=[], decor=[]}={})
+    {
+        if(!super.init_prefab()) {return;}
+        Object.assign(this.bb, {prefab, wild:true, lake});
+        this._build();
+        if(decor.length) {this.setDecor(decor);}
+        if(decks.length) {this.fixBridge(decks);}
+        if(data) {this.load({pool:data});}
+        return this;
+    }
+
     // 地圖邊界出口：每次 create() 整批重新產生，不登記 scene.gos、不存讀檔
     // icon＝"spritesheet:frame"；bb 的 key 不能叫 pos(View._setData() 會把 bb 每個 key 塞進元件，撞到唯讀 getter)，用 dest
     init_exit({icon, map, entry, dest}={})
@@ -94,6 +105,7 @@ export default class Fixture extends GameObject
 
     save()
     {
+        if(this.bb.wild) {return;}
         const rt = this._rtId!=null ? {id:this._rtId} : this._rtPrefab ? {prefab:this._rtPrefab} : null;
         super.save(rt ? {...this.pos, type:this.objType, ...rt} : {});
     }

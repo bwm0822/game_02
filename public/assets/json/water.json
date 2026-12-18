@@ -1,0 +1,21 @@
+{
+  "lake": {
+    "fish": [
+      {"id": "raw_fish", "w": 5},
+      {"id": "fish_carp", "w": 3},
+      {"id": "fish_catfish", "w": 2, "time": "night"}
+    ],
+    "count": 8,
+    "respawn": 120,
+    "bury": false
+  },
+  "river": {
+    "fish": [
+      {"id": "raw_fish", "w": 2},
+      {"id": "fish_carp", "w": 3}
+    ],
+    "count": 5,
+    "respawn": 60,
+    "bury": false
+  }
+}

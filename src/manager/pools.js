@@ -3,11 +3,15 @@ import TimeSystem from '../systems/time.js'
 import {FishWater, MARGIN} from '../core/fishwater.js'
 import {playParticle} from '../core/particle.js'
 import {keyOf, components, maskOf, shoreAt, breed, bridgeOf, LAND} from '../data/pooldata.js'
+import {shareCount, rollFish, restock} from '../data/waterdata.js'
+import Record from '../infra/record.js'
 
 //--------------------------------------------------
-// 挖的水池(docs/fishing.md「挖水池」)：地圖上每一格水＝一個物件(usage pool，com_pool.js)，相鄰的水格合成一個 Pool
-//  Pool 管魚(1 格 1 條)、繁殖、岸邊的圖；水格增減之後延後一次重新分組(讀檔時所有水格都建好才算容量)：
+// 水(docs/fishing.md「挖水池」「湖泊／河流」)：地圖上每一格水＝一個物件(usage pool，com_pool.js)，相鄰的水格合成一個 Pool
+//  Pool 管魚(最多 1 格 1 條)、岸邊的圖；全是挖的＝同種會繁殖，含 Tiled 畫的水(wild)＝不繁殖、照湖的設定整片一個倒數補魚
+//  水格增減之後延後一次重新分組(讀檔時所有水格都建好才算容量)：
 //   接起來＝魚合在一起、倒數取比較快的；斷開＝魚照位置分、擠不下的移到另一邊、兩邊都滿了才消失，倒數兩邊都沿用
+//  湖(lake＝Tiled 設定物件的 id)：水格記得自己是哪個湖、補進來的魚記得是哪個湖的；兩個湖挖通＝各補各的，一個湖斷開＝總條數照格數分
 //--------------------------------------------------
 const WATER = ['terrain_tiles_v2', 153];
 const CELL = 'cell';     // texOf() 的 frame
@@ -18,6 +22,7 @@ const WALL = [0x5f4129, 0x7a5636], LINE = 0x3a2616, SHADE = 0.72;    // 坑壁(�
 
 const _now = ()=>TimeSystem.toTotalMinutes(TimeSystem.time);
 const _days = (id)=>DB.item(id)?.fish?.breed ?? 0;
+const _lakeKey = (id)=>`@${id}`;      // Pool.at 裡湖的倒數(魚的繁殖倒數＝魚 id)
 
 // 一格水的圖：水的圖塊照岸邊形狀切圓角、畫坑壁；同一種形狀共用一張
 function texOf(scene, mask, size)
@@ -104,18 +109,20 @@ class Pool
         this.keys = keys;
         this.sig = sig;
         this._has = new Set(keys);
-        this.at = {};       // 繁殖倒數的起點 {魚 id: 總分鐘}
+        this.at = {};       // 倒數的起點 {魚 id 或 '@湖': 總分鐘}
+        this.lakes = {};    // 這池裡的湖 {id: 分到幾條}(Pools._quota)
         this.size = mgr.map.map.tileWidth;
         this.layer = mgr.scene.add.container(0, 0).setDepth(DEPTH);
         this.top = mgr.scene.add.container(0, 0).setDepth(TOP);
         this.water = new FishWater({scene:mgr.scene, layer:this.layer, top:this.top, covered:(pt)=>!!mgr.cells.get(this._key(pt.x, pt.y))?.bridged, origin:()=>({x:0, y:0}),
                                     inside:(x, y, m)=>this._inside(x, y, m), randPt:(from)=>this._randPt(from),
                                     send:(...a)=>mgr.scene.events.emit(...a), onCatch:()=>this.update()});
-        this._masks = Object.fromEntries(keys.map(k=>[k, maskOf(n=>this._has.has(n), ...k.split(',').map(Number))]));
+        this._masks = Object.fromEntries(keys.map(k=>[k, maskOf(n=>this._has.has(n) || mgr.outside(n), ...k.split(',').map(Number))]));
         keys.forEach(k=>mgr.cells.get(k).setImg(texOf(mgr.scene, this._masks[k], this.size), CELL));
     }
 
     get cap() {return this.keys.length;}
+    get wild() {return this.keys.some(k=>this._mgr.cells.get(k).wild);}
     get count() {return this.water.fish.length;}
     get room() {return this.cap - this.count;}
     get cells() {return this.keys.map(k=>this._mgr.cells.get(k).root);}
@@ -161,8 +168,39 @@ class Pool
         return {x:(tx + 0.5)*s, y:(ty + 0.5)*s};
     }
 
-    // at＝從哪裡冒出來(不在水裡＝隨便一點)
-    add(id, at=null) {return this.water.spawn(id, at && this._inside(at.x, at.y) ? at : null);}
+    // at＝從哪裡冒出來(不在水裡＝隨便一點)；lake＝哪個湖補的(玩家放的沒有)
+    add(id, at=null, lake=undefined)
+    {
+        const f = this.water.spawn(id, at && this._inside(at.x, at.y) ? at : null);
+        f.lake = lake;
+        return f;
+    }
+
+    _lakeCount(id) {return this.water.fish.filter(f=>f.lake==id).length;}
+
+    // 湖第一次出現：直接放滿
+    seed(lake)
+    {
+        for(let n=this.lakes[lake] ?? 0; n>0 && this.room>0; n--)
+        {
+            const id = rollFish(this._mgr.lakes[lake].fish, _now());
+            if(id) {this.add(id, null, lake);}
+        }
+    }
+
+    // 湖補魚(整片一個倒數)
+    _restock()
+    {
+        const now = _now(), at = {};
+        for(const [lake, cap] of Object.entries(this.lakes))
+        {
+            const def = this._mgr.lakes[lake], n = this._lakeCount(lake), key = _lakeKey(lake);
+            const r = restock(n, Math.min(cap, n + Math.max(0, this.room)), this.at[key], now, def.respawn, t=>rollFish(def.fish, t));
+            r.born.forEach(id=>this.add(id, null, lake));
+            if(r.at!==undefined) {at[key] = r.at;}
+        }
+        this.at = at;
+    }
 
     // 放一條魚：滿了回傳 false
     stock(id, at)
@@ -175,9 +213,10 @@ class Pool
         return true;
     }
 
-    // 補算繁殖到現在(魚或格子變了、時間前進時叫)
+    // 補算繁殖／補魚到現在(魚或格子變了、時間前進時叫)
     update()
     {
+        if(this.wild) {this._restock(); return;}
         const now = _now();
         for(const id of breed(this.counts(), this.cap, this.at, now, _days))
         {
@@ -193,7 +232,8 @@ class Pool
         return Object.fromEntries(Object.entries(this.at).map(([id, at])=>[id, at + _days(id)*1440 - _now()]));
     }
 
-    fishIn(key) {return this.water.fish.filter(f=>this._key(f.g.x, f.g.y)===key).map(f=>f.id);}
+    // 存檔用：游在這格裡的魚 [id 或 [id, 湖]]
+    fishIn(key) {return this.water.fish.filter(f=>this._key(f.g.x, f.g.y)===key).map(f=>f.lake!==undefined && this.wild ? [f.id, f.lake] : f.id);}
 
     destroy()
     {
@@ -215,6 +255,10 @@ export default class Pools
         this.cells = new Map();     // key → com_pool
         this._list = [];
         this._loads = [];           // 讀檔帶來、還沒放進池子的 {key, fish, at}
+        this.lakes = {};            // Tiled 設定物件 id → waterdata.js 的 waterDef()
+        this.gone = new Set();      // Tiled 畫的水被填掉的格子
+        this._seen = new Set();     // 放過魚的湖(存檔記著，沒記的第一次進來放滿)
+        this._hold = false;
         const tick = ()=>this.list.forEach(p=>p.update());
         TimeSystem.register(tick);
         scene.events.once('shutdown', ()=>{
@@ -225,6 +269,45 @@ export default class Pools
     }
 
     get list() {this._rebuild(); return this._list;}
+
+    // 地圖的水建好、挖的水(runtime 存檔)還沒建之前先不分池，不然魚會少算、提早補
+    set hold(on) {this._hold = on;}
+
+    // 地圖外面那一圈當成水：河流到地圖邊不畫岸
+    outside(key) {return !this.map.isInside(...key.split(',').map(Number));}
+
+    // Tiled 畫的水：設湖的設定、讀存檔的填掉的格子；回傳每格的 {fish, at, bridge}
+    initWater(lakes)
+    {
+        const d = Record.game.scenes?.[this.scene._data.map]?._water;
+        this.lakes = lakes;
+        this.hold = true;
+        d?.gone?.forEach(k=>this.gone.add(k));
+        d?.seen?.forEach(id=>this._seen.add(String(id)));
+        return d?.cells ?? {};
+    }
+
+    // 存 Tiled 畫的水 scenes[地圖]._water＝{seen:[湖], gone:[格], cells:{格:{fish, at, bridge}}}；挖的水格自己存在 runtime
+    save()
+    {
+        if(this._hold) {return;}     // 還沒分池，別用空的蓋掉存檔
+        const cells = {};
+        for(const p of this.list)
+        {
+            const keys = p.keys.filter(k=>this.cells.get(k).wild);
+            keys.forEach((k, i)=>{
+                const fish = p.fishIn(k), d = {};
+                if(fish.length) {d.fish = fish;}
+                if(i===0 && Object.keys(p.at).length) {d.at = {...p.at};}
+                const c = this.cells.get(k);
+                if(c.bridged && !c.fixed) {d.bridge = true;}
+                if(Object.keys(d).length) {cells[k] = d;}
+            });
+        }
+        if(!this._seen.size && !this.gone.size && !Object.keys(cells).length) {return;}
+        const s = (Record.game.scenes ??= {})[this.scene._data.map] ??= {};
+        s._water = {seen:[...this._seen], gone:[...this.gone], cells};
+    }
 
     at(key) {return this.list.find(p=>p.has(key)) ?? null;}
 
@@ -242,6 +325,7 @@ export default class Pools
     _rebuild()
     {
         if(!this._dirty) {return;}
+        if(this._hold) {this.scene.events.once('update', this._rebuild, this); return;}
         this._dirty = false;
         const old = new Map(this._list.map(p=>[p.sig, p]));
         const fresh = [];
@@ -254,10 +338,11 @@ export default class Pools
             return p;
         });
 
+        this._quota();
         for(const p of old.values())
         {
             const to = fresh.filter(n=>n.keys.some(k=>p.has(k)));
-            this._move(p.water.fish.map(({id, g})=>({id, x:g.x, y:g.y, angle:g.angle})), to);
+            this._move(p.water.fish.map(({id, lake, g})=>({id, lake, x:g.x, y:g.y, angle:g.angle})), to);
             to.forEach(n=>this._joinAt(n, p.at));
             p.destroy();
         }
@@ -265,12 +350,34 @@ export default class Pools
         {
             const p = this._list.find(n=>n.has(key));
             if(!p) {continue;}
-            fish.filter(id=>DB.item(id)?.fish && p.room > 0).forEach(id=>p.add(id));     // 魚的 id 不見了(mod 拿掉)＝沒有這條
+            for(const f of fish)
+            {
+                const [id, lake] = Array.isArray(f) ? f : [f];
+                if(!DB.item(id)?.fish || p.room <= 0 || (lake!==undefined && !this.lakes[lake])) {continue;}     // 魚或湖的 id 不見了(mod、地圖改過)＝沒有這條
+                p.add(id, null, lake);
+            }
             this._joinAt(p, at);
         }
         this._loads = [];
+        for(const id of Object.keys(this.lakes))
+        {
+            if(this._seen.has(id)) {continue;}
+            this._seen.add(id);
+            this._list.forEach(p=>p.seed(id));
+        }
         this._list.forEach(p=>p.update());
         this.drawBridges();
+    }
+
+    // 每個湖的總條數照剩下的格數分給各池
+    _quota()
+    {
+        this._list.forEach(p=>{p.lakes = {};});
+        for(const [id, def] of Object.entries(this.lakes))
+        {
+            const ps = this._list.map(p=>({p, n:p.keys.filter(k=>this.cells.get(k).lake==id).length})).filter(e=>e.n);
+            shareCount(def.count, ps.map(e=>e.n)).forEach((c, i)=>{ps[i].p.lakes[id] = c;});
+        }
     }
 
     // 水格或橋變了：每格橋重挑圖(接法看四周)
@@ -279,7 +386,7 @@ export default class Pools
         const has = (k)=>this.cells.has(k), bridged = (k)=>!!this.cells.get(k)?.bridged;
         for(const [k, com] of this.cells)
         {
-            if(com.bridged) {com.setDeck(deckOf(this.scene, bridgeOf(has, bridged, ...k.split(',').map(Number)), this.map.map.tileWidth), CELL);}
+            if(com.bridged && !com.fixed) {com.setDeck(deckOf(this.scene, bridgeOf(has, bridged, ...k.split(',').map(Number)), this.map.map.tileWidth), CELL);}
         }
     }
 
@@ -290,9 +397,9 @@ export default class Pools
         const rest = fish.filter(f=>{
             const p = to.find(n=>n.has(n._key(f.x, f.y)));
             if(!p || p.room <= 0) {return true;}
-            p.add(f.id, f);
+            p.add(f.id, f, f.lake);
             return false;
         });
-        for(const f of rest) {to.find(n=>n.room > 0)?.add(f.id);}
+        for(const f of rest) {to.find(n=>n.room > 0)?.add(f.id, null, f.lake);}
     }
 }

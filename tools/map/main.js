@@ -18,12 +18,13 @@ import {storyLists} from '../common/storyform.js';
 import {rewriteStory, groupRenamer} from '../common/storyrename.js';
 import '../common/combo.js';
 import {checkStory} from '../../src/data/storycheck.js';
-import {resolveObject, joinPath, attachCaps} from '../../src/data/navgrid.js';
+import {resolveObject, joinPath, attachCaps, loadMap} from '../../src/data/navgrid.js';
 import * as TP from '../common/schedpos.js';
 import * as RT from '../common/schedroute.js';
 import {spotsOn, clashOf, occupyEl} from '../role/occupy.js';
 import {isRoleObj, roleObjs, placeOf, spriteOf, forgetSprites, SPRITE_HALF} from './roles.js';
 import {roleIssues, checkMapRoles, isPortObj, portIssue, isPrefabObj, prefabIssue, typeIssue, isReadObj, readIssue, FIG} from '../../src/data/mapcheck.js';
+import {isWaterObj, waterIssues} from '../../src/data/waterdata.js';
 import {buildPlan, hhmm, mod, parseAt} from '../../src/data/schedplan.js';
 import {daySegs} from '../role/schedbar.js';
 import '../common/splitter.js';
@@ -94,6 +95,7 @@ async function loadRefs()
     S.roles = await readJsonFile('role.json', {});
     S.prefabs = await readJsonFile('prefab.json', {});
     S.usages = await readJsonFile('usage.json', {});
+    S.waters = await readJsonFile('water.json', {});
     S.items = await readJsonFile('item.json', {});
     S.parts = await PT.readParts(S.assets.json).catch(() => ({}));
     const nav = S.nav = await readJsonFile('navgraph.json', {nodes: {}, edges: {}});
@@ -276,6 +278,7 @@ async function summarize(name)
     const dir = MV.dirOf(file);
     let roles = 0;
     const groups = [], issues = [], dots = [], named = {}, names = new Set(), ports = [];
+    let water = false;
     for (const l of map.layers ?? [])
     {
         if (l.type !== 'objectgroup') continue;
@@ -292,6 +295,7 @@ async function summarize(name)
             const o = attachCaps(resolveObject(raw, tpl), S.prefabs, S.usages);
             if (o.name) names.add(o.name);
             if (isPortObj(o)) ports.push(o);
+            if (isWaterObj(o)) water = true;
             if (isPrefabObj(o)) {const x = prefabIssue(o, S.prefabs); if (x) issues.push(`物件 ${o.id}：${x.msg}`);}
             {const x = typeIssue(o, S.usages); if (x) issues.push(`物件 ${o.id}：${x.msg}`);}
             if (isReadObj(o)) {const x = readIssue(o, S.prefabs, S.usages); if (x) issues.push(`物件 ${o.id}：${x.msg}`);}
@@ -306,6 +310,11 @@ async function summarize(name)
             for (const x of xs) issues.push(x.msg);
             dots.push({oid: o.id, rid, layer: l.name, x: root.x, y: root.y, level: xs.some(x => x.level === 'error') ? 'error' : xs.length ? 'warn' : null});
         }
+    }
+    if (water)
+    {
+        const d = await loadMap(name, MV.readJson);
+        for (const x of waterIssues(d, S.waters)) issues.push(`${x.id ? `物件 ${x.id}：` : ''}${x.msg}`);
     }
     return {roles, groups, issues, roleIssues: issues, dots, named, names, ports, tile: [map.tilewidth, map.tileheight]};
 }
@@ -1627,7 +1636,7 @@ addEventListener('keydown', (e) => {
 });
 SH.onSaved((file) => {
     if (!S.assets) return;
-    if (file === 'role.json' || file === 'prefab.json' || file === 'usage.json') act(loadRefs().then(() => resummarize(S.maps.map(m => m.name))).then(render));
+    if (file === 'role.json' || file === 'prefab.json' || file === 'usage.json' || file === 'water.json') act(loadRefs().then(() => resummarize(S.maps.map(m => m.name))).then(render));
     else if (['item.json', 'part.json'].includes(file)) act(loadRefs().then(render));
     else if (file === 'story.json') act(loadSpawns().then(renderRight));
     // template 改了（角色分頁改名）：快取全丟、整個重讀

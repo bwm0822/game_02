@@ -14,7 +14,12 @@ import Dummy from '../roles/dummy.js'
 import {T,dlog} from '../core/debug.js'
 import {playParticle} from '../core/particle.js'
 import {objTypes} from '../data/caps.js'
-import {footprint, bodyTiles} from '../data/navgrid.js'
+import {footprint, bodyTiles, W_BRIDGE} from '../data/navgrid.js'
+import {keyOf} from '../data/pooldata.js'
+import {assignLakes, waterObjTile, isWaterObj} from '../data/waterdata.js'
+import Pools from './pools.js'
+
+const WATER_PREFAB = 'pool-dug';
 
 // 不是 Fixture 的 class；其他(usage.json 的 key)都是 Fixture.of(type)
 const OTHER_CLASS = {pickup:Pickup, npc:Npc, point:Point, remains:Remains, dummy:Dummy};
@@ -85,7 +90,7 @@ class Map
 
             const roleTypes = new Set(['npc', ...DB.roleIds().map(id=>DB.role(id).type).filter(t=>OTHER_CLASS[t])]);
             let objs = map.createFromObjects(layer.name,
-                [...new Set([...objTypes(DB.usages()), ...roleTypes])].map(type=>({type, classType:Map.classOf(type)}))
+                [...new Set([...objTypes(DB.usages()), ...roleTypes])].filter(type=>type!=='water').map(type=>({type, classType:Map.classOf(type)}))
                     .filter(c=>!(scene.sandbox && roleTypes.has(c.type))));   // sandbox 的角色只有場景分頁自己放的
             objs.forEach((obj) => {obj.init_prefab?.()});
             layer.objects.forEach((obj)=>this._objParticle(scene, obj, objs));
@@ -130,25 +135,76 @@ class Map
 
         // tile 不可走(collide/weight=0)預設會擋視線，tile 的 block 屬性可明確覆寫
         // 可開墾＝最上層非空的 tile 有 till(圖層照 Tiled 順序由下往上，後面的蓋前面)
+        // 水格＝有 water 的 tile：記下底下地面的值，最後把圖塊拿掉、還原地面，換成物件(_createWater)；sandbox 不換，照圖塊畫
+        // 疊在水上的圖塊：那格還是水，圖塊一起拿掉改由水格畫——橋(tile 的 bridge)跟橋上面的＝橋面 decks，其他＝純裝飾 decor(屬性都不算)；不在水上＝一般地面
+        const water = {};
         map.layers.forEach((layer)=>{
             map.setLayer(layer.name);
             map.forEachTile((tile)=>{
-                if(tile && tile.index >= 0) {till[tile.y][tile.x] = !!tile.properties?.till;}
+                if(tile && tile.index >= 0)
+                {
+                    const {x,y} = tile, k = keyOf(x,y);
+                    const c = water[k];
+                    if(c)
+                    {
+                        c.layers.push(layer.name);
+                        if(!tile.properties?.water)
+                        {
+                            const {name, firstgid, total} = tile.tileset;
+                            (tile.properties?.bridge || c.decks.length ? c.decks : c.decor)
+                                .push({key:name, frame:total > 1 ? tile.index - firstgid : undefined, flipX:tile.flipX, flipY:tile.flipY, rotation:tile.rotation});
+                        }
+                    }
+                    else if(tile.properties?.water && !this.scene.sandbox) {water[k] = {x, y, layers:[layer.name], w:grid[y][x], b:block[y][x], t:till[y][x], decks:[], decor:[]};}
+                    till[y][x] = !!tile.properties?.till;
+                }
                 //let p = tile.tileset?.tileProperties[tile.index-1];
                 let p = tile?.properties;
                 if(p)
                 {
                     if(p.collide) {grid[tile.y][tile.x]=0;}
-                    else if(p.weight!=undefined) {grid[tile.y][tile.x]=p.weight;}
-                    const blk = p.block ?? (p.collide ? true : p.weight!=undefined ? p.weight===0 : undefined);
+                    else if(p.bridge || p.weight!=undefined) {grid[tile.y][tile.x]=p.weight ?? W_BRIDGE;}
+                    const blk = p.block ?? (p.collide ? true : p.bridge ? false : p.weight!=undefined ? p.weight===0 : undefined);
                     if(blk!==undefined) {block[tile.y][tile.x] = blk ? 1 : 0;}
                 }
             });
         });
 
+        for(const {x, y, layers, w, b, t} of Object.values(water))
+        {
+            layers.forEach(l=>map.removeTileAt(x, y, true, false, l));
+            grid[y][x] = w;
+            block[y][x] = b;
+            till[y][x] = t;
+        }
+        this._water = water;
+
         this.graph = new Graph(grid,{diagonal:diagonal});
         this.blockGrid = block;
         this.tillGrid = till;
+    }
+
+    // Tiled 畫的水(docs/fishing.md「湖泊／河流」)：每格建成跟挖的水池一樣的水格，type water 的設定物件決定那片水的魚、能不能填平
+    _createWater(scene, map, mapName)
+    {
+        const keys = Object.keys(this._water);
+        if(!keys.length) {return;}
+        const objs = map.objects.filter(l=>!l.name.startsWith('@')).flatMap(l=>l.objects).filter(isWaterObj).map(o=>{
+            const [tx, ty] = waterObjTile(o, map.tileWidth, map.tileHeight);
+            return {id:o.id, tx, ty, props:Utility.getProps(o)};
+        });
+        const {lakes, lakeOf, issues} = assignLakes(keys, objs, DB.waters());
+        issues.forEach(i=>dlog(T.WARN)(`[water] ${mapName} 物件 ${i.id}：${i.msg}`));
+        const pools = Pools.of(scene), cls = Map.classOf('pool');
+        const saved = pools.initWater(lakes);
+        for(const k of keys)
+        {
+            const {decks, decor} = this._water[k];
+            if(decks.length) {pools.gone.delete(k);}       // 填平之後地圖才加了橋：照地圖的
+            if(pools.gone.has(k)) {continue;}
+            const p = this.tileToWorld(...k.split(',').map(Number));
+            new cls(scene, p.x, p.y - map.tH_half).init_water({prefab:WATER_PREFAB, lake:lakeOf[k], data:saved[k], decks, decor});
+        }
     }
 
     // 體型圖：每格＝身體左下格放在這裡時，整個身體(往右 tw、往上 th)的最大 weight，有牆或出界＝0
@@ -242,6 +298,7 @@ class Map
 
         // 6) 繪製 object layer
         this._createObjectLayer(scene, map, mapName);
+        this._createWater(scene, map, mapName);
         this._mapParticle(scene, map);
     }
     

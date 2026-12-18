@@ -6,7 +6,7 @@
 // pfAxis＝pf 參數裡相對錨點的座標 {名字: 'x'|'y'}：場景分頁搬錨點時跟著零件一起挪（沒寫的值當預設值，預設沒寫＝0）
 // acts＝元件登記的動作 id（GM.*，工具的左鍵動作下拉照它列；改了元件的 _setAct 要一起改，fixture.mjs 會比對）；pfActs＝有 prefab 時元件不登記，動作由 prefab 的 acts 管
 // side＝站哪裡施作：'lr'＝只站佔格的左右（動畫才逼真），左右都站不了＝不能做（不退回上下）
-export const ENUM = {prefab:'PrefabId', role:'RoleId', item:'ItemId', map:'MapName', particle:'ParticleId'};
+export const ENUM = {prefab:'PrefabId', role:'RoleId', item:'ItemId', map:'MapName', particle:'ParticleId', water:'WaterId'};
 // prefab 參數的特殊型別：toolcat＝item.json 的 cat_sub 之一、yield＝{id: item.json 的 id, count}
 export const PF_TYPE = {toolcat:'toolcat', yield:'yield'};
 
@@ -33,11 +33,8 @@ export const CAPS = {
     lamp:     {act:true, lab:'燈', acts:['turn_on', 'turn_off'], pfActs:true, props:{lit:'bool', color:['int', 0xffaa00], radius:['int', 200], lamp_on:'string', lamp_off:'string',
                dir:'float', arc:['float', 360], soft:['float', 0.2]}},   // flicker_i/r/xy/hz 不列（光源零件在 prefab 設，要用手動加）
     well:     {act:true, lab:'水井', acts:['drink', 'fill']},
-    scoop:    {act:true, lab:'舀水', acts:['fill']},      // 池塘、挖的水池：只能裝水
-    // 魚種表 fish:[{id, w, time?}] 也寫在 prefab 最上層，但不列在 pf(場景分頁沒有這種表單，手寫 prefab.json)；水面＝hoverPoly
-    fish:     {act:true, lab:'釣魚', acts:['fish'], pf:{shadows:['int', 3], respawn:['int', 120]},
-               pfDes:{shadows:'同時有幾條魚影（預設 3）', respawn:'釣走一條後過幾分鐘（遊戲時間）補回來（預設 120）'}},
-    pool:     {act:true, lab:'養魚池', acts:['fish', 'stock', 'bridge', 'unbridge', 'bury']},      // 挖的水池的一格，相鄰的合成一池(manager/pools.js)
+    scoop:    {act:true, lab:'舀水', acts:['fill']},      // 水格(湖泊、河流、挖的水池)：只能裝水
+    pool:     {act:true, lab:'養魚池', acts:['fish', 'stock', 'bridge', 'unbridge', 'bury']},      // 一格水(Tiled 畫的湖泊／河流、挖的水池)，相鄰的合成一池(manager/pools.js)
     manu:     {act:true, lab:'製作', acts:['craft']},
     board:    {act:true, lab:'委託板', acts:['board'], pf:{org:'string'}, pfDes:{org:'屬於哪個組織（org.json 的 id）；不填＝org.json 第一個'}},
     farm:     {act:true, lab:'種植', acts:['reap', 'sow', 'water', 'fert'], side:'lr', pf:{cropY:['int', -8]}, pfAxis:{cropY:'y'},
@@ -56,6 +53,8 @@ export const OTHER_PROPS = {
     pickup: {id:ENUM.item, count:['int', 1], q:'int'},
     npc:    {id:ENUM.role, respawn:'int'},
     point:  {},
+    // 湖泊／河流的設定(docs/fishing.md)：不建成物件，點在哪片水上就管哪片；water＝water.json 的範本，其他選填蓋掉範本(數字 0＝照範本)
+    water:  {water:ENUM.water, count:'int', respawn:'int', bury:'bool'},
 };
 
 // 一起出現的共用成員（用到一個就整組列）

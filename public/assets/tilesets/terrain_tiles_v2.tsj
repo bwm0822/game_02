@@ -309,6 +309,25 @@
                 }]
         }, 
         {
+         "id":153,
+         "properties":[
+                {
+                 "name":"block",
+                 "type":"bool",
+                 "value":false
+                }, 
+                {
+                 "name":"water",
+                 "type":"bool",
+                 "value":true
+                }, 
+                {
+                 "name":"weight",
+                 "type":"int",
+                 "value":0
+                }]
+        }, 
+        {
          "id":158,
          "properties":[
                 {

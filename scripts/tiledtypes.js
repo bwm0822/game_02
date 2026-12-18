@@ -34,6 +34,7 @@ export function enumValues()
         [ENUM.item]: sorted(Object.keys(readJson('json/item.json'))),
         [ENUM.map]: sorted(walk(path.join(ASSETS, 'maps'), '.json').map(f => f.slice(0, -5))),
         [ENUM.particle]: sorted(Object.keys(readJson('json/particle.json'))),
+        [ENUM.water]: sorted(Object.keys(readJson('json/water.json'))),
     };
 }
 

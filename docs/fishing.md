@@ -1,34 +1,21 @@
 # 釣魚
 
-2026-12-15 完成（取代 `fishing-plan.md`）。由三塊組成：**持續動作** `COM_Busy`（通用）、**點位置瞄準** `COM_Aim`（通用）、**水域** `COM_Fish`（池塘那一側）。測試：`scripts/test/busy.mjs`、`scripts/test/fish.mjs`。
+2026-12-15 完成（取代 `fishing-plan.md`）。由三塊組成：**持續動作** `COM_Busy`（通用）、**點位置瞄準** `COM_Aim`（通用）、**水**＝一格一格的水格 `COM_Pool`（Tiled 畫的湖泊／河流 §5、自己挖的水池 §6，2026-12-18 取代一整塊的池塘 `pond-01`／`COM_Fish`）。測試：`scripts/test/busy.mjs`、`fish.mjs`、`water.mjs`、`pool.mjs`。
 
 ## 1. 玩起來
 
-1. 左鍵點池塘（預設動作 `fish`）＝走到岸邊的互動點（prefab `pts`）。手上或包包要有魚竿（item `cat_sub` 有 `rod`），沒有＝訊息 `_fish_need_rod`。
+1. 左鍵點水（預設動作 `fish`）＝走到岸邊（靠岸的格子＝它旁邊，湖心＝離玩家＋點的位置最近的 8 個岸邊挑一個）。手上或包包要有魚竿（item `cat_sub` 有 `rod`），沒有＝訊息 `_fish_need_rod`。
 2. 包包裡的魚竿自動暫拿（`hold()`，收竿時放回去），手上已經拿著就直接用。進入瞄準：以玩家為中心畫拋竿範圍圓（魚竿 `rod.range` 格），落點白＝可以（範圍內且在水面）、紅＝不行；右鍵／Esc 取消。
 3. 點水面＝揮竿（先借 `anim_melee`）、浮標＋釣線，進入持續動作：回合照 `rod.speed` 自動跑（村民照常走、時間照常過）。
 4. 每回合：還沒魚上門 → 離浮標 `NOTICE`（56px）內最近的魚影擲骰注意（機率 `NOTICE_P`×(1−距離/NOTICE)，貼著 25%）→ 游過去 → 試探 1～2 下（浮標點一下）→ 每回合照魚的 `fish.bite` 擲骰咬鉤。
 5. 咬鉤：回合停住、浮標沉、頭上 ❗、訊息 `_fish_bite`，**真實時間** `fish.window` ms 內點畫面任何地方＝拉竿：
-   - 釣到：魚進包包（`_fish_get`），那條魚影消失，`respawn` 分鐘（遊戲時間）後補一條
+   - 釣到：魚進包包（`_fish_get`），那條魚影消失（湖泊照再生週期補，挖的水池不補）
    - 沒點：`_fish_escape`，魚快速游開，釣魚結束
 6. 中斷：釣魚中（沒在咬鉤）點畫面／右鍵／Esc＝收竿；受傷、進入戰鬥、有敵對角色察覺自己＝自動收竿（`_fish_stop`）。存檔前一定先收竿，釣魚狀態不存檔。
 
 ## 2. 資料
 
-**usage.json**：`"pond": {"caps": ["fish", "scoop"], "defAct": "fish"}`（`scoop`＝可以裝水，`COM_Scoop`，井的 `COM_Well` 繼承它；`ORDER` 裡裝水排在釣魚前面，所以要寫 `defAct`）；自己挖的水池 `pool` 見 §6。
-
-**caps.js `CAPS.fish`**：`act:true`，prefab 參數（`pf`）：
-
-| 參數 | 預設 | 說明 |
-|---|---|---|
-| `shadows` | 3 | 同時幾條魚影 |
-| `respawn` | 120 | 釣走一條後幾分鐘（遊戲時間）補回來 |
-
-**魚種表**寫在 prefab 最上層 `fish:[{id, w, time?}]`（item id、權重、`time` 選填 `day`／`night`，白天＝6～18 點）。**不放 `CAPS.pf`**：場景分頁不認得這種型別會變成文字框、存檔時可能蓋掉，先手寫 prefab.json。
-
-**水面範圍**＝prefab 的 `hoverPoly`（相對錨點），沒有＝`zone` 方框。`root.inWater(pt)` 回答世界座標的點在不在水上。
-
-**prefab.json `pond-01`**：4×3 格水（`terrain_tiles_v2:153`）、錨點在水面上緣中間、`hoverPoly` 切角八邊形、岸邊 14 個 `pts`；放在 `m_04x06` 的 `obj` 層（錨點格 (54, 6)）。
+**usage.json**：`"pool": {"caps": ["pool", "scoop"], "defAct": "fish"}`（`scoop`＝可以裝水，`COM_Scoop`，井的 `COM_Well` 繼承它；`ORDER` 裡裝水排在釣魚前面，所以要寫 `defAct`）。湖泊的魚種、數量寫在 water.json，見 §5。
 
 **item.json**：
 - 魚竿 `fishing_rod`：`CAT_EQUIP`、`cat_sub:["rod"]`、`rod:{range, speed}`（拋竿範圍格數、釣魚中每回合 ms）；竿頭＝`equip.tip`（噴發點，道具通用，魚竿圖上的比例 `[u,v]`，沒寫＝`[0.5,0]` 上緣中間；2026-12-17 從 `rod.tip` 搬過來，道具編輯器填數字、試穿分頁拖點）；釣線每幀從竿頭（`root.itemTip(id, tip)`＝手上那件道具圖上一點的世界座標）畫到浮標
@@ -62,13 +49,55 @@
 - `GameScene`：AIM 時移動＝`aimHover(pt)`（游標 `fish`／禁止）、左鍵＝`aimPick(pt)`（不合格不做事）、右鍵／Esc＝`aimCancel()`；`_aiming()`＝技能瞄準或 AIM；`save()` 先 `aimCancel()`
 - 跟技能瞄準分開：只看距離＋`valid`，不看格子能不能站
 
-## 5. 水域 `COM_Fish`（Fixture 的 `fish` 能力）
+## 5. 湖泊／河流（Tiled 畫的水，2026-12-18）
 
-- 魚影怎麼游、怎麼釣（拋竿、浮標、咬鉤、收竿）在 `src/core/fishwater.js` 的 `FishWater`，池塘跟挖的水池共用；水域只提供範圍 `inside()`、隨便一點 `randPt()`、釣走之後 `onCatch()`。`COM_Fish` 只剩池塘自己的：水面多邊形、魚種表、重生
-- 魚影：Graphics 橢圓＋尾巴，放在 `root.putUnder()` 的容器裡（水面零件上面），照真實時間在水面內慢慢游（離邊 `MARGIN` px），出生時照魚種表＋現在時間抽種類
-- 擲骰走 `com.water._roll()`（測試換成固定值；不要動 `Math.random`，Phaser 的 texture UUID 會撞名）
-- 重生：`TimeSystem.register()` 每分鐘檢查＋釣魚中每回合也檢查；場景 shutdown 時取消註冊
-- 存讀：只在有魚還沒補回來時存 `{fish:{n, respawns}}`（剩幾條＋每條補回的時間），種類下次進地圖重抽
+**怎麼做一個湖**：
+1. 在**獨立的圖層**（疊在地面上面，地面不要擦掉）用 `terrain_tiles_v2` 的 153 號水圖塊塗。上下左右相連＝同一片（斜角不算），同一層可以畫很多片。
+2. 物件層放一個 **Class＝`water`** 的點在那片水的任一格上，`water` 下拉選範本；`count`／`respawn`／`bury` 選填，蓋掉範本（數字 0 或沒寫＝照範本；範本能填、這片不能填＝`bury` 要明確存成 false，沒存進去就勾一次再取消）。每片水各放一個。
+
+**畫橋**（2026-12-18）：水照樣畫滿，再上面開一個圖層，用 `bridge_wood` tileset 的圖塊塗過去。tileset 屬性只要 `bridge:true`（沒寫 `weight`＝`navgrid.js` 的 `W_BRIDGE` 2），想加石橋就另外做 tileset 標同一個屬性。
+- 疊在水上＝那格還是水（不切開湖、魚從底下過），多一片橋面、玩家跟 NPC 都走得過去（路網也算，改完要更新路網）；塗在陸地上＝一般地面。
+- 不能拆、填平、裝水、釣魚，也不能把竿拋在上面；玩家可以用木板從旁邊接著蓋，自己蓋的才能拆。
+- 圖塊畫什麼就顯示什麼（翻轉、旋轉也照著，同一格可以疊好幾層橋圖塊）；不存檔，照地圖建；填平過的格子後來在地圖上加了橋＝變回水＋橋。
+- `bridge_wood.png`（6×3 格）：左 3×3＝轉角、T 字、十字（後兩種中間是一塊正方形大木板），右邊＝單排橫／直、寬橋的兩側邊跟中間。
+- 程式：`map.js` `_createGraph()` 記下 `decks`、`COM_Pool` 的 `root.fixBridge(decks)`（`com.fixed`）、`waterTiles()`。
+
+**水上的裝飾**（2026-12-18）：疊在水上面的圖塊除了橋都是**純裝飾**（荷葉、蘆葦…），那格還是水：
+- 不切開湖，釣魚、拋竿、裝水、蓋橋、填平、通行都照普通的水；圖塊自己的 `weight`／`collide`／`block`／`till` 在水上不算。石塊也一樣當裝飾（要不要擋以後再說）。
+- 由那格水自己畫（depth 0.55：魚影上面、橋面下面），蓋橋蓋住、拆橋露出來，填平一起不見，不存檔。塗在橋圖塊上面的＝跟橋面一起畫（例如橋上的地毯）。
+- 要做小島就**把水圖塊擦掉**；把可開墾的地面（`till`）塗在水上，地圖檢查會警告（石板路之類沒有 `till` 的抓不到）。
+- 同一格疊兩層水＝當一層。程式：`map.js` 的 `decor`、`COM_Pool` 的 `root.setDecor()`、`navgrid.js` `buildGrid()`、`waterTiles()`。
+
+**範本 `public/assets/json/water.json`（手寫來源檔）**：`{<id>: {fish:[{id, w, time?}], count, respawn, bury}}`
+
+| 欄位 | 說明 |
+|---|---|
+| `fish` | 魚種表：`id`＝item.json 有 `fish` 的道具、`w`＝權重、`time`＝`day`（6～18 點）／`night`，沒寫＝整天。只能在範本改 |
+| `count` | 整片水最多幾條（不超過格數） |
+| `respawn` | 再生週期：不滿時**整片共用一個倒數**，每幾分鐘（遊戲時間）補 1 條 |
+| `bury` | 能不能用鏟子填平 |
+
+**規則**：
+- 動作：釣魚、裝水、蓋橋、觀察；不能放魚。`bury` 才有「填平」：一次 1 格，永久變陸地，可以再挖回來。
+- 沒放設定物件的水＝沒魚、不能填的普通水（釣魚只提示 `_pool_no_fish`）。
+- 填成兩片：設定沿用，總條數照格數分（`shareCount()`）。
+- 玩家在旁邊挖水池接上＝併入湖：不繁殖、不能放魚，湖的上限不變，養的魚留在裡面；自己挖的格子隨時能填。
+- 挖通兩個湖：魚混在一起游，各補各的魚、各有各的上限，能不能填照那格原本的湖。
+- 河流到地圖邊不畫岸；相鄰兩張地圖的魚各算各的。
+- NPC 背景走的路網一律把水當牆（圖塊 `weight:0`），玩家蓋的橋不影響。
+
+**程式**：
+- 圖塊屬性（`terrain_tiles_v2.tsj` 153）：`water:true`、`weight:0`（工具、路網當牆）、`block:false`（不擋視線，不寫的話 `weight:0` 會被當成高牆）。
+- `map.js` `_createGraph()`：圖塊有 `water`＝水格（上面疊什麼都還是水），把圖塊拿掉、權重／視線／開墾還原成底下地面的；`_createWater()` 每格建一個 `Fixture.of('pool')`（prefab `pool-dug`，`init_water()`：`bb.wild`、`bb.lake`＝設定物件 id）。sandbox（場景分頁）不轉，照圖塊畫。
+- `src/data/waterdata.js`（純函式，遊戲跟檢查共用）：`waterDef()`、`assignLakes()`（哪片水歸哪個物件）、`restock()`、`rollFish()`、`shareCount()`、`waterIssues()`／`checkWaters()`。
+- `pools.js`：含任何 Tiled 水格的池＝`wild`，`update()` 走 `_restock()` 不走 `breed()`；魚記 `lake`；`_quota()` 每次分池重算各池的上限；地圖的水建好、挖的水（runtime）還沒建之前 `hold` 不分池。
+- 存檔：`scenes[地圖]._water = {seen:[放過魚的湖], gone:[填掉的格], cells:{格:{fish:[id 或 [id, 湖]], at, bridge}}}`，在 `GameScene.save()` 整張圖一起寫，水格自己不存 runtime。
+- 檢查（地圖分頁 ⚠、`node scripts/maps.js`）：範本不存在＝錯誤；設定不在水上、同一片水兩個設定（用第一個）、水底下沒有地面、地面塗在水上＝警告。地圖分頁只查有設定物件的地圖，`scripts/maps.js` 全查。
+- 效能：600 格的湖，每幀程式時間跟空地一樣（約 8ms）、重新分池幾 ms。
+
+**魚影**（`src/core/fishwater.js` 的 `FishWater`，一池一份）：
+- Graphics 橢圓＋尾巴，照真實時間在水裡慢慢游（離邊 `MARGIN` px）
+- 怎麼釣（拋竿、浮標、咬鉤、收竿）也在這裡；擲骰走 `pool.water._roll()`（測試換成固定值；不要動 `Math.random`，Phaser 的 texture UUID 會撞名）
 - 對外：`root.inWater(pt)`、`root.fishShadows`（`[{id, size, x, y}]` 世界座標，測試用）
 
 ## 6. 挖水池（自己養魚，2026-12-18）
@@ -81,7 +110,7 @@
 5. 同種 ≥2 條而且有空位，每 `fish.breed` 天多一條（生魚 2、鯉魚 3、鯰魚 5，不用餵）。滿了或不足兩條＝倒數取消，恢復後重新算。離開地圖、快轉會補算。
 6. 右鍵「填平」一次 1 格（要鏟子）：裝得下直接填，裝不下先問，確定後多的魚消失。四面都是水的那格不能填；釣魚中不能填。填平後恢復原地，可以再挖或開墾。
 7. 接起來＝魚合在一起、同種倒數取比較快的；斷成兩池＝照魚的位置分，擠不下的移到另一邊，倒數兩邊沿用。
-8. 蓋橋（2026-12-18）：右鍵水格 →「蓋橋」，用 1 片木板 `plank` 蓋 1 格，要從岸邊或另一格橋接出去。橋下還是水：同一池、照樣算 1 條魚的位置，魚從底下游過去。左鍵點橋＝走上去；右鍵只有「拆橋」（木板還回來）、觀察。橋上有人或有道具不能拆；要先拆橋才能填平；拋竿不能落在橋上。只有挖的水池能蓋，`pond-01` 是一整塊的物件，不行。
+8. 蓋橋（2026-12-18）：右鍵水格 →「蓋橋」，用 1 片木板 `plank` 蓋 1 格，要從岸邊或另一格橋接出去。橋下還是水：同一池、照樣算 1 條魚的位置，魚從底下游過去。左鍵點橋＝走上去；右鍵只有「拆橋」（木板還回來）、觀察。橋上有人或有道具不能拆；要先拆橋才能填平；拋竿不能落在橋上。湖泊／河流也能蓋。
 
 **資料**：usage `pool`（`["pool","scoop"]`、`defAct:"fish"`）、prefab `pool-dug`（`weight:-1`＝牆但不擋視線）。每格水是一個 runtime 物件，Tiled 也可以直接擺（`templates/prefabs/pool-dug.tj`）。
 
@@ -106,7 +135,6 @@
 
 | 用途 | 現在 | 之後 |
 |---|---|---|
-| 池塘水面 | `terrain_tiles_v2:153` 拼 4×3 | 畫一張池塘圖 |
 | 魚影 | Graphics 半透明深色橢圓 | 魚剪影圖 |
 | 浮標、釣線 | Graphics 紅白圓點、白線 | 浮標圖 |
 | 鯉魚、鯰魚 icon | `icons:259`（同 raw_fish） | 每種魚一張 icon |
@@ -118,5 +146,4 @@
 
 - 魚餌（等製作系統）
 - NPC 釣魚（作息 `do:"fish"`）
-- Tiled 畫的河（讓水格子也能回答 `inWater()`，釣魚程式不用改）
-- 場景分頁的魚種表表單（工具歸主人）
+- water.json 的編輯分頁（目前手寫）

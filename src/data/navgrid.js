@@ -7,6 +7,7 @@ import {capsOf, usageOf} from './caps.js';
 
 export const W_BLOCK = 1000;       // 同 GM.W.BLOCK
 export const W_ITEM = 1000;        // 同 View 預設 weight
+export const W_BRIDGE = 2;         // 橋的圖塊(tileset 屬性 bridge)沒寫 weight：走得過去，又不會被當成空地(同玩家蓋的橋)
 export const W_DOOR = 20;          // 同 GM.W.DOOR
 
 const num = (v)=>v==null||v==='' ? null : Number(v);
@@ -125,7 +126,7 @@ export function objectWeight(o)
     if(o.caps?.includes('door')) {return W_DOOR;}    // 關著的門 NPC 撞到會打開(COM_Door)，路網當成可通行
     if(o.props.weight!=null) {return num(o.props.weight);}
     if(o.pf?.weight!=null) {return num(o.pf.weight);}     // Tiled 屬性＞prefab＞預設(同 ItemView)
-    if(o.type==='point' || o.type==='pickup' || o.type==='npc') {return 0;}
+    if(o.type==='point' || o.type==='pickup' || o.type==='npc' || o.type==='water') {return 0;}
     return W_ITEM;
 }
 
@@ -169,15 +170,17 @@ export function buildGrid(map, tilesets, objs)
     const grid = Array.from({length:rows}, ()=>new Array(cols).fill(1));
     const lut = tileLut(map, tilesets);
 
+    const water = new Set();
     for(const layer of map.layers)
     {
         if(layer.type!=='tilelayer') {continue;}
         decodeLayer(layer).forEach((gid,i)=>{
             const p = lut[gid];
-            if(!p) {return;}
+            if(!p || (water.has(i) && !p.bridge)) {return;}     // 疊在水上的，除了橋都是裝飾
+            if(p.water) {water.add(i);}
             const tx = i % cols, ty = Math.floor(i / cols);
             if(p.collide) {grid[ty][tx]=0;}
-            else if(p.weight!=null) {grid[ty][tx]=p.weight;}
+            else if(p.bridge || p.weight!=null) {grid[ty][tx]=p.weight ?? W_BRIDGE;}
         });
     }
 

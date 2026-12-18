@@ -8,7 +8,7 @@
  "margin":0,
  "name":"prefabs",
  "spacing":0,
- "tilecount":35,
+ "tilecount":34,
  "tiledversion":"1.11.0",
  "tileheight":245,
  "tiles":[
@@ -131,12 +131,6 @@
          "image":"..\/textures\/prefabs\/prefab-stove-01.png",
          "imagewidth":64,
          "imageheight":64
-        }, 
-        {
-         "id":20,
-         "image":"..\/textures\/prefabs\/prefab-pond-01.png",
-         "imagewidth":128,
-         "imageheight":96
         }, 
         {
          "id":21,

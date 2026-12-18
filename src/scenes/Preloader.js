@@ -73,6 +73,7 @@ export class Preloader extends Scene
         this.load.json('work', 'json/work.json');
         this.load.json('usage', 'json/usage.json');
         this.load.json('recipe', 'json/recipe.json');
+        this.load.json('water', 'json/water.json');
         this.load.json('org', 'json/org.json');
         this.load.json('request', 'json/request.json');
         this.load.json('navgraph', 'json/navgraph.json');

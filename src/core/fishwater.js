@@ -1,7 +1,7 @@
 import DB from '../data/db.js'
 
 //--------------------------------------------------
-// 一片水裡的魚：魚影(照真實時間慢慢游，純外觀)＋釣魚(docs/fishing.md)；池塘(com_fish.js)、挖的水池(manager/pools.js)共用
+// 一片水裡的魚：魚影(照真實時間慢慢游，純外觀)＋釣魚(docs/fishing.md)；manager/pools.js 一池一份
 //  座標一律相對 origin()(世界座標)；由水域提供：
 //   layer           放魚影、浮標、釣線的 container(原點要在 origin)
 //   inside(x,y,m)   點在水裡、離水邊至少 m

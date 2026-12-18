@@ -10,7 +10,7 @@ const PRE = `const gs = d.game.scene.getScene('GameScene'), map = gs.map, pl = d
     const cell = (i, j) => d.objs().find(g => g.usage === 'pool' && map.worldToTile(g.x, g.y + 16).join() === [O[0] + i, O[1] + j].join());
     const water = (i, j) => {const p = at(i, j); return map.addRuntime('pool', p.x, p.y - 16, {prefab:'pool-dug'});};
     const now = () => d.TimeSystem.toTotalMinutes(d.TimeSystem.time);
-    const sum = () => [...new Set(d.objs().filter(g => g.usage === 'pool').map(g => g.pool))].map(p => p.count + '/' + p.cap).sort().join(' ');
+    const sum = () => [...new Set(d.objs().filter(g => g.usage === 'pool' && !g.bb.wild).map(g => g.pool))].map(p => p.count + '/' + p.cap).sort().join(' ');
     const ids = (p) => p.water.fish.map(f => f.id).sort().join();
     const stand = (i, j) => {pl.removeWeight(); const p = at(i, j); pl.x = p.x; pl.y = p.y; pl.addWeight(); pl.updateDepth();};
     const wait = ms => new Promise(r => setTimeout(r, ms));`;
@@ -124,7 +124,7 @@ run('水池', async t => {
     t.eq('釣魚中不能填', await ev(`return await cell(0, 0).bury(pl);`), false);
     const bag = await ev(`return pl.queryItem(i => d.DB.item(i.id).fish).reduce((s, i) => s + i.count, 0);`);
     await ev(`const w = cell(0, 0).pool.water; w._roll = () => 0; w.fish[0].g.setPosition(w._angler.x + 15, w._angler.y);`);
-    await t.waitFor(d => !!d.objs().find(g => g.usage === 'pool').pool.water._angler?.biting, {what:'咬鉤'});
+    await t.waitFor(d => !!d.objs().find(g => g.usage === 'pool' && !g.bb.wild).pool.water._angler?.biting, {what:'咬鉤'});
     await ev(`pl.busyClick({x:0, y:0});`);
     await t.waitFor(d => d.GM.player.sta === 'idle', {what:'釣完'});
     t.eq('釣一條少一條', [await ev(`return sum();`), await ev(`return pl.queryItem(i => d.DB.item(i.id).fish).reduce((s, i) => s + i.count, 0);`) - bag].join(), '4/5,1');

@@ -1,0 +1,132 @@
+// Tiled 畫的水（湖泊、河流）的規則（純函式，docs/fishing.md「湖泊／河流」）：哪些格子是水、設定物件管哪一片、補魚；遊戲、scripts/maps.js、地圖分頁共用
+import {decodeLayer} from './navgrid.js'
+import {keyOf, components} from './pooldata.js'
+
+export const isWaterObj = (o)=>o.type==='water';
+
+const COUNT = 3, RESPAWN = 120;
+const DAY = [6, 18];    // 白天的小時 [起, 迄)
+
+// 設定物件的屬性＋water.json 範本 → {fish, count, respawn, bury}；count／respawn 沒寫或 0＝照範本，範本不存在＝null
+export function waterDef(props, waters)
+{
+    const tpl = waters?.[props.water];
+    if(!tpl) {return null;}
+    return {fish:tpl.fish ?? [], count:props.count > 0 ? props.count : tpl.count ?? COUNT,
+            respawn:props.respawn > 0 ? props.respawn : tpl.respawn ?? RESPAWN, bury:!!(props.bury ?? tpl.bury)};
+}
+
+// 每片水歸哪個設定物件：keys＝水格、objs＝[{id, tx, ty, props}]
+//  回傳 {lakes:{id: waterDef}, lakeOf:{水格 key: id}, issues:[{id, level, msg}]}；同一片水有兩個＝用第一個
+export function assignLakes(keys, objs, waters)
+{
+    const lakes = {}, lakeOf = {}, issues = [], used = new Map();
+    const comps = components(keys);
+    for(const {id, tx, ty, props} of objs)
+    {
+        const add = (level, msg)=>issues.push({id, level, msg});
+        const comp = comps.find(c=>c.includes(keyOf(tx, ty)));
+        if(!comp) {add('warn', `水域設定不在水上（格 ${tx},${ty}）`); continue;}
+        if(used.has(comp)) {add('warn', `這片水已經有設定（物件 ${used.get(comp)}），這個不算`); continue;}
+        const def = waterDef(props, waters);
+        if(!def) {add('error', props.water ? `water.json 沒有「${props.water}」` : '水域設定沒選範本（water）'); continue;}
+        used.set(comp, id);
+        lakes[id] = def;
+        comp.forEach(k=>{lakeOf[k] = id;});
+    }
+    return {lakes, lakeOf, issues};
+}
+
+// 設定物件在哪一格（點＝點本身、有大小＝中心）
+export const waterObjTile = (o, tw=32, th=32)=>[Math.floor((o.x + (o.width ?? 0)/2) / tw), Math.floor((o.y + (o.height ?? 0)/2) / th)];
+
+// 地圖的水格 {key: 底下有沒有地面}：有 water 屬性的圖塊，上面再疊什麼（橋、裝飾）都還是水（同 Map._createGraph()）；covered＝收集上面疊了地面（till）的水格
+export function waterTiles(map, tilesets, covered=new Set())
+{
+    const props = {}, tills = new Set();
+    map.tilesets.forEach((ts, i)=>(tilesets[i]?.tiles ?? []).forEach(t=>{
+        const on = (name)=>t.properties?.some(p=>p.name===name && p.value);
+        if(on('water')) {props[ts.firstgid + t.id] = true;}
+        if(on('till')) {tills.add(ts.firstgid + t.id);}
+    }));
+    const out = {};
+    if(!Object.keys(props).length) {return out;}
+    const ground = new Set();
+    for(const layer of map.layers)
+    {
+        if(layer.type!=='tilelayer') {continue;}
+        decodeLayer(layer).forEach((gid, i)=>{
+            if(!gid) {return;}
+            const k = keyOf(i % map.width, Math.floor(i / map.width));
+            if(k in out) {if(tills.has(gid)) {covered.add(k);}}
+            else if(props[gid]) {out[k] = ground.has(k);}
+            else {ground.add(k);}
+        });
+    }
+    return out;
+}
+
+// 一張地圖的水域檢查：d＝navgrid 的 loadMap()；回傳 [{id（物件，整張圖的問題沒有）, level, msg}]
+export function waterIssues(d, waters)
+{
+    const covered = new Set(), tiles = waterTiles(d.map, d.tilesets, covered), keys = Object.keys(tiles);
+    const objs = d.objs.filter(isWaterObj).map(o=>{const [tx, ty] = waterObjTile(o, d.map.tilewidth, d.map.tileheight); return {id:o.id, tx, ty, props:o.props};});
+    const out = assignLakes(keys, objs, waters).issues;
+    const bare = keys.filter(k=>!tiles[k]);
+    if(bare.length) {out.push({level:'warn', msg:`${bare.length} 格水底下沒有地面（如 ${bare[0]}），岸邊圓角、填平後會露出黑底；水要畫在地面上面的圖層`});}
+    if(covered.size) {out.push({level:'warn', msg:`${covered.size} 格地面塗在水上（如 ${[...covered][0]}），還是會當成水；要做小島請擦掉水圖塊`});}
+    return out;
+}
+
+// water.json 本身：魚種要是 item.json 的魚
+export function checkWaters(waters, items)
+{
+    const out = [];
+    for(const [id, w] of Object.entries(waters))
+    {
+        for(const f of w.fish ?? [])
+        {
+            if(!items[f.id]?.fish) {out.push(`water.json ${id}：「${f.id}」不是 item.json 的魚（沒有 fish）`);}
+            if(f.time && !['day', 'night'].includes(f.time)) {out.push(`water.json ${id}：time「${f.time}」只能是 day／night`);}
+        }
+        for(const k of ['count', 'respawn']) {if(w[k]!==undefined && !(w[k] > 0)) {out.push(`water.json ${id}：${k} 要大於 0`);}}
+    }
+    return out;
+}
+
+// 湖斷成好幾片時總條數照格數分（最大餘數法）：cells＝每片的格數；加起來不超過 count 也不超過格數
+export function shareCount(count, cells)
+{
+    const sum = cells.reduce((s, n)=>s+n, 0), total = Math.min(count, sum);
+    if(!sum) {return cells.map(()=>0);}
+    const out = cells.map(n=>Math.floor(total*n/sum));
+    const rest = cells.map((n, i)=>({i, r:total*n/sum - out[i]})).sort((a, b)=>b.r - a.r || a.i - b.i);
+    for(let i=0, left=total - out.reduce((s, n)=>s+n, 0); i<left; i++) {out[rest[i].i]++;}
+    return out;
+}
+
+// 照魚種表＋時間（總分鐘）抽一種；沒有這個時段的魚＝null
+export function rollFish(list, t, rnd=Math.random)
+{
+    const h = Math.floor(t/60) % 24, now = h >= DAY[0] && h < DAY[1] ? 'day' : 'night';
+    const pool = list.filter(f=>!f.time || f.time===now);
+    let r = rnd() * pool.reduce((s, f)=>s + (f.w ?? 1), 0);
+    for(const f of pool) {if((r -= f.w ?? 1) < 0) {return f.id;}}
+    return pool[0]?.id ?? null;
+}
+
+// 補魚：整片共用一個倒數，不滿才倒數，每 respawn 分鐘補一條，滿了停；roll(t)＝那個時間抽到的魚（null＝這輪沒補到）
+//  at＝這輪從哪個總分鐘開始（沒在倒數＝undefined）；回傳 {born:[id], at}
+export function restock(n, cap, at, now, respawn, roll)
+{
+    const born = [];
+    while(n < cap)
+    {
+        at ??= now;
+        if(at + respawn > now) {return {born, at};}
+        at += respawn;
+        const id = roll(at);
+        if(id) {born.push(id); n++;}
+    }
+    return {born, at:undefined};
+}
