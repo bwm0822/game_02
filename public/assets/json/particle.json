@@ -49,7 +49,7 @@
     "frequency": 100,
     "lifespan": {
       "min": 300,
-      "max": 500
+      "max": 400
     }
   },
   "fire-burst": {

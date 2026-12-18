@@ -412,16 +412,20 @@
                 "burning",
                 "campfire",
                 "ember",
+                "fert-pour",
                 "fire-burst",
                 "fire-charge",
                 "forge-fire",
                 "forge-smoke",
                 "inn-smoke",
                 "rain",
+                "reap-burst",
+                "seed-pour",
                 "smoke",
                 "sword-1-sword-fire",
                 "sword-fire",
-                "torch-fire"
+                "torch-fire",
+                "water-pour"
             ],
             "valuesAsFlags": false
         },
