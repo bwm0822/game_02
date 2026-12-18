@@ -109,29 +109,11 @@ export class COM_Farm extends Com
         return [can, all.length > 0, water, eq.includes(can)];
     }
 
-    // 拿著 id(inHand＝本來就在手上，不然暫拿；null＝空手)面向這格播 anim，hit 那一刻做 apply()(回傳成不成功)，手收回來才放下；
-    // hit 前被打斷＝不做，播不了動畫(沒有手腕、沒這個動畫)＝直接做。期間 sta＝ACTION：點畫面、下指令都不理
-    async _use(taker, id, anim, apply, {inHand=false}={})
+    // 面向這格做動作(com_anim 的 anim_use)，hit 那一刻做 apply()
+    _use(taker, id, anim, apply, opts)
     {
-        const bb = taker.bb, pos = this.ctx.root.pos;
-        if(bb.sta === GM.ST.ACTION) {return false;}
-        const sta = bb.sta;
-        bb.sta = GM.ST.ACTION;
-        const putDown = inHand ? null : taker.hold?.(id);
-        try
-        {
-            taker.face?.(pos);
-            const can = !!(taker.anim_play && taker.view?.wrist && DB.anim(anim));
-            if(can && !await taker.anim_play(anim, pos)) {return false;}
-            const ok = !!this.ctx.root.scene && apply();
-            if(can) {await taker.anim_done?.();}
-            return ok;
-        }
-        finally
-        {
-            putDown?.();
-            if(bb.sta === GM.ST.ACTION) {bb.sta = sta;}
-        }
+        const {root} = this.ctx, run = ()=>!!root.scene && apply();
+        return taker.anim_use ? taker.anim_use(root, id, anim, run, opts) : run();
     }
 
     // 播種：seed＝種子 id，拿著種子袋抖一抖，扣 taker 1 個

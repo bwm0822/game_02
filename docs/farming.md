@@ -21,7 +21,7 @@
 
 ### 播種／澆水／施肥／收成的動作（2026-12-18）
 
-四個共用 `COM_Farm._use(taker, id, anim, apply)`：面向這格、暫拿道具（`root.hold()`，手上本來就有的不用）→ 播 `anim.json` → **hit 那一刻**才扣道具、改狀態、發訊息（`apply()`）→ `root.anim_done()` 手收回來才放下。
+四個共用玩家的 `root.anim_use(target, id, anim, apply, {inHand})`（`COM_Anim`，果樹／蘑菇的採集也用它）：面向這格、暫拿道具（`root.hold()`，手上本來就有的不用）→ 播 `anim.json` → **hit 那一刻**才扣道具、改狀態、發訊息（`apply()`）→ `root.anim_done()` 手收回來才放下。
 
 | 動作 | 拿 | 動畫 | 粒子（動畫的 `fx`） | 音效（動畫的 `sfx`） |
 |---|---|---|---|---|

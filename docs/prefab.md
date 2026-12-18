@@ -143,7 +143,7 @@
 | usage | 參數（預設） | 行為 |
 |---|---|---|
 | `chop`（砍） | `tool`（item.json 的 `cat_sub`，沒寫＝不用工具）、`hits`（1）、`drop:{id,count}`、`respawn`（60 分） | 沒工具＝訊息；有在背包沒裝備＝暫時拿著砍；砍 `hits` 下倒，`drop` 掉在旁邊地上；倒下 grid 還在（還是站旁邊） |
-| `harvest`（摘） | `yield:{id,count}`（必填）、`times`（1）、`respawn`（60 分） | 每摘一次 `yield` 直接進背包，摘 `times` 次採完 |
+| `harvest`（摘） | `yield:{id,count}`（必填）、`times`（1）、`respawn`（60 分） | 每摘一次播空手拔的動作（`anim.json` 的 `reap`，跟種田收成同一個，`root.anim_use()`），拔起來那一刻 `yield` 進背包（滿了掉地上），摘 `times` 次採完；手往側面伸＝只站左右（`CAPS.harvest.side:'lr'`，左右都擋住＝採不到，`node scripts/maps.js` 會警告） |
 | `mine`（挖礦，2026-12-15） | 同 `chop` | 同 `chop`（`COM_Mine extends COM_Chop`，換動作 `mine`／訊息「敲了」；碎掉整個移除、不佔格，`removed`＋`respawnAt` 進地圖時重生），見 [mining.md](mining.md) |
 
 - **外觀**：look 固定 `full`（長滿）／`empty`（採完），元件 `root.setLook()` 切；零件沒寫 look＝兩種都在。沒有 `empty` 的零件（蘑菇）採完就整個看不到。採完拿掉動作、zone 不能點（`setZone(false)`）。

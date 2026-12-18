@@ -18,7 +18,7 @@ export const CAPS = {
     mine:     {act:true, lab:'挖礦', needLooks:['full'], pf:{tool:PF_TYPE.toolcat, hits:['int', 1], drop:PF_TYPE.yield, respawn:['int', 60]},
                pfDes:{tool:'要哪一類工具才能挖（item.json 的 cat_sub）；包包裡有但沒裝備，會自動拿出來用；不填＝空手也能挖',
                       hits:'敲幾下才碎（預設 1）', drop:'敲碎時掉在地上的道具＋數量', respawn:'敲碎後過幾分鐘（遊戲時間）長回來（預設 60）'}},
-    harvest:  {act:true, lab:'採集', needLooks:['full'], pf:{yield:PF_TYPE.yield, times:['int', 1], respawn:['int', 60]},
+    harvest:  {act:true, lab:'採集', side:'lr', needLooks:['full'], pf:{yield:PF_TYPE.yield, times:['int', 1], respawn:['int', 60]},
                pfDes:{yield:'每摘一次得到的道具＋數量（必填）', times:'長滿時能摘幾次（預設 1），摘完變成 empty', respawn:'摘完後過幾分鐘（遊戲時間）再長滿（預設 60）'}},
     read:     {act:true, pre:true, lab:'閱讀', props:{text:'string', title:'string'}},
     bed:      {act:true, lab:'床', pf:{sleepX:'int', sleepY:'int'}, pfAxis:{sleepX:'x', sleepY:'y'},

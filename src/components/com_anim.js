@@ -250,6 +250,34 @@ export class COM_Anim extends Com
     // 目前這段動畫整個播完(收回結束或被打斷)；沒在播＝馬上
     _done() {return this._run?.done ?? Promise.resolve();}
 
+    // 拿著 id(inHand＝本來就在手上，不然暫拿；null＝空手)面向 target(GameObject) 播 anim，hit 那一刻做 apply()(回傳成不成功)，手收回來才放下；
+    // hit 前被打斷＝不做，播不了動畫(沒有手腕、沒這個動畫)＝直接做。期間 sta＝ACTION：點畫面、下指令都不理，
+    // 而且排到 target 前面(果樹的 depth 比站旁邊的人大，伸過去的手會被樹蓋住)
+    async _use(target, id, anim, apply, {inHand=false}={})
+    {
+        const {root, bb} = this.ctx, pos = target.pos;
+        if(bb.sta === GM.ST.ACTION) {return false;}
+        const sta = bb.sta;
+        bb.sta = GM.ST.ACTION;
+        const putDown = inHand ? null : root.hold?.(id);
+        try
+        {
+            root.face?.(pos);
+            if(target.depth >= root.depth) {root.setDepth(target.depth + 0.5);}
+            const can = !!(root.view?.wrist && DB.anim(anim));
+            if(can && !await root.anim_play(anim, pos)) {return false;}
+            const ok = apply();
+            if(can) {await root.anim_done();}
+            return ok;
+        }
+        finally
+        {
+            putDown?.();
+            if(!this._dead) {root.updateDepth?.();}
+            if(bb.sta === GM.ST.ACTION) {bb.sta = sta;}
+        }
+    }
+
     _ondead()
     {
         this._idle(false);
@@ -279,6 +307,7 @@ export class COM_Anim extends Com
         root.anim_play = this._play.bind(this);
         root.anim_end = this._end.bind(this);
         root.anim_done = this._done.bind(this);
+        root.anim_use = this._use.bind(this);
 
         // 3.註冊(event)給其他元件或外部呼叫
         root.on(GM.EVT.ONDEAD, this._ondead.bind(this));

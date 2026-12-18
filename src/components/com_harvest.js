@@ -5,13 +5,14 @@ import TimeSystem from '../systems/time.js'
 import AudioManager from '../manager/audio.js'
 import Local from '../infra/local.js'
 const _tag = 'harvest';
+const REAP_ANIM = 'reap';
 
 //--------------------------------------------------
 // 類別 : 元件(component)
 // 功能 : 可採集的 prefab 物件(usage harvest／chop／mine，docs/prefab.md「植物」)，採完進入耗盡狀態，定時重生
 //  外觀＝prefab 的 look：full(長滿)／empty(採完)；採集進度自己存，look 不存(root.saveLook=false)
 //  參數寫在 prefab(caps.js 的 CAPS[].pf)：
-//    harvest：yield {id,count}＝每摘一次得到、times＝能摘幾次(預設 1)、respawn＝幾分鐘長回來(預設 60)
+//    harvest：空手拔(anim.json 的 reap，同種田的收成)，yield {id,count}＝每摘一次得到、times＝能摘幾次(預設 1)、respawn＝幾分鐘長回來(預設 60)
 //    chop   ：tool＝要的工具 cat_sub、hits＝砍幾下(預設 1)、drop {id,count}＝倒下掉在地上、respawn
 //--------------------------------------------------
 function _lab(id) {return DB.item(id)?.lab || id;}
@@ -45,24 +46,33 @@ export class COM_Harvest extends Com
         root.setLook(on ? 'empty' : 'full');
     }
 
-    async _take(taker)
+    // 摘一次：進 taker 包包(滿了掉地上)，摘完 times 次＝採完
+    _pick(taker)
     {
-        const {send} = this.ctx;
+        const {root, send, dropItem} = this.ctx;
+        if(!root.scene || this._harvested) {return false;}
         const y = this._p.yield;
-        AudioManager.harvest();
         if(y)
         {
-            taker.receive?.({id:y.id, count:y.count ?? 1});
+            const count = y.count ?? 1;
+            const remain = taker.receive?.({id:y.id, count}) ?? count;
+            if(remain > 0) {dropItem?.({id:y.id, count:remain});}
             send('msg', '_harvest_get'.lab({item:_lab(y.id)}));
         }
-        return --this._cur <= 0;
+        if(--this._cur <= 0) {this._finish();}
+        return true;
+    }
+
+    _finish()
+    {
+        this._setHarvested(true);
+        this.ctx.root.save();
     }
 
     async _onAct(taker)
     {
-        if(!await this._take(taker)) {return;}
-        this._setHarvested(true);
-        this.ctx.root.save();
+        const pick = ()=>this._pick(taker);
+        return taker.anim_use ? taker.anim_use(this.ctx.root, null, REAP_ANIM, pick) : pick();
     }
 
     //------------------------------------------------------
@@ -117,6 +127,8 @@ export class COM_Chop extends COM_Harvest
     get act() {return GM.CHOP;}
     get _max() {return this._p.hits ?? 1;}
     get _hitMsg() {return '_harvest_chop';}
+
+    async _onAct(taker) {if(await this._take(taker)) {this._finish();}}
 
     async _take(taker)
     {
