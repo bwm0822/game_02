@@ -289,6 +289,27 @@ run('fit', async t => {
         F.undo();
         fire('item.json|sword-1|equip.wristF.x', '');
         out.wristOfs.push('wristF' in swEq(), 'wristB' in swEq());
+        // 身體／武器十字：身體＝自己的支點、武器＝加位移；選武器後沒有能改的那件＝鎖住，拖了不寫身體
+        {
+            const body = () => JSON.stringify(rogue().wristF), b0 = body();
+            fire('item.json|sword-1|equip.wristF.x', '5');
+            document.querySelector('#view .dragmode [data-drag=weapon]').click();
+            await F.drawPreview();
+            const wx = F.geo.pts.wristF.x;
+            document.querySelector('#view .dragmode [data-drag=body]').click();
+            await F.drawPreview();
+            out.crossAt = [F.geo.pts.wristF.x === rogue().wristF.x, wx - F.geo.pts.wristF.x];
+            document.querySelector('#view .dragmode [data-drag=weapon]').click();
+            const keep = S.slots.CAT_WEAPON;
+            S.slots.CAT_WEAPON = undefined; S.cur = 'CAT_HELMET'; F.render();
+            await F.drawPreview();
+            const cv = document.querySelector('#pv canvas'), rc = cv.getBoundingClientRect(), g = F.geo, p = g.pts.wristF;
+            const at = (d) => ({clientX: rc.left + (g.vc.x + g.rig.x + p.x + d) * g.K, clientY: rc.top + (g.vc.y + g.rig.y + p.y + d) * g.K, pointerId: 1, bubbles: true});
+            cv.dispatchEvent(new PointerEvent('pointerdown', at(0))); cv.dispatchEvent(new PointerEvent('pointermove', at(4))); cv.dispatchEvent(new PointerEvent('pointerup', at(4)));
+            out.crossAt.push(body() === b0, !!document.querySelector('#view .dragnone'));
+            S.slots.CAT_WEAPON = keep; S.cur = 'CAT_WEAPON'; F.render();
+            fire('item.json|sword-1|equip.wristF.x', '');
+        }
         document.querySelector('#view .dragmode [data-drag=body]').click();
         S.cur = 'CAT_HELMET'; F.render();
 
@@ -727,6 +748,7 @@ run('fit', async t => {
     t.eq('部位標共用幾個角色', r.shared, `（共用 ${r.rogueN} 個角色）`);
     t.eq('支點：只填 x 補 y、拖十字寫 body、undo、清空刪掉、三列', JSON.stringify(r.pivot), JSON.stringify(['{"x":3,"y":0}', '{"x":2,"y":5}', false, false, 3]));
     t.eq('支點 a：武器跟著轉、清空 a 只刪 a', JSON.stringify(r.rotA), JSON.stringify([90, '{"x":-13,"y":20,"a":90}', '{"x":-13,"y":20}']));
+    t.eq('身體／武器十字：各畫各的位置、沒東西可改時鎖住不寫身體', JSON.stringify(r.crossAt), JSON.stringify([true, 5, true, true]));
     t.eq('武器手腕位移：寫 equip、武器跟著移、兩列、拖十字寫武器、脖子不動、清空刪掉', JSON.stringify(r.wristOfs), JSON.stringify(['{"x":5}', 5, 2, '{"x":2,"y":3}', false, true, '{"x":5,"a":90}', '{"x":-13,"y":20}', false, false]));
     t.eq('噴發點：沒勾不畫、勾了在預設位置、拖寫 equip.tip 跟著游標、一筆 undo', JSON.stringify(r.tip), JSON.stringify([0, true, true, false, true, true, false]));
     t.eq('畫布上的部件不理滑鼠：游標不變、點拖不選不改；表格列選身體、點空白不取消',

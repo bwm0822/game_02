@@ -38,6 +38,22 @@ export function drawCross(g, k, pt, px, {on = false, locked = false} = {})
     g.restore();
 }
 
+// 手持道具的手腕位移：身體支點 b →（虛線）→ 實際手腕 r；十字畫在其中一端，另一端畫空心小圈（item＝十字在 r）；沒位移不畫
+export function drawOffset(g, k, b, r, px, item)
+{
+    if (b.x === r.x && b.y === r.y) return;
+    const o = item ? b : r;
+    g.save();
+    g.globalAlpha = 0.8;
+    g.lineWidth = px;
+    g.strokeStyle = PIVOT_COLOR[k];
+    g.setLineDash([3 * px, 2 * px]);
+    g.beginPath(); g.moveTo(b.x, b.y); g.lineTo(r.x, r.y); g.stroke();
+    g.setLineDash([]);
+    g.beginPath(); g.arc(o.x, o.y, 4 * px, 0, Math.PI * 2); g.stroke();
+    g.restore();
+}
+
 // 噴發點 equip.tip＝道具圖上一點 [u,v]（原圖比例，沒寫＝上緣中間，同遊戲 RoleView._itemTip）：p＝部件（x/y/a/scale/ox/oy），fw/fh＝圖片大小
 export const TIP_DEF = [0.5, 0];
 export const TIP_COLOR = '#4de0ff';

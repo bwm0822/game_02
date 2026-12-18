@@ -86,7 +86,7 @@ const SEX_NAMES = {m: '限男', f: '限女'};
 const sexKey = () => {const s = role()?.sex; return s && s !== 'm' ? s : null;};
 const equipOf = (id) => equipFor(items()[id]?.equip, role()?.sex, items()[id]?.sex);
 const bodyId = () => role()?.body;
-// 實際的支點＝body 的支點＋手持道具的手腕位移（武器 equip.wristF／wristB＋道具格它那隻手的，男女共用，同遊戲 heldOf）；支點表跟拖 body 十字改的是 bodyPivot
+// 實際的支點＝body 的支點＋手持道具的手腕位移（武器 equip.wristF／wristB＋道具格它那隻手的，男女共用，同遊戲 heldOf）；支點表跟選「身體」拖的十字是 bodyPivot
 const slotItems = () => SLOTS.map(([cat]) => items()[S.slots[cat]]).filter(Boolean);
 const heldEquip = () => heldOf(slotItems(), CAT);
 // 畫得出來的手持道具：道具格跟武器搶同一隻手就不畫（遊戲裡擋著不能一起裝）
@@ -103,8 +103,10 @@ const wristKeys = () => {const id = wristId(); return id && slotOf(items()[id]) 
 const bodyPivot = (k) => pivotOf(partFor(parts(), role(), 'body'), k);
 const rigNow = () => rigOf(partFor(parts(), role(), 'body'));
 const pivot = (k) => pivotOf(partFor(parts(), role(), 'body'), k, heldEquip());
-// 擺放分頁拖青／橘十字改武器（或道具）的位移（脖子鎖住）；沒有時照身體
+// 擺放分頁拖青／橘十字改武器（或道具）的位移（脖子鎖住）；選了道具但目前沒有能改的那件＝什麼都不能拖，不可以退回去改身體
 const dragWeapon = () => S.dragW && !!wristId();
+// 十字畫在哪：改身體＝身體自己的支點、改道具＝加了位移的實際手腕
+const crossAt = (k) => S.dragW ? pivot(k) : bodyPivot(k);
 const r1 = (v) => Math.round(v * 10) / 10;
 const r4 = (v) => Math.round(v * 1e4) / 1e4;
 
@@ -497,16 +499,17 @@ function pivotTable()
         return h('tr', null,
             h('td', {class: 'k', style: `color:${PIVOT_COLOR[k]}`}, PIVOT_NAMES[k]),
             h('td', null, k),
-            ['x', 'y', 'a'].map(c => h('td', null, numInput('part.json', pid, [...base, c], String(cur[c]), {after: fill(c)}))),
+            ['x', 'y', 'a'].map(c => h('td', {class: 'bodyp'}, numInput('part.json', pid, [...base, c], String(cur[c]), {after: fill(c)}))),
             wcells(k));
     };
     const dragTab = (w, text) => h('button', {class: 'tab' + (!!S.dragW === w ? ' sel' : ''), dataset: {drag: w ? 'weapon' : 'body'},
-        disabled: w && !wid, title: w && !wid ? '武器格沒有東西（選道具格＝改道具的）' : '', onclick: () => {S.dragW = w; render();}}, text);
+        disabled: w && !wid, title: !w ? '十字＝身體自己的支點（part.json，所有用這個身體的角色）' : wid ? `十字＝身體支點＋${wn}偏移後的手腕，只寫 ${wid} 的 equip（item.json）；手跟著${wn}走，身體的數字不變` : '武器格沒有東西（選道具格＝改道具的）', onclick: () => {S.dragW = w; render();}}, text);
     return [
         h('div', {class: 'title'}, `支點（body ${pid}，男女共用；畫布上拖十字也可以；a＝靜止角度；掛在上面的部位、裝備數字相對支點，會跟著一起移動、轉）`
             + (wid ? `；${wn}欄＝${wid} 的手腕位移 equip.${wristKeys().join('／')}，疊在 body 支點上、男女共用（選道具格改道具的、其他格改武器的）` : '')),
-        h('div', {class: 'dragmode'}, h('span', {class: 'dim'}, '拖十字改：'), dragTab(false, '身體'), dragTab(true, wid ? wn : '武器')),
-        h('table', {class: 'fit pivots'}, h('tr', null, ['支點', '', 'x', 'y', 'a', ...(wid ? [`${wn} x`, `${wn} y`, `${wn} a`] : [])].map(t => h('th', null, t))), PIVOTS.map(row)),
+        h('div', {class: 'dragmode'}, h('span', {class: 'dim'}, '拖十字改：'), dragTab(false, '身體'), dragTab(true, wid ? wn : '武器'),
+            S.dragW && !wid && h('span', {class: 'warn dragnone'}, '⚠ 目前沒有能改的武器／道具，十字鎖住（選道具格，或切回「身體」）')),
+        h('table', {class: `fit pivots ${S.dragW ? 'onitem' : 'onbody'}`}, h('tr', null, ['支點', '', 'x', 'y', 'a', ...(wid ? [`${wn}偏移 x`, `${wn}偏移 y`, `${wn}偏移 a`] : [])].map((t, i) => h('th', {class: i > 4 ? 'wrist' : i > 1 ? 'bodyp' : ''}, t))), PIVOTS.map(row)),
     ];
 }
 
@@ -979,10 +982,11 @@ async function drawPreview()
     else if (!isAnim)
     {
         // 擺放分頁：body 的三個支點（有勾顯示的）畫成十字，可以拖；往上的白點是旋轉把手；滑過（或拖著）的那個變粗
-        const pts = Object.fromEntries(PIVOTS.map(k => [k, pivot(k)]));
+        const pts = Object.fromEntries(PIVOTS.map(k => [k, crossAt(k)]));
         const hds = Object.fromEntries(PIVOTS.map(k => [k, HD.crossHandle(pts[k])]));
         const live = drag?.k ?? hover;
         if (S.doc['part.json'].data[bodyId()]) local(() => {
+            for (const k of PIVOTS) if (show[k]) HD.drawOffset(g, k, bodyPivot(k), pivot(k), px, S.dragW);
             for (const k of PIVOTS) if (show[k]) HD.drawCross(g, k, pts[k], px, {on: k === live, locked: !dragKeys().includes(k)});
         });
         geo = {vc: gvc, K, flip, rig, pts, hds, tips};
@@ -1026,7 +1030,7 @@ function onDown(e)
 
 // 擺放分頁拖 body 的支點十字：寫基準（不分男女）；切到武器時拖的是武器 equip 的手腕位移（男女共用，脖子不能拖）
 // 拖十字＝移位置、拖白點＝轉角度 a（Shift 吸 15°）
-const dragKeys = () => dragWeapon() ? wristKeys() : PIVOTS;
+const dragKeys = () => !S.dragW ? PIVOTS : wristId() ? wristKeys() : [];
 // 噴發點優先（點小、疊在道具上）；k＝'tip:<cat>'
 function pivotHit(l)
 {

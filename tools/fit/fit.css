@@ -38,6 +38,8 @@ table.fit select { min-width: 160px; }
 tr.partrow.sel { background: #2c2f36; }
 tr.partrow.sel td.k { color: #ffd700; }
 .dragmode { display: flex; gap: 4px; align-items: center; margin: 4px 0; }
+.pivots.onbody th.bodyp, .pivots.onitem th.wrist { color: #ffd700; }
+.pivots.onbody td.wrist, .pivots.onitem td.bodyp { opacity: 0.45; }
 .animbar, .animprops { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; margin-bottom: 8px; }
 .animbar label, .animprops label { display: inline-flex; align-items: center; gap: 4px; }
 .animbar input.aid { width: 120px; }
