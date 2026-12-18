@@ -29,10 +29,11 @@ function paint(name, rects, objs = [], bridges = [])
     return d;
 }
 const waterObj = (id, tx, ty, water) => ({id, name: '', type: 'water', point: true, x: tx*32 + 16, y: ty*32 + 16, width: 0, height: 0, rotation: 0, visible: true, properties: [{name: 'water', type: 'string', value: water}]});
-const boatObj = (id, tx, ty) => ({id, template: '../../templates/prefabs/boat-01.tj', x: tx*32 - 8, y: ty*32 + 32 + 4});
+const boatObj = (id, tx, ty) => ({id, template: '../../templates/prefabs/boat-01.tj', x: tx*32 - 8, y: ty*32 + 32 + 10});
 
 const PRE = `const gs = d.game.scene.getScene('GameScene'), map = gs.map, pl = d.GM.player, EN = d.GM.EN;
     const at = (x, y) => map.tileToWorld(x, y), my = () => map.worldToTile(pl.x, pl.y).join();
+    const hull = () => pl.list.filter(o => o.visible && /^boat/.test(o.texture?.key ?? '')).map(o => o.texture.key + (o.flipX ? '<' : '')).join();
     const cell = (x, y) => d.objs().find(g => g.usage === 'pool' && map.worldToTile(g.x, g.y + 16).join() === x + ',' + y);
     const boats = () => d.objs().filter(g => g.usage === 'boat').map(g => map.worldToTile(g.x, g.y - 16).join()).sort().join(' ');
     const boat = () => d.objs().find(g => g.usage === 'boat');
@@ -51,7 +52,7 @@ run('船', async t => {
     const mk = cells => {const data = new Array(25).fill(0); cells.forEach(([x, y]) => {data[y*5 + x] = 1;}); return {map: {width: 5, height: 5, tilewidth: 32, tileheight: 32, tilesets: [{firstgid: 1}], layers: [{type: 'tilelayer', data}]}, tilesets: ts, objs: []};};
     const a = mk([[2, 4], [3, 4], [0, 4]]), b = mk([[1, 1]]);
     t.eq('地圖檢查：邊界的水對面不是水＝警告（角落不算）', (await edgeIssues('a', a, W, async () => b)).map(i => i.msg).join('|'), '1 格水流到「b」，但對面不是水（如 3,4 → 2,1），船划不過去');
-    const ob = (x) => ({id: 7, type: 'boat', caps: ['boat'], pf: prefabs['boat-01'], gid: 1, x: x*32 - 8, y: 4*32 + 36, width: 48, height: 24, props: {prefab: 'boat-01'}});
+    const ob = (x) => ({id: 7, type: 'boat', caps: ['boat'], pf: prefabs['boat-01'], gid: 1, x: x*32 - 8, y: 4*32 + 42, width: 48, height: 46, props: {prefab: 'boat-01'}});
     t.eq('地圖檢查：船不在水上＝警告', [waterIssues({...a, objs: [ob(2)]}, {}), waterIssues({...a, objs: [ob(1)]}, {})].map(l => l.filter(i => i.id).map(i => i.msg).join()).join('|'), '|船不在水上（格 1,4）');
 
     // ---- 遊戲 ----
@@ -76,7 +77,7 @@ run('船', async t => {
     t.eq('沒上船：水過不去', await ev(`return path(12, 12);`), 'none');
     t.eq('左鍵船＝走過去坐上去', await ev(`pl.cmd({ent: boat(), act: 'sail'}); await until(() => pl.sailing); await wait(100); return [my(), boats(), pl.sta, pl.bb.tile.water].join('|');`), '10,12||idle|true');
     await shot('sail');
-    t.eq('船圖：後片在身體後面、前片蓋住腳', await ev(`const k = pl.list.map(o => o.texture?.key ?? (o === pl.view ? 'view' : '')).filter(k => /boat|view/.test(k)); return k.join();`), 'boat-back,view,boat-front');
+    t.eq('船圖：後片在身體後面、前片蓋住腳', await ev(`const k = pl.list.filter(o => o.visible).map(o => o.texture?.key ?? (o === pl.view ? 'view' : '')).filter(k => /boat|view/.test(k)); return k.join();`), 'boat-back,view,boat-front');
     t.eq('坐在船上：佔的是水面，不進陸地的圖', await ev(`return [map.getWeight(at(10, 12)), map.waterTaken(10, 12)].join();`), '0,true');
     t.eq('船上點水面＝划過去、觀察以外的左鍵讓給划船', await ev(`return [cell(12, 12).act, cell(12, 12).walkOver, await go(12, 12), pl.sailing].join('|');`), '|true|12,12|true');
     t.eq('橋擋船：要繞過最下面那格水', await ev(`const p = path(16, 12).split(' '); return [p.includes('14,15'), p.some(k => /^14,1[0-4]$/.test(k)), p.at(-1)].join();`), 'true,false,16,12');
@@ -88,16 +89,33 @@ run('船', async t => {
     t.eq('橋當碼頭：從橋上上船、下到橋上', await ev(`pl.cmd({ent: boat(), act: 'sail'}); await until(() => pl.sailing && pl.sta === 'idle'); await go(13, 12); const r = [await go(14, 12), pl.sailing, boats()];
         pl.cmd({ent: boat(), act: 'sail'}); await until(() => pl.sailing && pl.sta === 'idle'); return [...r, my()].join('|');`), '14,12|false|13,12|13,12');
 
+    // ---- 船頭方向 ----
+    const UP = 'boat-up-back,boat-up-front', DOWN = 'boat-down-back,boat-down-front', LEFT = 'boat-back<,boat-front<', RIGHT = 'boat-back,boat-front';
+    await ev(`await go(12, 12);`);
+    t.eq('船頭：上、下、左、右照划的方向；斜的看左右', await ev(`const r = [];
+        for (const [x, y] of [[12, 11], [12, 12], [11, 12], [12, 12], [11, 11], [12, 10]]) {await go(x, y); r.push(hull());} return r.join('|');`),
+        [UP, DOWN, LEFT, RIGHT, LEFT, RIGHT].join('|'));
+    await ev(`await go(11, 12); await go(11, 11);`);
+    await shot('up');
+    t.eq('只是轉身：船頭不變', await ev(`pl.face(at(16, 11)); const a = hull(); pl.face(at(8, 11)); return a === hull() && a;`), UP);
+    t.eq('下船：船保持朝上停著（走上岸那一步不轉）', await ev(`await go(10, 12); await go(10, 11); await go(9, 11); return [pl.sailing, boats(), boat().getLook()].join('|');`), 'false|10,11|u');
+    await shot('park');
+    await t.gotoMap('m/m_04x06');
+    t.eq('換地圖回來還是朝上、再上船從朝上開始', await ev(`const a = boat().getLook(); stand(9, 11); pl.cmd({ent: boat(), act: 'sail'}); await until(() => pl.sailing && pl.sta === 'idle'); return [a, hull()].join('|');`), 'u|' + UP);
+    await ev(`await go(10, 12); await go(10, 13);`);
+    await shot('down');
+    await ev(`await go(13, 12);`);
+
     // ---- 船上做事 ----
     await t.give('fishing_rod', 1);
     t.eq('船上能釣魚', await ev(`const c = cell(12, 12); await c.aEmit('fish', pl); const s = pl.sta; pl.aimCancel(); return s;`), 'aim');
     t.eq('船上被打退：只退到水面，後面是橋＝不動', await ev(`const foe = {x: at(12, 12).x, y: at(12, 12).y}; const act = pl.coms.action; const fake = Object.create(act);
         Object.defineProperty(fake, 'root', {value: foe}); await fake._knock(pl, 2); const r = [my()]; await go(12, 12);
         foe.x = at(13, 12).x; await fake._knock(pl, 1); return [...r, my(), pl.sailing].join('|');`), '13,12|11,12|true');
-    t.eq('船上存檔讀回來還在船上', await ev(`gs.save(); return JSON.stringify(d.Record.game.player.sail);`), '{"prefab":"boat-01"}');
+    t.eq('船上存檔讀回來還在船上', await ev(`gs.save(); return JSON.stringify(d.Record.game.player.sail);`), '{"prefab":"boat-01","look":"l"}');
     await t.eval(d => {window.__oldPlayer = d.GM.player; const gs = d.game.scene.getScene('GameScene'); gs.scene.start('GameScene', {map: 'm/m_04x06', pos: d.Record.game.pos});});
     await t.waitReady('m/m_04x06');
-    t.eq('讀回來：位置、佔格、船圖', await ev(`return [my(), pl.sailing, boats(), map.getWeight(pl), map.waterTaken(11, 12), pl.list.filter(o => /boat/.test(o.texture?.key ?? '')).length].join('|');`), '11,12|true||0|true|2');
+    t.eq('讀回來：位置、佔格、船圖', await ev(`return [my(), pl.sailing, boats(), map.getWeight(pl), map.waterTaken(11, 12), hull()].join('|');`), '11,12|true||0|true|boat-back<,boat-front<');
     await t.gotoMap('m/m_04x06');
     t.eq('不是划船離開（傳送）：船漂到岸邊留著，人在地上', await ev(`return [pl.sailing, boats()].join('|');`), 'false|10,12');
 
@@ -108,7 +126,7 @@ run('船', async t => {
     t.eq('放下去', await ev(`gs.doPlace(at(12, 10)); const b = d.objs().find(g => g.usage === 'boat' && g.bb.id); return [map.worldToTile(b.x, b.y - 16).join(), acts(b)].join('|');`), '12,10|observe,pickup,sail');
     t.eq('包包的船用掉了', await has('boat'), 0);
     t.eq('自己的船划完下來還是自己的', await ev(`const b = d.objs().find(g => g.bb.id === 'boat'); pl.cmd({ent: b, act: 'sail'}); await until(() => pl.sailing && pl.sta === 'idle'); const s = JSON.stringify(pl.coms.sail.save());
-        await go(11, 10); pl.cmd({ent: pl, act: 'unsail'}); await until(() => !pl.sailing && pl.sta === 'idle'); return [s, boats()].join('|');`), '{"sail":{"prefab":"boat-01","id":"boat"}}|10,12 11,10');
+        await go(11, 10); pl.cmd({ent: pl, act: 'unsail'}); await until(() => !pl.sailing && pl.sta === 'idle'); return [s, boats()].join('|');`), '{"sail":{"prefab":"boat-01","id":"boat","look":"r"}}|10,12 11,10');
     await t.gotoMap('m/m_04x06');
     t.eq('換地圖回來：公用船跟自己的船都在原地', await ev(`return d.objs().filter(g => g.usage === 'boat').map(g => map.worldToTile(g.x, g.y - 16).join() + (g.bb.id ?? '')).sort().join(' ');`), '10,12 11,10boat');
     t.eq('收回包包', await ev(`stand(11, 9); const b = d.objs().find(g => g.bb.id === 'boat'); await b.aEmit('pickup', pl); return [pl.queryItem(i => i.id === 'boat').length, boats(), map.waterTaken(11, 10)].join('|');`), '1|10,12|false');

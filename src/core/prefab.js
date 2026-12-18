@@ -11,7 +11,7 @@ const byDepth = (pf, ok)=>(pf?.parts ?? []).map((p, i)=>({p, i}))
 // 預設狀態看得到的 png 零件(沒寫 look＋look 等於 prefab 的 look，停用 off 的不算)，照 depth 排(同 depth 照原順序)：ghost、縮圖用
 export const defaultImgs = (pf)=>byDepth(pf, p=>!p.look || p.look===pf.look);
 
-// 縮圖範圍(thumb)算所有狀態的 png
+// 所有狀態的 png：縮圖範圍(thumb)、坐著的船(com_sail)用
 export const thumbBoxImgs = (pf)=>byDepth(pf, ()=>true);
 
 // 放置模式的 ghost：預設狀態看得到的 png 零件(不含粒子、光源)，container 原點＝錨點

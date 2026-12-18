@@ -1032,22 +1032,60 @@
     "usage": "boat",
     "lab": "小船",
     "des": "可以坐上去划的小木船。",
+    "look": "r",
     "parts": [
       {
         "img": "boat-back",
-        "y": 4
+        "y": 4,
+        "look": "r"
       },
       {
         "img": "boat-front",
         "y": 4,
-        "depth": 1
+        "depth": 1,
+        "look": "r"
+      },
+      {
+        "img": "boat-back",
+        "y": 4,
+        "flip": true,
+        "look": "l"
+      },
+      {
+        "img": "boat-front",
+        "y": 4,
+        "flip": true,
+        "depth": 1,
+        "look": "l"
+      },
+      {
+        "img": "boat-up-back",
+        "y": 6,
+        "look": "u"
+      },
+      {
+        "img": "boat-up-front",
+        "y": 6,
+        "depth": 1,
+        "look": "u"
+      },
+      {
+        "img": "boat-down-back",
+        "y": 10,
+        "look": "d"
+      },
+      {
+        "img": "boat-down-front",
+        "y": 10,
+        "depth": 1,
+        "look": "d"
       }
     ],
     "thumb": {
       "x": -24,
-      "y": -20,
+      "y": -36,
       "w": 48,
-      "h": 24
+      "h": 46
     },
     "grid": {
       "x": -16,
@@ -1057,9 +1095,9 @@
     },
     "zone": {
       "x": -24,
-      "y": -20,
+      "y": -36,
       "w": 48,
-      "h": 24
+      "h": 46
     }
   },
   "planter-01": {

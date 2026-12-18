@@ -61,6 +61,7 @@ export class COM_Action extends Com
         if(root.sailing && !this.scene.map.isWater(...this.scene.map.worldToTile(pt.x, pt.y))) {root.disembark();}      // 往岸上走＝下船
         // pt.x=bb.meta.w>32?pt.x+16:pt.x;// 如果格子寬度大於角色寬度，則讓角色的座標對齊到格子中心
         root.face?.(pt);
+        root.steer?.(pt);
         root.removeWeight?.();
         root.addWeight?.(pt);
         root.anim_idle?.(false);

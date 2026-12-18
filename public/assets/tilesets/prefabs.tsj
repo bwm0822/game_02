@@ -220,7 +220,7 @@
          "id":35,
          "image":"..\/textures\/prefabs\/prefab-boat-01.png",
          "imagewidth":48,
-         "imageheight":24
+         "imageheight":46
         }],
  "tilewidth":256,
  "type":"tileset",
