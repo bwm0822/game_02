@@ -1363,5 +1363,85 @@
   "_level_confirm": {
     "lab": "田裡的 {#crop} 會一起剷掉，確定嗎？",
     "grp": "msg"
+  },
+  "dig": {
+    "lab": "挖水池",
+    "grp": "option"
+  },
+  "stock": {
+    "lab": "放魚",
+    "grp": "option"
+  },
+  "bury": {
+    "lab": "填平",
+    "grp": "option"
+  },
+  "shovel": {
+    "lab": "鏟子",
+    "grp": "other"
+  },
+  "_dig_need_tool": {
+    "lab": "需要 {#tool} 才能挖水池",
+    "grp": "msg"
+  },
+  "_dig_done": {
+    "lab": "挖好了一格水池",
+    "grp": "msg"
+  },
+  "_dig_stop": {
+    "lab": "不挖了",
+    "grp": "msg"
+  },
+  "_dig_blocked": {
+    "lab": "挖在這裡會擋住路",
+    "grp": "msg"
+  },
+  "_bury_need_tool": {
+    "lab": "需要 {#tool} 才能填平",
+    "grp": "msg"
+  },
+  "_bury_done": {
+    "lab": "把水池填平了一格",
+    "grp": "msg"
+  },
+  "_bury_confirm": {
+    "lab": "填掉之後裝不下，會少 {#count} 條魚，確定嗎？",
+    "grp": "msg"
+  },
+  "_pool_no_fish": {
+    "lab": "池子裡沒有魚",
+    "grp": "msg"
+  },
+  "_pool_full": {
+    "lab": "池子滿了，放不下",
+    "grp": "msg"
+  },
+  "_pool_stock": {
+    "lab": "把 {#item} 放進水池",
+    "grp": "msg"
+  },
+  "pool_count": {
+    "lab": "養了 {#cur}／{#max} 條魚",
+    "grp": "farm"
+  },
+  "pool_fish": {
+    "lab": "{#item} {#count} 條",
+    "grp": "farm"
+  },
+  "pool_due_d": {
+    "lab": "{#item} {#count} 條，約 {#d} 天後多一條",
+    "grp": "farm"
+  },
+  "pool_due_h": {
+    "lab": "{#item} {#count} 條，約 {#h} 小時後多一條",
+    "grp": "farm"
+  },
+  "pool_full": {
+    "lab": "池子滿了，不會再生小魚",
+    "grp": "farm"
+  },
+  "pool_pair": {
+    "lab": "同一種魚要兩條以上才會生小魚",
+    "grp": "farm"
   }
 }

@@ -468,7 +468,7 @@ run('role', async t => {
         S.ext.items[helm].sex = S.data.trump.sex === 'f' ? 'm' : 'f';
         addBtns()[1].click();
         const ids = [...dlg().querySelectorAll('.tile')].map(t => t.dataset.id);
-        out.equips = [ids.every(i => S.ext.items[i].equip), !ids.includes(helm), ids.length === eqs.length - 1, tabBtn('CAT_FOOD').classList.contains('empty')];
+        out.equips = [ids.every(i => S.ext.items[i].equip), !ids.includes(helm), ids.length === eqs.length - 1, tabBtn('CAT_FOOD').classList.contains('empty') === !eqs.some(i => S.ext.items[i].cat === 'CAT_FOOD')];
         tile(ids[0]).click();
         out.eqAdd = [dlg().open, JSON.stringify(S.data.trump.inv.equips)];
         addBtns()[1].click();

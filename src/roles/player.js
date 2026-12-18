@@ -16,6 +16,7 @@ import {COM_Busy} from '../components/com_busy.js'
 import {COM_Aim} from '../components/com_aim.js'
 import {COM_Craft} from '../components/com_craft.js'
 import {COM_Till} from '../components/com_till.js'
+import {COM_Dig} from '../components/com_dig.js'
 
 import DB from '../data/db.js'
 import {GM,GS} from '../core/setting.js'
@@ -136,6 +137,7 @@ export class Player extends Role
             .addCom(new COM_Aim())
             .addCom(new COM_Craft())
             .addCom(new COM_Till())
+            .addCom(new COM_Dig())
 
         // 註冊 event
         this.on(GM.EVT.ONDEAD, this._ondead.bind(this));

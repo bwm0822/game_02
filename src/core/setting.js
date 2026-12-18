@@ -196,6 +196,9 @@ export const GM =
     FERT : 'fert',      // 種植格：施肥
     TILL : 'till',      // 空地：開墾成田(右鍵空地，com_till.js)
     LEVEL : 'level',    // 開墾的田：剷平
+    DIG : 'dig',        // 空地：挖水池(右鍵空地，com_dig.js)
+    STOCK : 'stock',    // 挖的水池：放魚(開包包選魚)
+    BURY : 'bury',      // 挖的水池：填平這一格
     RESTORE : 'restore',
     // for slot
     BUY : 'buy',
@@ -606,6 +609,7 @@ export const PART_DEPTH = Object.freeze({
     [GM.CAT.WEAPON] :4,
     [GM.CAT.EQUIP] :4,
     [GM.CAT.ITEM] :4,
+    [GM.CAT.FOOD] :4,   // 暫拿的魚(放進水池)
 });
 
 // role.json 的部位欄位 → GM.PART
@@ -684,6 +688,8 @@ export const ORDER = [
     GM.WATER,
     GM.FERT,
     GM.LEVEL,
+    GM.STOCK,
+    GM.BURY,
     GM.BUTCHER,
     GM.REST,
     GM.WAKE,

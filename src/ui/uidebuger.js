@@ -119,6 +119,17 @@ function cmd_till()
     this.close();
 }
 
+function cmd_dig()
+{
+    // dig：玩家上下左右第一個能挖的格子挖水池(要有鏟子；持續動作)
+    const p = GM.player, map = p.scene.map;
+    const [tx, ty] = map.worldToTile(p.x, p.y);
+    const at = [[0,1],[1,0],[0,-1],[-1,0]].map(([dx,dy])=>map.tileToWorld(tx+dx, ty+dy)).find(pt=>p.canDig(pt) && !map.digBlocks(pt));
+    if(!at) {this.print('[color=yellow]旁邊沒有能挖的格子（或沒有鏟子）[/color]\n'); return;}
+    this.close();
+    p.dig(at);
+}
+
 function cmd_guild(args)
 {
     // guild refresh：馬上重抽布告(不管是不是同一天)
@@ -252,6 +263,10 @@ const CMDS =
     grow:   {usage:'附近 2 格內的種植格直接長幾天（不用澆水）',
             fields:[{key:'n', lab:'天數', def:'1'}],
             build:(v)=>`grow ${v.n}`},
+
+    dig:    {usage:'旁邊第一個能挖的格子挖水池（要有鏟子）',
+            fields:[],
+            build:()=>`dig`},
 
     till:   {usage:'旁邊第一個能開墾的格子直接開成田（要有鋤頭）',
             fields:[],

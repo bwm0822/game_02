@@ -34,6 +34,7 @@
                 "mushtree",
                 "planter-01",
                 "pond-01",
+                "pool-dug",
                 "sign-01",
                 "stairdn-01",
                 "stairup-01",
@@ -250,6 +251,7 @@
                 "seed_rice",
                 "seed_tomato",
                 "seed_wheat",
+                "shovel",
                 "staff-1",
                 "staff-2",
                 "staff-3",
@@ -422,6 +424,7 @@
                 "reap-burst",
                 "seed-pour",
                 "smoke",
+                "splash",
                 "sword-1-sword-fire",
                 "sword-fire",
                 "torch-fire",
@@ -919,7 +922,7 @@
                     "value": ""
                 }
             ],
-            "name": "deco",
+            "name": "pool",
             "type": "class",
             "useAs": [
                 "object"
@@ -929,6 +932,24 @@
             "color": "#ffa0a0a4",
             "drawFill": true,
             "id": 26,
+            "members": [
+                {
+                    "name": "prefab",
+                    "propertyType": "PrefabId",
+                    "type": "string",
+                    "value": ""
+                }
+            ],
+            "name": "deco",
+            "type": "class",
+            "useAs": [
+                "object"
+            ]
+        },
+        {
+            "color": "#ffa0a0a4",
+            "drawFill": true,
+            "id": 27,
             "members": [
                 {
                     "name": "id",
@@ -956,7 +977,7 @@
         {
             "color": "#ffa0a0a4",
             "drawFill": true,
-            "id": 27,
+            "id": 28,
             "members": [
                 {
                     "name": "id",
@@ -979,7 +1000,7 @@
         {
             "color": "#ffa0a0a4",
             "drawFill": true,
-            "id": 28,
+            "id": 29,
             "members": [],
             "name": "point",
             "type": "class",

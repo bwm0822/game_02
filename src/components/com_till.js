@@ -12,7 +12,7 @@ const PREFAB = 'field-tilled';
 // 標籤 : till
 // 功能 : 開墾(docs/farming.md「開墾」)：右鍵空地(map.canTill)＋手上或包包有鋤頭(cat_sub hoe)＝「開墾」，
 //  走到旁邊揮一下，原地長出一格田(usage tilled、prefab field-tilled，跟著 runtime 存檔)
-//  也提供 root.takeTool(cat)：田的剷平(com_level.js)共用
+//  也提供 root.hasTool(cat)／takeTool(cat)：田的剷平(com_level.js)、挖水池(com_dig.js)、填平(com_pool.js)共用
 //--------------------------------------------------
 export class COM_Till extends Com
 {
@@ -65,6 +65,7 @@ export class COM_Till extends Com
         super.bind(root);
         root.canTill = this._canTill.bind(this);
         root.till = this._till.bind(this);
+        root.hasTool = this._hasTool.bind(this);
         root.takeTool = this._takeTool.bind(this);
     }
 }

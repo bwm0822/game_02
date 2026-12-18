@@ -519,5 +519,32 @@
       "min": 350,
       "max": 550
     }
+  },
+  "splash": {
+    "img": "p-dot",
+    "mode": "burst",
+    "count": 14,
+    "scale": {
+      "start": 0.7,
+      "end": 0.2
+    },
+    "alpha": {
+      "start": 0.9,
+      "end": 0.1
+    },
+    "tint": "#bff4ff",
+    "speed": {
+      "min": 30,
+      "max": 80
+    },
+    "angle": {
+      "min": 215,
+      "max": 325
+    },
+    "gravityY": 260,
+    "lifespan": {
+      "min": 250,
+      "max": 450
+    }
   }
 }

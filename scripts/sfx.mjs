@@ -75,6 +75,15 @@ const SFX = {
         const sec = 0.6, n = noise(sec, r), body = band(n, t => 700 + 1100 * Math.sin(Math.PI * t / sec), 0.9), grain = band(n, 3000, 1);
         return body.map((v, i) => {const t = i / RATE; return (v + grain[i] * 0.25 * (r() < 0.5 ? 1 : 0.3)) * Math.sin(Math.PI * t / sec) ** 1.3;});
     },
+    // 放魚：噗通一聲＋濺起的水花、幾顆水滴
+    splash(r)
+    {
+        const sec = 0.5, n = noise(sec, r), hi = band(n, 2600, 0.7), lo = band(n, 700, 1);
+        const out = hi.map((v, i) => {const t = i / RATE; return (v * 0.5 * Math.exp(-t * 11) + lo[i] * 0.6 * Math.exp(-t * 16)) * Math.min(1, t / 0.012);});
+        blip(out, 0, {f: 260, up: 1.2, len: 0.12, v: 0.7});
+        for (let k = 0; k < 7; k++) blip(out, 0.12 + r() * 0.28, {f: 800 + r() * 1000, up: 0.6, len: 0.03, v: 0.08 + r() * 0.12});
+        return out;
+    },
 };
 
 function wav(data, peak = 0.6)

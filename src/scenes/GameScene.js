@@ -751,24 +751,25 @@ export class GameScene extends Scene
         Ui.setMode(UI.MODE.FILL)
     }
 
-    // 播種：開包包、只亮種子(item.json 有 grow)，點一包＝種進 plot(uiclass 的 sow())
-    sow(plot)
+    // 播種：開包包、只亮種子(item.json 有 grow)，點一包＝種進 plot(uiclass 的 sow())；水池放魚也走這裡(p＝'fish')
+    sow(plot, p='grow')
     {
-        Ui.on(UI.TAG.INV,GM.player,[{p:'grow'}]);
+        Ui.on(UI.TAG.INV,GM.player,[{p}]);
         UiCursor.set('aim');
         Ui.on(UI.TAG.COVER)
         Ui.setMode(UI.MODE.SOW, plot)
     }
 
-    // 右鍵空地(沒指著物件)：能開墾才跳選單(docs/farming.md「開墾」)，不能＝什麼都不做
+    // 右鍵空地(沒指著物件)：能開墾／挖水池才跳選單(docs/farming.md「開墾」、docs/fishing.md「挖水池」)，都不能＝什麼都不做
     groundOption(pointer)
     {
         if(this._ent || Ui.mode!==UI.MODE.NORMAL) {return;}
         const sta = GM.player?.sta;
         if(sta!==GM.ST.IDLE && sta!==undefined) {return;}
         const pt = {x:pointer.worldX, y:pointer.worldY};
-        if(!GM.player.canTill?.(pt)) {return;}
-        Ui.on(UI.TAG.OPTION, pointer.x, pointer.y-10, {[GM.TILL]:GM.EN}, new Spot(this, pt));
+        const acts = {...(GM.player.canTill?.(pt) && {[GM.TILL]:GM.EN}), ...(GM.player.canDig?.(pt) && {[GM.DIG]:GM.EN})};
+        if(!Object.keys(acts).length) {return;}
+        Ui.on(UI.TAG.OPTION, pointer.x, pointer.y-10, acts, new Spot(this, pt));
     }
 
     enterPlaceMode(dat, ent)
@@ -893,7 +894,7 @@ export class GameScene extends Scene
                 .on('board',(org,mode)=>{Ui.on(UI.TAG.BOARD,org,mode);})
                 .on('clearpath',()=>{this.clearPath();})
                 .on('fill',()=>{this.fill();})
-                .on('sow',(plot)=>{this.sow(plot);})
+                .on('sow',(plot,p)=>{this.sow(plot,p);})
                 .on('confirm',(msg,cb)=>{Ui.on(UI.TAG.CONFIRM,msg).then(cb);})
                 .on('place',(dat,ent)=>{this.enterPlaceMode(dat,ent);})
         }

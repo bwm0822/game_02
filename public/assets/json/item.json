@@ -1762,6 +1762,27 @@
       "scale": 0.25
     }
   },
+  "shovel": {
+    "cat": "CAT_EQUIP",
+    "cat_sub": [
+      "shovel"
+    ],
+    "icon": "hoe-icon",
+    "gold": 25,
+    "lab": "鏟子",
+    "des": "挖土用的鏟子，放在包包裡就好。右鍵草地或泥土可以挖水池養魚，也能把自己挖的水池填平。",
+    "equip": {
+      "sprite": "hoe",
+      "scale": 0.25,
+      "a": 90,
+      "oy": 0.8,
+      "ox": 0.1
+    },
+    "drop": {
+      "sprite": "hoe",
+      "scale": 0.25
+    }
+  },
   "blacksmith-hammer": {
     "cat": "CAT_EQUIP",
     "cat_sub": [
@@ -1973,7 +1994,13 @@
     "fish": {
       "size": 1,
       "bite": 0.5,
-      "window": 1600
+      "window": 1600,
+      "breed": 2
+    },
+    "equip": {
+      "sprite": "icons:259",
+      "scale": 0.6,
+      "oy": 0.5
     }
   },
   "fish_carp": {
@@ -1993,7 +2020,13 @@
     "fish": {
       "size": 2,
       "bite": 0.35,
-      "window": 1200
+      "window": 1200,
+      "breed": 3
+    },
+    "equip": {
+      "sprite": "icons:259",
+      "scale": 0.6,
+      "oy": 0.5
     }
   },
   "fish_catfish": {
@@ -2013,7 +2046,13 @@
     "fish": {
       "size": 3,
       "bite": 0.25,
-      "window": 900
+      "window": 900,
+      "breed": 5
+    },
+    "equip": {
+      "sprite": "icons:259",
+      "scale": 0.6,
+      "oy": 0.5
     }
   },
   "salt_baked_fish": {

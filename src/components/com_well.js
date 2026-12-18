@@ -4,10 +4,27 @@ const _tag = 'well';
 
 //--------------------------------------------------
 // 類別 : 元件(component)
+// 標籤 : scoop
+// 功能 : 可以舀水裝進水壺(池塘、挖的水池)
+//--------------------------------------------------
+export class COM_Scoop extends Com
+{
+    get tag() {return 'scoop';}
+
+    bind(root)
+    {
+        super.bind(root);
+        root._setAct(GM.FILL, ()=>GM.EN);
+        root.on(GM.FILL, ()=>this.ctx.send('fill'));
+    }
+}
+
+//--------------------------------------------------
+// 類別 : 元件(component)
 // 標籤 : well
 // 功能 : 提供水井的功能=>喝水、裝水
 //--------------------------------------------------
-export class COM_Well extends Com
+export class COM_Well extends COM_Scoop
 {
 
     get tag() {return _tag;}   // 回傳元件的標籤
@@ -18,7 +35,6 @@ export class COM_Well extends Com
     //  Local
     //------------------------------------------------------
     _drink(role) {role.drink?.();}
-    _fill(role) {this.ctx.send('fill');}
 
     //------------------------------------------------------
     //  Public
@@ -29,12 +45,10 @@ export class COM_Well extends Com
         
         // 1.提供 [外部操作的指令]
         root._setAct(GM.DRINK, ()=>GM.EN);
-        root._setAct(GM.FILL, ()=>GM.EN);
 
         // 2.在上層(root)綁定API/Property，提供給其他元件或外部使用
 
         // 3.註冊(event)給其他元件或外部呼叫
         root.on(GM.DRINK, this._drink.bind(this));
-        root.on(GM.FILL, this._fill.bind(this));
     }
 }

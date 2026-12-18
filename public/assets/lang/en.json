@@ -4911,5 +4911,145 @@
       "t": "A hoe for turning soil. Just keep it in your bag. Right-click grass or dirt to till it into a field, or level fields you have tilled.",
       "r": "mt"
     }
+  },
+  "ui.dig": {
+    "挖水池": {
+      "t": "Dig Pool",
+      "r": "mt"
+    }
+  },
+  "ui.stock": {
+    "放魚": {
+      "t": "Add Fish",
+      "r": "mt"
+    }
+  },
+  "ui.bury": {
+    "填平": {
+      "t": "Fill In",
+      "r": "mt"
+    }
+  },
+  "ui.shovel": {
+    "鏟子": {
+      "t": "Shovel",
+      "r": "mt"
+    }
+  },
+  "ui._dig_need_tool": {
+    "需要 {#tool} 才能挖水池": {
+      "t": "Requires {#tool} to dig a pool",
+      "r": "mt"
+    }
+  },
+  "ui._dig_done": {
+    "挖好了一格水池": {
+      "t": "Dug a pool tile",
+      "r": "mt"
+    }
+  },
+  "ui._dig_stop": {
+    "不挖了": {
+      "t": "Stopped digging",
+      "r": "mt"
+    }
+  },
+  "ui._dig_blocked": {
+    "挖在這裡會擋住路": {
+      "t": "Digging here would block the way",
+      "r": "mt"
+    }
+  },
+  "ui._bury_need_tool": {
+    "需要 {#tool} 才能填平": {
+      "t": "Requires {#tool} to fill it in",
+      "r": "mt"
+    }
+  },
+  "ui._bury_done": {
+    "把水池填平了一格": {
+      "t": "Filled in a pool tile",
+      "r": "mt"
+    }
+  },
+  "ui._bury_confirm": {
+    "填掉之後裝不下，會少 {#count} 條魚，確定嗎？": {
+      "t": "The pool will be too small and {#count} fish will be lost. Are you sure?",
+      "r": "mt"
+    }
+  },
+  "ui._pool_no_fish": {
+    "池子裡沒有魚": {
+      "t": "There are no fish in the pool",
+      "r": "mt"
+    }
+  },
+  "ui._pool_full": {
+    "池子滿了，放不下": {
+      "t": "The pool is full",
+      "r": "mt"
+    }
+  },
+  "ui._pool_stock": {
+    "把 {#item} 放進水池": {
+      "t": "Released {#item} into the pool",
+      "r": "mt"
+    }
+  },
+  "ui.pool_count": {
+    "養了 {#cur}／{#max} 條魚": {
+      "t": "Fish: {#cur}/{#max}",
+      "r": "mt"
+    }
+  },
+  "ui.pool_fish": {
+    "{#item} {#count} 條": {
+      "t": "{#item} ×{#count}",
+      "r": "mt"
+    }
+  },
+  "ui.pool_due_d": {
+    "{#item} {#count} 條，約 {#d} 天後多一條": {
+      "t": "{#item} ×{#count}, one more in about {#d} days",
+      "r": "mt"
+    }
+  },
+  "ui.pool_due_h": {
+    "{#item} {#count} 條，約 {#h} 小時後多一條": {
+      "t": "{#item} ×{#count}, one more in about {#h} h",
+      "r": "mt"
+    }
+  },
+  "ui.pool_full": {
+    "池子滿了，不會再生小魚": {
+      "t": "The pool is full, so the fish will not breed",
+      "r": "mt"
+    }
+  },
+  "ui.pool_pair": {
+    "同一種魚要兩條以上才會生小魚": {
+      "t": "Two or more of the same fish are needed to breed",
+      "r": "mt"
+    }
+  },
+  "prefab.pool-dug": {
+    "水池": {
+      "t": "Pool",
+      "r": "mt"
+    },
+    "自己挖的水池，可以養魚；同一種魚有兩條以上，就會自己生小魚。": {
+      "t": "A pool you dug yourself. You can raise fish in it; two or more of the same kind will breed on their own.",
+      "r": "mt"
+    }
+  },
+  "item.shovel": {
+    "鏟子": {
+      "t": "Shovel",
+      "r": "mt"
+    },
+    "挖土用的鏟子，放在包包裡就好。右鍵草地或泥土可以挖水池養魚，也能把自己挖的水池填平。": {
+      "t": "A shovel for digging. Just keep it in your bag. Right-click grass or dirt to dig a fish pool, or fill in pools you have dug.",
+      "r": "mt"
+    }
   }
 }

@@ -102,7 +102,7 @@ export default class UiObserve extends UiFrame
         {
             ui.uDiv.call(content,scene,{expand:true})
             ui.uDes.call(content,scene,this.owner.des);
-            const farm = this.owner.farmStatus?.();     // 種植格：作物、生長天數、要不要澆水／施肥
+            const farm = this.owner.farmStatus?.() ?? this.owner.poolStatus?.();     // 種植格：作物、生長天數…；水池：幾條魚、多久生
             if(farm)
             {
                 ui.uDiv.call(content,scene,{expand:true})

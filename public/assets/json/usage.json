@@ -59,7 +59,12 @@
     "caps": ["harvest"]
   },
   "pond": {
-    "caps": ["fish"]
+    "caps": ["fish", "scoop"],
+    "defAct": "fish"
+  },
+  "pool": {
+    "caps": ["pool", "scoop"],
+    "defAct": "fish"
   },
   "deco": {
     "caps": []
