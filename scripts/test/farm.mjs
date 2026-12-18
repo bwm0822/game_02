@@ -95,7 +95,20 @@ run('種菜', async t => {
     t.eq('成熟了不能施肥', await t.eval(d => window.__plot.fert(d.GM.player)), false);
 
     const c0 = await has(t, 'carrot');
-    t.eq('收成', await plot(t, (d, o) => o.reap(d.GM.player)), true);
+    t.eq('收成：劍先收起來、空手播 reap、hit 前還在田裡、做完劍拿回來', await plot(t, async (d, o) => {
+        const p = d.GM.player, eqs = p.bb.equips, saved = [...eqs], play = p.anim_play, calls = [];
+        const wear = list => {eqs.length = 0; eqs.push(...list); p.setDirty(); p.emit(d.GM.EVT.UPDATEEQUIP);};
+        const armed = () => p.view._equips.some(s => s.parentContainer === p.view._nodes.wristF);
+        wear([{id: 'dagger-1', count: 1}]);
+        p.anim_play = (id, pt) => {calls.push(id); return play(id, pt);};
+        const out = [armed()], w = o.reap(p);
+        await new Promise(r => setTimeout(r, 60));
+        out.push(armed(), p.view.wrist === p.view._nodes.wristF, !!o.farm, p.sta);
+        out.push(await w, armed(), p.sta, calls.join());
+        p.anim_play = play;
+        wear(saved);
+        return JSON.stringify(out);
+    }), '[true,false,true,true,"action",true,true,"idle","reap"]');
     t.eq('蘿蔔 +3（2＋施肥 1）', await has(t, 'carrot'), c0 + 3);
     t.eq('收完格子空了', await plot(t, (d, o) => o.farm), null);
     t.eq('空格存 farm:null（蓋掉舊狀態）', await plot(t, (d, o) => JSON.stringify(o._coms.farm.save())), '{"farm":null}');
@@ -239,7 +252,7 @@ run('種菜', async t => {
             return b ? `${b.farm?.seed}:${b._acts[d.GM.PICKUP]}:${b._coms.farm._cropKey}` : null;
         });
         t.eq('離開地圖再回來：種植箱＋作物都還在（runtime 存檔）', back, 'seed_carrot:hide:carrot-sprout');
-        await plot(t, (d, o) => {o.farmGrow(9); o.reap(d.GM.player);});
+        await plot(t, async (d, o) => {o.farmGrow(9); await o.reap(d.GM.player);});
         const p0 = await has(t, 'planter');
         await plot(t, async (d, o) => {await o.aEmit(d.GM.PICKUP, d.GM.player);});
         t.eq('收完變空：撿回包包', await has(t, 'planter'), p0 + 1);

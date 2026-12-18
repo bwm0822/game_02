@@ -1529,10 +1529,10 @@ export class RoleView extends View
         }
     }
 
-    // 暫時把背包裡的工具拿在手上(蓋過原本的武器，不動裝備欄)，回傳放下用的函式
+    // 暫時把背包裡的工具拿在手上(蓋過原本的武器，不動裝備欄)，回傳放下用的函式；id＝null：前手空出來(空手做動作)
     _hold(id)
     {
-        if(!DB.item(id)?.equip) {return ()=>{};}
+        if(id!==null && !DB.item(id)?.equip) {return ()=>{};}
         const tok = {};
         this._holdTok = tok;
         this._holdId = id;
@@ -1572,10 +1572,11 @@ export class RoleView extends View
         const dats = ids.map(id=>DB.item(id));
         // 暫拿的工具：同一隻手原本拿的(武器／手持道具，連 equip.parts)這段時間不建，那隻手的位移只看工具的；另一隻手照舊
         const held = this._holdId ? DB.item(this._holdId) : null;
-        const k = held && handOf(held.equip);
-        const hands = handItems(dats, GM.CAT).filter((it)=>!held || handOf(it.equip)!==k);
+        const heq = held?.equip ?? (this._holdTok ? {} : null);     // 暫時空手＝沒有圖的工具
+        const k = heq && handOf(heq);
+        const hands = handItems(dats, GM.CAT).filter((it)=>!heq || handOf(it.equip)!==k);
         let inHand = heldOf(hands, GM.CAT);
-        if(held) {inHand = {...inHand, hand:held.equip.hand, [k]:held.equip[k]};}
+        if(heq) {inHand = {...inHand, hand:heq.hand, [k]:heq[k]};}
         this._hand = handOf(inHand);
         this._placeWrists(inHand);
         dats.forEach((dat)=>{if(!isHandheld(dat, GM.CAT) || hands.includes(dat)) {this._addEquip(dat);}});

@@ -60,6 +60,15 @@ const SFX = {
         for (let k = 0; k < 22; k++) blip(out, 0.02 + r() * 0.2, {f: 2600 + r() * 2800, len: 0.008 + r() * 0.008, v: 0.08 + r() * 0.2});
         return out;
     },
+    // 收成：抓住葉子沙沙兩下＋拔出來「啵」
+    reap(r)
+    {
+        const sec = 0.4, n = noise(sec, r), leaf = band(n, 3800, 0.8);
+        const puff = (t, at, d) => t < at ? 0 : Math.min(1, (t - at) / 0.01) * Math.exp(-(t - at) / d);
+        const out = leaf.map((v, i) => {const t = i / RATE; return v * (0.5 * puff(t, 0, 0.04) + 0.8 * puff(t, 0.07, 0.07)) * (r() < 0.6 ? 1 : 0.4);});
+        blip(out, 0.06, {f: 170, up: 1.6, len: 0.09, v: 0.8});
+        return out;
+    },
     // 施肥：低沉的「唰」，頻率先升後降
     fert(r)
     {

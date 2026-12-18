@@ -492,5 +492,32 @@
       "min": 350,
       "max": 480
     }
+  },
+  "reap-burst": {
+    "img": "p-dot",
+    "mode": "burst",
+    "count": 14,
+    "tint": [
+      "#6fae2e",
+      "#8fce46",
+      "#6b4426"
+    ],
+    "scale": {
+      "start": 0.45,
+      "end": 0.25
+    },
+    "gravityY": 260,
+    "speedX": {
+      "min": -55,
+      "max": 55
+    },
+    "speedY": {
+      "min": -80,
+      "max": -20
+    },
+    "lifespan": {
+      "min": 350,
+      "max": 550
+    }
   }
 }

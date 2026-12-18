@@ -1,13 +1,12 @@
 import Com from './com.js'
 import DB from '../data/db.js'
 import TimeSystem from '../systems/time.js'
-import AudioManager from '../manager/audio.js'
 import {GM} from '../core/setting.js'
 const _tag = 'farm';
 const ROUND = 24*60;     // 一輪＝種下起每 24 小時(遊戲分鐘)
 const CAN = 'watering';         // 澆水器的 cat_sub
 // 各動作的動畫(anim.json，粒子是它的 fx、聲音是它的 sfx)；不寫在 item.json 的 anim，那個會變成裝備時的普攻動畫
-const POUR_ANIM = 'pour', SOW_ANIM = 'sow', FERT_ANIM = 'fert';
+const POUR_ANIM = 'pour', SOW_ANIM = 'sow', FERT_ANIM = 'fert', REAP_ANIM = 'reap';
 
 //--------------------------------------------------
 // 類別 : 元件(component)
@@ -96,7 +95,6 @@ export class COM_Farm extends Com
 
     // 走過去之後(com_cmd 的 _interact)：播種開包包選種子，其他直接做
     _onSow() {this.ctx.send('sow', this.ctx.root);}
-    _onReap(taker) {if(this._reap(taker)) {AudioManager.harvest();}}
 
     _count(taker, id) {return taker.queryItem?.(itm=>itm.id===id).reduce((s, itm)=>s+itm.count, 0) ?? 0;}
 
@@ -111,7 +109,7 @@ export class COM_Farm extends Com
         return [can, all.length > 0, water, eq.includes(can)];
     }
 
-    // 拿著 id(inHand＝本來就在手上，不然暫拿)面向這格播 anim，hit 那一刻做 apply()(回傳成不成功)，手收回來才放下；
+    // 拿著 id(inHand＝本來就在手上，不然暫拿；null＝空手)面向這格播 anim，hit 那一刻做 apply()(回傳成不成功)，手收回來才放下；
     // hit 前被打斷＝不做，播不了動畫(沒有手腕、沒這個動畫)＝直接做。期間 sta＝ACTION：點畫面、下指令都不理
     async _use(taker, id, anim, apply, {inHand=false}={})
     {
@@ -188,12 +186,17 @@ export class COM_Farm extends Com
         });
     }
 
-    // 收成：成熟才收，作物進 taker 包包(滿了掉地上)，格子變空
-    _reap(taker)
+    // 收成：成熟才收，空手拔起來，作物進 taker 包包(滿了掉地上)，格子變空
+    async _reap(taker)
     {
-        const {send, dropItem} = this.ctx;
         this._catchUp();
         if(!this._ripe) {return false;}
+        return this._use(taker, null, REAP_ANIM, ()=>this._ripe && this._pick(taker));
+    }
+
+    _pick(taker)
+    {
+        const {send, dropItem} = this.ctx;
         const g = this._g;
         const id = g.out.id;
         const n = (g.out.n ?? 1) + (this._s.fert ? (g.fert ?? 1) : 0);
@@ -270,7 +273,7 @@ export class COM_Farm extends Com
         root.on(GM.SOW, this._onSow.bind(this));
         root.on(GM.WATER, this._water.bind(this));
         root.on(GM.FERT, this._fert.bind(this));
-        root.on(GM.REAP, this._onReap.bind(this));
+        root.on(GM.REAP, this._reap.bind(this));
         this._refresh();
     }
 

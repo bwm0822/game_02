@@ -19,15 +19,16 @@
 
 左鍵順序＝收成＞播種＞澆水＞觀察（澆過水左鍵是觀察，不會一不小心施肥）。
 
-### 播種／澆水／施肥的動作（2026-12-18）
+### 播種／澆水／施肥／收成的動作（2026-12-18）
 
-三個共用 `COM_Farm._use(taker, id, anim, apply)`：面向這格、暫拿道具（`root.hold()`，手上本來就有的不用）→ 播 `anim.json` → **hit 那一刻**才扣道具、改狀態、發訊息（`apply()`）→ `root.anim_done()` 手收回來才放下。
+四個共用 `COM_Farm._use(taker, id, anim, apply)`：面向這格、暫拿道具（`root.hold()`，手上本來就有的不用）→ 播 `anim.json` → **hit 那一刻**才扣道具、改狀態、發訊息（`apply()`）→ `root.anim_done()` 手收回來才放下。
 
 | 動作 | 拿 | 動畫 | 粒子（動畫的 `fx`） | 音效（動畫的 `sfx`） |
 |---|---|---|---|---|
 | 播種 | 那包種子 | `sow`：抖兩下 | `seed-pour`（抖一下一撮） | `sow` ×2 |
 | 施肥 | 肥料 | `fert`：左右橫掃 | `fert-pour` | `fert` |
 | 澆水 | 澆水器 | `pour`：往前倒 | `water-pour` | `pour` |
+| 收成 | 空手（`root.hold(null)`＝前手的武器這段時間收起來） | `reap`：伸下去抓住往上拔 | `reap-burst`（葉子，噴一次） | `reap` |
 
 - hit 前動畫被打斷＝沒做、不扣；hit 後＝做完了。播不了動畫（沒有手腕、沒這個動畫）＝直接生效。
 - 期間玩家 `sta=GM.ST.ACTION`：點畫面、`root.cmd()`、`root.next()` 都不理，做完回原本的狀態。
@@ -156,7 +157,7 @@ _catchUp(): while(round < 目前輪){ if(water===round && grow<days) grow++; rou
 | | |
 |---|---|
 | `farm` | 狀態副本＋`ripe`／`wet`，空＝null |
-| `sow(taker, seedId)`／`water(taker)`／`fert(taker)`／`reap(taker)` | 前三個是 async（等動作做完）；成功回傳 true，失敗發訊息 |
+| `sow(taker, seedId)`／`water(taker)`／`fert(taker)`／`reap(taker)` | 都是 async（等動作做完）；成功回傳 true，失敗發訊息 |
 | `farmStatus()` | 觀察的字（陣列一行一筆） |
 | `farmGrow(n)` | 除錯：直接長 n 天 |
 | `canPickup()` | 沒作物＝true |
