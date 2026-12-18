@@ -55,6 +55,8 @@ run('fit', async t => {
         await write(json, 'item.json', origItem);
         await write(json, 'part.json', origPart);
         await write(json, 'anim.json', origAnim);
+        const sfxDir = await dir(proj, 'public', 'assets', 'audios', 'sfx');
+        for (const n of ['sow.wav', 'pour.wav', 'note.txt']) await write(sfxDir, n, '');
 
         await F.setRoot(proj);
         await F.IC.ready;
@@ -359,6 +361,21 @@ run('fit', async t => {
             F.setMs(0);
             F.addSfx();
             out.sfx = [A().chop.sfx?.length, document.querySelectorAll('table.sfxs tr').length - 1];
+            // 下拉：先空著、只列 wav；選了寫進去＋播一次；檔案不見標 ⚠ 保留；focus 重掃
+            {
+                const opts = () => [...document.querySelectorAll('table.sfxs select option')].map(o => o.textContent).join();
+                const played = [], Old = window.Audio;
+                window.Audio = function (src) {played.push(src); return {play: () => Promise.resolve()};};
+                out.sfxSel = [opts()];
+                fire('anim.json|chop|sfx.0.key', 'pour');
+                out.sfxSel.push(A().chop.sfx[0].key, played.join(), opts());
+                await sfxDir.removeEntry('pour.wav'); await write(sfxDir, 'new.wav', '');
+                window.dispatchEvent(new Event('focus'));
+                for (let i = 0; i < 50 && !opts().includes('new'); i++) await sleep(20);
+                out.sfxSel.push(opts(), A().chop.sfx[0].key, document.querySelector('table.sfxs select').value, !!document.querySelector('table.sfxs .warn'));
+                window.Audio = Old;
+                F.undo();
+            }
             F.delSfx(0);
             out.sfx.push('sfx' in A().chop);
             F.undo(); F.undo();
@@ -765,6 +782,8 @@ run('fit', async t => {
     t.eq('redo', r.redo, -2);
     t.eq('動畫分頁：劍沒寫 anim 用預設 chop、表格與時間軸各 2 格', JSON.stringify(r.animUi), JSON.stringify(['anim', 'chop', 2, 2]));
     t.eq('anim.sfx：新增一筆、表格一列、刪光拿掉', JSON.stringify(r.sfx), '[1,1,false]');
+    t.eq('音效下拉：先空著、選了就播、找不到的檔標 ⚠ 保留、focus 重掃', JSON.stringify(r.sfxSel), JSON.stringify([
+        '（選音效）,pour,sow', 'pour', '/assets/audios/sfx/pour.wav', 'pour,sow', 'pour ⚠,new,sow', 'pour', 'pour', true]));
     t.eq('道具格列得到種子袋、肥料（沒 equip 的不列），畫在前手腕', JSON.stringify(r.bag), '[true,true,false,"wristF"]');
     t.eq('anim.fx：新增一筆、時間軸把手×2＋條、表格一列、hit～end 畫藍點、之前不畫、刪光拿掉 fx、undo 兩次',
         JSON.stringify(r.fx), JSON.stringify([1, true, 2, 1, 1, '1', '', false, 0, 0, 0, 1, false]));

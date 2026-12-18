@@ -165,13 +165,19 @@ const redo = () => S.hi < S.hist.length - 1 && restore(S.hi + 1);
 // 殼給專案根目錄；無頭測試可以直接給 public/assets
 async function setRoot(dir)
 {
-    let json = await FS.tryDir(dir, 'json');
-    if (!json) json = await FS.tryDir(await FS.tryDir(await FS.tryDir(dir, 'public') ?? dir, 'assets'), 'json');
+    let assets = dir, json = await FS.tryDir(dir, 'json');
+    if (!json)
+    {
+        assets = await FS.tryDir(await FS.tryDir(dir, 'public') ?? dir, 'assets');
+        json = assets && await FS.tryDir(assets, 'json');
+    }
     if (!json) throw new Error(`「${dir.name}」裡沒有 public/assets/json`);
     for (const f of FILES) if (!await FS.tryFile(json, f)) throw new Error(`「${dir.name}」裡沒有 public/assets/json/${f}`);
     S.json = json;
+    S.assets = assets;
     for (const f of FILES) await load(f);
     await loadPids();
+    await loadSfx();
     // 數字欄的步進看 tools/settings.json，讀不到用內建值
     await ST.load(dir).catch(e => showWarn(`tools/settings.json 讀不到：${e.message}`));
     resetHist();
@@ -187,6 +193,15 @@ async function loadPids()
     catch {S.pids = [];}
 }
 
+// 音效 key（anim.json 的 sfx 下拉用）：audios/sfx/*.wav 的檔名；回傳清單有沒有變
+async function loadSfx()
+{
+    const old = str(S.sfxKeys);
+    try {S.sfxKeys = (await FS.listDir(await FS.resolveDir(S.assets, 'audios/sfx'))).files.filter(f => f.name.endsWith('.wav')).map(f => f.name.slice(0, -4));}
+    catch {S.sfxKeys = [];}
+    return str(S.sfxKeys) !== old;
+}
+
 async function load(file)
 {
     const text = await FS.readText(S.json, file);
@@ -198,6 +213,7 @@ async function reload()
     if (isDirty() && await ask('重新讀取', '還沒存檔的修改會不見', [['ok', '重新讀取'], ['cancel', '取消']]) !== 'ok') return;
     for (const f of FILES) await load(f);
     await loadPids();
+    await loadSfx();
     resetHist();
     select(S.rid);
 }
@@ -729,10 +745,14 @@ function animView(slots)
     const fxTable = () => h('table', {class: 'fit fxs'},
         h('tr', null, ['', 'particle', 'from (ms)', 'to (ms)', ''].map(t => h('th', null, t))),
         (an.fx ?? []).map(fxRow));
+    const skeys = S.sfxKeys ?? [];
     const sfxRow = (s, i) => h('tr', null,
         h('td', {class: 'k'}, `#${i + 1}`),
-        h('td', null, h('input', {type: 'text', value: s.key ?? '', placeholder: '檔名（不含 .wav）', dataset: {k: `${F}|${S.aid}|sfx.${i}.key`},
-            onchange: (e) => commit(() => {s.key = e.target.value.trim();})})),
+        h('td', null, h('select', {dataset: {k: `${F}|${S.aid}|sfx.${i}.key`},
+            onchange: (e) => {const key = e.target.value; commit(() => {s.key = key;}); playSfx(key);}},
+            [...(skeys.includes(s.key) ? [] : [[s.key ?? '', s.key ? `${s.key} ⚠` : '（選音效）']]), ...skeys.map(k => [k, k])]
+                .map(([o, t]) => h('option', {value: o, selected: o === (s.key ?? '')}, t))),
+            s.key && !skeys.includes(s.key) && h('span', {class: 'warn', title: `audios/sfx/ 沒有 ${s.key}.wav，遊戲不會有聲音`}, ' ⚠')),
         h('td', null, numInput(F, S.aid, ['sfx', i, 'from'], `${an.hit ?? animEnd(an)}`)),
         h('td', null, h('button', {title: '試聽', onclick: () => playSfx(s.key)}, '▶'), h('button', {title: '刪除音效', onclick: () => delSfx(i)}, '✕')));
     const sfxTable = () => h('table', {class: 'fit sfxs'},
@@ -1275,6 +1295,8 @@ addEventListener('keydown', (e) => {
     if (e.ctrlKey && k === 'z' && !e.shiftKey) {e.preventDefault(); undo();}
     if (e.ctrlKey && (k === 'y' || (k === 'z' && e.shiftKey))) {e.preventDefault(); redo();}
 });
+// 殼切到這個分頁會 focus iframe：重掃音效，有變才重畫（不然會把剛點開的下拉收掉）
+addEventListener('focus', async () => {if (S.assets && await loadSfx()) render();});
 SH.onSaved((file) => onSaved(file).catch(e => showWarn(e.message)));
 IC.onReload(() => drawPreview().catch(e => showWarn(e.message)));
 // 部位分頁改名：還沒存的檔先在記憶體跟著改（沒改過的會因為存檔通知重讀）
