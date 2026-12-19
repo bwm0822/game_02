@@ -145,6 +145,25 @@ run('釣魚', async t => {
 
     await castForce();
     const n1 = await t.eval(d => d.GM.player.queryItem(() => true).length);
+    const flee = await ev(`const g = w._angler.fish.s.g, f = {x: w._angler.x, y: w._angler.y}, real = w._flee;
+        let a = null; w._flee = function(...args) {a = {x: g.x, y: g.y}; return real.apply(this, args);};
+        for(let i = 0; i < 100 && !a; i++) {await new Promise(r => setTimeout(r, 50));}
+        delete w._flee;
+        const t0 = gsNow(); let max = 0, wet = true;
+        function gsNow() {return d.game.scene.getScene('GameScene').time.now;}
+        while(a && gsNow() - t0 < 550) {max = Math.max(max, Math.hypot(g.x - a.x, g.y - a.y)); wet &&= p.inWater(g); await new Promise(r => setTimeout(r, 16));}
+        return {ran: !!a, max, wet, near: a && Math.hypot(a.x - f.x, a.y - f.y)};`);
+    t.check('魚跑掉：只竄一小段（60px 內）、還在水裡', flee.ran && flee.max > 15 && flee.max <= 60.5 && flee.wet, JSON.stringify(flee));
+    const pts = await ev(`const out = {far: 0, dry: 0, toward: 0, none: 0, full: 0};
+        for(let i = 0; i < 500; i++) {
+            const g = w._randPt(), b = w._randPt(), q = w._fleePt(g, b);
+            if(!q) {out.none++; continue;}
+            const L = Math.hypot(q.x - g.x, q.y - g.y);
+            if(L > 60.01) {out.far++;} if(L >= 50) {out.full++;} if(!p.inWater(q)) {out.dry++;}
+            if((q.x - g.x)*(g.x - b.x) + (q.y - g.y)*(g.y - b.y) < 0) {out.toward++;}
+        }
+        return out;`);
+    t.check('逃跑落點：不超過 60px、不上岸、不往浮標游', !pts.far && !pts.dry && !pts.toward && pts.full > 50, JSON.stringify(pts));
     await t.waitFor(d => d.GM.player.sta === 'idle', {what: '魚跑掉後收竿'});
     t.check('沒點：魚跑掉、釣魚結束、沒拿到東西', await ev(`return pl.sta === 'idle' && w.fish.length === 2;`)
         && n1 === await t.eval(d => d.GM.player.queryItem(() => true).length));

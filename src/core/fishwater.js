@@ -21,6 +21,7 @@ export const MARGIN = 10;      // 魚影離水邊至少幾 px
 const NOTICE = 56;      // 浮標多近的魚影會注意到 px
 const NOTICE_P = 0.25;  // 貼著浮標時每回合注意到的機率(越遠越低，NOTICE 外＝0)
 const SPEED_NOTICE = 30;// 注意到之後游過去的速度 px/s
+const FLEE = {min:50, max:60, spread:35, ms:600, turn:150};  // 跑掉：竄多遠 px、背對浮標左右偏幾度、多久 ms、轉身 ms
 
 // 竿子的動作(anim.json，試穿的動畫分頁調影格)：cast 甩完停在持竿姿勢、pull 停在舉竿姿勢，都等 anim_end()
 const ANIM = {cast:'fish-cast', reel:'fish-reel', pull:'fish-pull'};
@@ -281,7 +282,7 @@ export class FishWater
         f.taker.pop?.();
         if(f.out || f.over) {return false;}
         if(hooked) {this._catch(f);}
-        else {this._send('msg', '_fish_escape'.lab()); this._flee(s);}
+        else {this._send('msg', '_fish_escape'.lab()); this._flee(s, f);}
         f.fish = null;
         return hooked;
     }
@@ -315,15 +316,39 @@ export class FishWater
         this._send('msg', '_fish_get'.lab({item:DB.item(got.id)?.lab ?? got.id}));
     }
 
-    // 跑掉：快速游開一段再照常游
-    _flee(s)
+    // 跑掉：背對浮標竄一小段再照常游；沒地方竄＝直接照常游
+    _flee(s, from)
     {
         const g = s.g, tweens = this.scene.tweens;
         tweens.killTweensOf(g);
-        const to = this._randPt(g);
-        tweens.add({targets:g, x:to.x, y:to.y, duration:450, ease:'Quad.easeOut',
-                    angle:g.angle + Phaser.Math.Angle.ShortestBetween(g.angle, Phaser.Math.RadToDeg(Math.atan2(to.y - g.y, to.x - g.x))),
-                    onComplete:()=>{if(g.active) {this._wander(s);}}});
+        const to = this._fleePt(g, from);
+        if(!to) {this._wander(s); return;}
+        const ang = Phaser.Math.RadToDeg(Math.atan2(to.y - g.y, to.x - g.x));
+        tweens.add({targets:g, angle:g.angle + Phaser.Math.Angle.ShortestBetween(g.angle, ang), duration:FLEE.turn});
+        tweens.add({targets:g, x:to.x, y:to.y, duration:FLEE.ms, ease:'Quad.easeOut', onComplete:()=>{if(g.active) {this._wander(s);}}});
+    }
+
+    // 竄去哪裡：前面是岸＝往兩側換角度(不超過 90 度，不會穿過浮標)，都不行再縮短；null＝沒地方去
+    _fleePt(g, from)
+    {
+        const {min, max, spread} = FLEE, rad = Phaser.Math.DegToRad;
+        const away = Math.atan2(g.y - from.y, g.x - from.x), skew = (Math.random()*2 - 1)*spread, far = min + Math.random()*(max - min);
+        const turns = [skew, ...[20, 40, 60, 80].flatMap(a=>skew < 0 ? [-a, a] : [a, -a])];
+        for(const k of [1, 0.7, 0.4])
+        {
+            for(const a of turns)
+            {
+                const d = far*k, dx = Math.cos(away + rad(a)), dy = Math.sin(away + rad(a));
+                if(this._swimmable(g, dx, dy, d)) {return {x:g.x + dx*d, y:g.y + dy*d};}
+            }
+        }
+        return null;
+    }
+
+    _swimmable(g, dx, dy, d)
+    {
+        for(let r=6; r<d; r+=6) {if(!this._inside(g.x + dx*r, g.y + dy*r, 4)) {return false;}}
+        return this._inside(g.x + dx*d, g.y + dy*d, MARGIN);
     }
 
     // 停止等魚(COM_Busy 的 stop)：游過來的魚影回去照常游；自己收、釣完＝播收竿，其他(受傷、敵人、存檔…)＝馬上收掉
