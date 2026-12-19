@@ -1709,7 +1709,10 @@
       "tip": [
         0.9,
         0
-      ]
+      ],
+      "wristF": {
+        "a": -40
+      }
     },
     "drop": {
       "sprite": "fishing-rod",
