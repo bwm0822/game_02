@@ -136,6 +136,9 @@ class Pool
 
     has(key) {return this._has.has(key);}
 
+    // 這格在這池上面(船、甲板、橋)或貼著它(含斜角)
+    near(tx, ty) {return [-1, 0, 1].some(i=>[-1, 0, 1].some(j=>this.has(keyOf(tx+i, ty+j))));}
+
     counts()
     {
         const n = {};

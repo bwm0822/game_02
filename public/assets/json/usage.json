@@ -60,7 +60,7 @@
   },
   "pool": {
     "caps": ["pool", "scoop"],
-    "defAct": "fish"
+    "defAct": "none"
   },
   "boat": {
     "caps": ["boat", "pickable"]

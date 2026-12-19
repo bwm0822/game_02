@@ -3,7 +3,6 @@ import DB from '../data/db.js'
 import AudioManager from '../manager/audio.js'
 import Pools from '../manager/pools.js'
 import {keyOf} from '../data/pooldata.js'
-import {ACT_NONE} from '../data/caps.js'
 import {GM} from '../core/setting.js'
 const _tag = 'pool';
 const TOOL = 'shovel';
@@ -73,10 +72,9 @@ export class COM_Pool extends Com
         if(this.bridged === on) {return;}
         this._bridge = on;
         root.removeWeight();
-        this._water ??= {weight:root.view.weight, defAct:root._defAct};
+        this._water ??= {weight:root.view.weight};
         root.view.weight = on ? DECK_W : this._water.weight;
         root.addWeight();
-        root._defAct = on ? ACT_NONE : this._water.defAct;
         scene.map.setWater(...this._tile, !on);
         scene.events.emit('waterway');
         if(!on) {this._deck?.destroy(); this._deck = null;}
@@ -236,6 +234,7 @@ export class COM_Pool extends Com
         root._setAct(GM.BURY, ()=>this._fillable ? water(()=>this._shore && !this._boat)() : GM.HIDE);
 
         root.getPts = this._getPts.bind(this);
+        root.actHere = (act, taker)=>act===GM.FISH && !!this._pool?.near(...scene.map.worldToTile(taker.pos.x, taker.pos.y));
         root.inWater = (pt)=>!!this._pool?.water.inWater(pt);
         root.sow = this._stock.bind(this);       // 選一包的模式(UI.MODE.SOW)點了包包裡的魚
         root.bury = this._bury.bind(this);

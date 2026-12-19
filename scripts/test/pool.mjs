@@ -115,7 +115,7 @@ run('水池', async t => {
 
     // ---- 釣魚、裝水 ----
     await ev(`stand(0, 1);`);
-    t.eq('左鍵預設動作是釣魚', await ev(`return cell(0, 0).act;`), 'fish');
+    t.eq('水沒有預設動作（左鍵只走過去）', await ev(`return cell(0, 0).act ?? '-';`), '-');
     await t.give('fishing_rod', 1);
     await ev(`await cell(0, 0).aEmit('fish', pl);`);
     t.eq('開始瞄準', await ev(`return pl.sta;`), 'aim');
@@ -180,5 +180,5 @@ run('水池', async t => {
     await t.gotoMap('m/m_04x05');
     t.eq('離開再回來：橋還在、走得過去', await ev(`return [cell(2, 0).walkOver, map.isStandable(at(2, 0)), sum()].join();`), 'true,true,3/4');
     await ev(`stand(2, 1);`);
-    t.eq('拆橋：木板還來、又變回水', [await ev(`return await cell(2, 0).unbridge(pl);`), await has(t, 'plank'), await ev(`return [map.isStandable(at(2, 0)), cell(2, 0).act, sum()].join();`)].join(), 'true,2,false,fish,3/4');
+    t.eq('拆橋：木板還來、又變回水', [await ev(`return await cell(2, 0).unbridge(pl);`), await has(t, 'plank'), await ev(`return [map.isStandable(at(2, 0)), cell(2, 0).walkOver, sum()].join();`)].join(), 'true,2,false,false,3/4');
 });

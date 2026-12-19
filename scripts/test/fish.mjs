@@ -33,7 +33,7 @@ run('釣魚', async t => {
 
     // ---- 拋竿瞄準 ----
     await ev(`pl.removeWeight?.(); pl.pos = {x: P.x - 16, y: P.y + 112}; pl.addWeight?.();`);
-    t.eq('左鍵預設動作是釣魚', await ev(`return p.act;`), 'fish');
+    t.eq('水沒有預設動作（左鍵只走過去）', await ev(`return p.act ?? '-';`), '-');
     await ev(`await p.aEmit('fish', pl);`);
     t.eq('沒有魚竿：不會進入瞄準', await ev(`return pl.sta;`), 'idle');
 
@@ -94,10 +94,22 @@ run('釣魚', async t => {
     }
     await ev(`delete w._roll;`);
 
-    await ev(`pl.removeWeight?.(); pl.pos = {x: P.x - 16 - 32*6, y: P.y + 112 + 32*3}; pl.addWeight?.(); pl.cmd({ent: p, pt: {x: P.x, y: P.y + 48}});`);
+    await ev(`pl.removeWeight?.(); pl.pos = {x: P.x - 16 - 32*6, y: P.y + 112 + 32*3}; pl.addWeight?.(); pl.cmd({ent: p, act: 'fish'});`);
     await t.waitFor(d => d.GM.player.sta === 'aim', {what: '走到岸邊進入瞄準'});
     t.check('從遠處點池塘：走到岸邊的互動點才瞄準', await ev(`return map.worldToTile(pl.x, pl.y).join() === '53,9';`));
     await ev(`pl.aimCancel();`);
+
+    // 已經在水邊：不管點哪一格水，原地馬上瞄準
+    const here = (x, y, cx, cy) => ev(`pl.removeWeight(); pl.pos = map.tileToWorld(${x}, ${y}); pl.addWeight(); const c = cells.find(o => map.worldToTile(o.x, o.y + 16).join() === '${cx},${cy}');
+        pl.cmd({ent: c, act: 'fish'}); await new Promise(r => setTimeout(r, 0)); const r = [pl.sta, map.worldToTile(pl.x, pl.y).join()].join('|'); pl.aimCancel(); return r;`);
+    t.eq('站在水邊點對岸的水：原地顯示範圍', await here(53, 9, 55, 6), 'aim|53,9');
+    t.eq('斜角貼著水也算水邊', await here(51, 9, 54, 7), 'aim|51,9');
+    t.eq('離水一格：還是先走過去', await here(53, 10, 53, 8), 'moving|53,10');
+    await t.waitFor(d => d.GM.player.sta === 'aim', {what: '走到水邊進入瞄準'});
+    await ev(`pl.aimCancel();`);
+    t.eq('左鍵點水：走到岸邊、不瞄準', await ev(`pl.removeWeight(); pl.pos = map.tileToWorld(53, 12); pl.addWeight(); pl.cmd({ent: p});
+        for(let i = 0; i < 100 && map.worldToTile(pl.x, pl.y).join() !== '53,9'; i++) {await new Promise(r => setTimeout(r, 50));}
+        await new Promise(r => setTimeout(r, 400)); return [pl.sta, map.worldToTile(pl.x, pl.y).join()].join('|');`), 'idle|53,9');
 
     // ---- 第 4 步：咬鉤＋拉竿（亂數固定成 0＝一定注意、一定咬）----
     const castForce = async () => {

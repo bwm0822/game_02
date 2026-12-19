@@ -26,6 +26,8 @@ export class COM_Cmd extends Com
         else
         {
             act=act??ent?.act;
+            // 物件說這個動作在原地就能做(人已經在水邊釣魚)：不走過去
+            if(bb.sta===GM.ST.IDLE && ent?.actHere?.(act, root)) {await this._interact(ent, act); return;}
             if(path) { root.setPath?.(path); }
             else
             {
