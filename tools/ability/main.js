@@ -27,7 +27,7 @@ const S = {
     link: null,                 // 畫布上選中的連線 {child, ref}，Del 刪掉
     extra: {},                  // id → Set：「加欄位」叫出來、還沒填值的欄位
     drafts: {}, open: {}, formOf: null,
-    anims: [], fx: [], particles: [],
+    anims: {}, fx: [], particles: [],
 };
 const F = createForm({S, render});
 
@@ -161,10 +161,12 @@ async function save()
 const keysOf = (f) => fetch(`/assets/json/${f}`, {cache: 'no-store'}).then(r => r.json()).then(Object.keys).catch(() => []);
 const loadFx = () => keysOf('fx.json');
 const loadParticles = () => keysOf('particle.json');
+const loadAnims = () => fetch('/assets/json/anim.json', {cache: 'no-store'}).then(r => r.json()).catch(() => ({}));
 
 async function onSaved(file)
 {
     if (file === 'fx.json') {S.fx = await loadFx(); return render();}
+    if (file === 'anim.json') {S.anims = await loadAnims(); return render();}
     if (file === 'particle.json') {S.particles = await loadParticles(); return render();}
     if (!FILES.includes(file) || !S.assets) return;
     if (dirtyOf(file)) return showWarn(`${file} 在別的分頁存過了，存檔時會合併`);
@@ -1094,13 +1096,13 @@ function render()
     renderDatalists({
         tag: [...SC.FIELDS.tag.suggest, ...vals('tag')],
         reqClass: [...SC.FIELDS.reqClass.suggest, ...vals('reqClass'), ...sub('effects', 'reqClass')],
-        anim: [...S.anims, ...vals('anim')],
+        anim: [...Object.keys(S.anims), ...vals('anim')],
         src: [...SC.STATS, ...sub('hits', 'src')],
         key: [...SC.STATS, ...sub('effects', 'key')],
         id: [...S.fx, ...sub('effects', 'id')],
         zoneFx: S.fx,
         particle: S.particles,
-    });
+    }, {anim: o => S.anims[o]?.name});
     $('dl-particle').prepend(h('option', {value: '', label: '（無）'}));
     renderList();
     renderTree();
@@ -1136,7 +1138,7 @@ addEventListener('keydown', (e) => {
 });
 
 (async () => {
-    S.anims = await fetch('/assets/json/anim.json').then(r => r.json()).then(Object.keys).catch(() => []);
+    S.anims = await loadAnims();
     S.fx = await loadFx();
     S.particles = await loadParticles();
     render();

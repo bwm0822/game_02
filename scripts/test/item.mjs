@@ -232,6 +232,7 @@ run('item', async t => {
         out.paint = [...paint(src, toks).matchAll(/class="je-(\w+)">([^<]*)/g)].map(m => `${m[1]}:${m[2]}`).join(' ');
         return out;
     });
+    t.eq('動畫下拉帶中文名', await t.page.evaluate(() => document.querySelector('#dl-anim option[value=pour]')?.label), '澆水');
     t.eq('寬鬆：裸 key、結尾逗號', je.lenient, '{"a":1,"b":[1,2],"c":{}}');
     t.eq('空白當 {}', je.empty, '{}');
     t.eq('少逗號標在下一個 key、第幾行', JSON.stringify(je.comma), JSON.stringify(['"b"', '前面少了 ,', 3]));

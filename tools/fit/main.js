@@ -651,6 +651,7 @@ function newAnim(copy)
     const r = role() ? wristRest() : {x: 0, y: 0, angle: 0};
     commit(() => {
         anims()[id] = copy ? structuredClone(anim()) : {follow: false, pivot: {x: 0, y: 0}, hit: 200, back: 150, keys: [{t: 200, x: r.x, y: r.y, a: r.angle, ease: 'Quad.Out'}]};
+        if (copy && anims()[id].name) anims()[id].name += '（複製）';
         S.aid = id;
         setMs(0);
     });
@@ -660,7 +661,7 @@ function renameAnim(to)
 {
     to = to.trim();
     if (to === S.aid) return;
-    if (!/^[A-Za-z0-9_]+$/.test(to)) {showWarn('動畫名稱只能用英數字跟底線'); return render();}
+    if (!/^[A-Za-z0-9_-]+$/.test(to)) {showWarn('動畫 id 只能用英數字、底線跟 -'); return render();}
     if (anims()[to]) {showWarn(`已經有 ${to}`); return render();}
     const from = S.aid, d = S.doc['anim.json'], users = animUsers(from);
     commit(() => {
@@ -765,11 +766,13 @@ function animView(slots)
         wid && equipTable(wid),
         h('div', {class: 'title'}, '動畫（anim.json，全武器共用；影格 x/y＝拿武器那隻手的手腕（equip.hand，沒寫＝前手 wristF）在角色上的位置，a＝手腕角度，手、武器、手套跟著動）'),
         h('div', {class: 'animbar'},
-            sel([['', '（無）'], ...Object.keys(anims()).map(k => [k, k])], an ? S.aid : '', (e) => {S.aid = e.target.value || null; setMs(0); playing++; render();}),
+            sel([['', '（無）'], ...Object.entries(anims()).map(([k, a]) => [k, a.name ? `${k}　${a.name}` : k])], an ? S.aid : '', (e) => {S.aid = e.target.value || null; setMs(0); playing++; render();}),
             h('button', {onclick: () => newAnim(false)}, '新增'),
             an && h('button', {onclick: () => newAnim(true)}, '複製'),
             an && h('button', {onclick: delAnim}, '刪除'),
-            an && h('label', null, '名稱', h('input', {type: 'text', class: 'aid', value: S.aid, dataset: {k: 'aid'}, onchange: (e) => renameAnim(e.target.value)}))),
+            an && h('label', null, 'id', h('input', {type: 'text', class: 'aid', value: S.aid, dataset: {k: 'aid'}, onchange: (e) => renameAnim(e.target.value)})),
+            an && h('label', {title: '只給工具的下拉顯示，遊戲不讀'}, '名稱', h('input', {type: 'text', class: 'aid', value: an.name ?? '', dataset: {k: `${F}|${S.aid}|name`},
+                onchange: (e) => commit(() => setAt(an, ['name'], e.target.value.trim() || undefined))}))),
         an && [
             h('div', {class: 'animprops'},
                 check('follow', '轉向目標', '以「目標在正右方」來擺，播放時整組繞支點轉到目標方向'),

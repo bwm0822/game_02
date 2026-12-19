@@ -442,6 +442,23 @@ run('fit', async t => {
         out.rename = [Object.keys(A()).join(), S.aid];
         F.undo();
         out.renameUndo = Object.keys(A()).join();
+        // 中文名（name）：下拉「id　名稱」、清空拿掉、複製加「（複製）」、id 可以有 -
+        {
+            const opt = () => document.querySelector('.animbar select').selectedOptions[0].textContent;
+            const id0 = S.aid = 'chop', hi0 = S.hi;
+            F.render();
+            fire(`anim.json|${id0}|name`, ' 測試 ');
+            out.animName = [A()[id0].name, opt()];
+            F.newAnim(true);
+            out.animName.push(A()[S.aid].name);
+            F.renameAnim('a-b');
+            out.animName.push(S.aid, opt());
+            while (S.hi > hi0 + 1) F.undo();
+            S.aid = id0; F.render();
+            fire(`anim.json|${id0}|name`, '');
+            out.animName.push('name' in A()[id0], opt());
+            while (S.hi > hi0) F.undo();
+        }
         const I = () => S.doc['item.json'].data;
         const optNone = () => document.querySelector('.animbar select').value;
         F.setSlot('CAT_WEAPON', 'dagger-1');
@@ -803,6 +820,8 @@ run('fit', async t => {
     t.check('拖武器改選中影格位置', r.dragMove[0] === -10 && r.dragMove[1] === 4, JSON.stringify(r.dragMove));
     t.eq('拖把手轉 90°（Shift 吸 15°）', r.dragRot, 0);
     t.eq('拖拉各一筆 undo', JSON.stringify(r.dragUndo), JSON.stringify([-13, -90]));
+    t.eq('動畫中文名：下拉顯示、複製、id 可用 -、清空', JSON.stringify(r.animName),
+        JSON.stringify(['測試', 'chop　測試', '測試（複製）', 'a-b', 'a-b　測試（複製）', false, 'chop']));
     t.eq('改名保留順序', JSON.stringify(r.rename), JSON.stringify(['chop2,sweep,stab,aim', 'chop2']));
     t.eq('改名可 undo', r.renameUndo, 'chop,sweep,stab,aim');
     t.eq('換武器切動畫：匕首 stab、弓預設 aim、劍預設 chop、空手（無）隱藏編輯區、anim 不存在（無）＋提示',

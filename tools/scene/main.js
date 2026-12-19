@@ -3069,7 +3069,6 @@ const actOf = (v, key) => {
     return {key, kind: 'anim', id, ...(hd && {hold: hd === '-' ? null : hd})};
 };
 
-const ANIM_NAME = {pour: '澆水', sow: '播種', fert: '施肥', reap: '收成', chop: '劈砍', smith: '打鐵', sweep: '橫掃', stab: '刺', aim: '拉弓'};  // 沒列的只顯示 id
 // 動畫預設拿的道具：照 cat_sub 找第一個不是武器的；不在表裡＝普攻會用這個動畫的武器，再沒有就拿身上的；'-'＝空手
 const ANIM_TOOL = {pour: 'watering', sow: 'seed', fert: 'fertilizer', reap: '-', chop: 'axe', smith: 'hammer', sweep: 'rake'};
 const HOLD_CATS = ['CAT_EQUIP', 'CAT_ITEM', 'CAT_WEAPON'];
@@ -3105,7 +3104,7 @@ function actPanel(r)
 {
     const sel = h('select', {dataset: {k: 'act'}, onchange: () => {S.act = sel.value; if (S.arm) arm(true); else renderRight();}},
         h('option', {value: 'attack'}, '普攻（照武器）'), h('option', {value: 'walk'}, '走路'),
-        h('optgroup', {label: '動畫（anim.json，含粒子、音效；田不會變）'}, Object.keys(S.refs.anims).map(id => h('option', {value: `an:${id}`}, ANIM_NAME[id] ? `${ANIM_NAME[id]}（${id}）` : id))),
+        h('optgroup', {label: '動畫（anim.json，含粒子、音效；田不會變）'}, Object.entries(S.refs.anims).map(([id, a]) => h('option', {value: `an:${id}`}, a.name ? `${id}　${a.name}` : id))),
         h('optgroup', {label: '技能（不管學沒學、忽略 MP／冷卻／射程）'}, Object.keys(S.refs.abilities).map(id => h('option', {value: `ab:${id}`}, id))));
     sel.value = S.act;
     const an = S.act.startsWith('an:') ? S.act.slice(3) : null;

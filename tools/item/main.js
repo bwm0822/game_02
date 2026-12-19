@@ -20,7 +20,7 @@ const D = createDoc({
     innerRefs, renameRefs: (from, to) => {for (const it of Object.values(S.items)) for (const ref of SC.ITEM_REFS) ref.set(it, from, to);},
     onSaved: (file) => {
         if (file === 'fx.json') loadKeys(file).then(fx => {S.fx = fx; render();});
-        if (file === 'anim.json') loadKeys(file).then(a => {S.anims = a; render();});
+        if (file === 'anim.json') loadJson(file).then(a => {S.anims = a; render();});
         if (file === 'prefab.json') loadKeys(file).then(p => {S.prefabs = p; render();});
         if (file === 'particle.json') loadKeys(file).then(p => {S.particles = p; render();});
         if (file === 'role.json' || file === 'part.json') loadJson(file).then(o => {S[file === 'role.json' ? 'roles' : 'parts'] = o; render();});
@@ -96,7 +96,7 @@ function validate(id)
         else if (k !== 'icon') checkVal(def, v, k, out);
     }
     for (const r of SC.ITEM_REFS) for (const ref of r.get(it)) if (ref && !S.items[ref]) out.push(`${r.path} 指到不存在的道具：${ref}`);
-    if (it.anim && S.anims && !S.anims.includes(it.anim)) out.push(`anim 指到 anim.json 沒有的動畫：${it.anim}`);
+    if (it.anim && S.anims && !S.anims[it.anim]) out.push(`anim 指到 anim.json 沒有的動畫：${it.anim}`);
     if (it.sex && isObj(it.equip?.f)) out.push('有限定 sex，女版 equip.f 不會用到');
     const hps = it.equip?.parts;
     if (hps !== undefined && !Array.isArray(hps)) out.push('equip.parts 應該是陣列');
@@ -365,10 +365,10 @@ function draw()
         type: [...SC.FIELDS.device.fields.type.suggest, ...its.map(it => it.device?.type)],
         key: [...SC.STATS, ...effs.map(e => e.key)],
         id: [...SC.EFF_FIELDS.id.suggest, ...S.fx, ...effs.map(e => e.id)],
-        anim: S.anims ?? [],
+        anim: Object.keys(S.anims ?? {}),
         prefab: S.prefabs,
         particle: S.particles ?? [],
-    }, {items: o => S.items[o]?.lab});
+    }, {items: o => S.items[o]?.lab, anim: o => S.anims[o]?.name});
 
     const ids = Object.keys(S.items);
     V.renderList([
@@ -386,7 +386,7 @@ function draw()
 }
 
 (async () => {
-    [S.fx, S.anims, S.roles, S.parts, S.prefabs, S.particles] = await Promise.all([loadKeys('fx.json'), loadKeys('anim.json'), loadJson('role.json'), loadJson('part.json'), loadKeys('prefab.json'), loadKeys('particle.json')]);
+    [S.fx, S.anims, S.roles, S.parts, S.prefabs, S.particles] = await Promise.all([loadKeys('fx.json'), loadJson('anim.json'), loadJson('role.json'), loadJson('part.json'), loadKeys('prefab.json'), loadKeys('particle.json')]);
     render();
     IC.ready.then(render);
     D.listenGoto();

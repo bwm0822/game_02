@@ -470,6 +470,7 @@ run('ability', async t => {
         return out;
     });
 
+    t.eq('動畫下拉帶中文名', await t.page.evaluate(() => document.querySelector('#dl-anim option[value=pour]')?.label), '澆水');
     t.eq('讀入技能數', r.load[0], 32);
     t.eq('讀入樹數', r.load[1], 8);
     t.check('給專案根目錄', r.load[2]);
