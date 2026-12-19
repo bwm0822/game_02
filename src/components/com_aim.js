@@ -34,7 +34,7 @@ export class COM_Aim extends Com
     _inRange(pt)
     {
         const {root} = this.ctx;
-        return Math.hypot(pt.x - root.x, pt.y - root.y) <= this._r;
+        return Math.hypot(pt.x - root.pos.x, pt.y - root.pos.y) <= this._r;
     }
 
     _ok(pt) {return !!this._opt && this._inRange(pt) && (this._opt.valid?.(pt) ?? true);}
@@ -43,8 +43,8 @@ export class COM_Aim extends Com
     {
         const {root} = this.ctx;
         const g = this._g.clear();
-        g.fillStyle(OK, 0.06).fillCircle(root.x, root.y, this._r);
-        g.lineStyle(2, OK, 0.5).strokeCircle(root.x, root.y, this._r);
+        g.fillStyle(OK, 0.06).fillCircle(root.pos.x, root.pos.y, this._r);
+        g.lineStyle(2, OK, 0.5).strokeCircle(root.pos.x, root.pos.y, this._r);
         if(!pt) {return;}
         const c = this._ok(pt) ? OK : NG;
         g.lineStyle(2, c, 0.9).strokeCircle(pt.x, pt.y, 6);

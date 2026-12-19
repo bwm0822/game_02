@@ -1,10 +1,9 @@
 import Com from './com.js'
 import DB from '../data/db.js'
 import {GM} from '../core/setting.js'
-import {thumbBoxImgs} from '../core/prefab.js'
 const _tag = 'sail';
 const USAGE = 'boat';
-const BODY = {tw:1, th:1, ax:0, ay:0, water:true};      // 坐在船上的體型：尋路、站位、擊退、衝刺都改看水面(map._graphOf)
+const BODY = {tw:1, th:1, ax:0, ay:0, water:true};      // 坐在船上的體型：尋路、站位、衝刺、靠近目標都改看水面(map._graphOf)
 const WAKE_Y = 0;       // 漣漪的中心：船底
 const LIFT = 8;         // 坐船時人抬高(只有畫面)：船底離格子下緣 4px，不抬的話腳會從船底露出來
 const SEEK = 5;         // 讀檔時原本那格不能停(地圖改過、被佔了)：往外找幾格
@@ -12,17 +11,17 @@ const SEEK = 5;         // 讀檔時原本那格不能停(地圖改過、被佔�
 //--------------------------------------------------
 // 類別 : 元件(component)，只有玩家
 // 標籤 : sail
-// 功能 : 坐船(docs/boat.md)：root.sail(船物件) 坐上去，船圖畫在自己身上(前片蓋住腳)，划到岸邊往陸地走一步＝自動下船
-//  (com_action 的 _moveTo 呼叫 root.disembark)，船留在原來那格水上
+// 功能 : 坐船(docs/boat.md)：root.sail(船物件) 坐上去(人裝進船的 container，com_boat 的 root.board)，
+//  走路(com_action 的 _moveTo)動的是船；划到岸邊往陸地走一步＝自動下船(_moveTo 呼叫 root.disembark)，船留在原來那格水上
 //  船頭：只有自己划動(_moveTo)才轉(root.steer)，用 prefab 的 look r／l／u／d，斜的看左右；prefab 沒有那個 look＝不轉
-//  存檔 {sail:{prefab, id?, look?}}：船是哪個 prefab、收得回包包的船的道具 id、船頭方向
+//  存檔 {sail:{prefab, id?, look?}}：坐著的船跟著人存(跨地圖要帶走)，讀檔時在腳下建回來；id＝收得回包包的船的道具
 //--------------------------------------------------
 export class COM_Sail extends Com
 {
     get tag() {return _tag;}
     get sailing() {return !!this._boat;}
 
-    _cell(p=this.ctx.root)
+    _cell(p=this.ctx.root.pos)
     {
         const {map} = this.ctx.scene;
         return map.worldToTile(p.x, p.y);
@@ -35,22 +34,10 @@ export class COM_Sail extends Com
         this._boat = boat;
         this._body = bb.tile;
         bb.tile = BODY;
-        root.addWeight();
-        const pf = DB.prefab(boat.prefab);
-        boat.look ??= pf.look;
-        this._hull = thumbBoxImgs(pf).map(p=>{
-            const [key, frame] = p.img.split(':');
-            const img = scene.add.image(p.x ?? 0, (p.y ?? 0) + scene.map.map.tileHeight/2, key, frame)
-                .setOrigin(p.ox ?? 0.5, p.oy ?? 1).setScale(p.sx ?? 1, p.sy ?? 1)
-                .setFlipX(!!p.flip).setAngle(p.angle ?? 0).setPipeline('Light2D');
-            if(p.depth > 0) {root.add(img);}
-            else {root.addAt(img, 0);}
-            return {img, look:p.look};
-        });
-        this._showHull();
+        boat.board(root);
         root.view.y = -LIFT;
         this._changed();
-        this._wakeAt = {x:root.x, y:root.y};
+        this._wakeAt = boat.pos;
         this._evt = scene.events;       // 關場景時角色先被 destroy、拿不到 scene 了
         this._evt.on('update', this._wake, this);
         this._evt.once('shutdown', this._calm, this);
@@ -65,23 +52,19 @@ export class COM_Sail extends Com
     // 划動時每走一小段在船底留一圈漣漪
     _wake()
     {
-        const {root, scene} = this.ctx, a = this._wakeAt;
-        const d = Math.hypot(root.x - a.x, root.y - a.y);
+        const {root, scene} = this.ctx, a = this._wakeAt, p = root.pos;
+        const d = Math.hypot(p.x - a.x, p.y - a.y);
         if(d < GM.RIPPLE.STEP) {return;}
-        this._wakeAt = {x:root.x, y:root.y};
-        if(d < scene.map.map.tileWidth*2) {scene.waterSurf?.ripple(root.x, root.y + WAKE_Y, GM.RIPPLE.BOAT);}    // 太遠＝被傳送
+        this._wakeAt = p;
+        if(d < scene.map.map.tileWidth*2) {scene.waterSurf?.ripple(p.x, p.y + WAKE_Y, GM.RIPPLE.BOAT);}    // 太遠＝被傳送
     }
-
-    _showHull() {this._hull.forEach(({img, look})=>img.setVisible(!look || look===this._boat.look));}
 
     _steer(pt)
     {
         if(!this.sailing) {return;}
         const [x0, y0] = this._cell(), [x1, y1] = this._cell(pt);
         const look = x1>x0 ? 'r' : x1<x0 ? 'l' : y1<y0 ? 'u' : y1>y0 ? 'd' : null;
-        if(!look || !this._hull.some(h=>h.look===look)) {return;}
-        this._boat.look = look;
-        this._showHull();
+        if(look && this._boat.partsWhere(p=>p.look===look).length) {this._boat.setLook(look);}
     }
 
     // 船上下之後：水面的出口要跟著出現／收起(GameScene)
@@ -92,15 +75,12 @@ export class COM_Sail extends Com
         const {root, bb, scene} = this.ctx, {map} = scene;
         if(this.sailing || bb.sta===GM.ST.ACTION) {return false;}
         const c = map.tileToWorld(...this._cell({x:boat.x, y:boat.y - map.map.tileHeight/2}));
-        const look = boat.getLook?.();
-        const info = {prefab:boat.bb.prefab, ...(boat.bb.id!=null && {id:boat.bb.id}), ...(look && {look})};
         const sta = bb.sta;
         bb.sta = GM.ST.ACTION;
         await root.stepTo(c);
         bb.sta = sta;
         if(!boat.scene || !root.isAlive) {return false;}
-        boat._remove();
-        this._ride(info);
+        this._ride(boat);
         root.next?.();
         return true;
     }
@@ -109,24 +89,20 @@ export class COM_Sail extends Com
     _disembark()
     {
         if(!this.sailing) {return;}
-        const {root, bb, scene} = this.ctx, {map} = scene;
-        const {prefab, id, look} = this._boat;
-        let [tx, ty] = this._cell();
-        root.removeWeight();
-        if(!map.hasSide(tx, ty, {around:true}))     // 不在岸邊(被傳送走)：船漂到最近的岸邊，不然再也拿不到
-        {
-            const p = map.nearest(root, BODY, q=>map.isWater(...this._cell(q)) && map.hasSide(...this._cell(q), {around:true}));
-            if(p) {[tx, ty] = this._cell(p);}
-        }
+        const {root, bb, scene} = this.ctx, {map} = scene, boat = this._boat;
+        const [tx, ty] = this._cell();
         this._calm();
+        boat.unboard();
         this._boat = null;
-        this._hull.forEach(({img})=>img.destroy());
-        this._hull = null;
         root.view.y = 0;
         bb.tile = this._body;
         root.addWeight();
-        const c = map.tileToWorld(tx, ty);
-        map.addRuntime(USAGE, c.x, c.y + map.map.tileHeight/2, {...(id!=null ? {id, count:1} : {prefab}), look});
+        root.updateDepth();
+        if(!map.hasSide(tx, ty, {around:true}))     // 不在岸邊(被傳送走)：船漂到最近的岸邊，不然再也拿不到
+        {
+            const p = map.nearest(root, BODY, q=>map.isWater(...this._cell(q)) && map.hasSide(...this._cell(q), {around:true}));
+            if(p) {boat.updatePos({x:p.x, y:p.y + map.map.tileHeight/2});}
+        }
         this._changed();
     }
 
@@ -158,10 +134,10 @@ export class COM_Sail extends Com
 
     load(data)
     {
-        const boat = data?.[_tag];
-        if(!boat || this.sailing) {return;}
+        const info = data?.[_tag];
+        if(!info || this.sailing) {return;}
         const {root, scene} = this.ctx, {map} = scene;
-        const has = DB.prefab(boat.prefab) ? boat : null;
+        const own = info.id!=null && !!DB.item(info.id);
         const [tx, ty] = this._cell();
         const ok = ([x, y])=>map.isStandable(map.tileToWorld(x, y), BODY);
         let at = ok([tx, ty]) ? [tx, ty] : null;
@@ -170,14 +146,21 @@ export class COM_Sail extends Com
             for(let y=ty-r; y<=ty+r && !at; y++)
                 for(let x=tx-r; x<=tx+r && !at; x++) {if(Math.max(Math.abs(x-tx), Math.abs(y-ty))===r && ok([x, y])) {at = [x, y];}}
         }
-        if(!has || !at)     // 沒地方停：自己的船回包包
+        if(!DB.prefab(info.prefab) || !at)     // 沒地方停：自己的船回包包
         {
-            if(boat.id && DB.item(boat.id)) {root.receive?.({id:boat.id, count:1});}
+            if(own) {root.receive?.({id:info.id, count:1});}
             return;
         }
-        root.updatePos(map.tileToWorld(...at));
-        this._ride({...has});
+        const c = map.tileToWorld(...at);
+        root.updatePos(c);
+        this._ride(map.addRuntime(USAGE, c.x, c.y + map.map.tileHeight/2, {...(own ? {id:info.id, count:1} : {prefab:info.prefab}), look:info.look}));
     }
 
-    save() {return this._boat ? {[_tag]:{...this._boat}} : {};}
+    save()
+    {
+        const b = this._boat;
+        if(!b) {return {};}
+        const look = b.getLook();
+        return {[_tag]:{prefab:b.bb.prefab, ...(b.bb.id!=null && {id:b.bb.id}), ...(look && {look})}};
+    }
 }

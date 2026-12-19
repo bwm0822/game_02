@@ -12,7 +12,7 @@
 - **船頭**（2026-12-19）：四個方向，往哪划就朝哪，斜著划看左右。只有自己划動才轉；釣魚、攻擊、說話、被打退、衝刺都不轉。下船後保持最後的方向（存檔），新放的、Tiled 擺的朝右。
 - 橋擋船，但可以當碼頭（從橋上直接上下船）。水上的裝飾圖塊不擋船。
 - 有船的水格不能蓋橋、不能填平。
-- 船上釣魚、裝水、說話、打鬥都照常；被打退只退到水面，衝刺也只能落在水面上。不能從船上直接睡床。
+- 船上釣魚、裝水、說話、打鬥都照常；**坐著船不會被打退**（2026-12-19），衝刺只能落在水面上，船跟著人走。不能從船上直接睡床。
 - 船上可以存檔，讀檔後還坐著。原本那格不能停了（地圖改過）：往外找 5 格，找不到＝自己的船回包包。
 - **跨地圖**：邊界的水格也有出口，坐在船上才看得到。對面落腳的那格不是水（或蓋了橋）＝不讓過，提示「前面沒有水路」。
 - 隔著水打得到怪、怪打不到你：怪會退到看不見你的地方，見 [ai-architecture.md](ai-architecture.md)「RETREAT」。
@@ -21,15 +21,28 @@
 
 | 檔案 | 做什麼 |
 | --- | --- |
-| `src/components/com_boat.js` | 停著的船（usage `boat`，能力 `boat`＋`pickable`）：動作 `sail`、對齊格子、沒有道具 id 的不能收 |
-| `src/components/com_sail.js` | 玩家：`root.sail(船)` 上船、`root.disembark()` 下船、`root.sailing`、船圖、存讀 |
+| `src/components/com_boat.js` | 船（usage `boat`，能力 `boat`＋`pickable`）：動作 `sail`、載人 `root.board(人)`／`root.unboard()`、對齊格子、沒有道具 id 的不能收 |
+| `src/components/com_sail.js` | 玩家：`root.sail(船)` 上船、`root.disembark()` 下船、`root.sailing`、船頭、漣漪、存讀 |
 | `src/manager/map.js`「水面」 | 水面圖、哪裡是水、水上的佔格 |
 | `src/data/edge.js` | 邊界出口的鄰圖、落腳點換算（遊戲、地圖檢查共用） |
 | `src/scenes/GameScene.js` | 水格的出口（`_waterExits`）、對面是不是水（`_waterAt()`）、船的放置 |
 
+### 人在船的 container 裡（2026-12-19）
+
+船一直是同一個 GameObject，不會拆掉重建。坐上去＝`root.board(人)` 把人放進船的 container，夾在後片跟前片（零件 `depth` 大於 0）之間，床跟被子同款（`putUnder()`）。這樣一艘船可以有好幾片互相遮、也可以載不只一個人。
+
+- `人.carrier`＝載著自己的船，`船.rider`＝坐著的人。
+- **人的 `x`／`y` 是相對船的**。要世界座標一律讀 `root.pos`，不要讀 `x`／`y`；鏡頭、粒子這種每幀讀 `.x`／`.y` 的跟一個轉成 `pos` 的代理。
+- 走路、衝刺動的是船（`COM_Action._step()`），人跟著動。
+- 佔格只算船的：人的 `addWeight()`／`removeWeight()` 轉給船，人本身不佔。
+- 排前後用 `root.outerDepth`（有 carrier＝船的 depth），`updateDepth()` 也轉給船。
+- 有人坐著時船的 zone 關掉，點到的是人或水面。
+- `COM_Action._knock()`：目標有 carrier 就不退。
+- Tiled 擺的公用船第一次被坐＝`root.toRuntime()`：原本的 uid 記成 `removed`，之後當 runtime 物件存。
+
 ### 船上＝換一種體型
 
-玩家上船時 `bb.tile` 換成 `{tw:1, th:1, ax:0, ay:0, water:true}`。尋路、站位、擊退、衝刺、靠近目標本來就都帶 `bb.tile`，`Map._graphOf()` 看到 `water` 就改用**水面圖**，不用一處一處改：
+玩家上船時 `bb.tile` 換成 `{tw:1, th:1, ax:0, ay:0, water:true}`。尋路、站位、衝刺、靠近目標本來就都帶 `bb.tile`，`Map._graphOf()` 看到 `water` 就改用**水面圖**，不用一處一處改：
 
 - 水面圖 `_ferry`（第一次用到才建）：水格＝1＋水上的佔格，陸地＝一般的 weight。`neighbors` 另外限制：水→陸只有上下左右，陸→水不通。格子變動時 `_updateFerry()` 同步。
 - `map.isWater()`＝現在划得過去（水格登記、蓋橋／填平時拿掉），`wasWater()`＝曾經是水（含蓋了橋的）。
@@ -38,17 +51,17 @@
 
 ### 船底露一點水
 
-船底離水格下緣 4px（2026-12-19）：四個方向的零件都寫 `y:-4`（圖貼齊底邊），停著的跟坐著的用同一組數字。左右跟上緣可以凸出格子。坐船時人抬高 8px（`com_sail.js` 的 `LIFT`，`root.view.y`），不然腳會從船底露出來；只有畫面，格子都不變。頭上的字、泡泡、狀態特效看 `view.y` 跟著抬高；上船前就掛著的狀態特效留在原來的高度。
+船底離水格下緣 4px（2026-12-19）：四個方向的零件都寫 `y:-4`（圖貼齊底邊）。左右跟上緣可以凸出格子。坐船時人抬高 8px（`com_sail.js` 的 `LIFT`，`root.view.y`），不然腳會從船底露出來；只有畫面，格子都不變。頭上的字、泡泡、狀態特效看 `view.y` 跟著抬高；上船前就掛著的狀態特效留在原來的高度。
 
 ### 上下船
 
-上船：走到船旁邊 → 走一步到船的位置 → 船物件 `_remove()`（Tiled 的記 `removed`）→ 船的圖畫到玩家身上。圖照 prefab 的 png 零件：`depth` 大於 0 的是前片（蓋住腳），其他墊在身體後面。所有方向的圖一次建好，照船頭只顯示那一組。
+上船：走到船旁邊 → 走一步到船的位置 → `root.board()`。
 
-船頭方向＝prefab 的 `look`：`r`／`l`／`u`／`d`。`_moveTo()` 每走一步叫 `root.steer(下一格)`；往岸上那一步已經先下船，所以不會轉。停著的船用一般 prefab 的 `look` 存檔。
+船頭方向＝prefab 的 `look`：`r`／`l`／`u`／`d`。`_moveTo()` 每走一步叫 `root.steer(下一格)`；往岸上那一步已經先下船，所以不會轉。轉向＝`船.setLook()`，用一般 prefab 的 `look` 存檔。
 
-下船：`COM_Action._moveTo()` 下一步不是水就先 `root.disembark()`，在原本那格水上建一艘 runtime 船（自己的寫 `id`、公用的寫 `prefab`）。不是走路離開的（`gotoScene()` 沒帶 `water`）也會先下船；不在岸邊就把船移到最近的岸邊，不然再也拿不到。
+下船：`COM_Action._moveTo()` 下一步不是水就先 `root.disembark()`＝`船.unboard()`，人回到地圖、船留在原本那格水上。不是走路離開的（`gotoScene()` 沒帶 `water`）也會先下船；不在岸邊就把船移到最近的岸邊，不然再也拿不到。
 
-存檔：玩家 `{sail:{prefab, id?, look?}}`。沒有 `look`（舊存檔）＝prefab 預設的方向。
+存檔：坐著的船跟著**玩家**存 `{sail:{prefab, id?, look?}}`（跨地圖要帶走；船自己的 `save()` 有人坐著就不存），讀檔時在腳下建回一艘再坐上去。格式沒變，舊存檔照樣能用。沒有 `look`（舊存檔）＝prefab 預設的方向。
 
 ### 點水面
 

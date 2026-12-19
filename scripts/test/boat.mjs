@@ -32,10 +32,10 @@ const waterObj = (id, tx, ty, water) => ({id, name: '', type: 'water', point: tr
 const boatObj = (id, tx, ty) => ({id, template: '../../templates/prefabs/boat-01.tj', x: tx*32 - 8, y: ty*32 + 32 - 4});
 
 const PRE = `const gs = d.game.scene.getScene('GameScene'), map = gs.map, pl = d.GM.player, EN = d.GM.EN;
-    const at = (x, y) => map.tileToWorld(x, y), my = () => map.worldToTile(pl.x, pl.y).join();
-    const hull = () => pl.list.filter(o => o.visible && /^boat/.test(o.texture?.key ?? '')).map(o => o.texture.key + (o.flipX ? '<' : '')).join();
+    const at = (x, y) => map.tileToWorld(x, y), my = () => map.worldToTile(pl.pos.x, pl.pos.y).join();
+    const hull = () => pl.carrier.view.shape.list.filter(o => o.visible && /^boat/.test(o.list?.[0]?.texture?.key ?? '')).map(o => o.list[0].texture.key + (o.list[0].flipX ? '<' : '')).join();
     const cell = (x, y) => d.objs().find(g => g.usage === 'pool' && map.worldToTile(g.x, g.y + 16).join() === x + ',' + y);
-    const boats = () => d.objs().filter(g => g.usage === 'boat').map(g => map.worldToTile(g.x, g.y - 16).join()).sort().join(' ');
+    const boats = () => d.objs().filter(g => g.usage === 'boat' && !g.rider).map(g => map.worldToTile(g.x, g.y - 16).join()).sort().join(' ');
     const boat = () => d.objs().find(g => g.usage === 'boat');
     const stand = (x, y) => {pl.removeWeight(); const p = at(x, y); pl.x = p.x; pl.y = p.y; pl.addWeight(); pl.updateDepth();};
     const acts = (c) => Object.keys(c._acts).filter(k => c._acts[k] === EN).sort().join();
@@ -66,7 +66,7 @@ run('船', async t => {
     });
     const ev = (body, ...args) => t.eval(new AsyncFn('d', '...args', `${PRE}\n${body}`), ...args);
     const has = id => t.eval((d, id) => d.GM.player.queryItem(i => i.id === id).reduce((s, i) => s + i.count, 0), id);
-    const shot = async name => {if (process.env.SHOT) {await ev(`gs.cameras.main.stopFollow(); gs.cameras.main.centerOn(pl.x, pl.y); gs.cameras.main.setZoom(2); await wait(400);`); await t.page.screenshot({path: process.env.SHOT.replace('.png', `-${name}.png`)}); await ev(`gs.cameras.main.setZoom(1);`);}};
+    const shot = async name => {if (process.env.SHOT) {await ev(`gs.cameras.main.stopFollow(); gs.cameras.main.centerOn(pl.pos.x, pl.pos.y); gs.cameras.main.setZoom(2); await wait(400);`); await t.page.screenshot({path: process.env.SHOT.replace('.png', `-${name}.png`)}); await ev(`gs.cameras.main.setZoom(1);`);}};
     await t.newGame();
     await t.gotoMap('m/m_04x06');
 
@@ -76,18 +76,19 @@ run('船', async t => {
     await ev(`stand(8, 12);`);
     t.eq('沒上船：水過不去', await ev(`return path(12, 12);`), 'none');
     t.eq('左鍵船＝走過去坐上去', await ev(`pl.cmd({ent: boat(), act: 'sail'}); await until(() => pl.sailing); await wait(100); return [my(), boats(), pl.sta, pl.bb.tile.water].join('|');`), '10,12||idle|true');
+    t.eq('人在船的 container 裡：後片在身體後面、前片蓋住腳', await ev(`const k = boat().view.shape.list.filter(o => o.visible).map(o => o === pl ? 'player' : o.list?.[0]?.texture?.key); return [k.join(), pl.carrier === boat(), boat().rider === pl, pl.pos.x - at(10, 12).x, pl.pos.y - at(10, 12).y].join('|');`), 'boat-back,player,boat-front|true|true|0|0');
+    t.eq('鏡頭跟著世界座標、深度看船', await ev(`const f = gs.cameras.main._follow; return [f.x === pl.pos.x, f.y === pl.pos.y, pl.outerDepth === boat().depth].join();`), 'true,true,true');
     await shot('sail');
-    t.eq('船圖：後片在身體後面、前片蓋住腳', await ev(`const k = pl.list.filter(o => o.visible).map(o => o.texture?.key ?? (o === pl.view ? 'view' : '')).filter(k => /boat|view/.test(k)); return k.join();`), 'boat-back,view,boat-front');
-    t.eq('船底離水格下緣 4px（停著、坐著、四個方向），人抬高 8px', await ev(`const b = map.map.tileHeight/2, s = pl.coms.sail;
-        const low = pl.list.filter(o => /^boat/.test(o.texture?.key ?? '')).map(o => b - (o.y + (1 - o.originY)*o.displayHeight));
-        return [low.length, [...new Set(low)].join(), pl.view.y, pl.getShapeRect().bottom < pl.y + b - 4].join('|');`), '8|4|-8|true');
+    t.eq('船底離水格下緣 4px（停著、坐著、四個方向），人抬高 8px', await ev(`const b = map.map.tileHeight/2;
+        const low = boat().view.shape.list.filter(o => /^boat/.test(o.list?.[0]?.texture?.key ?? '')).map(o => -(o.y + (1 - o.list[0].originY)*o.list[0].displayHeight));
+        return [low.length, [...new Set(low)].join(), pl.view.y, pl.getShapeRect().bottom < pl.pos.y + b - 4].join('|');`), '8|4|-8|true');
     t.eq('坐在船上：佔的是水面，不進陸地的圖', await ev(`return [map.getWeight(at(10, 12)), map.waterTaken(10, 12)].join();`), '0,true');
     t.eq('船上點水面＝划過去、觀察以外的左鍵讓給划船', await ev(`return [cell(12, 12).act, cell(12, 12).walkOver, await go(12, 12), pl.sailing].join('|');`), '|true|12,12|true');
     t.eq('橋擋船：要繞過最下面那格水', await ev(`const p = path(16, 12).split(' '); return [p.includes('14,15'), p.some(k => /^14,1[0-4]$/.test(k)), p.at(-1)].join();`), 'true,false,16,12');
     t.eq('上岸只能上下左右', await ev(`const p = path(8, 8).split(' '); const i = p.findIndex(k => {const [x, y] = k.split(',').map(Number); return !map.isWater(x, y);}); const [a, b] = [i ? p[i-1] : my(), p[i]].map(k => k.split(',').map(Number)); return Math.abs(a[0]-b[0]) + Math.abs(a[1]-b[1]);`), 1);
     t.eq('下船：不在岸邊＝不能按', await ev(`return [pl._acts.unsail, await go(11, 10), pl._acts.unsail].join('|');`), 'dis|11,10|en');
     t.eq('下船：走上岸、船留在原地', await ev(`pl.cmd({ent: pl, act: 'unsail'}); await until(() => !pl.sailing && pl.sta === 'idle'); return [my(), boats(), pl._acts.unsail, !!pl.bb.tile.water, map.waterTaken(11, 10)].join('|');`), '11,9|11,10|hide|false|true');
-    t.eq('船圖收乾淨、人回到原來的高度', await ev(`return [pl.list.filter(o => /boat/.test(o.texture?.key ?? '')).length, pl.view.y].join();`), '0,0');
+    t.eq('人離開船的 container、回到原來的高度', await ev(`return [!!pl.parentContainer, pl.carrier, pl.view.y, boat().view.shape.list.includes(pl)].join();`), 'false,,0,false');
     t.eq('水邊兩格的點岸上＝自動划到岸邊走上去', await ev(`pl.cmd({ent: boat(), act: 'sail'}); await until(() => pl.sailing && pl.sta === 'idle'); await go(11, 13); const r = await go(8, 14); return [r, pl.sailing, boats()].join('|');`), '8,14|false|10,14');
     t.eq('橋當碼頭：從橋上上船、下到橋上', await ev(`pl.cmd({ent: boat(), act: 'sail'}); await until(() => pl.sailing && pl.sta === 'idle'); await go(13, 12); const r = [await go(14, 12), pl.sailing, boats()];
         pl.cmd({ent: boat(), act: 'sail'}); await until(() => pl.sailing && pl.sta === 'idle'); return [...r, my()].join('|');`), '14,12|false|13,12|13,12');
@@ -112,13 +113,15 @@ run('船', async t => {
     // ---- 船上做事 ----
     await t.give('fishing_rod', 1);
     t.eq('船上能釣魚', await ev(`const c = cell(12, 12); await c.aEmit('fish', pl); const s = pl.sta; pl.aimCancel(); return s;`), 'aim');
-    t.eq('船上被打退：只退到水面，後面是橋＝不動', await ev(`const foe = {x: at(12, 12).x, y: at(12, 12).y}; const act = pl.coms.action; const fake = Object.create(act);
-        Object.defineProperty(fake, 'root', {value: foe}); await fake._knock(pl, 2); const r = [my()]; await go(12, 12);
-        foe.x = at(13, 12).x; await fake._knock(pl, 1); return [...r, my(), pl.sailing].join('|');`), '13,12|11,12|true');
+    t.eq('船上拋竿範圍、技能起點、身上的粒子都在人的世界位置', await ev(`const c = cell(12, 12); await c.aEmit('fish', pl); const [x, y] = my().split(',').map(Number);
+        const r = [pl.aimHover(at(x - 1, y)), pl.aimHover(at(x - 8, y))]; pl.aimCancel(); r.push(pl.coms.ability.x === pl.pos.x && pl.coms.ability.y === pl.pos.y);
+        const fx = pl.coms.disp._fxParticle({}, Object.keys(gs.cache.json.get('particle')).find(k => !gs.cache.json.get('particle')[k].local)); r.push(Math.abs(fx.emitter.follow.x - pl.pos.x) < 1); fx.stop(true); return r.join();`), 'true,false,true,true');
+    t.eq('船上被打退：不動', await ev(`const act = pl.coms.action, fake = Object.create(act); Object.defineProperty(fake, 'root', {value: {pos: at(12, 12)}});
+        await go(12, 11); await go(11, 12); await fake._knock(pl, 2); return [my(), map.waterTaken(11, 12), pl.sailing].join('|');`), '11,12|true|true');
     t.eq('船上存檔讀回來還在船上', await ev(`gs.save(); return JSON.stringify(d.Record.game.player.sail);`), '{"prefab":"boat-01","look":"l"}');
     await t.eval(d => {window.__oldPlayer = d.GM.player; const gs = d.game.scene.getScene('GameScene'); gs.scene.start('GameScene', {map: 'm/m_04x06', pos: d.Record.game.pos});});
     await t.waitReady('m/m_04x06');
-    t.eq('讀回來：位置、佔格、船圖', await ev(`return [my(), pl.sailing, boats(), map.getWeight(pl), map.waterTaken(11, 12), hull()].join('|');`), '11,12|true||0|true|boat-back<,boat-front<');
+    t.eq('讀回來：位置、佔格、船圖', await ev(`return [my(), pl.sailing, boats(), map.getWeight(pl.pos), map.waterTaken(11, 12), hull()].join('|');`), '11,12|true||0|true|boat-back<,boat-front<');
     await t.gotoMap('m/m_04x06');
     t.eq('不是划船離開（傳送）：船漂到岸邊留著，人在地上', await ev(`return [pl.sailing, boats()].join('|');`), 'false|10,12');
 
@@ -144,9 +147,9 @@ run('船', async t => {
         const out = [rat.canReach(pl), s()[0]];
         rat.emit('underatk', pl.id); out.push(s()[0]);
         rat.atkReach = () => 8; out.push(!!rat.shootPos(pl)); bb.retreat = false; rat.emit('underatk', pl.id); out.push(s()[0]); rat.atkReach = () => 1;
-        rat.emit('underatk', pl.id); s(); const d0 = Math.abs(rat.x - pl.x);
+        rat.emit('underatk', pl.id); s(); const d0 = Math.abs(rat.x - pl.pos.x);
         for(let i = 0; i < 12 && s()[0]; i++) {await R.act(ai.ctx);}
-        out.push(Math.abs(rat.x - pl.x) + Math.abs(rat.y - pl.y) > d0, s()[0], bb.retreat);
+        out.push(Math.abs(rat.x - pl.pos.x) + Math.abs(rat.y - pl.pos.y) > d0, s()[0], bb.retreat);
         rat.removeWeight(); rat.x = p.x; rat.y = p.y; rat.addWeight(); await go(10, 13);
         out.push(rat.canReach(pl)); rat.emit('underatk', pl.id); out.push(s()[0]); await wait(600); gs.roles.splice(gs.roles.indexOf(rat), 1); rat._remove();
         return out.join();`), 'false,0,3.5,true,0,true,0,false,true,0');

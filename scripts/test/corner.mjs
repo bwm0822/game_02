@@ -55,7 +55,7 @@ run('斜走', async t => {
 
     // ---- 逃跑、擊退、衝刺、視線 ----
     t.eq('逃跑：斜角有牆就換方向', await ev(`const s = at(19, 19), p = at(20, 20), r = [my(map.flee(p, s))]; wall(21, 20, true); r.push(my(map.flee(p, s))); wall(21, 20, false); return r.join('|');`), '21,21|20,21');
-    t.eq('擊退：停在牆角前', await ev(`put(pl, 30, 20); const act = Object.create(pl.coms.action); Object.defineProperty(act, 'root', {value: at(29, 19)});
+    t.eq('擊退：停在牆角前', await ev(`put(pl, 30, 20); const act = Object.create(pl.coms.action); Object.defineProperty(act, 'root', {value: {pos: at(29, 19)}});
         const r = []; await act._knock(pl, 2); r.push(my()); put(pl, 30, 20); wall(32, 21, true); await act._knock(pl, 2); r.push(my()); put(pl, 30, 20); wall(32, 21, false); wall(31, 20, true); await act._knock(pl, 2); r.push(my()); wall(31, 20, false); return r.join('|');`),
         '32,22|31,21|30,20');
     t.eq('衝刺的線：一側擋就不行；視線、走路判斷照舊', await ev(`const a = at(20, 20), b = at(23, 23), f = () => [map.los(a, b, {walk: true, corner: true}), map.los(a, b, {walk: true}), map.los(a, b)].join();

@@ -155,6 +155,15 @@ export function emitterConfig(def={}, {emoji=false}={})
     return cfg;
 }
 
+// 目標裝在別的 container 裡(坐船、睡床)：深度看最外層，位置用世界座標
+function depthOf(t)
+{
+    let c = t;
+    while(c?.parentContainer) {c = c.parentContainer;}
+    return c?.depth ?? 0;
+}
+const worldOf = (t)=>({target:t, get x() {return t.parentContainer ? t.pos?.x ?? t.x : t.x;}, get y() {return t.parentContainer ? t.pos?.y ?? t.y : t.y;}});
+
 //--------------------------------------------------
 // 播一個粒子：回傳 ParticleFx(def 是空的回傳 null)
 //  opts.x, y      : 沒有 target/parent 時的世界座標
@@ -217,8 +226,8 @@ export class ParticleFx
         if(parent) {parent.add(em); if(this.under) {parent.sendToBack(em);}}
         else
         {
-            if(target) {em.startFollow(target, dx, dy);}
-            em.setDepth(opts.depth ?? (this.dz!==null ? (target?.depth ?? 0) + this.dz : Infinity));
+            if(target) {em.startFollow(worldOf(target), dx, dy);}
+            em.setDepth(opts.depth ?? (this.dz!==null ? depthOf(target) + this.dz : Infinity));
         }
 
         this.done = new Promise(res=>{this._resolve = res;});
@@ -244,7 +253,7 @@ export class ParticleFx
         if(!em?.active) {return;}
         const t = this.target;
         if(t && em.emitting && (!t.active || !t.scene)) {this.stop();}
-        else if(t && this.dz!==null && !em.parentContainer) {em.setDepth((t.depth ?? 0) + this.dz);}
+        else if(t && this.dz!==null && !em.parentContainer) {em.setDepth(depthOf(t) + this.dz);}
         if(this.at && em.emitting) {const p = this.at(); if(p) {em.setPosition(p.x + this.dx, p.y + this.dy);}}
         if(this._started && !em.emitting && em.getAliveParticleCount()===0) {em.destroy();}
     }

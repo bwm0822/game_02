@@ -33,13 +33,15 @@ export class COM_Action extends Com
     //------------------------------------------------------
     //  Local
     //------------------------------------------------------
+    // 在船上＝動的是船(root.carrier)，人跟著
     _step(pos, duration, ease, {yoyo=false, onYoyo, onUpdate, onComplete}={})
     {
+        const {root} = this, c = root.carrier, p = c && root.pos;
         return new Promise((resolve)=>{
             this.scene.tweens.add({
-                targets: this.root,
-                x: pos.x,
-                y: pos.y,
+                targets: c ?? root,
+                x: c ? c.x + pos.x - p.x : pos.x,
+                y: c ? c.y + pos.y - p.y : pos.y,
                 duration: duration,
                 ease: ease,
                 yoyo: yoyo,
@@ -52,7 +54,7 @@ export class COM_Action extends Com
     }
 
     // 瞄準點：大型目標＝身體上離自己最近那一格的格心
-    _aim(target) {return target.aimAt?.(this.root) ?? target.pos;}
+    _aim(target) {return target.aimAt?.(this.root.pos) ?? target.pos;}
 
     async _moveTo(pt,{duration=200,ease='expo.in'}={})
     {
@@ -110,7 +112,7 @@ export class COM_Action extends Com
     async _dashAttack(target, landing, ability)
     {
         const {root} = this.ctx;
-        const [sx, sy] = [root.x, root.y];
+        const {x:sx, y:sy} = root.pos;
         const aim = this._aim(target);
         const [tx, ty] = [aim.x, aim.y];
         const len = Math.hypot(tx-sx, ty-sy);
@@ -129,13 +131,14 @@ export class COM_Action extends Com
         root.updateDepth();
     }
 
-    // 沿「自己→目標」方向把目標往後推 tiles 格(真的換格子)，遇到站不上去的格子就停在前一格
+    // 沿「自己→目標」方向把目標往後推 tiles 格(真的換格子)，遇到站不上去的格子就停在前一格；在船上的不退
     async _knock(target, tiles)
     {
-        const map = this.scene.map;
+        if(target.carrier) {return;}
+        const map = this.scene.map, me = this.root.pos;
         const [tw,th] = [GM.TILE_W, GM.TILE_H];
-        const aim = target.aimAt?.(this.root) ?? target;
-        const [dx, dy] = [(aim.x-this.root.x)/tw, (aim.y-this.root.y)/th];
+        const aim = target.aimAt?.(me) ?? target;
+        const [dx, dy] = [(aim.x-me.x)/tw, (aim.y-me.y)/th];
         const m = Math.max(Math.abs(dx), Math.abs(dy));
         if(!m) {return;}
         const [sx, sy] = [Math.round(dx/m), Math.round(dy/m)];   // 量化成 8 方向；衝刺時攻擊者停在目標前不到一格，不能用格數四捨五入
@@ -167,7 +170,7 @@ export class COM_Action extends Com
             ?.then(ok=>ok && root.anim_rest?.({duration:120, ease:'quad.inOut'}));
         const sprite = {img:'arrow', deg:0, trail};
         await new Promise((resolve)=>{
-                new Projectile(this.scene, this.root.x, this.root.y, sprite)
+                new Projectile(this.scene, this.root.pos.x, this.root.pos.y, sprite)
                     .shoot( aim.x, aim.y,
                             {onComplete:()=>{onHit?.();resolve();}}
                         );
@@ -181,7 +184,7 @@ export class COM_Action extends Com
         const aim = this._aim(target);
         root.face?.(aim);
         return new Promise((resolve)=>{
-                new Projectile(this.scene, this.root.x, this.root.y, {...sprite, trail:DB.particle(sprite.particle)})
+                new Projectile(this.scene, this.root.pos.x, this.root.pos.y, {...sprite, trail:DB.particle(sprite.particle)})
                     .shoot( aim.x, aim.y,
                             {onComplete:()=>{onHit?.();resolve();}, bias:0}
                         );
@@ -225,7 +228,7 @@ export class COM_Action extends Com
         playParticle(this.scene, DB.particle(f.particle), {x:pos.x, y:pos.y});
         if(f.img === '') {return;}
         const icon = f.img ?? ability.icon;
-        return target ? target.fx?.({icon, x:pos.x-target.x, y:pos.y-target.y-16}) : this._fxAt(pos, icon);
+        return target ? target.fx?.({icon, x:pos.x-target.pos.x, y:pos.y-target.pos.y-16}) : this._fxAt(pos, icon);
     }
 
     async _onDamage(target, ability)

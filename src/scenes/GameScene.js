@@ -338,7 +338,8 @@ export class GameScene extends Scene
 
     cameraPan()
     {
-        this.cameras.main.pan(GM.player.x, GM.player.y, 100, 'Power2');
+        const {x, y} = GM.player.pos;
+        this.cameras.main.pan(x, y, 100, 'Power2');
         // pan 結束後再開始跟隨
         this.cameras.main.once('camerapancomplete', () => {
             this.setCameraFollow(GM.CAM_CENTER);
@@ -419,7 +420,8 @@ export class GameScene extends Scene
         }
         else
         {
-            this.cameras.main.startFollow(GM.player,true,0.01,0.01,offsetX,offsetY);
+            const pl = GM.player;      // 坐船時人在船的 container 裡，x/y 是相對船的，要跟世界座標
+            this.cameras.main.startFollow({get x() {return pl.pos.x;}, get y() {return pl.pos.y;}},true,0.01,0.01,offsetX,offsetY);
         }
       
     }
@@ -792,7 +794,7 @@ export class GameScene extends Scene
         this.input.keyboard.on('keydown-ESC', this._onPlaceEsc);
 
         this._placeRange = this.add.graphics().setDepth(1);
-        const [px, py] = this.map.worldToTile(GM.player.x, GM.player.y);
+        const me = GM.player.pos, [px, py] = this.map.worldToTile(me.x, me.y);
         for(let ty=py-PLACE_RANGE; ty<=py+PLACE_RANGE; ty++)
         {
             for(let tx=px-PLACE_RANGE; tx<=px+PLACE_RANGE; tx++)
@@ -846,7 +848,7 @@ export class GameScene extends Scene
     {
         const [tx, ty] = this.map.worldToTile(pt.x, pt.y);
         if(!this._placeTileOk(tx, ty)) {return false;}
-        const [px, py] = this.map.worldToTile(GM.player.x, GM.player.y);
+        const me = GM.player.pos, [px, py] = this.map.worldToTile(me.x, me.y);
         return Math.abs(tx - px) <= PLACE_RANGE && Math.abs(ty - py) <= PLACE_RANGE;
     }
 

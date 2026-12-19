@@ -786,7 +786,7 @@ class Map
         {
             this.scene.roles.forEach(role=>{
                 if(!role.isAlive) {return;}
-                const ts = role.tiles?.() ?? [this.worldToTile(role.x, role.y)];
+                const ts = role.tiles?.() ?? [this.worldToTile(role.pos.x, role.pos.y)];
                 if(ts.some(([tx,ty])=>(tx===x0 && ty===y0) || (tx===x1 && ty===y1))) {return;}
                 ts.forEach(([tx,ty])=>occ.add(`${tx},${ty}`));
             });

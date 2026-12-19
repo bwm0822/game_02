@@ -18,8 +18,8 @@ export class COM_Ability extends Com
 {
     get tag() {return _tag;}   // 回傳元件的標籤
     get scene() {return this._root.scene;}
-    get x() {return this._root.x;}
-    get y() {return this._root.y;}
+    get x() {return this._root.pos.x;}
+    get y() {return this._root.pos.y;}
 
     //------------------------------------------------------
     //  Local
@@ -371,7 +371,7 @@ export class COM_Ability extends Com
         const [tx,ty] = map.worldToTile(pos.x, pos.y);
         return this.scene.roles.find(role=>{
             if(role===root || !role.isAlive) {return false;}
-            const ts = role.tiles?.() ?? [map.worldToTile(role.x, role.y)];
+            const ts = role.tiles?.() ?? [map.worldToTile(role.pos.x, role.pos.y)];
             return ts.some(([rx,ry])=>rx===tx && ry===ty);
         });
     }
@@ -453,7 +453,7 @@ export class COM_Ability extends Com
     _bodyInRange(target)
     {
         const map = this.scene.map;
-        const ts = target.tiles?.() ?? [map.worldToTile(target.x, target.y)];
+        const ts = target.tiles?.() ?? [map.worldToTile(target.pos.x, target.pos.y)];
         return ts.some(([tx,ty])=>this._isInRange(map.tileToWorld(tx,ty)));
     }
 
@@ -642,7 +642,7 @@ export class COM_Ability extends Com
     {
         const map = this.scene.map;
         const [cx,cy] = map.worldToTile(center.x, center.y);
-        const ts = role.tiles?.() ?? [map.worldToTile(role.x, role.y)];
+        const ts = role.tiles?.() ?? [map.worldToTile(role.pos.x, role.pos.y)];
         return ts.map(([tx,ty])=>[tx-cx, ty-cy]);
     }
 

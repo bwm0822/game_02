@@ -45,7 +45,7 @@ export class PMap
         if(cur)
         {
             this._centerOn({x:cur.x+cur.w/2, y:cur.y+cur.h/2});
-            const pt = MiniMap.worldToTex(Record.game.map, GM.player.x, GM.player.y);
+            const pt = MiniMap.worldToTex(Record.game.map, GM.player.pos.x, GM.player.pos.y);
             if(pt) {this._setPlayer(pt);}
         }
         else {console.warn(`[PMap] MiniMap.layout 找不到 Record.game.map="${Record.game.map}"，可用的 key:`, Object.keys(MiniMap.layout));}

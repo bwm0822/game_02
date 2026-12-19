@@ -31,7 +31,7 @@ export class BehRetreat extends Behavior
 
     _hidden({scene}, pt)
     {
-        const p = GM.player;
+        const p = GM.player.pos;
         return Math.max(Math.abs(pt.x - p.x)/GM.TILE_W, Math.abs(pt.y - p.y)/GM.TILE_H) > FAR || !scene.map.los(pt, p, {roles:false});
     }
 

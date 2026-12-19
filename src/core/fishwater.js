@@ -157,14 +157,14 @@ export class FishWater
     _lift(f)
     {
         const o = this._origin();
-        f.air = this.scene.add.container(o.x, o.y).setDepth(f.taker.depth + 0.5);
+        f.air = this.scene.add.container(o.x, o.y).setDepth(f.taker.outerDepth + 0.5);
         f.air.add([f.line, f.bob]);
     }
 
     // 竿頭(item.json equip.tip＝噴發點，魚竿圖上的比例 [u,v]，沒寫＝上緣中間；拿不到＝約手的高度)，相對錨點
     _tipAt({taker:t, rod, tip})
     {
-        const o = this._origin(), p = t.itemTip?.(rod, tip) ?? {x:t.x, y:t.y - 24};
+        const o = this._origin(), p = t.itemTip?.(rod, tip) ?? {x:t.pos.x, y:t.pos.y - 24};
         return {x:p.x - o.x, y:p.y - o.y};
     }
 
@@ -391,7 +391,7 @@ export class FishWater
             await this._wait(f, SHOW);
             const o = this._origin();
             f.free = true;
-            await new Promise((res)=>{f.fly = this.scene.tweens.add({targets:f.prize, x:taker.x - o.x, y:taker.y - o.y - 6, scale:f.prize.scale*0.4, alpha:0.2, duration:160, ease:'Quad.easeIn', onComplete:()=>res()});});
+            await new Promise((res)=>{f.fly = this.scene.tweens.add({targets:f.prize, x:taker.pos.x - o.x, y:taker.pos.y - o.y - 6, scale:f.prize.scale*0.4, alpha:0.2, duration:160, ease:'Quad.easeIn', onComplete:()=>res()});});
             this._tell(f);
         }
         this._clear(f);

@@ -105,9 +105,19 @@ export default class Fixture extends GameObject
         return this;
     }
 
+    // Tiled 擺的改成會搬動的 runtime 物件(船被划走)：原本那筆記成拿掉，之後照現在的位置存
+    toRuntime()
+    {
+        if(this.uid===-1) {return;}
+        this._saveData({removed:true});
+        this.uid = -1;
+        this.qid = '';
+        this._rtPrefab = this.bb.prefab;
+    }
+
     save()
     {
-        if(this.bb.wild) {return;}
+        if(this.bb.wild || this.rider) {return;}      // 有人坐的船跟著那個人存(com_sail)
         const rt = this._rtId!=null ? {id:this._rtId} : this._rtPrefab ? {prefab:this._rtPrefab} : null;
         super.save(rt ? {...this.pos, type:this.objType, ...rt} : {});
     }

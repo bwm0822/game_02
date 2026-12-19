@@ -111,7 +111,7 @@ export class COM_Sense extends Com
 
     _canSee(target)
     {
-        return this._inFov(target) && this.scene.map.los(this.pos, target, {roles:false});
+        return this._inFov(target) && this.scene.map.los(this.pos, target.pos ?? target, {roles:false});
     }
 
     _inAttackRange(target)

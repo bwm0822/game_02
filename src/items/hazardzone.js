@@ -51,7 +51,7 @@ export default class HazardZone extends GameObject
         const [cx,cy] = map.worldToTile(this.x, this.y);
         this.scene.roles.forEach(role=>{
             if(!role.isAlive) {return;}
-            const ts = role.tiles?.() ?? [map.worldToTile(role.x, role.y)];
+            const ts = role.tiles?.() ?? [map.worldToTile(role.pos.x, role.pos.y)];
             const hit = ts.map(([tx,ty])=>[tx-cx, ty-cy]).find(([ox,oy])=>this.hasCell(ox,oy));
             if(!hit) {return;}
             const [ox,oy] = hit;

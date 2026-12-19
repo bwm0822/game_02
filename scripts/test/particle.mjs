@@ -162,7 +162,7 @@ run('粒子特效', async t => {
         });
         p.fxOn('t-flash');
         const on = made[0];
-        out.fxOn = [made.map(m => m.key).join(), on?.em.follow === p, on?.em.followOffset.y === p.view.rect.y];
+        out.fxOn = [made.map(m => m.key).join(), on?.em.follow?.target === p, on?.em.followOffset.y === p.view.rect.y];
         p.fxTick('t-flash');
         out.fxTick = made.map(m => `${m.key}${m.burst ? ':burst' : ''}`).join();
         p.fxOff('t-flash');
@@ -200,7 +200,7 @@ run('粒子特效', async t => {
         box.uid = 902;
         map._objParticle(scene, {id: 902, gid: 5, x: 124, y: 270, width: 32, height: 20, properties: [prop('particle', 't-trail')]}, [box]);
         const fo = made[1]?.em;
-        out.objGo = [fo?.follow === box, fo?.followOffset.x, fo?.followOffset.y];
+        out.objGo = [fo?.follow?.target === box, fo?.followOffset.x, fo?.followOffset.y];
         const gone = scene.add.container(0, 0);
         gone.uid = 903;
         gone.destroy();

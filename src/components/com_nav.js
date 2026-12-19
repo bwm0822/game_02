@@ -112,7 +112,7 @@ export class COM_Nav extends Com
             const t = target.aimAt(p);
             return Math.max(Math.abs(t.x-p.x)/GM.TILE_W, Math.abs(t.y-p.y)/GM.TILE_H) <= reach && this.map.los(p, t, {roles:false});
         };
-        const me = this.map.getPt(root);
+        const me = this.map.getPt(root.pos);
         return ok(me) ? me : this.map.nearest(me, bb.tile, ok);
     }
 

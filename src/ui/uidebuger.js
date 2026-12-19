@@ -266,8 +266,8 @@ const CMDS =
                 : `get gold - ${v.count}`},
 
     w:      {usage:'設定格子權重（世界座標）',
-            fields:[{key:'x', lab:'x', fresh:true, def:()=>String(Math.round(GM.player?.x??0))},
-                    {key:'y', lab:'y', fresh:true, def:()=>String(Math.round(GM.player?.y??0))},
+            fields:[{key:'x', lab:'x', fresh:true, def:()=>String(Math.round(GM.player?.pos.x??0))},
+                    {key:'y', lab:'y', fresh:true, def:()=>String(Math.round(GM.player?.pos.y??0))},
                     {key:'weight', lab:'weight', def:'0'}],
             build:(v)=>`w ${v.x} ${v.y} ${v.weight}`},
 

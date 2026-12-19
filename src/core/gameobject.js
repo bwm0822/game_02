@@ -50,6 +50,13 @@ export class GameObject extends Phaser.GameObjects.Container
         // return {x:this.x, y:this.y};
     }       
     set pos(p) {this.x=p.x; this.y=p.y}
+    // 最外層容器的深度：被裝進別的物件(坐船、睡床)時自己的 depth 沒有作用
+    get outerDepth()
+    {
+        let c = this;
+        while(c.parentContainer) {c = c.parentContainer;}
+        return c.depth;
+    }
     get coms() {return this._coms;}         // 元件庫
     get bb() {return this._bb;}             // blackboard
     set bb(v) {this._bb.bb=v;}              // 避免 Tiled 物件的自訂屬性剛好叫 "bb" 時，Phaser 直接賦值撞到唯讀 getter；寫進 _bb.bb，不覆蓋整個 blackboard 參考
@@ -348,7 +355,7 @@ export class GameObject extends Phaser.GameObjects.Container
     aimAt(from)
     {
         const map = this.scene.map;
-        const ts = this.tiles?.() ?? [map.worldToTile(this.x, this.y)];
+        const ts = this.tiles?.() ?? [map.worldToTile(this.pos.x, this.pos.y)];
         let best = null, bd = Infinity, seen = false;
         for(const [tx,ty] of ts)
         {
@@ -395,9 +402,14 @@ export class GameObject extends Phaser.GameObjects.Container
         this._saveData(data);
     }
 
+    // 載著自己的物件(坐的船，com_boat)；位置、佔格、深度都看它
+    get carrier() {return this._carrier ?? null;}
+    set carrier(v) {this._carrier = v;}
+
     // 更新 Z depth
     updateDepth()
     {
+        if(this.carrier) {this.carrier.updateDepth(); return;}
         let depth = this.y;
         this.setDepth(depth);
     }
@@ -438,7 +450,7 @@ export class GameObject extends Phaser.GameObjects.Container
     isAt(go)
     {
         const map = this.scene.map;
-        const [tx,ty] = map.worldToTile(this.x, this.y);
+        const me = this.pos, [tx,ty] = map.worldToTile(me.x, me.y);
         for(let p of go.getPts(this))
         {
             const [px,py] = map.worldToTile(p.x, p.y);

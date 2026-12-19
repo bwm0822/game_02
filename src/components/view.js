@@ -427,9 +427,10 @@ class View extends Phaser.GameObjects.Container
         else {map.updateGrid(p,wei,this._grid,{role});}
     }
 
+    // 被載著(坐船)的不佔格，佔的是船
     _removeWeight(weight)
     {
-        if(!this._grid) {return this;}
+        if(!this._grid || this._root.carrier) {return this;}
         const wei = weight ?? this.weight;
         wei!=0 && this._occupy(this.posG,-wei);
         this.isBlock && this.scene.map.updateBlock(this.posG,-1,this._grid);
@@ -439,7 +440,7 @@ class View extends Phaser.GameObjects.Container
 
     _addWeight(pt,weight)
     {
-        if(!this._grid) {return this;}
+        if(!this._grid || this._root.carrier) {return this;}
         const wei = weight ?? this.weight;
         const p = pt?this._pos2posG(pt):this.posG;
         wei!=0 && this._occupy(p,wei);
@@ -653,8 +654,14 @@ class View extends Phaser.GameObjects.Container
         root.refreshOutline = this._refreshOutline.bind(this);
         // 給內部元件使用
         root.view = this;
-        root.removeWeight = this._removeWeight.bind(this);
-        root.addWeight = this._addWeight.bind(this);
+        // 在船上＝搬的是船的佔格；pt 是自己的錨點要去的位置，換成船的
+        root.removeWeight = (weight)=>root.carrier ? root.carrier.removeWeight() : this._removeWeight(weight);
+        root.addWeight = (pt, weight)=>{
+            const c = root.carrier;
+            if(!c) {return this._addWeight(pt, weight);}
+            const a = root.pos, b = c.pos;
+            return c.addWeight(pt && {x:pt.x + b.x - a.x, y:pt.y + b.y - a.y});
+        };
         root.setBlock = this._setBlock.bind(this);
         root.updatePos = this._updatePos.bind(this);
         root.setZone = this._setZone.bind(this);
@@ -1313,7 +1320,7 @@ export class RoleView extends View
         sh.setPosition(p.x, p.y).setAngle(0).setScale(1);
         const flat = (c)=>c.list ? c.list.flatMap(flat) : [c];
         const skip = new Set([...(this._weapon ?? []), ...(this._held ?? []), ...(this._handSps ?? [])].flatMap(flat));
-        const o = this.parentContainer ? {x:this.parentContainer.x, y:this.parentContainer.y + this.y} : {x:0, y:0};
+        const o = this.parentContainer ? {x:this.anchor.x, y:this.anchor.y + this.y} : {x:0, y:0};
         let [l, t, r, b] = [Infinity, Infinity, -Infinity, -Infinity];
         for(const sp of this.sprites)
         {
