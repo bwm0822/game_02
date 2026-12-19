@@ -416,7 +416,7 @@ export class COM_Ability extends Com
         for(const [ax,ay] of map.ringEps(rect, bb.tile, {diag:true}))
         {
             const p = map.tileToWorld(ax, ay);
-            if(cheb(p)>range || !map.isStandable(p, bb.tile) || !map.los(me, p, {walk:true, tile:bb.tile})) {continue;}
+            if(cheb(p)>range || !map.isStandable(p, bb.tile) || !map.los(me, p, {walk:true, corner:true, tile:bb.tile})) {continue;}
             const d = Math.hypot(p.x-me.x, p.y-me.y);
             const q = near(p);
             const diff = Math.abs(Phaser.Math.Angle.Wrap(Math.atan2(q.y-p.y, q.x-p.x)-dir));

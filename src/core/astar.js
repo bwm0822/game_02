@@ -142,11 +142,13 @@ export var astar = {
  * @param {Array} gridIn 2D array of input weights
  * @param {Object} [options]
  * @param {bool} [options.diagonal] Specifies whether diagonal moves are allowed
+ * @param {Function} [options.solid] solid(side, from)：斜走時兩個側格有一個是 true 就不准斜走(沒給＝不檢查)
  */
 export function Graph(gridIn, options) {
   options = options || {};
   this.nodes = [];
   this.diagonal = !!options.diagonal;
+  this.solid = options.solid;
   this.grid = [];
   for (var x = 0; x < gridIn.length; x++) {
     this.grid[x] = [];
@@ -178,6 +180,16 @@ Graph.prototype.markDirty = function(node) {
   this.dirtyNodes.push(node);
 };
 
+// node 往 (dx,dy) 斜走一格會不會削過阻擋的側格
+Graph.prototype.cutsCorner = function(node, dx, dy) {
+  if (!this.solid) {
+    return false;
+  }
+  var a = this.grid[node.x + dx] && this.grid[node.x + dx][node.y];
+  var b = this.grid[node.x][node.y + dy];
+  return !a || !b || this.solid(a, node) || this.solid(b, node);
+};
+
 Graph.prototype.neighbors = function(node) {
   var ret = [];
   var x = node.x;
@@ -206,22 +218,22 @@ Graph.prototype.neighbors = function(node) {
 
   if (this.diagonal) {
     // Southwest
-    if (grid[x - 1] && grid[x - 1][y - 1]) {
+    if (grid[x - 1] && grid[x - 1][y - 1] && !this.cutsCorner(node, -1, -1)) {
       ret.push(grid[x - 1][y - 1]);
     }
 
     // Southeast
-    if (grid[x + 1] && grid[x + 1][y - 1]) {
+    if (grid[x + 1] && grid[x + 1][y - 1] && !this.cutsCorner(node, 1, -1)) {
       ret.push(grid[x + 1][y - 1]);
     }
 
     // Northwest
-    if (grid[x - 1] && grid[x - 1][y + 1]) {
+    if (grid[x - 1] && grid[x - 1][y + 1] && !this.cutsCorner(node, -1, 1)) {
       ret.push(grid[x - 1][y + 1]);
     }
 
     // Northeast
-    if (grid[x + 1] && grid[x + 1][y + 1]) {
+    if (grid[x + 1] && grid[x + 1][y + 1] && !this.cutsCorner(node, 1, 1)) {
       ret.push(grid[x + 1][y + 1]);
     }
   }

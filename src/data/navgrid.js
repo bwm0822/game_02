@@ -209,14 +209,14 @@ export function objectTiles(map, o)
         Math.min(map.height-1, Math.max(0, Math.floor(p.y/map.tileheight)))]);
 }
 
-// sp → ep 的格子路徑（不含起點，[[tx,ty],...]），走不到回 null；起訖點本身就算被物件佔住也允許站上去
+// sp → ep 的格子路徑（不含起點，[[tx,ty],...]），走不到回 null；起訖點本身就算被物件佔住也允許站上去；斜走時側格有擋就不行(同 Map)
 export function findPath(grid, sp, ep)
 {
     if(sp[0]===ep[0] && sp[1]===ep[1]) {return [];}
     const g = grid.map(r=>r.slice());
     g[sp[1]][sp[0]] = g[sp[1]][sp[0]] || 1;
     g[ep[1]][ep[0]] = g[ep[1]][ep[0]] || 1;
-    const graph = new Graph(g, {diagonal:true});
+    const graph = new Graph(g, {diagonal:true, solid:n=>!grid[n.x][n.y]});
     const res = astar.search(graph, graph.grid[sp[1]][sp[0]], graph.grid[ep[1]][ep[0]]);
     return res.length ? res.map(n=>[n.y, n.x]) : null;
 }

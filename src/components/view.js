@@ -422,8 +422,9 @@ class View extends Phaser.GameObjects.Container
     _occupy(p,wei)
     {
         const {map} = this.scene;
-        if(this._root.onWater) {map.occupy(p,wei,this._grid);}
-        else {map.updateGrid(p,wei,this._grid);}
+        const role = this instanceof RoleView;
+        if(this._root.onWater) {map.occupy(p,wei,this._grid,{role});}
+        else {map.updateGrid(p,wei,this._grid,{role});}
     }
 
     _removeWeight(weight)

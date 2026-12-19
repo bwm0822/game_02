@@ -141,13 +141,13 @@ export class COM_Action extends Com
         const [sx, sy] = [Math.round(dx/m), Math.round(dy/m)];   // 量化成 8 方向；衝刺時攻擊者停在目標前不到一格，不能用格數四捨五入
 
         // 整個身體都要站得下；先拿掉目標自己佔的格子(往自己身上推一格時不會被自己擋)
-        let pt = null;
+        let pt = null, from = target.pos;
         target.removeWeight?.();
         for(let i=1; i<=tiles; i++)
         {
             const p = {x:target.x+sx*tw*i, y:target.y+sy*th*i};
-            if(!map.isStandable(p, target.bb?.tile)) {break;}
-            pt = p;
+            if(!map.isStandable(p, target.bb?.tile) || !map.canStep(from, p, target.bb?.tile)) {break;}
+            pt = from = p;
         }
         if(!pt) {target.addWeight?.(); return;}
         target.addWeight?.(pt);

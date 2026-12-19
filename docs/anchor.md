@@ -47,6 +47,21 @@ Tiled 的 tile 物件 `x,y` 是左下角（Tiled 規定），錨點＝左下角�
 - **瞄準**：`root.aimAt(from)`＝身體上離 from 最近那一格的格心（近戰前撲、轉向、遠程、衝刺、擊退方向）；先挑 from 看得到的格子（`los` 只有地形擋），全被擋才退回最近那格（投射物不穿牆）。不做「點哪格打哪格」（2026-12-10 否決）。
 - Tiled 的 `thumb`／`roleFoot` 跟 grid 無關，不用改。測試 `scripts/test/big.mjs`。
 
+## 斜走（2026-12-19）
+
+從 A 斜走到 B，兩個側格**有一個是阻擋就不准**，改成直走再轉彎（`0`＝擋、`1`＝能走，走 A→1→B）：
+
+```
+A 0
+1 B
+```
+
+- **算阻擋**：走不進去的——牆、水、固定物件（桌子、樹、關著的門…，weight ≥ `GM.W.BLOCK`）、地圖外。**不算**：走得進去的（橋、椅子、開著的門）跟**角色**（會動，算進去路線一直跳、兩隻怪就能封死退路）。
+- **判斷只有一個**：`astar.js` 的 `Graph.cutsCorner()`，阻擋由建圖時給的 `solid(side, from)` 決定，`neighbors()` 直接濾掉，所以尋路、`Map.nearest()` 都照它。1×1＝`Map._solid()`（`_staticWeight()`＝weight 減掉角色佔的；`updateGrid(…, {role})` 另外記在 `node.role`）、體型圖＝身體任一格、水面圖＝岸／橋／停著的船（`_moored`，不含有人坐的船）。
+- **不經過尋路的位移**用 `Map.canStep(from, to, tile)`：逃跑（`flee()` 換方向）、擊退（停在牆角前）、衝刺落點（`los({walk, corner:true})`）。
+- **不受影響**：視線、射箭、法術、近戰（`los()` 剛好穿過角點時兩側都擋才算擋）。隔著牆角斜角貼身的敵人照樣打得到。
+- 作息路網跟工具畫的路線（`navgrid.js` 的 `findPath()`）同規則，改了要重跑 `navgraph.js`。測試 `scripts/test/corner.mjs`。
+
 ## view.rect／pivot
 
 - `view.rect`：圖的範圍（相對錨點）。單張圖＝圖片矩形、prefab＝縮圖外框、角色＝部位合成的範圍（不含武器、手上的工具），`_measure()` 在建立跟換裝（`_updateEquips()`）時量一次（量的時候 shape 暫時回靜止姿勢、不翻面），轉身時繞支點鏡射。給 `getShapeRect()`（遮擋、sandbox 點選）、fx 的 `cell.align`（`cellPos()`）、`bodyTween()` 的底部支點、debug 畫面用。

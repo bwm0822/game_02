@@ -179,7 +179,7 @@ class Map
         }
         this._water = water;
 
-        this.graph = new Graph(grid,{diagonal:diagonal});
+        this.graph = new Graph(grid, {diagonal, solid:n=>this._solid(n.y, n.x)});
         this.blockGrid = block;
         this.tillGrid = till;
     }
@@ -226,6 +226,24 @@ class Map
         return maxW;
     }
 
+    // 斜走的側格算不算阻擋：走不進去的地形、固定物件(關著的門也是)才算，角色不算(docs/anchor.md「斜走」)
+    _solid(tx, ty)
+    {
+        const w = this._staticWeight(tx, ty);
+        return w<=0 || w>=GM.W.BLOCK;
+    }
+
+    // 往斜的隔壁格走一步會不會削過牆角(體型 tile，整個身體都算)；不是斜的一格＝可以
+    canStep(from, to, tile)
+    {
+        const [x0,y0] = this.worldToTile(from.x, from.y), [x1,y1] = this.worldToTile(to.x, to.y);
+        const dx = x1-x0, dy = y1-y0;
+        if(Math.abs(dx)!==1 || Math.abs(dy)!==1) {return true;}
+        const graph = this._graphOf(tile), [bx,by] = this._base(x0, y0, tile);
+        const node = graph.grid[by]?.[bx];
+        return !!node && !graph.cutsCorner(node, dy, dx);       // 注意:node.x/y 位置要對調
+    }
+
     _createGraphExt(tw, th)
     {
         const rows = this.map.height, cols = this.map.width;
@@ -236,7 +254,8 @@ class Map
             for (let tx = 0; tx < cols; tx++) {row.push(this._bodyWeight(tx, ty, tw, th));}
             grid.push(row);
         }
-        const graph = new Graph(grid, {diagonal:this._diagonal});
+        const solid = (n)=>bodyTiles(n.y, n.x, {tw, th}).some(([x,y])=>this._solid(x, y));
+        const graph = new Graph(grid, {diagonal:this._diagonal, solid});
         graph.tw = tw;
         graph.th = th;
         return graph;
@@ -259,7 +278,11 @@ class Map
     {
         const rows = this.map.height, cols = this.map.width;
         const grid = Array.from({length:rows}, (_, ty)=>Array.from({length:cols}, (_, tx)=>this._ferryWeight(tx, ty)));
-        const graph = new Graph(grid, {diagonal:this._diagonal});
+        // 斜走：在水上＝岸、橋、停著的船擋；在岸上照陸地的
+        const solid = (n, from)=>this.isWater(from.y, from.x)
+            ? !this.isWater(n.y, n.x) || (this._moored[keyOf(n.y, n.x)] ?? 0)>=GM.W.BLOCK
+            : this._solid(n.y, n.x);
+        const graph = new Graph(grid, {diagonal:this._diagonal, solid});
         const around = graph.neighbors;
         // 上下船：上岸只能上下左右；岸上不能自己走回水裡(船已經留在岸邊了)
         graph.neighbors = (n)=>{
@@ -295,12 +318,13 @@ class Map
     waterTaken(tx,ty) {return (this._afloat[keyOf(tx,ty)] ?? 0)>=GM.W.BLOCK;}
 
     // 同 updateGrid()，水上的東西用
-    occupy(p,weight,{w,h})
+    occupy(p,weight,{w,h},{role=false}={})
     {
         this.gridTiles(p,{w,h}).forEach(([tx,ty])=>{
             if(!this.isInside(tx,ty)) {return;}
             const k = keyOf(tx,ty);
             this._afloat[k] = (this._afloat[k] ?? 0) + weight;
+            if(!role) {this._moored[k] = (this._moored[k] ?? 0) + weight;}
             this._updateFerry(tx,ty);
         });
     }
@@ -374,6 +398,7 @@ class Map
         this.graphExt = {};
         this._wet = {};         // 水格 key → 現在是不是水(com_pool 登記)
         this._afloat = {};      // 水格 key → 水上的東西佔的 weight
+        this._moored = {};      // 同 _afloat，不含角色(停著的船)
         this._ferry = null;     // 水面圖，第一次用到才建
 
         // 6) 繪製 object layer
@@ -516,7 +541,7 @@ class Map
         dlog(T.MAP)(p,s,key)
         const tbl = lut[key];
 
-        const d = tbl.find(d=>this.getWeightByTile(tx+d.x,ty+d.y,tile)>0);
+        const d = tbl.find(d=>this.getWeightByTile(tx+d.x,ty+d.y,tile)>0 && this.canStep(p, this.tileToWorld(tx+d.x,ty+d.y), tile));
         if(d)
         {
             return this.tileToWorld(tx+d.x,ty+d.y)
@@ -621,11 +646,14 @@ class Map
         return tiles;
     }
 
-    updateGrid(p,weight,{w,h})
+    // role＝角色佔的：另外記一份，斜走跟施作判斷不算角色
+    updateGrid(p,weight,{w,h},{role=false}={})
     {
         this.gridTiles(p,{w,h}).forEach(([tx,ty])=>{
             if(!this.isInside(tx,ty)) {return;}
-            this.graph.grid[ty][tx].weight += weight;
+            const n = this.graph.grid[ty][tx];
+            n.weight += weight;
+            if(role) {n.role = (n.role ?? 0) + weight;}
             this._updateGridExt(tx,ty);
         });
     }
@@ -719,14 +747,7 @@ class Map
     // 不算角色的權重(地形＋固定物件)：判斷能不能施作，不受路過的角色(或玩家自己)影響
     _staticWeight(tx,ty)
     {
-        let w = this.getWeightByTile(tx,ty);
-        if(w<=0) {return w;}
-        this.scene.roles?.forEach(r=>{
-            if(!r.view?._grid || !r.view.weight) {return;}
-            const ts = r.tiles?.() ?? [this.worldToTile(r.x, r.y)];
-            if(ts.some(([x,y])=>x===tx && y===ty)) {w -= r.view.weight;}
-        });
-        return w;
+        return this.isInside(tx,ty) ? this.graph.grid[ty][tx].weight - (this.graph.grid[ty][tx].role ?? 0) : -1;
     }
 
     // 1×1 格子(tx,ty)左右至少一邊站得了人(不算角色)：side 'lr' 的物件(種植格)才能開墾／放在這；around＝上下也算
@@ -752,8 +773,9 @@ class Map
     }
 
     // 視線判定：supercover 走過 from→to 經過的格子(起終點不檢查)，isBlocked(地圖外/牆/isBlock 物件) 就擋；
-    // 剛好穿過角點時，兩側都擋才算擋；roles:true 時活著的角色也會擋；walk:true 時站不上去的格子(桌子等)也會擋(tile＝誰要走)
-    los(from, to, {roles=true, walk=false, tile}={})
+    // 剛好穿過角點時，兩側都擋才算擋；roles:true 時活著的角色也會擋；walk:true 時站不上去的格子(桌子等)也會擋(tile＝誰要走)；
+    // corner:true＝身體真的要走這條線(衝刺)：穿過角點時同斜走，一側擋就不行
+    los(from, to, {roles=true, walk=false, corner=false, tile}={})
     {
         const [x0,y0] = this.worldToTile(from.x, from.y);
         const [x1,y1] = this.worldToTile(to.x, to.y);
@@ -781,6 +803,7 @@ class Map
             if(d===0)
             {
                 if(blocked(x+sx,y) && blocked(x,y+sy)) {return false;}
+                if(corner && !this.canStep(this.tileToWorld(x,y), this.tileToWorld(x+sx,y+sy), tile)) {return false;}
                 x+=sx; y+=sy; ix++; iy++;
             }
             else if(d<0) {x+=sx; ix++;}
