@@ -1055,6 +1055,10 @@ function paramRows(pf, set, row)
                 v?.id && h('button', {type: 'button', dataset: {k: `${k}.clear`}, title: '清掉', onclick: () => set({[k]: undefined})}, '✕'),
                 ' ×', num(v?.count, (c) => v?.id && set({[k]: {...v, count: c ?? 1}}), 'count')];
         }
+        else if (type === PF_TYPE.json) el = h('input', {size: 18, value: v === undefined ? '' : JSON.stringify(v), placeholder: 'JSON', dataset: {k}, onchange: (e) => {
+            const s = e.target.value.trim();
+            try {set({[k]: s ? JSON.parse(s) : undefined});} catch (err) {e.target.value = v === undefined ? '' : JSON.stringify(v); showWarn(`${k} 不是合法的 JSON，沒有改：${err.message}`);}
+        }});
         else if (type === 'bool') el = h('input', {type: 'checkbox', checked: !!v, dataset: {k}, onchange: (e) => set({[k]: e.target.checked || undefined})});
         else if (type === 'int') el = num(v, (x) => set({[k]: x}));
         else el = h('input', {size: 12, value: v ?? '', placeholder: ph, dataset: {k}, onchange: (e) => set({[k]: e.target.value.trim() || undefined})});

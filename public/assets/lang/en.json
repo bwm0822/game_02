@@ -5058,6 +5058,16 @@
       "r": "mt"
     }
   },
+  "prefab.ship-01": {
+    "大船": {
+      "t": "Ship",
+      "r": "mt"
+    },
+    "可以在甲板上走動的木船，站到船舵前就能開。": {
+      "t": "A wooden ship with a deck to walk on. Stand at the wheel to steer it.",
+      "r": "mt"
+    }
+  },
   "item.shovel": {
     "鏟子": {
       "t": "Shovel",
@@ -5092,6 +5102,18 @@
       "r": "mt"
     }
   },
+  "ui.helm": {
+    "掌舵": {
+      "t": "Take the helm",
+      "r": "mt"
+    }
+  },
+  "ui.unhelm": {
+    "離開舵": {
+      "t": "Leave the helm",
+      "r": "mt"
+    }
+  },
   "ui._bridge_need": {
     "蓋橋需要 {#item}": {
       "t": "Requires {#item} to build a bridge",
@@ -5113,6 +5135,18 @@
   "ui._no_waterway": {
     "前面沒有水路": {
       "t": "There is no waterway ahead",
+      "r": "mt"
+    }
+  },
+  "ui._ship_helm": {
+    "走到船舵前就能開船": {
+      "t": "Step up to the ship's wheel to steer",
+      "r": "mt"
+    }
+  },
+  "ui._ship_steer": {
+    "掌舵中：點水面開船，點甲板離開船舵": {
+      "t": "At the helm: click the water to sail, click the deck to step away",
       "r": "mt"
     }
   },

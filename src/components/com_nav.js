@@ -65,25 +65,45 @@ export class COM_Nav extends Com
 
     _updateDebugPath() {this._drawPath(this.bb.path,{alpha:0.5,size:10});}
 
+    // 去 ep／ent 的路徑。大船掌舵時(root.walkTile)有兩種走法：開船過去、離開舵用走的(path.walk)——
+    //  點甲板、陸地＝用走的，點水面＝開船；物件在水上＝開船，在陸地＝走得到就用走的，走不到才開船靠過去
+    _route({ep,ent})
+    {
+        const {root,bb} = this.ctx;
+        const ok = (p)=>p?.state>GM.PATH.NONE;
+        // 開船點水面：舵停在點的那格；太靠岸停不下＝船身蓋得到那格就好
+        const run = ()=>{
+            const exact = !ent && bb.tile?.water && this._getPath(root.pos, [this.map.getPt(ep)]);
+            return ok(exact) ? exact : this._getPath(root.pos, ent ? ent.getPts(root) : this.map.coverEps(ep, bb.tile));
+        };
+        const walk = root.walkTile;
+        root.removeWeight?.();
+        let path = null;
+        const [tx,ty] = walk ? this.map.worldToTile(...(ent ? [ent.posG.x, ent.posG.y] : [ep.x, ep.y])) : [];
+        const wet = walk && this.map.isWater(tx,ty) && (ent || root.carrier.deckIndex(tx,ty)<0);
+        if(walk && !wet)
+        {
+            const tile = bb.tile;
+            bb.tile = walk;
+            path = run();
+            bb.tile = tile;
+            if(path) {path.walk = true;}
+        }
+        if(!walk || wet || (ent && !ok(path))) {path = run();}
+        root.addWeight?.();
+        return path;
+    }
+
     _showPath({ep,ent})
     {
-        const{root,bb}=this.ctx;
-        const eps = ent ? ent.getPts(root) : this.map.coverEps(ep, bb.tile);
-        root.removeWeight?.();
-        const path = this._getPath(root.pos, eps)
-        root.addWeight?.();
+        const path = this._route({ep,ent});
         if(path) {this._drawPath(path,{drawLast:!!ent || !this._sameTile(path.ep, ep)});}
         return path;
     }
 
     _findPath({ep,ent})
     {
-        const{root,bb}=this.ctx;
-        root.removeWeight?.();
-        const eps = ent ? ent.getPts(root) : this.map.coverEps(ep, bb.tile);
-        const path = this._getPath(root.pos, eps)
-        root.addWeight?.();
-        bb.path = path;
+        this.bb.path = this._route({ep,ent});
     }
 
     _getPath(sp, eps)

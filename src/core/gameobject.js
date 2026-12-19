@@ -346,7 +346,8 @@ export class GameObject extends Phaser.GameObjects.Container
     getPts(mover)
     {
         if (this._pts) {return this._pts.map((p) => ({x: p.x + this.pos.x, y: p.y + this.pos.y}));}
-        if(this.stepOn) {return [this.posG];}
+        // 坐在大船上：船身任一格碰到就算踩上去(水面的出口)
+        if(this.stepOn) {return mover?.bb.tile?.water ? this.scene.map.coverEps(this.posG, mover.bb.tile) : [this.posG];}
         return this.scene.map.getApproachEps(this.footprint(), mover?.bb.tile, {side:this.side});
     }
 
@@ -409,7 +410,7 @@ export class GameObject extends Phaser.GameObjects.Container
     // 更新 Z depth
     updateDepth()
     {
-        if(this.carrier) {this.carrier.updateDepth(); return;}
+        if(this.carrier) {this.carrier.updateDepth(); this.carrier.layer?.(this); return;}
         let depth = this.y;
         this.setDepth(depth);
     }

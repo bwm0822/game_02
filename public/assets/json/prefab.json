@@ -1453,5 +1453,238 @@
       }
     ],
     "saveLook": false
+  },
+  "ship-01": {
+    "usage": "boat",
+    "lab": "大船",
+    "des": "可以在甲板上走動的木船，站到船舵前就能開。",
+    "look": "r",
+    "parts": [
+      {
+        "img": "ship-back",
+        "y": -2,
+        "look": "r"
+      },
+      {
+        "img": "ship-wheel-side",
+        "x": 15,
+        "y": -46,
+        "depth": 1,
+        "look": "r"
+      },
+      {
+        "img": "ship-cargo",
+        "x": -31,
+        "y": -42,
+        "depth": 1,
+        "look": "r"
+      },
+      {
+        "img": "ship-front",
+        "y": -2,
+        "depth": 2,
+        "look": "r"
+      },
+      {
+        "img": "ship-back",
+        "y": -2,
+        "flip": true,
+        "look": "l"
+      },
+      {
+        "img": "ship-wheel-side",
+        "x": -15,
+        "y": -46,
+        "depth": 1,
+        "flip": true,
+        "look": "l"
+      },
+      {
+        "img": "ship-cargo",
+        "x": 31,
+        "y": -42,
+        "depth": 1,
+        "flip": true,
+        "look": "l"
+      },
+      {
+        "img": "ship-front",
+        "y": -2,
+        "depth": 2,
+        "flip": true,
+        "look": "l"
+      },
+      {
+        "img": "ship-up-back",
+        "y": -2,
+        "look": "u"
+      },
+      {
+        "img": "ship-wheel",
+        "y": -64,
+        "depth": 1,
+        "look": "u"
+      },
+      {
+        "img": "ship-cargo",
+        "y": -13,
+        "depth": 1,
+        "look": "u"
+      },
+      {
+        "img": "ship-up-front",
+        "y": -2,
+        "depth": 2,
+        "look": "u"
+      },
+      {
+        "img": "ship-down-back",
+        "y": -2,
+        "look": "d"
+      },
+      {
+        "img": "ship-cargo",
+        "y": -77,
+        "depth": 1,
+        "look": "d"
+      },
+      {
+        "img": "ship-wheel",
+        "y": -38,
+        "depth": 1,
+        "look": "d"
+      },
+      {
+        "img": "ship-down-front",
+        "y": -2,
+        "depth": 2,
+        "look": "d"
+      }
+    ],
+    "thumb": {
+      "x": -52,
+      "y": -121,
+      "w": 104,
+      "h": 119
+    },
+    "grid": {
+      "x": -48,
+      "y": -96,
+      "w": 96,
+      "h": 96
+    },
+    "zone": {
+      "x": -48,
+      "y": -106,
+      "w": 96,
+      "h": 104
+    },
+    "deck": {
+      "r": [
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          -1
+        ],
+        [
+          0,
+          1
+        ],
+        [
+          1,
+          0
+        ],
+        [
+          -1,
+          -1
+        ],
+        [
+          -1,
+          1
+        ]
+      ],
+      "l": [
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          1
+        ],
+        [
+          0,
+          -1
+        ],
+        [
+          -1,
+          0
+        ],
+        [
+          1,
+          1
+        ],
+        [
+          1,
+          -1
+        ]
+      ],
+      "u": [
+        [
+          0,
+          0
+        ],
+        [
+          -1,
+          0
+        ],
+        [
+          1,
+          0
+        ],
+        [
+          0,
+          -1
+        ],
+        [
+          -1,
+          1
+        ],
+        [
+          1,
+          1
+        ]
+      ],
+      "d": [
+        [
+          0,
+          0
+        ],
+        [
+          1,
+          0
+        ],
+        [
+          -1,
+          0
+        ],
+        [
+          0,
+          1
+        ],
+        [
+          1,
+          -1
+        ],
+        [
+          -1,
+          -1
+        ]
+      ]
+    },
+    "lift": 10
   }
 }

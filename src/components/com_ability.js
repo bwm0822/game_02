@@ -397,26 +397,27 @@ export class COM_Ability extends Com
         const {root, bb} = this.ctx;
         const map = this.scene.map;
         const [tw,th] = [GM.TILE_W, GM.TILE_H];
-        const me = map.getPt(this);
+        const me = map.getPt(this), tile = root.walkTile ?? bb.tile;     // 大船掌舵時衝的是人，不是船
+        const ship = bb.tile?.water && !root.walkTile ? undefined : map.deckAt(...map.worldToTile(me.x, me.y));      // 在甲板上只能落在同一艘的甲板，在陸地不能衝上船
         const [mx,my] = map.worldToTile(me.x, me.y);
         const cheb = (p)=>Math.max(Math.abs(Math.round((p.x-me.x)/tw)), Math.abs(Math.round((p.y-me.y)/th)));
         // 兩個身體之間隔幾格(貼著＝1、重疊＝0)
-        const body = (ax,ay)=>{const ts = bodyTiles(ax, ay, bb.tile); return {x0:Math.min(...ts.map(t=>t[0])), x1:Math.max(...ts.map(t=>t[0])), y0:Math.min(...ts.map(t=>t[1])), y1:Math.max(...ts.map(t=>t[1]))};};
+        const body = (ax,ay)=>{const ts = bodyTiles(ax, ay, tile); return {x0:Math.min(...ts.map(t=>t[0])), x1:Math.max(...ts.map(t=>t[0])), y0:Math.min(...ts.map(t=>t[1])), y1:Math.max(...ts.map(t=>t[1]))};};
         const gap = (a)=>Math.max(rect.x0-a.x1, a.x0-rect.x1, rect.y0-a.y1, a.y0-rect.y1, 0);
         // 目標身上離自己最近那一格
         const near = (p)=>map.tileToWorld(Math.min(rect.x1, Math.max(rect.x0, map.worldToTile(p.x,p.y)[0])), Math.min(rect.y1, Math.max(rect.y0, map.worldToTile(p.x,p.y)[1])));
         const t = near(me);
         const dist = gap(body(mx,my));
-        if(dist>range || !map.los(me, t, {walk:true, tile:bb.tile})) {return null;}
+        if(dist>range || !map.los(me, t, {walk:true, tile})) {return null;}
         if(dist<=1) {return me;}
 
         const dir = Math.atan2(t.y-me.y, t.x-me.x);
         let best = null;
         root.removeWeight?.();
-        for(const [ax,ay] of map.ringEps(rect, bb.tile, {diag:true}))
+        for(const [ax,ay] of map.ringEps(rect, tile, {diag:true}))
         {
             const p = map.tileToWorld(ax, ay);
-            if(cheb(p)>range || !map.isStandable(p, bb.tile) || !map.los(me, p, {walk:true, corner:true, tile:bb.tile})) {continue;}
+            if(cheb(p)>range || map.deckAt(ax, ay)!==ship || !map.isStandable(p, tile) || !map.los(me, p, {walk:true, corner:true, tile})) {continue;}
             const d = Math.hypot(p.x-me.x, p.y-me.y);
             const q = near(p);
             const diff = Math.abs(Phaser.Math.Angle.Wrap(Math.atan2(q.y-p.y, q.x-p.x)-dir));

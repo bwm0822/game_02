@@ -1464,6 +1464,14 @@
     "lab": "下船",
     "grp": "option"
   },
+  "helm": {
+    "lab": "掌舵",
+    "grp": "option"
+  },
+  "unhelm": {
+    "lab": "離開舵",
+    "grp": "option"
+  },
   "_bridge_need": {
     "lab": "蓋橋需要 {#item}",
     "grp": "msg"
@@ -1478,6 +1486,14 @@
   },
   "_no_waterway": {
     "lab": "前面沒有水路",
+    "grp": "msg"
+  },
+  "_ship_helm": {
+    "lab": "走到船舵前就能開船",
+    "grp": "msg"
+  },
+  "_ship_steer": {
+    "lab": "掌舵中：點水面開船，點甲板離開船舵",
     "grp": "msg"
   },
   "_bridge_busy": {

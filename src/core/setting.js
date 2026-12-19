@@ -215,6 +215,8 @@ export const GM =
     UNBRIDGE : 'unbridge',  // 挖的水池：拆橋
     SAIL : 'sail',      // 船：上船
     UNSAIL : 'unsail',  // 玩家在船上：下船
+    HELM : 'helm',      // 玩家在大船甲板上：去掌舵
+    UNHELM : 'unhelm',  // 玩家在掌大船的舵：離開舵
     RESTORE : 'restore',
     // for slot
     BUY : 'buy',
@@ -723,6 +725,8 @@ export const ORDER = [
     GM.LOCK,
     GM.UNLOCK,
     GM.UNSAIL,
+    GM.HELM,
+    GM.UNHELM,
     GM.RESTORE,
     GM.PICKUP,
 ];

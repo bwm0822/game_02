@@ -97,9 +97,16 @@ export class FishWater
         const putDown = eq ? null : taker.hold?.(rod.id);
         const spec = DB.item(rod.id)?.rod ?? {};
         taker.aim({range: spec.range ?? 4,
-                   valid: (pt)=>this.inWater(pt) && !this._covered?.(pt),
+                   valid: (pt)=>this.inWater(pt) && !this._covered?.(pt) && !this._hull(pt),
                    pick: (pt)=>this._cast(taker, pt, {...spec, id:rod.id}, putDown),
                    cancel: ()=>putDown?.()});
+    }
+
+    // 船底下(自己坐的也是)不能拋
+    _hull(pt)
+    {
+        const {map} = this.scene;
+        return !!map?.waterTaken?.(...map.worldToTile(pt.x, pt.y));
     }
 
     // 游到水面裡另一點，停一下再游

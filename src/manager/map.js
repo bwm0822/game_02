@@ -16,7 +16,7 @@ import {playParticle} from '../core/particle.js'
 import {objTypes} from '../data/caps.js'
 import {footprint, bodyTiles, W_BRIDGE} from '../data/navgrid.js'
 import {keyOf} from '../data/pooldata.js'
-import {assignLakes, waterObjTile, isWaterObj} from '../data/waterdata.js'
+import {assignLakes, waterObjTile, isWaterObj, waterSpot} from '../data/waterdata.js'
 import Pools from './pools.js'
 
 const WATER_PREFAB = 'pool-dug';
@@ -262,27 +262,30 @@ class Map
     }
 
     // 體型圖用到才建(從當下的 1x1 算)；只照尺寸分，錨點偏移(ax,ay)在 _base() 換算
-    _graphOf({tw=1, th=1, water=false}={})
+    _graphOf({tw=1, th=1, water=false, deck=false}={})
     {
-        if(water) {return this._ferry ??= this._createFerry();}
-        if(tw===1 && th===1) {return this.graph;}
         const key = `${tw}x${th}`;
+        if(water) {return this._ferry[key] ??= this._createFerry(tw, th);}
+        if(tw===1 && th===1) {return deck && this.ships.size ? this._deckGraph() : this.graph;}
         return this.graphExt[key] ??= this._createGraphExt(tw, th);
     }
 
     //------------------------------------------------------
     //  水面(docs/boat.md)：船上的角色體型帶 water:true，尋路、站位改看水面圖；
     //  水上的東西(船、船上的玩家)佔的格子記在 _afloat，不進 graph(水格 0 加上去會變成走得進去)
+    //  小船(1×1)的圖含陸地：划到岸邊直接走上去；大船的圖只有水，每格＝船身左下格放在這裡時整艘的最大 weight
     //------------------------------------------------------
-    _createFerry()
+    _createFerry(tw, th)
     {
         const rows = this.map.height, cols = this.map.width;
-        const grid = Array.from({length:rows}, (_, ty)=>Array.from({length:cols}, (_, tx)=>this._ferryWeight(tx, ty)));
+        const grid = Array.from({length:rows}, (_, ty)=>Array.from({length:cols}, (_, tx)=>this._ferryWeight(tx, ty, tw, th)));
+        const wall = (x, y)=>!this.isWater(x, y) || (this._moored[keyOf(x, y)] ?? 0)>=GM.W.BLOCK;
         // 斜走：在水上＝岸、橋、停著的船擋；在岸上照陸地的
-        const solid = (n, from)=>this.isWater(from.y, from.x)
-            ? !this.isWater(n.y, n.x) || (this._moored[keyOf(n.y, n.x)] ?? 0)>=GM.W.BLOCK
-            : this._solid(n.y, n.x);
+        const solid = (n, from)=>this.isWater(from.y, from.x) ? bodyTiles(n.y, n.x, {tw, th}).some(([x, y])=>wall(x, y)) : this._solid(n.y, n.x);
         const graph = new Graph(grid, {diagonal:this._diagonal, solid});
+        graph.tw = tw;
+        graph.th = th;
+        if(tw>1 || th>1) {return graph;}
         const around = graph.neighbors;
         // 上下船：上岸只能上下左右；岸上不能自己走回水裡(船已經留在岸邊了)
         graph.neighbors = (n)=>{
@@ -292,14 +295,40 @@ class Map
         return graph;
     }
 
-    _ferryWeight(tx,ty)
+    _ferryWeight(tx, ty, tw=1, th=1)
     {
-        return this.isWater(tx,ty) ? GM.W.EMPTY + (this._afloat[keyOf(tx,ty)] ?? 0) : this.graph.grid[ty][tx].weight;
+        const w = (x, y)=>GM.W.EMPTY + (this._afloat[keyOf(x, y)] ?? 0);
+        if(tw===1 && th===1) {return this.isWater(tx,ty) ? w(tx, ty) : this.graph.grid[ty][tx].weight;}
+        const ts = bodyTiles(tx, ty, {tw, th});
+        return ts.every(([x, y])=>this.isWater(x, y)) ? Math.max(...ts.map(([x, y])=>w(x, y))) : 0;
     }
 
     _updateFerry(tx,ty)
     {
-        if(this._ferry) {this._ferry.grid[ty][tx].weight = this._ferryWeight(tx,ty);}
+        for(const g of Object.values(this._ferry))
+        {
+            for(const [x, y] of bodyTiles(tx, ty, {tw:g.tw, th:g.th, ax:g.tw-1, ay:g.th-1}))
+                if(this.isInside(x, y)) {g.grid[y][x].weight = this._ferryWeight(x, y, g.tw, g.th);}
+        }
+    }
+
+    //------------------------------------------------------
+    //  大船的甲板(docs/boat.md)：只有體型帶 deck:true 的(玩家)走得上去，其他角色的圖裡那裡還是水
+    //------------------------------------------------------
+    // 甲板跨過這格的大船，沒有＝undefined
+    deckAt(tx,ty) {return this.ships.size ? [...this.ships].find(s=>s.deckIndex(tx,ty)>=0) : undefined;}
+
+    // 地面＋每艘大船的甲板；船動過、轉過就重建
+    _deckGraph()
+    {
+        const decks = [...this.ships].flatMap(s=>s.deckCells()).filter(([x, y])=>this.isInside(x, y)), sig = decks.join(' ');
+        if(this._deck?.sig===sig) {return this._deck;}
+        const on = new Set(decks.map(([x, y])=>keyOf(x, y)));
+        const grid = this.graph.grid.map((row, ty)=>row.map((n, tx)=>on.has(keyOf(tx, ty)) ? GM.W.EMPTY : n.weight));
+        this._deck = new Graph(grid, {diagonal:this._diagonal, solid:n=>!on.has(keyOf(n.y, n.x)) && this._solid(n.y, n.x)});
+        this._deck.sig = sig;
+        this._deck.on = on;
+        return this._deck;
     }
 
     // 這格現在是不是划得過去的水(蓋了橋的不算)
@@ -316,6 +345,9 @@ class Map
 
     // 水面上有船
     waterTaken(tx,ty) {return (this._afloat[keyOf(tx,ty)] ?? 0)>=GM.W.BLOCK;}
+
+    // 離 [tx,ty] 最近、停得下整艘船(hull)的中央格，far 格內沒有＝null
+    waterSpot(at, hull, far) {return waterSpot(at, hull, far, (x,y)=>this.isWater(x,y) && !this.waterTaken(x,y));}
 
     // 同 updateGrid()，水上的東西用
     occupy(p,weight,{w,h},{role=false}={})
@@ -399,7 +431,9 @@ class Map
         this._wet = {};         // 水格 key → 現在是不是水(com_pool 登記)
         this._afloat = {};      // 水格 key → 水上的東西佔的 weight
         this._moored = {};      // 同 _afloat，不含角色(停著的船)
-        this._ferry = null;     // 水面圖，第一次用到才建
+        this._ferry = {};       // 水面圖 '寬x高' → Graph，第一次用到才建
+        this._deck = null;      // 含甲板的圖
+        this.ships = new Set(); // 有甲板的船(com_boat 登記)
 
         // 6) 繪製 object layer
         this._createObjectLayer(scene, map, mapName);
@@ -581,9 +615,14 @@ class Map
     // 不能拿錨點換格子：錨點在底邊的物件(礦石、樹)會換到下面那格。com 不直接 new 地圖物件，走 ctx.dropItem()
     dropItem(go, content)
     {
-        const from = go.pos;
+        const from = go.pos, ship = go.carrier;
         const isFree = ([tx,ty])=>{const w = this.getWeightByTile(tx, ty); return w>0 && w<=GM.W.EMPTY;};
-        const cells = this.ringEps(go.footprint(), null, {diag:true}).filter(isFree);
+        let cells = this.ringEps(go.footprint(), null, {diag:true}).filter(isFree);
+        if(!cells.length && ship)       // 在船上：浮在船邊的水面，不然會被壓在船底
+        {
+            const far = ([tx,ty])=>{const p = this.tileToWorld(tx,ty); return Math.hypot(p.x-from.x, p.y-from.y);};
+            cells = this.ringEps(ship.footprint()).filter(([tx,ty])=>this.isWater(tx,ty) && !this.waterTaken(tx,ty)).sort((a,b)=>far(a)-far(b)).slice(0,1);
+        }
         const c = cells[Math.floor(Math.random()*cells.length)];
         const at = c ? this.tileToWorld(c[0], c[1]) : from;
         const cls = Map.classOf('pickup');
@@ -666,6 +705,7 @@ class Map
             this._setGridExt(gExt[key],tx,ty);
         }
         this._updateFerry(tx,ty);
+        if(this._deck && !this._deck.on.has(keyOf(tx,ty))) {this._deck.grid[ty][tx].weight = this.graph.grid[ty][tx].weight;}
     }
 
     // (tx,ty) 變了：身體會蓋到它的左下格(往左 tw-1、往下 th-1)都重算
@@ -764,11 +804,12 @@ class Map
         return cls ? new cls(this.scene, x, y).init_runtime(obj) : null;
     }
 
-    // 角色可以站上去：可走、不擋，且沒被角色/物件佔用(角色 weight=BLOCK)；tile＝體型，p＝錨點，身體每一格都要；自己佔的格子呼叫端先 removeWeight；船上的(tile.water)只能是沒有船的水面
+    // 角色可以站上去：可走、不擋，且沒被角色/物件佔用(角色 weight=BLOCK)；tile＝體型，p＝錨點，身體每一格都要；自己佔的格子呼叫端先 removeWeight；船上的(tile.water)只能是沒有船的水面；tile.deck＝甲板也算
     isStandable(p, tile)
     {
         const [tx,ty] = this.worldToTile(p.x,p.y);
-        if(tile?.water) {return this.isWater(tx,ty) && !this.waterTaken(tx,ty);}
+        if(tile?.water) {return bodyTiles(tx, ty, tile).every(([x,y])=>this.isWater(x,y) && !this.waterTaken(x,y));}
+        if(tile?.deck && this.deckAt(tx,ty)) {return true;}
         return bodyTiles(tx, ty, tile).every(([x,y])=>this.isOpenGround(x,y) && this.getWeightByTile(x,y)<GM.W.BLOCK);
     }
 
@@ -792,7 +833,7 @@ class Map
             });
         }
         const blocked = (tx,ty)=>this.isBlocked(tx,ty) || occ.has(`${tx},${ty}`) ||
-                                 (walk && !this.isStandable(this.tileToWorld(tx,ty), tile?.water ? tile : undefined));
+                                 (walk && !this.isStandable(this.tileToWorld(tx,ty), tile?.water || tile?.deck ? tile : undefined));
 
         const dx = Math.abs(x1-x0), dy = Math.abs(y1-y0);
         const sx = Math.sign(x1-x0), sy = Math.sign(y1-y0);

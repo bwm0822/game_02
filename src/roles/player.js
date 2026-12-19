@@ -231,6 +231,7 @@ export class Player extends Role
             if(bb.cACT.st==='reach')
             {
                 if(bb.ent) {this._pending = {ent:bb.ent, act:bb.act}; bb.ent = null;}
+                else {this.arrive?.();}
                 bb.sta=GM.ST.IDLE;
             }
             else if(bb.cACT.st==='blocked')

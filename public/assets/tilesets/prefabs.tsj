@@ -8,7 +8,7 @@
  "margin":0,
  "name":"prefabs",
  "spacing":0,
- "tilecount":35,
+ "tilecount":36,
  "tiledversion":"1.11.0",
  "tileheight":245,
  "tiles":[
@@ -221,6 +221,12 @@
          "image":"..\/textures\/prefabs\/prefab-boat-01.png",
          "imagewidth":48,
          "imageheight":42
+        }, 
+        {
+         "id":36,
+         "image":"..\/textures\/prefabs\/prefab-ship-01.png",
+         "imagewidth":104,
+         "imageheight":119
         }],
  "tilewidth":256,
  "type":"tileset",

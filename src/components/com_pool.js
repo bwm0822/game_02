@@ -128,7 +128,9 @@ export class COM_Pool extends Com
         const {root, scene} = this.ctx, map = scene.map;
         const eps = (go)=>map.getApproachEps(go.footprint(), mover?.bb.tile);
         if(this._shore || mover?.sailing) {return eps(root);}
-        const c = this._center, from = mover ?? c;
+        const near = mover?.carrier ? eps(root) : [];       // 在甲板上：旁邊那格水站得到就好
+        if(near.length) {return near;}
+        const c = this._center, from = mover?.pos ?? c;
         const far = (p)=>Math.hypot(p.x - from.x, p.y - from.y) + Math.hypot(p.x - c.x, p.y - c.y);
         return (this._pool?.cells ?? []).flatMap(eps).map(p=>({p, d:far(p)})).sort((a, b)=>a.d - b.d).slice(0, NEAR).map(e=>e.p);
     }
@@ -224,7 +226,7 @@ export class COM_Pool extends Com
         }
         this._mgr.add(this._key, this);
         scene.map.setWater(x0, y0, true);
-        Object.defineProperty(root, 'walkOver', {get:()=>this.bridged || !!GM.player?.sailing, configurable:true});   // 左鍵點橋＝走上去、在船上點水面＝划過去(GameScene)
+        Object.defineProperty(root, 'walkOver', {get:()=>this.bridged || !!GM.player?.sailing || (!!GM.player?.carrier && !!scene.map.deckAt(x0, y0)), configurable:true});   // 左鍵點橋、甲板＝走上去，坐著船點水面＝划過去(GameScene)
 
         const water = (ok)=>()=>this.bridged ? GM.HIDE : ok() ? GM.EN : GM.DIS;
         root._setAct(GM.FISH, water(()=>true));

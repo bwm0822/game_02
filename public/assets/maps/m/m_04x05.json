@@ -764,6 +764,12 @@
                  "template":"..\/..\/templates\/prefabs\/case-01.tj",
                  "x":1632,
                  "y":2016
+                }, 
+                {
+                 "id":232,
+                 "template":"..\/..\/templates\/prefabs\/ship-01.tj",
+                 "x":2140,
+                 "y":2686
                 }],
          "opacity":1,
          "type":"objectgroup",
@@ -772,7 +778,7 @@
          "y":0
         }],
  "nextlayerid":8,
- "nextobjectid":232,
+ "nextobjectid":233,
  "orientation":"orthogonal",
  "renderorder":"right-down",
  "tiledversion":"1.11.0",

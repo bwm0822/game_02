@@ -654,11 +654,16 @@ class View extends Phaser.GameObjects.Container
         root.refreshOutline = this._refreshOutline.bind(this);
         // 給內部元件使用
         root.view = this;
-        // 在船上＝搬的是船的佔格；pt 是自己的錨點要去的位置，換成船的
-        root.removeWeight = (weight)=>root.carrier ? root.carrier.removeWeight() : this._removeWeight(weight);
+        // 在船上＝搬的是船的佔格(只有掌舵的那個，站在甲板上的不佔格)；pt 是自己的錨點要去的位置，換成船的
+        root.removeWeight = (weight)=>{
+            const c = root.carrier;
+            if(!c) {return this._removeWeight(weight);}
+            return c.rider===root ? c.removeWeight() : this;
+        };
         root.addWeight = (pt, weight)=>{
             const c = root.carrier;
             if(!c) {return this._addWeight(pt, weight);}
+            if(c.rider!==root) {return this;}
             const a = root.pos, b = c.pos;
             return c.addWeight(pt && {x:pt.x + b.x - a.x, y:pt.y + b.y - a.y});
         };

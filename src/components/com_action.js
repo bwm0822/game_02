@@ -33,15 +33,15 @@ export class COM_Action extends Com
     //------------------------------------------------------
     //  Local
     //------------------------------------------------------
-    // 在船上＝動的是船(root.carrier)，人跟著
+    // 掌舵＝動的是船(root.carrier)，人跟著；站在甲板上＝人在船的 container 裡動
     _step(pos, duration, ease, {yoyo=false, onYoyo, onUpdate, onComplete}={})
     {
-        const {root} = this, c = root.carrier, p = c && root.pos;
+        const {root} = this, p = root.pos, go = root.carrier?.rider===root ? root.carrier : root;
         return new Promise((resolve)=>{
             this.scene.tweens.add({
-                targets: c ?? root,
-                x: c ? c.x + pos.x - p.x : pos.x,
-                y: c ? c.y + pos.y - p.y : pos.y,
+                targets: go,
+                x: go.x + pos.x - p.x,
+                y: go.y + pos.y - p.y,
                 duration: duration,
                 ease: ease,
                 yoyo: yoyo,
@@ -64,12 +64,14 @@ export class COM_Action extends Com
         // pt.x=bb.meta.w>32?pt.x+16:pt.x;// 如果格子寬度大於角色寬度，則讓角色的座標對齊到格子中心
         root.face?.(pt);
         root.steer?.(pt);
+        const landed = root.deckStep?.(pt);     // 走上／走下甲板：整步都在船的 container 裡走，走完才離開
         root.removeWeight?.();
         root.addWeight?.(pt);
         root.anim_idle?.(false);
         if(!root.sailing) {root.anim_walk?.(duration/2);}
         // await this._step(pt,duration,ease,{onUpdate:this._setLightPos.bind(this)});
         await this._step(pt, duration, ease);
+        landed?.();
         root.updateDepth();
     }
 
@@ -122,6 +124,7 @@ export class COM_Action extends Com
 
         root.face?.(aim);
         onUpdate();
+        if(landing.x!==sx || landing.y!==sy) {root.leaveHelm?.();}      // 大船：衝的是人，不是船
         root.removeWeight?.();
         root.addWeight?.(landing);
         root.anim_idle?.(false);
@@ -284,6 +287,7 @@ export class COM_Action extends Com
         }
 
         bb.cACT.st='moving';
+        if(bb.path.walk) {root.leaveHelm?.();}      // 離開舵，用走的
 
         if(bb.path.pts.length===0)
         {

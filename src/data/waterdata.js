@@ -1,5 +1,5 @@
 // Tiled 畫的水（湖泊、河流）的規則（純函式，docs/fishing.md「湖泊／河流」）：哪些格子是水、設定物件管哪一片、補魚；遊戲、scripts/maps.js、地圖分頁共用
-import {decodeLayer, placeObject} from './navgrid.js'
+import {decodeLayer, placeObject, footprint, bodyTiles} from './navgrid.js'
 import {CAPS} from './caps.js'
 import {DIRS, adjacentMap, edgeTiles, landing} from './edge.js'
 import {keyOf, components} from './pooldata.js'
@@ -47,6 +47,23 @@ export function assignLakes(keys, objs, waters)
     return {lakes, lakeOf, issues};
 }
 
+// 船的體型(掌舵的人的 bb.tile)：佔格幾乘幾(單數)，人＝舵，在正中央
+export function hullOf(pf, tile=32)
+{
+    const n = (v)=>Math.max(1, Math.round((v ?? tile)/tile)), tw = n(pf?.grid?.w), th = n(pf?.grid?.h);
+    return {tw, th, ax:(tw - 1)/2, ay:(th - 1)/2, water:true};
+}
+
+// 從中央格 [tx,ty] 往外最多 far 格，第一個放得下整艘船(hull＝hullOf())的中央格；free(x,y)＝這格水能停
+export function waterSpot([tx, ty], hull, far, free)
+{
+    const ok = (x, y)=>bodyTiles(x, y, hull).every(([a, b])=>free(a, b));
+    for(let r=0; r<=far; r++)
+        for(let y=ty-r; y<=ty+r; y++)
+            for(let x=tx-r; x<=tx+r; x++) {if(Math.max(Math.abs(x-tx), Math.abs(y-ty))===r && ok(x, y)) {return [x, y];}}
+    return null;
+}
+
 // 設定物件在哪一格（點＝點本身、有大小＝中心）
 export const waterObjTile = (o, tw=32, th=32)=>[Math.floor((o.x + (o.width ?? 0)/2) / tw), Math.floor((o.y + (o.height ?? 0)/2) / th)];
 
@@ -90,8 +107,11 @@ export function waterIssues(d, waters)
     for(const o of d.objs)
     {
         if(!o.caps?.some(c=>CAPS[c].on==='water')) {continue;}
-        const {posG} = placeObject(o), k = keyOf(Math.floor(posG.x/d.map.tilewidth), Math.floor(posG.y/d.map.tileheight));
-        if(!(k in tiles)) {out.push({id:o.id, level:'warn', msg:`船不在水上（格 ${k}）`});}
+        // 遊戲會把船對齊格子(com_boat)：先對齊中央那格再量整艘
+        const {posG, grid} = placeObject(o), {tilewidth:tw, tileheight:th} = d.map, snap = (v, s)=>(Math.floor(v/s) + 0.5)*s;
+        const f = footprint({x:snap(posG.x, tw), y:snap(posG.y, th)}, grid, tw, th), dry = [];
+        for(let y=f.y0; y<=f.y1; y++) {for(let x=f.x0; x<=f.x1; x++) {if(!(keyOf(x, y) in tiles)) {dry.push(keyOf(x, y));}}}
+        if(dry.length) {out.push({id:o.id, level:'warn', msg:`船不在水上（格 ${dry[0]}${dry.length > 1 ? ` 等 ${dry.length} 格` : ''}）`});}
     }
     const bare = keys.filter(k=>!tiles[k]);
     if(bare.length) {out.push({level:'warn', msg:`${bare.length} 格水底下沒有地面（如 ${bare[0]}），岸邊圓角、填平後會露出黑底；水要畫在地面上面的圖層`});}

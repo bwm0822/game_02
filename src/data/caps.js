@@ -8,8 +8,8 @@
 // side＝站哪裡施作：'lr'＝只站佔格的左右（動畫才逼真），左右都站不了＝不能做（不退回上下）
 // on＝'water'：只能放在水上（船）
 export const ENUM = {prefab:'PrefabId', role:'RoleId', item:'ItemId', map:'MapName', particle:'ParticleId', water:'WaterId', flow:'WaterFlow'};
-// prefab 參數的特殊型別：toolcat＝item.json 的 cat_sub 之一、yield＝{id: item.json 的 id, count}
-export const PF_TYPE = {toolcat:'toolcat', yield:'yield'};
+// prefab 參數的特殊型別：toolcat＝item.json 的 cat_sub 之一、yield＝{id: item.json 的 id, count}、json＝整段 JSON
+export const PF_TYPE = {toolcat:'toolcat', yield:'yield', json:'json'};
 
 // defAct（左鍵預設動作，prefab＞usage.json＞setting.js 的 ORDER）寫這個＝左鍵只走過去
 export const ACT_NONE = 'none';
@@ -41,7 +41,10 @@ export const CAPS = {
     farm:     {act:true, lab:'種植', acts:['reap', 'sow', 'water', 'fert'], side:'lr', pf:{cropY:['int', -8]}, pfAxis:{cropY:'y'},
                pfDes:{cropY:'作物圖底邊的 y（相對錨點，預設 -8）'}},
     level:    {act:true, lab:'剷平', acts:['level']},      // 開墾的田(usage tilled)：鋤頭剷掉、整個移除
-    boat:     {act:true, pre:true, lab:'船', acts:['sail'], on:'water'},      // 停在水上的船，玩家坐上去划(docs/boat.md)
+    // 停在水上的船，玩家坐上去划(docs/boat.md)
+    boat:     {act:true, pre:true, lab:'船', acts:['sail'], on:'water', pf:{deck:PF_TYPE.json, lift:['int', 8]},
+               pfDes:{deck:'大船的甲板：{"r":[[0,0],[-1,0],…],"l":…,"u":…,"d":…}，每個船頭方向一份站得上去的格子（相對佔格正中央那格），第 0 個一定是 [0,0]＝舵；順序＝格子編號，轉向時人跟著編號走，四個方向要一樣多。不填＝小船（一格、坐上去就能划）',
+                      lift:'船上的人抬高幾 px（只有畫面，預設 8）'}},
     pickable: {act:true, lab:'可拿取', acts:['pickup'], props:{id:ENUM.item, count:['int', 1], q:'int'}},
     port:     {act:true, lab:'傳送', acts:['enter'], props:PORT_PROPS},
     node:     {act:true, lab:'出口節點', acts:['enter'], props:PORT_PROPS},

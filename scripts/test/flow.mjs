@@ -90,7 +90,7 @@ run('水流動', async t => {
         return log.some(([x, y, s]) => Math.hypot(x - p.x, y - p.y) < 2 && s === d.GM.RIPPLE.BIG);`));
     t.eq('划船：每走 16px 留一圈、停著沒有、傳送不算', await ev(`S._rips.length = 0; const b = map.addRuntime('boat', at(30, 12).x, at(30, 12).y + 16, {prefab: 'boat-01'}); stand(29, 12); await pl.sail(b);
         const sail = pl.coms?.sail ?? pl._coms?.sail; await wait(300); S._rips.length = 0; const out = [pl.sailing];
-        const y = pl.y, n = () => S.ripples.length; sail._wake(); out.push(n()); pl.y = y + 17; sail._wake(); out.push(n()); pl.y = y + 25; sail._wake(); out.push(n()); pl.y = y + 400; sail._wake(); out.push(n()); pl.y = y; sail._wake(); return out.join();`), 'true,0,1,1,1');
+        const y = b.y, n = () => S.ripples.length; sail._wake(); out.push(n()); b.y = y + 17; sail._wake(); out.push(n()); b.y = y + 25; sail._wake(); out.push(n()); b.y = y + 400; sail._wake(); out.push(n()); b.y = y; sail._wake(); return out.join();`), 'true,0,1,1,1');
     await ev(`stand(25, 20);`);
 
     // ---- 填平、除錯指令、離開再回來 ----

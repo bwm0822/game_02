@@ -23,7 +23,7 @@ import {prefabGhost} from '../core/prefab.js'
 import Spot from '../items/spot.js'
 import {sideOf, onOf, usageOf} from '../data/caps.js'
 import {DIRS, adjacentMap, edgeTiles, landing} from '../data/edge.js'
-import {waterTiles} from '../data/waterdata.js'
+import {waterTiles, waterSpot} from '../data/waterdata.js'
 import {keyOf} from '../data/pooldata.js'
 import TileMap from '../core/tilemap.js'
 
@@ -139,14 +139,18 @@ export class GameScene extends Scene
 
     _syncWaterExits() {this._waterExits.forEach(({exit,tx,ty})=>exit.setVisible(!this.map.isWater(tx,ty) || !!GM.player?.sailing));}
 
-    // 坐船去另一張圖：落腳的那格現在是不是划得過去的水(照那張圖的圖塊＋存檔裡填掉的、蓋的橋)
-    async _waterAt({map, pos})
+    // 坐船去另一張圖：落腳的地方停不停得下整艘船(照那張圖的圖塊＋存檔裡填掉的、蓋的橋)；大船往旁邊找一點，順便把 pos 改成找到的
+    async _waterAt(config)
     {
+        const {map, pos} = config, hull = GM.player.carrier.hull;
         await TileMap.load(this, map);
         const data = this.cache.tilemap.get(map).data, bridged = new Set();
-        const k = keyOf(Math.floor(pos.x/data.tilewidth), Math.floor(pos.y/data.tileheight));
+        const {tilewidth:tw, tileheight:th} = data, wet = waterTiles(data, data.tilesets, {bridged});
         const rec = Record.game.scenes?.[map]?._water;
-        return k in waterTiles(data, data.tilesets, {bridged}) && !bridged.has(k) && !rec?.gone?.includes(k) && !rec?.cells?.[k]?.bridge;
+        const free = (x, y)=>{const k = keyOf(x, y); return k in wet && !bridged.has(k) && !rec?.gone?.includes(k) && !rec?.cells?.[k]?.bridge;};
+        const at = waterSpot([Math.floor(pos.x/tw), Math.floor(pos.y/th)], hull, hull.tw - 1, free);
+        if(at) {config.pos = {x:(at[0] + 0.5)*tw, y:(at[1] + 0.5)*th};}
+        return !!at;
     }
 
     async _changeScene(config)
