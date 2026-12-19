@@ -2,6 +2,7 @@ import { Scene } from 'phaser';
 import Map from '../manager/map.js';
 import Record from '../infra/record.js';
 import Lang from '../infra/lang.js';
+import { GM } from '../core/setting.js';
 import { queueTextures, queueMaps, prefabKeys } from '../core/texlist.js';
 
 export class Preloader extends Scene
@@ -48,9 +49,9 @@ export class Preloader extends Scene
         this.load.once('filecomplete-json-textures', (key, type, tex) => {queueTextures(this.load, tex); maps();});
         this.load.once('filecomplete-json-prefab', maps);
         this.load.json('textures', 'json/textures.json');
-        // 動畫音效(anim.json 的 sfx)：key＝audios/sfx/ 底下的檔名
+        // 動畫音效(anim.json 的 sfx)＋GM.SFX：key＝audios/sfx/ 底下的檔名
         this.load.once('filecomplete-json-anim', (key, type, anims)=>{
-            for(const k of new Set(Object.values(anims).flatMap((a)=>(a.sfx ?? []).map((s)=>s.key)).filter(Boolean)))
+            for(const k of new Set([...Object.values(GM.SFX), ...Object.values(anims).flatMap((a)=>(a.sfx ?? []).map((s)=>s.key)).filter(Boolean)]))
             {
                 this.load.audio(k, `audios/sfx/${k}.wav`);
             }

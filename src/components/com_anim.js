@@ -231,7 +231,8 @@ export class COM_Anim extends Com
                 if(this._run!==run || !await this._seg(run, readyAt, hitAt)) {return resolve(false);}
                 resolve(true);
                 if(!await this._seg(run, hitAt, end)) {return;}
-                if(anim.hold) {await free;}
+                if(anim.hold) {run.held = true; await free;}
+                run.held = false;
                 run.released = true;
                 setRest(track, this._wristRest(sp));
                 if(other) {setRest(other.track, this._wristRest(other.sp));}
@@ -245,7 +246,21 @@ export class COM_Anim extends Com
         });
     }
 
-    _end() {this._run?.release();}
+    _end()
+    {
+        if(!this._run) {return;}
+        this._run.held = false;
+        this._run.release();
+    }
+
+    // hold 動畫停在最後一格時，手腕多轉 deg 度(每次都從最後一格算，不累加)
+    _tilt(deg)
+    {
+        const run = this._run;
+        if(!run?.held) {return;}
+        const p = poseAt(run.track, run.track.end);
+        this._place(run.sp, {...p, angle:p.angle + deg});
+    }
 
     // 目前這段動畫整個播完(收回結束或被打斷)；沒在播＝馬上
     _done() {return this._run?.done ?? Promise.resolve();}
@@ -306,6 +321,7 @@ export class COM_Anim extends Com
         root.anim_hit = this._hit.bind(this);
         root.anim_play = this._play.bind(this);
         root.anim_end = this._end.bind(this);
+        root.anim_tilt = this._tilt.bind(this);
         root.anim_done = this._done.bind(this);
         root.anim_use = this._use.bind(this);
 

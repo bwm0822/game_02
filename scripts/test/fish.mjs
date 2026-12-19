@@ -46,21 +46,52 @@ run('釣魚', async t => {
 
     await ev(`await p.aEmit('fish', pl);`);
     const t0 = await t.eval(d => d.TimeSystem.toTotalMinutes(d.TimeSystem.time));
-    t.eq('點水面＝拋竿', await ev(`return pl.aimPick({x: P.x, y: P.y + 48});`), true);
+    // 拋竿：每幀記 操作狀態、浮標離落點多遠、有沒有排到角色前面
+    const REC = `const log = [], rec = () => {const f = w._angler; log.push({sta: pl.sta, run: !!pl.ctx.root.view.wrist && pl.view.wrist.angle, bob: f?.bob && {x: f.bob.x, y: f.bob.y}, air: f?.air?.depth, prize: f?.prize && {x: f.prize.x, y: f.prize.y, a: f.prize.angle, k: f.prize.texture.key, s: f.prize.scale}});};
+        gs.events.on('postupdate', rec);
+        const until = async ok => {for(let i = 0; i < 200 && !ok(); i++) {await new Promise(r => setTimeout(r, 50));} gs.events.off('postupdate', rec);};`;
+    const gsOf = `const gs = d.game.scene.getScene('GameScene');`;
+    const fly = await ev(`${gsOf}${REC}
+        const ok = pl.aimPick({x: P.x, y: P.y + 48}), sta = pl.sta, early = !!w._angler.bob;
+        w._roll = () => 1;
+        await until(() => pl.sta === 'busy');
+        const air = log.filter(l => l.air), y0 = air[0]?.bob.y;
+        return {ok, sta, early, locked: log.every(l => l.sta === 'action' || l.sta === 'busy'), n: air.length, front: air.every(l => l.air > pl.depth),
+            far: air.length && Math.hypot(air[0].bob.x - P.x, air[0].bob.y - P.y - 48), up: Math.min(...air.map(l => l.bob.y)) < y0, back: Math.min(...log.map(l => l.run))};`);
+    t.check('點水面＝拋竿：馬上鎖住操作、浮標還沒出現', fly.ok && fly.sta === 'action' && !fly.early && fly.locked, JSON.stringify(fly));
+    t.check('先往後舉竿，浮標從竿頭拋物線飛到落點（在角色前面）', fly.back < -120 && fly.n > 3 && fly.front && fly.far > 30 && fly.up, JSON.stringify(fly));
     await t.waitFor(d => d.GM.player.sta === 'busy', {what: '拋竿後進入釣魚中'});
     await ev(`w._roll = () => 1;`);     // 這段一定不咬鉤
     const cast = await ev(`return {bob: !!w._angler?.bob, x: w._angler?.x, y: w._angler?.y};`);
     t.check('浮標落在點的位置', cast.bob && cast.x === 54*32 && cast.y === 6*32 + 48, JSON.stringify(cast));
+    const pose = await ev(`const out = [], a = () => pl.view.wrist.angle, sleep = ms => new Promise(r => setTimeout(r, ms));
+        await sleep(400); for(let i = 0; i < 20; i++) {out.push(a()); await sleep(60);}
+        w._angler.nib = d.game.scene.getScene('GameScene').time.now; let nib = -999; for(let i = 0; i < 15; i++) {nib = Math.max(nib, a()); await sleep(16);}
+        return {min: Math.min(...out), max: Math.max(...out), nib};`);
+    t.check('等魚：停在持竿姿勢微微晃，試探時往下點一下', pose.min >= -36.6 && pose.max <= -33.4 && pose.max - pose.min > 0.3 && pose.nib > pose.max + 1, JSON.stringify(pose));
     const tip = await ev(`const a = w._angler, tp = pl.itemTip(a.rod, a.tip), sp = pl.view._held?.[0];
         const b = sp?.getBounds();
         return {tp, b: b && {l: b.left, r: b.right, t: b.top, bt: b.bottom}, line: a.line.active};`);
     const onEdge = ({tp, b}) => tp && b && tp.x > b.l - 1 && tp.x < b.r + 1 && tp.y > b.t - 1 && tp.y < b.bt + 1
         && Math.min(Math.abs(tp.x - b.l), Math.abs(tp.x - b.r), Math.abs(tp.y - b.t), Math.abs(tp.y - b.bt)) < 1.5;
     t.check('釣線從竿頭開始（在竿圖外框的邊上）', tip.line && onEdge(tip), JSON.stringify(tip));
-    await new Promise(r => setTimeout(r, 1500));
+    await new Promise(r => setTimeout(r, 800));
     t.check('釣魚中回合自己在跑', (await t.eval(d => d.TimeSystem.toTotalMinutes(d.TimeSystem.time))) - t0 >= 3);
-    await ev(`pl.busyClick({x: 0, y: 0});`);
-    t.check('點畫面＝收竿：回到 idle、浮標拿掉', await ev(`return pl.sta === 'idle' && !w._angler;`));
+    const reel = await ev(`${gsOf}${REC}
+        pl.busyClick({x: 0, y: 0}); const sta = pl.sta; await until(() => pl.sta === 'idle');
+        return {sta, fish: log.some(l => l.prize), air: log.filter(l => l.air).length, left: !!w._angler, held: !!pl.view._held, n: w.fish.length, a: pl.view.wrist.angle};`);
+    t.check('點畫面＝收竿：鎖住、浮標飛回來、線上沒魚，收完回到 idle、魚竿放下', reel.sta === 'action' && reel.air > 2 && !reel.fish && !reel.left && !reel.held && reel.n === 3, JSON.stringify(reel));
+    t.eq('手回到平常的姿勢', await ev(`return Math.round(pl.view.wrist.angle - pl.view.wrist.pivot.a);`), 0);
+
+    // 受傷＝馬上中斷（拋竿中、等魚中）
+    for (const [what, when] of [['拋竿中', 'action'], ['等魚中', 'busy']])
+    {
+        t.eq(`${what}受傷：馬上收掉`, await ev(`await p.aEmit('fish', pl); pl.aimPick({x: P.x, y: P.y + 48});
+            for(let i = 0; i < 100 && pl.sta !== '${when}'; i++) {await new Promise(r => setTimeout(r, 50));}
+            const a = pl.sta; pl.emit(d.GM.EVT.DAMAGE, {}); return [a, pl.sta, !!w._angler, !!pl.view._held].join();`), `${when},idle,false,false`);
+        await new Promise(r => setTimeout(r, 900));
+        t.eq('　之後沒有殘留', await ev(`return [pl.sta, !!w._angler, w._top.list.length].join();`), 'idle,false,0');
+    }
     await ev(`delete w._roll;`);
 
     await ev(`pl.removeWeight?.(); pl.pos = {x: P.x - 16 - 32*6, y: P.y + 112 + 32*3}; pl.addWeight?.(); pl.cmd({ent: p, pt: {x: P.x, y: P.y + 48}});`);
@@ -86,14 +117,35 @@ run('釣魚', async t => {
         return a === await t.eval(d => d.TimeSystem.toTotalMinutes(d.TimeSystem.time));
     })());
     const n0 = await have(fishId);
-    t.eq('反應窗內點一下＝拉竿成功', await ev(`return pl.busyClick({x: 0, y: 0}) ?? true;`), true);
-    await t.waitFor(d => d.GM.player.sta === 'idle', {what: '釣完回到 idle'});
+    t.check('咬鉤：竿子往下沉', await ev(`await new Promise(r => setTimeout(r, 200)); return pl.view.wrist.angle;`) > -27);
+    const pull = await ev(`${gsOf}${REC}
+        const cnt = () => pl.queryItem(i => i.id === '${fishId}').reduce((s, i) => s + (i.count ?? 1), 0), msg = [], on = (...a) => msg.push(a[0]), n = cnt();
+        gs.events.on('msg', on);
+        pl.busyClick({x: 0, y: 0});
+        await new Promise(r => setTimeout(r, 0));
+        const now = [cnt() - n, msg.length].join();
+        await until(() => pl.sta === 'idle');
+        gs.events.off('msg', on);
+        const ps = log.filter(l => l.prize).map(l => l.prize), it = d.DB.item('${fishId}');
+        return {now, n: ps.length, key: ps[0]?.k === it.equip.sprite.split(':')[0], s: ps[0] && +(ps[0].s / it.equip.scale).toFixed(2), size: it.fish.size, locked: log.filter(l => l.prize).every(l => l.sta === 'action'),
+            from: ps[0] && Math.hypot(ps[0].x - P.x, ps[0].y - P.y - 48), top: Math.min(...ps.map(q => q.y)), y: pl.y, msg: msg.length, left: gs.children.list.filter(o => o === w._angler?.air).length};`);
+    t.eq('拉竿成功那一刻魚就在包包、訊息還沒跳', pull.now, '1,0');
+    t.check('收竿：線上掛著那種魚的圖（大小照體型），從水面甩到身前，鎖住操作', pull.n > 10 && pull.key && pull.s === 0.75 + 0.25*pull.size && pull.locked && pull.top < pull.y - 10, JSON.stringify(pull));
+    t.check('魚到手才跳訊息', pull.msg >= 1, JSON.stringify(pull));
     t.eq(`包包多一條 ${fishId}`, (await have(fishId)) - n0, 1);
     t.check('那條魚影消失、開始倒數補魚', await ev(`return w.fish.length === 2 && Object.keys(p.pool.at).length === 1 && !w._angler;`));
 
+    // 包包滿了：魚掉在腳邊；收竿中受傷：魚還是拿到
+    await ev(`p.pool.add('raw_fish', null, w.fish[0].lake);`);
+    await castForce();
+    const full = await ev(`const drops = () => d.objs().filter(o => o.content?.id).length, n = drops(), old = pl.receive; pl.receive = it => it.count;
+        pl.busyClick({x: 0, y: 0}); await new Promise(r => setTimeout(r, 100)); const mid = [pl.sta, drops() - n].join();
+        pl.emit(d.GM.EVT.DAMAGE, {}); pl.receive = old; return [mid, pl.sta, drops() - n, !!w._angler].join();`);
+    t.eq('包包滿＋收竿中受傷：馬上中斷、魚掉在腳邊', full, 'action,0,idle,1,false');
+
     await castForce();
     const n1 = await t.eval(d => d.GM.player.queryItem(() => true).length);
-    await new Promise(r => setTimeout(r, 2000));
+    await t.waitFor(d => d.GM.player.sta === 'idle', {what: '魚跑掉後收竿'});
     t.check('沒點：魚跑掉、釣魚結束、沒拿到東西', await ev(`return pl.sta === 'idle' && w.fish.length === 2;`)
         && n1 === await t.eval(d => d.GM.player.queryItem(() => true).length));
     await ev(`delete w._roll;`);

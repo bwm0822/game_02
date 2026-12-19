@@ -86,7 +86,7 @@ run('水流動', async t => {
     // ---- 釣魚、划船 ----
     await t.give('fishing_rod', 1);
     t.check('拋竿：浮標落水起漣漪', await ev(`stand(29, 12); const log = []; const f = S.ripple.bind(S); S.ripple = (...a) => {log.push(a); f(...a);}; const w = cell(31, 12).pool.water, p = at(31, 12);
-        w._roll = () => 1; w.start(pl); pl.aimPick(p); for(let i = 0; i < 40 && !log.length; i++) {await wait(200);} pl.stopBusy('cancel'); S.ripple = f;
+        w._roll = () => 1; w.start(pl); pl.aimPick(p); for(let i = 0; i < 40 && !log.length; i++) {await wait(200);} pl.stopBusy('cancel'); S.ripple = f; for(let i = 0; i < 60 && pl.sta !== 'idle'; i++) {await wait(100);}
         return log.some(([x, y, s]) => Math.hypot(x - p.x, y - p.y) < 2 && s === d.GM.RIPPLE.BIG);`));
     t.eq('划船：每走 16px 留一圈、停著沒有、傳送不算', await ev(`S._rips.length = 0; const b = map.addRuntime('boat', at(30, 12).x, at(30, 12).y + 16, {prefab: 'boat-01'}); stand(29, 12); await pl.sail(b);
         const sail = pl.coms?.sail ?? pl._coms?.sail; await wait(300); S._rips.length = 0; const out = [pl.sailing];

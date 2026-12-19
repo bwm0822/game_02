@@ -30,6 +30,9 @@ export const GM =
     },
     HOVER_FILL: 0.3,    // prefab hover:"fill" 半透明填色的透明度（顏色跟外框同色）
 
+    // 程式直接放的音效(不在 anim.json 裡)：audios/sfx/ 的檔名，Preloader 一起載
+    SFX: {FISH_PLOP:'fish-plop', FISH_TUG:'fish-tug'},
+
     // 水面的漣漪(core/watersurf.js)，都是暫定值
     RIPPLE: {
         MAX: 16,            // 同時最多幾圈，超過蓋掉最舊的

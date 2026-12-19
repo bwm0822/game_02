@@ -1998,7 +1998,11 @@
       "size": 1,
       "bite": 0.5,
       "window": 1600,
-      "breed": 2
+      "breed": 2,
+      "mouth": [
+        0.9,
+        0.78
+      ]
     },
     "equip": {
       "sprite": "icons:259",
@@ -2024,7 +2028,11 @@
       "size": 2,
       "bite": 0.35,
       "window": 1200,
-      "breed": 3
+      "breed": 3,
+      "mouth": [
+        0.9,
+        0.78
+      ]
     },
     "equip": {
       "sprite": "icons:259",
@@ -2050,7 +2058,11 @@
       "size": 3,
       "bite": 0.25,
       "window": 900,
-      "breed": 5
+      "breed": 5,
+      "mouth": [
+        0.9,
+        0.78
+      ]
     },
     "equip": {
       "sprite": "icons:259",

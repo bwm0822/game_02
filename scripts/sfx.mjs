@@ -84,6 +84,35 @@ const SFX = {
         for (let k = 0; k < 7; k++) blip(out, 0.12 + r() * 0.28, {f: 800 + r() * 1000, up: 0.6, len: 0.03, v: 0.08 + r() * 0.12});
         return out;
     },
+    // 拋竿：竿子劃過空氣「咻」，頻率衝上去再掉下來
+    'fish-cast'(r)
+    {
+        const sec = 0.32, n = noise(sec, r), hi = band(n, t => 900 + 2600 * Math.sin(Math.PI * Math.min(1, t / sec)) ** 2, 1.6);
+        return hi.map((v, i) => v * Math.sin(Math.PI * Math.min(1, i / RATE / sec)) ** 2.5);
+    },
+    // 浮標落水：小小一聲「咕」
+    'fish-plop'(r)
+    {
+        const sec = 0.22, out = band(noise(sec, r), 2200, 0.9).map((v, i) => v * 0.15 * Math.exp(-i / RATE * 30));
+        blip(out, 0, {f: 330, up: 1.5, len: 0.1, v: 0.8});
+        blip(out, 0.09, {f: 620, up: 0.8, len: 0.05, v: 0.25});
+        return out;
+    },
+    // 咬鉤：魚拉著線在水面拍兩三下
+    'fish-tug'(r)
+    {
+        const sec = 0.6, hits = [0, 0.17, 0.31], out = band(noise(sec, r), 1500, 0.8);
+        out.forEach((v, i) => {const t = i / RATE; out[i] = v * 0.7 * hits.reduce((s, h) => s + (t < h ? 0 : Math.min(1, (t - h) / 0.01) * Math.exp(-(t - h) * 22)), 0);});
+        hits.forEach(h => blip(out, h, {f: 240, up: 0.9, len: 0.09, v: 0.5}));
+        return out;
+    },
+    // 收竿捲線：棘輪喀喀喀，越轉越快
+    'fish-reel'(r)
+    {
+        const sec = 0.45, out = band(noise(sec, r), 3000, 1).map((v, i) => v * 0.05 * env(i / RATE, sec, 0.05, 0.15));
+        for (let t = 0, gap = 0.038; t < sec - 0.04; t += gap, gap = Math.max(0.018, gap * 0.94)) blip(out, t, {f: 1900 + r() * 500, len: 0.012, v: 0.5 + r() * 0.15});
+        return out;
+    },
 };
 
 function wav(data, peak = 0.6)
