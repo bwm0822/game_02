@@ -5,6 +5,8 @@ import {thumbBoxImgs} from '../core/prefab.js'
 const _tag = 'sail';
 const USAGE = 'boat';
 const BODY = {tw:1, th:1, ax:0, ay:0, water:true};      // 坐在船上的體型：尋路、站位、擊退、衝刺都改看水面(map._graphOf)
+const WAKE_Y = 0;       // 漣漪的中心：船底
+const LIFT = 8;         // 坐船時人抬高(只有畫面)：船底離格子下緣 4px，不抬的話腳會從船底露出來
 const SEEK = 5;         // 讀檔時原本那格不能停(地圖改過、被佔了)：往外找幾格
 
 //--------------------------------------------------
@@ -46,7 +48,28 @@ export class COM_Sail extends Com
             return {img, look:p.look};
         });
         this._showHull();
+        root.view.y = -LIFT;
         this._changed();
+        this._wakeAt = {x:root.x, y:root.y};
+        this._evt = scene.events;       // 關場景時角色先被 destroy、拿不到 scene 了
+        this._evt.on('update', this._wake, this);
+        this._evt.once('shutdown', this._calm, this);
+    }
+
+    _calm()
+    {
+        this._evt.off('update', this._wake, this);
+        this._evt.off('shutdown', this._calm, this);
+    }
+
+    // 划動時每走一小段在船底留一圈漣漪
+    _wake()
+    {
+        const {root, scene} = this.ctx, a = this._wakeAt;
+        const d = Math.hypot(root.x - a.x, root.y - a.y);
+        if(d < GM.RIPPLE.STEP) {return;}
+        this._wakeAt = {x:root.x, y:root.y};
+        if(d < scene.map.map.tileWidth*2) {scene.waterSurf?.ripple(root.x, root.y + WAKE_Y, GM.RIPPLE.BOAT);}    // 太遠＝被傳送
     }
 
     _showHull() {this._hull.forEach(({img, look})=>img.setVisible(!look || look===this._boat.look));}
@@ -95,9 +118,11 @@ export class COM_Sail extends Com
             const p = map.nearest(root, BODY, q=>map.isWater(...this._cell(q)) && map.hasSide(...this._cell(q), {around:true}));
             if(p) {[tx, ty] = this._cell(p);}
         }
+        this._calm();
         this._boat = null;
         this._hull.forEach(({img})=>img.destroy());
         this._hull = null;
+        root.view.y = 0;
         bb.tile = this._body;
         root.addWeight();
         const c = map.tileToWorld(tx, ty);

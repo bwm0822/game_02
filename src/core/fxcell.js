@@ -114,7 +114,7 @@ export function cellPos(root, cfg)
     const r = root.view?.rect;
     const [top, bottom] = r ? [r.y, r.y + r.h] : [0, 0];
     const y = {top, center:(top+bottom)/2}[align] ?? bottom;
-    return {x:(root.view?.pivot?.x ?? 0) + ox, y:y+oy};
+    return {x:(root.view?.pivot?.x ?? 0) + ox, y:(root.view?.y ?? 0) + y + oy};
 }
 
 // body 是套在角色身體(view.shape)上的 tween；shape 原點是支點(view.pivot，身體中心)，要以底部(圖範圍 view.rect 的下緣)為支點轉就得同步補償 x/y；

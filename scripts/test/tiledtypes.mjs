@@ -13,7 +13,7 @@ const pt = propertyTypes();
 const byName = Object.fromEntries(pt.map(t => [t.name, t]));
 const usages = JSON.parse(fs.readFileSync(new URL('../../public/assets/json/usage.json', import.meta.url), 'utf8'));
 ok('專案檔是最新的（跑過 node scripts/tiledtypes.js）', !tt({write: false}).changed);
-ok('5 個 enum、第一個選項＝空字串', Object.values(ENUM).every(e => byName[e]?.type === 'enum' && byName[e].values[0] === ''));
+ok('每個 enum 都在、第一個選項＝空字串', Object.values(ENUM).every(e => byName[e]?.type === 'enum' && byName[e].values[0] === ''));
 ok('RoleId 不含玩家', !byName[ENUM.role].values.includes('mary') && byName[ENUM.role].values.includes('bandit-1'));
 ok('MapName 有室內地圖', byName[ENUM.map].values.includes('m_04x05/house-01'));
 ok('每個 type 一個 class（useAs object）', objTypes(usages).every(t => byName[t]?.type === 'class' && byName[t].useAs.join() === 'object'));
@@ -28,6 +28,7 @@ ok('lamp：沒用過的共用成員不列（prefab／al）、不列 flicker', !!
 ok('port：map 是 MapName、entry 純字串', mem('port', 'map')?.propertyType === ENUM.map && !mem('port', 'entry')?.propertyType);
 ok('npc：id 是 RoleId、沒有 plant', mem('npc', 'id')?.propertyType === ENUM.role && !byName.plant);
 ok('chop／harvest：prefab 參數不列成 Tiled 成員', ['tool', 'hits', 'drop', 'yield', 'times', 'respawn'].every(n => !mem('chop', n) && !mem('harvest', n)));
+ok('water 的數字預設 0（灰字＝沒填＝照範本）、不列水面的數字', ['count', 'respawn'].every(n => mem('water', n)?.value === 0) && ['speed', 'wave', 'shine'].every(n => !mem('water', n)));
 ok('預設值照遊戲（count 1、radius 200）、不列 weight', mem('pickup', 'count')?.value === 1 && mem('lamp', 'radius')?.value === 200 && !mem('deco', 'weight'));
 ok('沒有 occlude 成員（Tiled 實例不能寫）', !mem('deco', 'occlude'));
 const m = migrate({write: false});

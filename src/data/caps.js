@@ -7,7 +7,7 @@
 // acts＝元件登記的動作 id（GM.*，工具的左鍵動作下拉照它列；改了元件的 _setAct 要一起改，fixture.mjs 會比對）；pfActs＝有 prefab 時元件不登記，動作由 prefab 的 acts 管
 // side＝站哪裡施作：'lr'＝只站佔格的左右（動畫才逼真），左右都站不了＝不能做（不退回上下）
 // on＝'water'：只能放在水上（船）
-export const ENUM = {prefab:'PrefabId', role:'RoleId', item:'ItemId', map:'MapName', particle:'ParticleId', water:'WaterId'};
+export const ENUM = {prefab:'PrefabId', role:'RoleId', item:'ItemId', map:'MapName', particle:'ParticleId', water:'WaterId', flow:'WaterFlow'};
 // prefab 參數的特殊型別：toolcat＝item.json 的 cat_sub 之一、yield＝{id: item.json 的 id, count}
 export const PF_TYPE = {toolcat:'toolcat', yield:'yield'};
 
@@ -55,8 +55,9 @@ export const OTHER_PROPS = {
     pickup: {id:ENUM.item, count:['int', 1], q:'int'},
     npc:    {id:ENUM.role, respawn:'int'},
     point:  {},
-    // 湖泊／河流的設定(docs/fishing.md)：不建成物件，點在哪片水上就管哪片；water＝water.json 的範本，其他選填蓋掉範本(數字 0＝照範本)
-    water:  {water:ENUM.water, count:'int', respawn:'int', bury:'bool'},
+    // 湖泊／河流的設定(docs/fishing.md)：不建成物件，點在哪片水上就管哪片；water＝water.json 的範本，其他選填蓋掉範本(數字沒填＝Tiled 灰字 0、不寫進地圖檔＝照範本，自己填的 0 就是 0)
+    //  flow＝河往哪邊流出去(沒寫＝湖，不流)；水面的 speed／wave／shine 寫在範本，不列；這片要不一樣就在 Tiled 手動加(遊戲照讀)
+    water:  {water:ENUM.water, count:'int', respawn:'int', bury:'bool', flow:ENUM.flow},
 };
 
 // 一起出現的共用成員（用到一個就整組列）

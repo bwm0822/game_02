@@ -9,6 +9,7 @@ import {playParticle} from '../core/particle.js'
 import Line from '../systems/line.js'
 const _tag = 'disp';
 const BUBBLE_CD = 3000;
+const HEAD_Y = -48;
 
 //--------------------------------------------------
 // 類別 : 元件(component) 
@@ -37,7 +38,7 @@ export class COM_Disp extends Com
             this.scene.tweens.add({
                     targets: t,
                     x: {from:x, to:x},
-                    y: {from:-48, to:-64},
+                    y: {from:this._cy()+HEAD_Y, to:this._cy()+HEAD_Y-16},
                     duration: 300,
                     ease: 'linear',
                     onStart: ()=>{},
@@ -77,7 +78,7 @@ export class COM_Disp extends Com
         const config=
         {
             x:0,
-            y:-48,
+            y:HEAD_Y,
             orientation:'y',
             space:{item:5},
         }
@@ -135,7 +136,7 @@ export class COM_Disp extends Com
             this._spk.hide();
         }
 
-        this._sz.x = this._cx();
+        this._place();
         this._sz.layout();
     }
 
@@ -180,12 +181,15 @@ export class COM_Disp extends Com
             this._p.tw?.stop();
         }
 
-        this._sz.x = this._cx();
+        this._place();
         this._sz.layout();
     }
 
     // 身體中心(支點)的 x；佔多格的錨點不在身體中間
     _cx() {return this.ctx.root.view?.pivot?.x ?? 0;}
+    // 人抬高多少(坐船，com_sail)：頭上的東西跟著
+    _cy() {return this.ctx.root.view?.y ?? 0;}
+    _place() {this._sz.setPosition(this._cx(), this._cy() + HEAD_Y);}
 
     // _pop(words, {duration=1000,tween=false}={})
     // {
@@ -274,7 +278,7 @@ export class COM_Disp extends Com
     // icon 跳一下；x/y 相對錨點，沒寫＝身體中心(支點)上方 32
     async _fx(cfg)
     {
-        const {x=this._cx(), y=-32} = cfg;
+        const {x=this._cx(), y=this._cy()-32} = cfg;
         const sp = new Pic(this.scene,30,30,{icon:cfg.icon});
         this.ctx.root.add(sp);
         sp.setOrigin(0.5,0.5);

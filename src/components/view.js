@@ -219,7 +219,7 @@ class View extends Phaser.GameObjects.Container
     _footprint() {return this.scene.map.footprint(this.posG, this._grid ?? ONE_TILE);}
     // 佔的每一格 [[tx,ty],…]
     _tiles() {const {x0,y0,x1,y1} = this._footprint(), out = []; for(let y=y0;y<=y1;y++) {for(let x=x0;x<=x1;x++) {out.push([x,y]);}} return out;}
-    // 圖的範圍(相對錨點 {x,y,w,h})：單張圖＝圖片矩形、prefab＝縮圖外框、角色＝部位合成的範圍；遮擋、點選、fx 對齊用
+    // 圖的範圍(相對 view 的 {x,y,w,h}；view 平常就在錨點，坐船時抬高＝view.y)：單張圖＝圖片矩形、prefab＝縮圖外框、角色＝部位合成的範圍；遮擋、點選、fx 對齊用
     get rect() {return this._img;}
     // 可互動方塊(相對錨點 {x,y,w,h})，沒有＝null
     get zoneBox() {return this._zoneBox;}
@@ -351,7 +351,7 @@ class View extends Phaser.GameObjects.Container
     _getShapeRect()
     {
         const r = this.rect, p = this.anchor;
-        return new Phaser.Geom.Rectangle(p.x + r.x, p.y + r.y, r.w, r.h);
+        return new Phaser.Geom.Rectangle(p.x + r.x, p.y + this.y + r.y, r.w, r.h);
     }
     
     //--------------------------------------------------
@@ -1312,7 +1312,7 @@ export class RoleView extends View
         sh.setPosition(p.x, p.y).setAngle(0).setScale(1);
         const flat = (c)=>c.list ? c.list.flatMap(flat) : [c];
         const skip = new Set([...(this._weapon ?? []), ...(this._held ?? []), ...(this._handSps ?? [])].flatMap(flat));
-        const o = this.parentContainer ? {x:this.parentContainer.x, y:this.parentContainer.y} : {x:0, y:0};
+        const o = this.parentContainer ? {x:this.parentContainer.x, y:this.parentContainer.y + this.y} : {x:0, y:0};
         let [l, t, r, b] = [Infinity, Infinity, -Infinity, -Infinity];
         for(const sp of this.sprites)
         {

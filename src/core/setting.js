@@ -30,6 +30,15 @@ export const GM =
     },
     HOVER_FILL: 0.3,    // prefab hover:"fill" 半透明填色的透明度（顏色跟外框同色）
 
+    // 水面的漣漪(core/watersurf.js)，都是暫定值
+    RIPPLE: {
+        MAX: 16,            // 同時最多幾圈，超過蓋掉最舊的
+        BIG: 42, SMALL: 18, BOAT: 30,   // 擴散到多大 px
+        MS: 1400,           // 一圈從出現到消失
+        STEP: 16,           // 船每走幾 px 留一圈
+        IDLE: 0.12,         // 等魚時每回合浮標冒小圈的機率
+    },
+
     // 遮擋：前景蓋住角色時挖剪影洞(docs/occlusion.md)，都是暫定值
     HOLE: {
         COLS: 6, ROWS: 8,   // 被蓋者框上撒的取樣點(只留剪影上的)

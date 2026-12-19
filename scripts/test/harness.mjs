@@ -19,7 +19,8 @@ export async function run(name, scenario)
     const browser = await puppeteer.launch({
         executablePath: CHROME,
         headless: true,
-        args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--autoplay-policy=no-user-gesture-required', '--mute-audio'],
+        // GPU=1＝用真的顯示卡(量幀率)
+        args: [...(process.env.GPU ? ['--use-angle=d3d11', '--enable-gpu', '--ignore-gpu-blocklist'] : ['--use-angle=swiftshader', '--enable-unsafe-swiftshader']), '--autoplay-policy=no-user-gesture-required', '--mute-audio'],
     });
     const page = await browser.newPage();
     await page.setViewport({width:1024, height:768});

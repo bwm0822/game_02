@@ -5,10 +5,11 @@
 // 環境光＋燈光每通道超過 kKnee 後柔性壓縮、不超過 1（疊燈看得出更亮但不爆白）；
 // 起壓點至少是環境光本身，環境光不會被壓暗（白天 0xffffff 照原樣）
 
-const FRAG = `
-#define SHADER_NAME SPOT_LIGHT_FS
+// head＝多的 uniform／函式，texel＝這個像素的顏色(預設＝貼圖)：水面(watersurf.js)換掉這兩個，光照共用
+export const lightFrag = ({name='SPOT_LIGHT_FS', precision='mediump', head='', texel='texture2D(uMainSampler, outTexCoord)'}={})=>`
+#define SHADER_NAME ${name}
 
-precision mediump float;
+precision ${precision} float;
 
 struct Light
 {
@@ -35,13 +36,13 @@ varying vec2 outTexCoord;
 varying float outTexId;
 varying float outTintEffect;
 varying vec4 outTint;
-
+${head}
 void main ()
 {
     vec3 finalColor = vec3(0.0, 0.0, 0.0);
 
     vec4 texel = vec4(outTint.bgr * outTint.a, outTint.a);
-    vec4 texture = texture2D(uMainSampler, outTexCoord);
+    vec4 texture = ${texel};
     vec4 color = texture * texel;
 
     if (outTintEffect == 1.0)
@@ -151,11 +152,11 @@ const FLAT = ['i', 'r', 'xy', 'hz'];
 export const flickerOf = (bb) => bb?.flicker
     ?? (FLAT.some(k => bb?.[`flicker_${k}`] !== undefined) ? Object.fromEntries(FLAT.map(k => [k, bb[`flicker_${k}`]])) : null);
 
-class SpotLightPipeline extends Phaser.Renderer.WebGL.Pipelines.LightPipeline
+export class SpotLightPipeline extends Phaser.Renderer.WebGL.Pipelines.LightPipeline
 {
-    constructor(game)
+    constructor(game, config={})
     {
-        super({game, fragShader:FRAG});
+        super({game, fragShader:lightFrag(), ...config});
     }
 
     onRender(scene, camera)

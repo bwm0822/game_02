@@ -11,6 +11,8 @@ import {exec} from '../systems/script.js'
 import Story from '../systems/story.js'
 import Line from '../systems/line.js'
 import DB from '../data/db.js'
+import {WaterSurf} from '../core/watersurf.js'
+import {LOOKS} from '../data/waterdata.js'
 import Guild from '../systems/guild.js'
 import Org from '../systems/org.js'
 import ScheduleManager from '../manager/schedule.js'
@@ -130,6 +132,35 @@ function cmd_dig()
     p.dig(at);
 }
 
+const LOOK_LAB = {speed:'流速', wave:'扭動', shine:'亮紋'};
+
+const waterInfo = ()=>{const p = GM.player; return p?.scene.waterSurf?.info(p.x, p.y) ?? [];}
+
+// 數字欄：最近那片水目前的值，流速看最近會流的
+const waterNow = (k)=>(waterInfo().find(w=>k!=='speed' || w.flows)?.now ?? {...WaterSurf.DEF, ...WaterSurf.over})[k];
+
+function cmd_water(args)
+{
+    // water：列出每片水目前的數字(近的在前)；water speed|wave|shine <數字>：所有水面暫時改用這個數字(不寫檔)；water reset＝照 water.json
+    const [, k, v] = args;
+    if(!k) {}
+    else if(k==='reset') {WaterSurf.tune();}
+    else if(LOOKS.includes(k) && Number(v) >= 0 && v) {WaterSurf.tune(k, Number(v));}
+    else {this.print('[color=yellow]用法: water，water speed|wave|shine <數字>，water reset[/color]\n'); return;}
+    GM.player?.scene.waterSurf?.refresh();
+    const list = waterInfo();
+    if(!list.length) {this.print('這張地圖沒有水\n');}
+    for(const {name, dist, flows, now, raw} of list)
+    {
+        const vals = LOOKS.map(e=>{
+            if(e==='speed' && !flows) {return '不流動';}
+            return now[e]===raw[e] ? `${LOOK_LAB[e]} ${now[e]}` : `[color=yellow]${LOOK_LAB[e]} ${now[e]}（原 ${raw[e]}）[/color]`;
+        });
+        this.print(`${name}（${Math.round(dist)} 格）　${vals.join('　')}\n`);
+    }
+    this.refreshWater();
+}
+
 function cmd_guild(args)
 {
     // guild refresh：馬上重抽布告(不管是不是同一天)
@@ -185,7 +216,7 @@ function cmd_pop(args)
 
 ///////////////////////////////////////////////////
 // 指令頁的下拉表單：fields 依序產生欄位（dd=下拉選項、否則是輸入框），build 組回指令字串交給 process()
-//  - if：欄位顯示條件；fresh：每次重建都重算預設值（目前時間、玩家位置）
+//  - if：欄位顯示條件；fresh：每次重建都重算預設值（目前時間、玩家位置）；def 可以是函式 (目前的表單值)=>預設值
 //  - parse：右鍵選單直接丟指令字串進來時，反解析回表單值
 ///////////////////////////////////////////////////
 const CAT_NAME = Object.fromEntries(Object.entries(GM.CAT).map(([k,v])=>[v,k]));
@@ -271,6 +302,11 @@ const CMDS =
     till:   {usage:'旁邊第一個能開墾的格子直接開成田（要有鋤頭）',
             fields:[],
             build:()=>`till`},
+
+    water:  {usage:'查詢／暫時改水面的數字（改的是所有水面，不寫檔）',
+            fields:[{key:'k', def:'?', dd:()=>opts([{text:'查詢',value:'?'}, ...LOOKS.map(k=>({text:LOOK_LAB[k],value:k})), {text:'還原',value:'reset'}]), w:90},
+                    {key:'n', lab:'數字', fresh:true, def:(v)=>String(waterNow(v.k) ?? ''), if:(v)=>LOOKS.includes(v.k)}],
+            build:(v)=>v.k==='?' ? 'water' : v.k==='reset' ? 'water reset' : `water ${v.k} ${v.n}`},
 
     guild:  {usage:'馬上重抽委託板的布告',
             fields:[],
@@ -411,13 +447,16 @@ export default class UiDebuger extends UiFrame
         this.scene.time.delayedCall(0, ()=>{if(this._tab==='cmd') {this.buildParams();}});
     }
 
+    // 數字欄換成目前的值(執行後、重開面板)
+    refreshWater() {if(this._tab==='cmd' && this._cmd==='water') {this.rebuild();}}
+
     buildParams()
     {
         const scene = this.scene;
         const def = CMDS[this._cmd];
         const v = this._vals[this._cmd] ??= {};
         def.fields.forEach((f)=>{
-            if(f.fresh || !(f.key in v)) {v[f.key] = typeof f.def==='function' ? f.def() : (f.def ?? '');}
+            if(f.fresh || !(f.key in v)) {v[f.key] = typeof f.def==='function' ? f.def(v) : (f.def ?? '');}
         });
 
         if(this._params) {this._page._panel.remove(this._params, true);}
@@ -601,6 +640,7 @@ export default class UiDebuger extends UiFrame
             this.process(cmd);
         }
         else if(!this._tab) {this._tabs.init('top');}
+        else {this.refreshWater();}
         this.layout();
     }
 

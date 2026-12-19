@@ -35,7 +35,7 @@ export class COM_Pool extends Com
     get _fillable() {return !this.wild || !!this._mgr.lakes[this.lake]?.bury;}
 
     // pools.js 照岸邊形狀換圖
-    setImg(key, frame) {this.ctx.root.partsWhere?.(()=>true)[0]?.list[0]?.setTexture(key, frame);}
+    setImg(key, frame, pipe) {this.ctx.root.partsWhere?.(()=>true)[0]?.list[0]?.setTexture(key, frame).setPipeline(pipe);}
 
     get bridged() {return !!this._bridge;}
     get fixed() {return !!this._fixed;}

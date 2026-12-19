@@ -2,6 +2,7 @@
 // 地圖用攔截的：m_04x06.json 換成有 兩個湖＋沒設定的水＋流到上邊界的河＋600 格大湖
 import fs from 'fs'
 import {run} from './harness.mjs'
+import {testMap, useMap} from './watermap.mjs'
 import {buildGrid, findPath} from '../../src/data/navgrid.js'
 import {waterDef, assignLakes, waterTiles, waterIssues, checkWaters, shareCount, rollFish, restock} from '../../src/data/waterdata.js'
 
@@ -9,31 +10,6 @@ const A = new URL('../../public/assets/', import.meta.url);
 const json = f => JSON.parse(fs.readFileSync(new URL(f, A), 'utf8'));
 const waters = json('json/water.json'), items = json('json/item.json');
 const AsyncFn = Object.getPrototypeOf(async () => {}).constructor;
-
-// rects＝[[x, y, w, h],…]、objs＝[{tx, ty, props}]
-// bridges＝[[x, y, 圖塊 id],…]（bridge_wood，疊在水上面的圖層）；decor＝[[x, y, terrain_tiles_v2 圖塊 id],…]（水跟橋中間的圖層）；dbl＝再疊一層水的格子
-function testMap(rects, objs, bridges = [], decor = [], dbl = [])
-{
-    const d = json('maps/m/m_04x06.json');
-    const gid = d.tilesets.find(t => t.source.endsWith('terrain_tiles_v2.tsj')).firstgid + 153;
-    const buf = Buffer.alloc(d.width * d.height * 4);
-    for (const [x0, y0, w, h] of rects) for (let y = y0; y < y0 + h; y++) for (let x = x0; x < x0 + w; x++) buf.writeUInt32LE(gid, (y * d.width + x) * 4);
-    d.layers.find(l => l.name === 'water').data = buf.toString('base64');
-    const bg = Math.max(...d.tilesets.map(t => t.firstgid)) + 10000, deck = Buffer.alloc(buf.length);
-    d.tilesets.push({firstgid: bg, source: '../../tilesets/bridge_wood.tsj'});
-    for (const [x, y, id, flip = 0] of bridges) deck.writeUInt32LE((bg + id + flip) >>> 0, (y * d.width + x) * 4);
-    const wi = d.layers.findIndex(l => l.name === 'water');
-    d.layers.splice(wi + 1, 0, {...d.layers[wi], id: 99, name: 'bridge', data: deck.toString('base64')});
-    const extra = (name, id, cells) => {
-        const b = Buffer.alloc(buf.length);
-        for (const [x, y, tid] of cells) b.writeUInt32LE(gid - 153 + tid, (y * d.width + x) * 4);
-        return {...d.layers[wi], id, name, data: b.toString('base64')};
-    };
-    d.layers.splice(wi + 1, 0, extra('water2', 97, dbl.map(([x, y]) => [x, y, 153])), extra('decor', 98, decor));
-    d.layers.find(l => l.name === 'obj').objects = objs.map(({tx, ty, props}, i) => ({id: 101 + i, name: '', type: 'water', point: true, x: tx*32 + 16, y: ty*32 + 16, width: 0, height: 0, rotation: 0, visible: true,
-        properties: Object.entries(props).map(([name, value]) => ({name, value, type: {number: 'int', boolean: 'bool', string: 'string'}[typeof value]}))}));
-    return d;
-}
 
 const PRE = `const gs = d.game.scene.getScene('GameScene'), map = gs.map, pl = d.GM.player, P = gs._pools;
     const at = (x, y) => map.tileToWorld(x, y);
@@ -46,7 +22,11 @@ const PRE = `const gs = d.game.scene.getScene('GameScene'), map = gs.map, pl = d
 
 run('湖泊', async t => {
     // ---- 規則（純函式）----
-    t.eq('設定：Tiled 蓋掉範本、0／沒寫＝照範本', JSON.stringify(waterDef({water: 'a', count: 20, respawn: 0, bury: true}, {a: {fish: [], count: 8, respawn: 60, bury: false}})), JSON.stringify({fish: [], count: 20, respawn: 60, bury: true}));
+    t.eq('設定：Tiled 蓋掉範本、沒寫＝照範本', JSON.stringify(waterDef({water: 'a', count: 20, bury: true}, {a: {fish: [], count: 8, respawn: 60, bury: false}})), JSON.stringify({fish: [], count: 20, respawn: 60, bury: true}));
+    t.eq('設定：count 0＝沒魚、沒寫／負數＝範本', [0, undefined, -1].map(count => waterDef({water: 'a', count}, {a: {count: 8}}).count).join(), '0,8,8');
+    t.eq('設定：respawn 0＝警告、照範本', JSON.stringify((({issues, lakes}) => [issues[0]?.level, lakes[1].respawn])(assignLakes(['0,0'], [{id: 1, tx: 0, ty: 0, props: {water: 'a', respawn: 0}}], {a: {respawn: 60}}))), '["warn",60]');
+    t.eq('設定：負數＝警告、照範本', JSON.stringify((({issues, lakes}) => [issues.map(i => i.level), lakes[1].count, lakes[1].respawn, lakes[1].wave])(assignLakes(['0,0'], [{id: 1, tx: 0, ty: 0, props: {water: 'a', count: -1, respawn: -1, wave: -1}}], {a: {count: 8, respawn: 60, wave: 2}}))), '[["warn","warn","warn"],8,60,2]');
+    t.eq('設定：都沒寫＝沒有警告', assignLakes(['0,0'], [{id: 1, tx: 0, ty: 0, props: {water: 'a'}}], {a: {}}).issues.length, 0);
     t.eq('設定：範本能填，Tiled 可以改成不能', waterDef({water: 'a', bury: false}, {a: {bury: true}}).bury, false);
     const as = assignLakes(['0,0', '1,0', '5,5'], [{id: 1, tx: 1, ty: 0, props: {water: 'a'}}, {id: 2, tx: 0, ty: 0, props: {water: 'a'}}, {id: 3, tx: 9, ty: 9, props: {water: 'a'}}, {id: 4, tx: 5, ty: 5, props: {water: 'nope'}}], {a: {}});
     t.eq('歸屬：第一個設定算、沒設定的不歸誰', JSON.stringify(as.lakeOf), '{"0,0":1,"1,0":1}');
@@ -81,8 +61,7 @@ run('湖泊', async t => {
         {tx: 41, ty: 3, props: {water: 'river'}},
         {tx: 70, ty: 70, props: {water: 'lake', count: 30}},
     ], [[39, 5, 4], [40, 5, 4], [41, 5, 7], [42, 5, 4], [43, 5, 4], [41, 6, 5], [41, 7, 5], [41, 4, 5, 0x80000000]], [[31, 10, 52], [41, 1, 52], [41, 5, 52]], [[32, 10]]);
-    await t.page.setRequestInterception(true);
-    t.page.on('request', r => (/maps\/m\/m_04x06\.json/.test(r.url()) ? r.respond({status: 200, contentType: 'application/json', body: JSON.stringify(big)}) : r.continue()));
+    await useMap(t.page, big);
     const ev = (body, ...args) => t.eval(new AsyncFn('d', '...args', `${PRE}\n${body}`), ...args);
     const has = id => t.eval((d, id) => d.GM.player.queryItem(i => i.id === id).reduce((s, i) => s + i.count, 0), id);
     await t.newGame();

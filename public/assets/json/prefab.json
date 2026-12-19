@@ -1036,56 +1036,56 @@
     "parts": [
       {
         "img": "boat-back",
-        "y": 4,
+        "y": -4,
         "look": "r"
       },
       {
         "img": "boat-front",
-        "y": 4,
+        "y": -4,
         "depth": 1,
         "look": "r"
       },
       {
         "img": "boat-back",
-        "y": 4,
+        "y": -4,
         "flip": true,
         "look": "l"
       },
       {
         "img": "boat-front",
-        "y": 4,
+        "y": -4,
         "flip": true,
         "depth": 1,
         "look": "l"
       },
       {
         "img": "boat-up-back",
-        "y": 6,
+        "y": -4,
         "look": "u"
       },
       {
         "img": "boat-up-front",
-        "y": 6,
+        "y": -4,
         "depth": 1,
         "look": "u"
       },
       {
         "img": "boat-down-back",
-        "y": 10,
+        "y": -4,
         "look": "d"
       },
       {
         "img": "boat-down-front",
-        "y": 10,
+        "y": -4,
         "depth": 1,
         "look": "d"
       }
     ],
     "thumb": {
       "x": -24,
-      "y": -36,
+      "y": -46,
       "w": 48,
-      "h": 46
+      "h": 42
     },
     "grid": {
       "x": -16,
@@ -1095,9 +1095,9 @@
     },
     "zone": {
       "x": -24,
-      "y": -36,
+      "y": -46,
       "w": 48,
-      "h": 46
+      "h": 42
     }
   },
   "planter-01": {

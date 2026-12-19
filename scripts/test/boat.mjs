@@ -29,7 +29,7 @@ function paint(name, rects, objs = [], bridges = [])
     return d;
 }
 const waterObj = (id, tx, ty, water) => ({id, name: '', type: 'water', point: true, x: tx*32 + 16, y: ty*32 + 16, width: 0, height: 0, rotation: 0, visible: true, properties: [{name: 'water', type: 'string', value: water}]});
-const boatObj = (id, tx, ty) => ({id, template: '../../templates/prefabs/boat-01.tj', x: tx*32 - 8, y: ty*32 + 32 + 10});
+const boatObj = (id, tx, ty) => ({id, template: '../../templates/prefabs/boat-01.tj', x: tx*32 - 8, y: ty*32 + 32 - 4});
 
 const PRE = `const gs = d.game.scene.getScene('GameScene'), map = gs.map, pl = d.GM.player, EN = d.GM.EN;
     const at = (x, y) => map.tileToWorld(x, y), my = () => map.worldToTile(pl.x, pl.y).join();
@@ -52,7 +52,7 @@ run('船', async t => {
     const mk = cells => {const data = new Array(25).fill(0); cells.forEach(([x, y]) => {data[y*5 + x] = 1;}); return {map: {width: 5, height: 5, tilewidth: 32, tileheight: 32, tilesets: [{firstgid: 1}], layers: [{type: 'tilelayer', data}]}, tilesets: ts, objs: []};};
     const a = mk([[2, 4], [3, 4], [0, 4]]), b = mk([[1, 1]]);
     t.eq('地圖檢查：邊界的水對面不是水＝警告（角落不算）', (await edgeIssues('a', a, W, async () => b)).map(i => i.msg).join('|'), '1 格水流到「b」，但對面不是水（如 3,4 → 2,1），船划不過去');
-    const ob = (x) => ({id: 7, type: 'boat', caps: ['boat'], pf: prefabs['boat-01'], gid: 1, x: x*32 - 8, y: 4*32 + 42, width: 48, height: 46, props: {prefab: 'boat-01'}});
+    const ob = (x) => ({id: 7, type: 'boat', caps: ['boat'], pf: prefabs['boat-01'], gid: 1, x: x*32 - 8, y: 4*32 + 28, width: 48, height: 42, props: {prefab: 'boat-01'}});
     t.eq('地圖檢查：船不在水上＝警告', [waterIssues({...a, objs: [ob(2)]}, {}), waterIssues({...a, objs: [ob(1)]}, {})].map(l => l.filter(i => i.id).map(i => i.msg).join()).join('|'), '|船不在水上（格 1,4）');
 
     // ---- 遊戲 ----
@@ -78,13 +78,16 @@ run('船', async t => {
     t.eq('左鍵船＝走過去坐上去', await ev(`pl.cmd({ent: boat(), act: 'sail'}); await until(() => pl.sailing); await wait(100); return [my(), boats(), pl.sta, pl.bb.tile.water].join('|');`), '10,12||idle|true');
     await shot('sail');
     t.eq('船圖：後片在身體後面、前片蓋住腳', await ev(`const k = pl.list.filter(o => o.visible).map(o => o.texture?.key ?? (o === pl.view ? 'view' : '')).filter(k => /boat|view/.test(k)); return k.join();`), 'boat-back,view,boat-front');
+    t.eq('船底離水格下緣 4px（停著、坐著、四個方向），人抬高 8px', await ev(`const b = map.map.tileHeight/2, s = pl.coms.sail;
+        const low = pl.list.filter(o => /^boat/.test(o.texture?.key ?? '')).map(o => b - (o.y + (1 - o.originY)*o.displayHeight));
+        return [low.length, [...new Set(low)].join(), pl.view.y, pl.getShapeRect().bottom < pl.y + b - 4].join('|');`), '8|4|-8|true');
     t.eq('坐在船上：佔的是水面，不進陸地的圖', await ev(`return [map.getWeight(at(10, 12)), map.waterTaken(10, 12)].join();`), '0,true');
     t.eq('船上點水面＝划過去、觀察以外的左鍵讓給划船', await ev(`return [cell(12, 12).act, cell(12, 12).walkOver, await go(12, 12), pl.sailing].join('|');`), '|true|12,12|true');
     t.eq('橋擋船：要繞過最下面那格水', await ev(`const p = path(16, 12).split(' '); return [p.includes('14,15'), p.some(k => /^14,1[0-4]$/.test(k)), p.at(-1)].join();`), 'true,false,16,12');
     t.eq('上岸只能上下左右', await ev(`const p = path(8, 8).split(' '); const i = p.findIndex(k => {const [x, y] = k.split(',').map(Number); return !map.isWater(x, y);}); const [a, b] = [i ? p[i-1] : my(), p[i]].map(k => k.split(',').map(Number)); return Math.abs(a[0]-b[0]) + Math.abs(a[1]-b[1]);`), 1);
     t.eq('下船：不在岸邊＝不能按', await ev(`return [pl._acts.unsail, await go(11, 10), pl._acts.unsail].join('|');`), 'dis|11,10|en');
     t.eq('下船：走上岸、船留在原地', await ev(`pl.cmd({ent: pl, act: 'unsail'}); await until(() => !pl.sailing && pl.sta === 'idle'); return [my(), boats(), pl._acts.unsail, !!pl.bb.tile.water, map.waterTaken(11, 10)].join('|');`), '11,9|11,10|hide|false|true');
-    t.eq('船圖收乾淨', await ev(`return pl.list.filter(o => /boat/.test(o.texture?.key ?? '')).length;`), 0);
+    t.eq('船圖收乾淨、人回到原來的高度', await ev(`return [pl.list.filter(o => /boat/.test(o.texture?.key ?? '')).length, pl.view.y].join();`), '0,0');
     t.eq('水邊兩格的點岸上＝自動划到岸邊走上去', await ev(`pl.cmd({ent: boat(), act: 'sail'}); await until(() => pl.sailing && pl.sta === 'idle'); await go(11, 13); const r = await go(8, 14); return [r, pl.sailing, boats()].join('|');`), '8,14|false|10,14');
     t.eq('橋當碼頭：從橋上上船、下到橋上', await ev(`pl.cmd({ent: boat(), act: 'sail'}); await until(() => pl.sailing && pl.sta === 'idle'); await go(13, 12); const r = [await go(14, 12), pl.sailing, boats()];
         pl.cmd({ent: boat(), act: 'sail'}); await until(() => pl.sailing && pl.sta === 'idle'); return [...r, my()].join('|');`), '14,12|false|13,12|13,12');

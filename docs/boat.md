@@ -36,6 +36,10 @@
 - **水上的東西佔的格子記在 `_afloat`、不進一般的圖**（`root.onWater` → `map.occupy()`）：水格在一般的圖是 0，直接加 1000 會剛好變成「有東西擋著但走得進去」，怪就會走進水裡。
 - `isStandable(p, tile)` 的 `tile.water`＝沒有船的水面；`los({walk, tile})` 同。
 
+### 船底露一點水
+
+船底離水格下緣 4px（2026-12-19）：四個方向的零件都寫 `y:-4`（圖貼齊底邊），停著的跟坐著的用同一組數字。左右跟上緣可以凸出格子。坐船時人抬高 8px（`com_sail.js` 的 `LIFT`，`root.view.y`），不然腳會從船底露出來；只有畫面，格子都不變。頭上的字、泡泡、狀態特效看 `view.y` 跟著抬高；上船前就掛著的狀態特效留在原來的高度。
+
 ### 上下船
 
 上船：走到船旁邊 → 走一步到船的位置 → 船物件 `_remove()`（Tiled 的記 `removed`）→ 船的圖畫到玩家身上。圖照 prefab 的 png 零件：`depth` 大於 0 的是前片（蓋住腳），其他墊在身體後面。所有方向的圖一次建好，照船頭只顯示那一組。
@@ -53,7 +57,7 @@
 ## 3. 資料
 
 - `usage.json` 的 `boat`；`caps.js` 的 `on:'water'`＝只能放在水上。
-- `prefab.json` 的 `boat-01`、`item.json`／`recipe.json` 的 `boat`。要加別種船：新 prefab（usage `boat`，前片寫 `depth:1`，四個方向的零件各寫 `look` `r`／`l`／`u`／`d`、預設 `look:"r"`；零件都沒寫 `look`＝不會轉向）＋道具＋配方，不用改程式。
+- `prefab.json` 的 `boat-01`、`item.json`／`recipe.json` 的 `boat`。要加別種船：新 prefab（usage `boat`，前片寫 `depth:1`，四個方向的零件各寫 `look` `r`／`l`／`u`／`d`、預設 `look:"r"`，船底 `y:-4`；零件都沒寫 `look`＝不會轉向）＋道具＋配方，不用改程式。
 - 船的錨點在格子底邊中間。
 
 ## 4. 地圖檢查

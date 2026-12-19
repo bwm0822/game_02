@@ -2,6 +2,7 @@ import fs from 'fs';
 import path from 'path';
 import {fileURLToPath, pathToFileURL} from 'url';
 import {ENUM, classMembers, objTypes} from '../src/data/caps.js';
+import {FLOW} from '../src/data/flowdata.js';
 import {stringify, eolOf, roundtrip} from '../tools/common/tiledjson.js';
 
 // Tiled 自訂型別（game_02.tiled-project 的 propertyTypes）：每個 type 一個 class（Class 欄下拉、成員自動列出），
@@ -35,6 +36,7 @@ export function enumValues()
         [ENUM.map]: sorted(walk(path.join(ASSETS, 'maps'), '.json').map(f => f.slice(0, -5))),
         [ENUM.particle]: sorted(Object.keys(readJson('json/particle.json'))),
         [ENUM.water]: sorted(Object.keys(readJson('json/water.json'))),
+        [ENUM.flow]: ['', ...Object.keys(FLOW)],
     };
 }
 

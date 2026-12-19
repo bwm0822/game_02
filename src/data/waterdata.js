@@ -3,23 +3,28 @@ import {decodeLayer, placeObject} from './navgrid.js'
 import {CAPS} from './caps.js'
 import {DIRS, adjacentMap, edgeTiles, landing} from './edge.js'
 import {keyOf, components} from './pooldata.js'
+import {FLOW} from './flowdata.js'
 
 export const isWaterObj = (o)=>o.type==='water';
 
 const COUNT = 3, RESPAWN = 120;
 const DAY = [6, 18];    // 白天的小時 [起, 迄)
+export const LOOKS = ['speed', 'wave', 'shine'];
 
-// 設定物件的屬性＋water.json 範本 → {fish, count, respawn, bury}；count／respawn 沒寫或 0＝照範本，範本不存在＝null
+// 設定物件的屬性＋water.json 範本 → {fish, count, respawn, bury, flow?, speed?, wave?, shine?}；數字沒寫(Tiled 灰字 0)＝照範本，範本不存在＝null
+//  0 照字面（count＝沒魚、LOOKS＝不動），只有 respawn 的 0 跟負數不合理、照範本（assignLakes() 警告）；LOOKS 都沒寫＝core/watersurf.js 的預設；flow＝往哪邊流出去，只有物件能寫
 export function waterDef(props, waters)
 {
     const tpl = waters?.[props.water];
     if(!tpl) {return null;}
-    return {fish:tpl.fish ?? [], count:props.count > 0 ? props.count : tpl.count ?? COUNT,
+    const own = (k)=>props[k] >= 0 ? props[k] : undefined;
+    const look = Object.fromEntries(LOOKS.map(k=>[k, own(k) ?? tpl[k]]).filter(([, v])=>v!==undefined));
+    return {...look, ...(props.flow in FLOW && {flow:props.flow}), fish:tpl.fish ?? [], count:own('count') ?? tpl.count ?? COUNT,
             respawn:props.respawn > 0 ? props.respawn : tpl.respawn ?? RESPAWN, bury:!!(props.bury ?? tpl.bury)};
 }
 
 // 每片水歸哪個設定物件：keys＝水格、objs＝[{id, tx, ty, props}]
-//  回傳 {lakes:{id: waterDef}, lakeOf:{水格 key: id}, issues:[{id, level, msg}]}；同一片水有兩個＝用第一個
+//  回傳 {lakes:{id: waterDef＋name 範本名}, lakeOf:{水格 key: id}, issues:[{id, level, msg}]}；同一片水有兩個＝用第一個
 export function assignLakes(keys, objs, waters)
 {
     const lakes = {}, lakeOf = {}, issues = [], used = new Map();
@@ -32,8 +37,11 @@ export function assignLakes(keys, objs, waters)
         if(used.has(comp)) {add('warn', `這片水已經有設定（物件 ${used.get(comp)}），這個不算`); continue;}
         const def = waterDef(props, waters);
         if(!def) {add('error', props.water ? `water.json 沒有「${props.water}」` : '水域設定沒選範本（water）'); continue;}
+        if(props.flow && !(props.flow in FLOW)) {add('warn', `流向「${props.flow}」只能是 ${Object.keys(FLOW).join('／')}，當成不流`);}
+        if(props.respawn===0) {add('warn', '再生週期（respawn）要大於 0，照範本（不填＝照範本）');}
+        for(const k of ['count', 'respawn', ...LOOKS]) {if(props[k] < 0) {add('warn', `${k} 不能是負數，照範本（不填＝照範本）`);}}
         used.set(comp, id);
-        lakes[id] = def;
+        lakes[id] = {...def, name:props.water};
         comp.forEach(k=>{lakeOf[k] = id;});
     }
     return {lakes, lakeOf, issues};
@@ -125,6 +133,7 @@ export function checkWaters(waters, items)
             if(!items[f.id]?.fish) {out.push(`water.json ${id}：「${f.id}」不是 item.json 的魚（沒有 fish）`);}
             if(f.time && !['day', 'night'].includes(f.time)) {out.push(`water.json ${id}：time「${f.time}」只能是 day／night`);}
         }
+        for(const k of LOOKS) {if(w[k]!==undefined && !(w[k] >= 0)) {out.push(`water.json ${id}：${k} 要是 0 以上的數字`);}}
         for(const k of ['count', 'respawn']) {if(w[k]!==undefined && !(w[k] > 0)) {out.push(`water.json ${id}：${k} 要大於 0`);}}
     }
     return out;

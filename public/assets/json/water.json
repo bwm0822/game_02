@@ -7,7 +7,9 @@
     ],
     "count": 8,
     "respawn": 120,
-    "bury": false
+    "bury": false,
+    "wave": 1.5,
+    "shine": 0.15
   },
   "river": {
     "fish": [
@@ -16,6 +18,9 @@
     ],
     "count": 5,
     "respawn": 60,
-    "bury": false
+    "bury": false,
+    "speed": 12,
+    "wave": 1.5,
+    "shine": 0.2
   }
 }

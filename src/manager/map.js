@@ -196,7 +196,7 @@ class Map
         const {lakes, lakeOf, issues} = assignLakes(keys, objs, DB.waters());
         issues.forEach(i=>dlog(T.WARN)(`[water] ${mapName} 物件 ${i.id}：${i.msg}`));
         const pools = Pools.of(scene), cls = Map.classOf('pool');
-        const saved = pools.initWater(lakes);
+        const saved = pools.initWater(lakes, lakeOf);
         for(const k of keys)
         {
             const {decks, decor} = this._water[k];

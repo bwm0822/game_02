@@ -1,4 +1,5 @@
 import DB from '../data/db.js'
+import {GM} from './setting.js'
 
 //--------------------------------------------------
 // 一片水裡的魚：魚影(照真實時間慢慢游，純外觀)＋釣魚(docs/fishing.md)；manager/pools.js 一池一份
@@ -9,6 +10,7 @@ import DB from '../data/db.js'
 //   send(type,…)    場景事件
 //   onCatch(id)     釣走一條之後
 //   top             選填，浮標、釣線的 container(沒給＝同 layer)：要蓋過橋面
+//   ripple(x,y,size) 選填，水面起一圈漣漪(GM.RIPPLE)
 //   covered(pt)     選填，世界座標的點上面有橋，不能拋竿在那裡
 //  魚影大小看魚的 item.json fish.size(1～3)
 //--------------------------------------------------
@@ -20,9 +22,9 @@ const SPEED_NOTICE = 30;// 注意到之後游過去的速度 px/s
 
 export class FishWater
 {
-    constructor({scene, layer, top=layer, origin, inside, randPt, send, onCatch, onStep, covered})
+    constructor({scene, layer, top=layer, origin, inside, randPt, send, onCatch, onStep, covered, ripple})
     {
-        Object.assign(this, {scene, _layer:layer, _top:top, _covered:covered, _origin:origin, _inside:inside, _randPt:randPt, _send:send, _onCatch:onCatch, _onStep:onStep});
+        Object.assign(this, {scene, _layer:layer, _top:top, _covered:covered, _origin:origin, _inside:inside, _randPt:randPt, _send:send, _onCatch:onCatch, _onStep:onStep, _ripple:ripple});
         this._shadows = [];
         this._angler = null;
     }
@@ -116,6 +118,7 @@ export class FishWater
                     .setPosition(f.x, f.y);
         this._top.add([f.line, f.bob]);
         f.tw = this.scene.tweens.add({targets:f.bob, y:f.y + 1.5, duration:700, yoyo:true, repeat:-1, ease:'Sine.easeInOut'});
+        this._ring(f, GM.RIPPLE.BIG);
         this._drawLine();
         this.scene.events.on('update', this._drawLine, this);
         taker.busy({
@@ -136,6 +139,12 @@ export class FishWater
         f.line.clear().lineStyle(1, 0xf0f0f0, 0.7).lineBetween(p.x - o.x, p.y - o.y, f.bob.x, f.bob.y);
     }
 
+    // 浮標旁的漣漪；n＝連著幾圈
+    _ring({x, y}, size, n=1)
+    {
+        for(let i=0; i<n; i++) {this.scene.time.delayedCall(i*220, ()=>this._ripple?.(x, y, size));}
+    }
+
     // 注意／咬鉤的擲骰(測試可以換掉 _roll)
     _roll() {return Math.random();}
 
@@ -147,7 +156,12 @@ export class FishWater
         this._drawLine();
         this._onStep?.();
         const e = f.fish;
-        if(!e) {this._notice(f); return 'go';}
+        if(!e)
+        {
+            if(Math.random() < GM.RIPPLE.IDLE) {this._ring(f, GM.RIPPLE.SMALL);}
+            this._notice(f);
+            return 'go';
+        }
         if(e.phase !== 'nibble') {return 'go';}
         if(e.nibbles > 0) {e.nibbles--; this._nibble(f); return 'go';}
         if(this._roll() >= (DB.item(e.s.id)?.fish?.bite ?? 0.3)) {this._nibble(f); return 'go';}
@@ -179,6 +193,7 @@ export class FishWater
     _nibble(f)
     {
         const tweens = this.scene.tweens, g = f.fish.s.g;
+        this._ring(f, GM.RIPPLE.SMALL);
         tweens.add({targets:f.bob, y:f.y + 2.5, duration:90, yoyo:true});
         tweens.add({targets:g, x:g.x + (f.x - g.x)*0.3, y:g.y + (f.y - g.y)*0.3, duration:90, yoyo:true});
     }
@@ -189,6 +204,7 @@ export class FishWater
         const s = f.fish.s;
         const win = DB.item(s.id)?.fish?.window ?? 1200;
         f.tw?.pause();
+        this._ring(f, GM.RIPPLE.BIG, 2);
         this.scene.tweens.add({targets:f.bob, y:f.y + 4, alpha:0.5, duration:120});
         f.taker.pop?.('❗', {duration:-1});
         this._send('msg', '_fish_bite'.lab());
@@ -217,6 +233,7 @@ export class FishWater
     _catch(f)
     {
         const s = f.fish.s;
+        this._ring(f, GM.RIPPLE.BIG, 2);
         f.taker.receive?.({id:s.id, count:1});
         this._send('msg', '_fish_get'.lab({item:DB.item(s.id)?.lab ?? s.id}));
         this.remove(s);

@@ -3,7 +3,9 @@ import TimeSystem from '../systems/time.js'
 import {FishWater, MARGIN} from '../core/fishwater.js'
 import {playParticle} from '../core/particle.js'
 import {keyOf, components, maskOf, shoreAt, breed, bridgeOf, LAND} from '../data/pooldata.js'
-import {shareCount, rollFish, restock} from '../data/waterdata.js'
+import {shareCount, rollFish, restock, LOOKS} from '../data/waterdata.js'
+import {flowExits, flowField} from '../data/flowdata.js'
+import {WaterSurf, WATER_PIPE} from '../core/watersurf.js'
 import Record from '../infra/record.js'
 
 //--------------------------------------------------
@@ -15,6 +17,7 @@ import Record from '../infra/record.js'
 //--------------------------------------------------
 const WATER = ['terrain_tiles_v2', 153];
 const CELL = 'cell';     // texOf() 的 frame
+const OVER = 8;          // 一格的圖右半邊(岸邊的疊層)跟左半邊隔幾 px
 const DEPTH = 0.5;      // 魚影、釣線：在水面(depth 0)上面、所有角色下面
 const TOP = 0.7;        // 橋面(com_pool 的 0.6)上面：浮標、釣線
 const DECK = [0xa87848, 0x94683c, 0x9f7042], BEAM = 0x6b4726, INSET = 4;    // 橋：木板(輪流)、兩側的邊條、靠水那邊往內縮幾 px
@@ -25,16 +28,19 @@ const _days = (id)=>DB.item(id)?.fish?.breed ?? 0;
 const _lakeKey = (id)=>`@${id}`;      // Pool.at 裡湖的倒數(魚的繁殖倒數＝魚 id)
 
 // 一格水的圖：水的圖塊照岸邊形狀切圓角、畫坑壁；同一種形狀共用一張
+//  左半邊(frame CELL)＝水＋岸；右半邊＝只有岸(水的地方透明)，水面 shader(watersurf.js)拿它蓋在會動的水上
 function texOf(scene, mask, size)
 {
     const key = `_pool_${mask}`;
     if(scene.textures.exists(key)) {return key;}
     // 多一欄：邊長 2 的次方的貼圖 WebGL 會循環取樣，格子邊緣會滲到對面的顏色
-    const tex = scene.textures.createCanvas(key, size+1, size), ctx = tex.getContext();
+    const half = size + OVER;
+    const tex = scene.textures.createCanvas(key, half*2, size), ctx = tex.getContext();
     const f = scene.textures.getFrame(...WATER);
     ctx.drawImage(f.source.image, f.cutX, f.cutY, f.cutWidth, f.cutHeight, 0, 0, size, size);
     const img = ctx.getImageData(0, 0, size, size), px = img.data;
-    const rgb = (i, c)=>{px[i] = c >> 16; px[i+1] = c >> 8 & 255; px[i+2] = c & 255; px[i+3] = 255;};
+    const shore = ctx.createImageData(size, size), sx = shore.data;
+    const rgb = (i, c)=>{for(const a of [px, sx]) {a[i] = c >> 16; a[i+1] = c >> 8 & 255; a[i+2] = c & 255; a[i+3] = 255;}};
     for(let y=0; y<size; y++)
     {
         for(let x=0; x<size; x++)
@@ -45,11 +51,12 @@ function texOf(scene, mask, size)
             else if(d < 1) {rgb(i, LINE);}
             else if(d < wall) {rgb(i, WALL[d < 1 + (wall-1)/2 ? 1 : 0]);}
             else if(d < wall + 1) {rgb(i, LINE);}
-            else if(d < wall + 1 + 3*n) {px[i] *= SHADE; px[i+1] *= SHADE; px[i+2] *= SHADE;}
+            else if(d < wall + 1 + 3*n) {px[i] *= SHADE; px[i+1] *= SHADE; px[i+2] *= SHADE; sx[i+3] = 255*(1-SHADE);}
         }
     }
     ctx.putImageData(img, 1, 0);
     ctx.putImageData(img, 0, 0);
+    for(const dx of [1, -1, 0]) {ctx.putImageData(shore, half + dx, 0);}     // 左右各多一欄，理由同上
     tex.add(CELL, 0, 0, 0, size, size);
     tex.refresh();
     return key;
@@ -116,9 +123,9 @@ class Pool
         this.top = mgr.scene.add.container(0, 0).setDepth(TOP);
         this.water = new FishWater({scene:mgr.scene, layer:this.layer, top:this.top, covered:(pt)=>!!mgr.cells.get(this._key(pt.x, pt.y))?.bridged, origin:()=>({x:0, y:0}),
                                     inside:(x, y, m)=>this._inside(x, y, m), randPt:(from)=>this._randPt(from),
-                                    send:(...a)=>mgr.scene.events.emit(...a), onCatch:()=>this.update()});
+                                    ripple:(x, y, size)=>mgr.surf.ripple(x, y, size), send:(...a)=>mgr.scene.events.emit(...a), onCatch:()=>this.update()});
         this._masks = Object.fromEntries(keys.map(k=>[k, maskOf(n=>this._has.has(n) || mgr.outside(n), ...k.split(',').map(Number))]));
-        keys.forEach(k=>mgr.cells.get(k).setImg(texOf(mgr.scene, this._masks[k], this.size), CELL));
+        keys.forEach(k=>mgr.cells.get(k).setImg(texOf(mgr.scene, this._masks[k], this.size), CELL, WATER_PIPE));
     }
 
     get cap() {return this.keys.length;}
@@ -256,6 +263,8 @@ export default class Pools
         this._list = [];
         this._loads = [];           // 讀檔帶來、還沒放進池子的 {key, fish, at}
         this.lakes = {};            // Tiled 設定物件 id → waterdata.js 的 waterDef()
+        this._exits = {};           // 河的出口 {湖: [格]}
+        this.surf = new WaterSurf(scene, this.map.map, scene.textures.getFrame(...WATER));
         this.gone = new Set();      // Tiled 畫的水被填掉的格子
         this._seen = new Set();     // 放過魚的湖(存檔記著，沒記的第一次進來放滿)
         this._hold = false;
@@ -264,6 +273,7 @@ export default class Pools
         scene.events.once('shutdown', ()=>{
             TimeSystem.unregister(tick);
             scene.events.off('update', this._rebuild, this);
+            this.surf.destroy();
             scene._pools = null;
         });
     }
@@ -276,9 +286,14 @@ export default class Pools
     // 地圖外面那一圈當成水：河流到地圖邊不畫岸
     outside(key) {return !this.map.isInside(...key.split(',').map(Number));}
 
-    // Tiled 畫的水：設湖的設定、讀存檔的填掉的格子；回傳每格的 {fish, at, bridge}
-    initWater(lakes)
+    // Tiled 畫的水：設湖的設定、讀存檔的填掉的格子；lakeOf＝{格: 湖}；回傳每格的 {fish, at, bridge}
+    initWater(lakes, lakeOf)
     {
+        const {width, height} = this.map.map;
+        for(const [id, {flow}] of Object.entries(lakes))
+        {
+            if(flow) {this._exits[id] = flowExits(Object.keys(lakeOf).filter(k=>lakeOf[k]==id), flow, width, height);}
+        }
         const d = Record.game.scenes?.[this.scene._data.map]?._water;
         this.lakes = lakes;
         this.hold = true;
@@ -367,6 +382,18 @@ export default class Pools
         }
         this._list.forEach(p=>p.update());
         this.drawBridges();
+        this.drawSurf();
+    }
+
+    // 水格變了：重算每格的流向、水面的數字；挖的、沒設定的水＝照範本 lake、不流
+    drawSurf()
+    {
+        const keys = [...this.cells.keys()], calm = DB.waters().lake ?? {};
+        const fields = Object.fromEntries(Object.entries(this._exits).map(([id, exits])=>[id, flowField(keys, exits, this.lakes[id].flow)]));
+        this.surf.setCells(keys.map(key=>{
+            const {lake:id, wild} = this.cells.get(key), def = this.lakes[id] ?? calm;
+            return {key, id:def===calm ? (wild ? 'none' : 'pool') : id, name:def.name ?? (wild ? '沒設定的水' : '水池'), dir:fields[id]?.[key] ?? null, ...Object.fromEntries(LOOKS.map(k=>[k, def[k]]))};
+        }));
     }
 
     // 每個湖的總條數照剩下的格數分給各池
