@@ -5,6 +5,8 @@ import {T,dlog} from '../core/debug.js'
 import Utility from '../core/utility.js';
 const _tag = 'stats';
 
+const SLEEP_RATE = 0.25;    // 睡覺時飢餓口渴增加的速度(醒著＝1)
+
 
 function _baseHPMAX(base) {return Math.round((base[GM.CON] || 0) * 10);}     // HPMAX = CON x 10
 function _baseATK(base) {return (base[GM.STR] || 0) * 1.5;}                  // 攻擊 = STR x 1.5
@@ -356,21 +358,13 @@ export class COM_Stats extends Com
             {
                 case GM.DOT:
                 {
-                    let dmg = eff.a ?? (eff.m ?? 0) * this._total[GM.HPMAX];
-                    if (eff.elm)
-                    {
-                        const res = `${eff.elm}_res`;
-                        const resist = this._total.resists?.[res] || 0;
-                        dmg *= 1 - resist;
-                    }
-                    this._takeDamage({amount:dmg});
+                    this._takeDamage({amount:this._tickAmount(eff)});
                     eff.remaining -= 1;
                     break;
                 }
                 case GM.HOT:
                 {
-                    const heal = eff.a ?? (eff.m ?? 0) * this._total[GM.HPMAX];
-                    this._heal(heal);
+                    this._heal(this._tickAmount(eff));
                     eff.remaining -= 1;
                     break;
                 }
@@ -432,14 +426,44 @@ export class COM_Stats extends Com
         this._tmp=[];
     }
 
-    _updateStates()
+    _updateStates(n=1)
     {
         const{bb}=this.ctx;
         if(bb.meta.survival)
         {
-            this._states[GM.HUNGER]=Math.min(this._states[GM.HUNGER]+0.05,100);
-            this._states[GM.THIRST]=Math.min(this._states[GM.THIRST]+0.25,100);
+            this._states[GM.HUNGER]=Math.min(this._states[GM.HUNGER]+0.05*n,100);
+            this._states[GM.THIRST]=Math.min(this._states[GM.THIRST]+0.25*n,100);
         }
+    }
+
+    // 這一跳(DOT/HOT)的量
+    _tickAmount(eff)
+    {
+        const amount = eff.a ?? (eff.m ?? 0) * this._total[GM.HPMAX];
+        if(eff.type!==GM.DOT || !eff.elm) {return amount;}
+        return amount * (1 - (this._total.resists?.[`${eff.elm}_res`] || 0));
+    }
+
+    // 睡覺快轉 minutes 分鐘：狀態照回合數一次算完(扣血至少留 1)，飢餓口渴照 SLEEP_RATE；不跳數字、不播動畫
+    _passTime(minutes)
+    {
+        const {root,emit} = this.ctx;
+        this._getTotalStats();
+        for(const eff of this._actives)
+        {
+            if(eff.type!==GM.DOT && eff.type!==GM.HOT) {continue;}
+            const hp = this._states[GM.HP] + this._tickAmount(eff) * Math.min(eff.remaining, minutes);
+            this._states[GM.HP] = Math.max(1, Math.min(this._total[GM.HPMAX], hp));
+        }
+        this._actives = this._actives.filter(eff=>{
+            eff.remaining -= minutes;
+            if(!(eff.remaining <= 0)) {return true;}
+            root.fxOff?.(eff.id);
+            return false;
+        });
+        this._setDirty();
+        this._updateStates(minutes * SLEEP_RATE);
+        emit(GM.EVT.PASSTIME, minutes);
     }
 
     async _turnStart()
@@ -546,6 +570,7 @@ export class COM_Stats extends Com
         root.drink = this._drink.bind(this);
         root.heal = this._heal.bind(this);
         root.clearEffs = this._clearEffs.bind(this);
+        root.passTime = this._passTime.bind(this);
         root.setDirty = this._setDirty.bind(this);
         root.equippedWeaponSub = () => equippedWeaponSub(this.ctx.bb.equips);
 

@@ -1,5 +1,40 @@
 {
   "panels": {
+    "sleep": {
+      "width": 660,
+      "orientation": "y",
+      "space": {"$": "LRTB.p10", "item": 20},
+      "bg": "BORDER_DARK",
+      "children": [
+        {"type": "top", "lab": "sleep"},
+        {"type": "text", "id": "info"},
+        {"type": "custom", "id": "bar", "width": 600, "height": 56},
+        {"type": "text", "id": "note", "fontSize": 18},
+        {
+          "type": "panel",
+          "space": {"item": 40},
+          "children": [
+            {"type": "button", "lab": "sleep", "click": "confirm"},
+            {"type": "button", "lab": "cancel", "click": "cancel"}
+          ]
+        }
+      ],
+      "cover": {"alpha": 0.5}
+    },
+    "sleeping": {
+      "anchor": "left-top",
+      "width": 1024,
+      "height": 768,
+      "orientation": "y",
+      "space": {"item": 20},
+      "bg": "BLACK",
+      "children": [
+        {"type": "spacer"},
+        {"type": "text", "id": "time", "fontSize": 48},
+        {"type": "text", "lab": "sleep_wake", "fontSize": 18},
+        {"type": "spacer"}
+      ]
+    },
     "inv": {
       "anchor": "right-top",
       "width": 100,

@@ -4,6 +4,7 @@ import {GM} from '../core/setting.js'
 import Story from '../systems/story.js'
 import Line from '../systems/line.js'
 import Org from '../systems/org.js'
+import Inn from '../systems/inn.js'
 import Guild from '../systems/guild.js'
 import {exec, evalCond} from '../systems/script.js'
 import {tr} from '../infra/lang.js'
@@ -94,6 +95,7 @@ export class COM_Talk extends Com
                 case 'trade': this.ctx.emit('trade', GM.player); cb?.('exit'); break;
                 case 'board': this.ctx.send('board', args[0], 'counter'); cb?.('exit'); break;
                 case 'join': Org.join(args[0]); break;
+                case 'rent': Inn.rent(args[0]); break;
                 case 'deliver': Guild.deliverable(this._npc).forEach(id=>Guild.deliver(id)); break;
                 default: cb?.(op);
             }

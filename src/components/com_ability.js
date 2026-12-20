@@ -705,6 +705,11 @@ export class COM_Ability extends Com
         this._rangeGrid=null;
     }
 
+    _passTime(minutes)
+    {
+        Object.values(this._abilities).forEach(s=>{s.skip = false; s.remain = Math.max(0, s.remain - minutes);});
+    }
+
     //------------------------------------------------------
     //  Public
     //------------------------------------------------------
@@ -741,6 +746,7 @@ export class COM_Ability extends Com
         
         // 3.註冊(event)給其他元件或外部呼叫
         root.on(GM.EVT.TURNSTART, this._turnStart.bind(this));
+        root.on(GM.EVT.PASSTIME, this._passTime.bind(this));
 
     }
 

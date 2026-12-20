@@ -756,6 +756,11 @@
             "id": 19,
             "members": [
                 {
+                    "name": "rent",
+                    "type": "string",
+                    "value": ""
+                },
+                {
                     "name": "prefab",
                     "propertyType": "PrefabId",
                     "type": "string",

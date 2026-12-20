@@ -7,7 +7,7 @@ import {flattenStory, mergeDialog, COMMON} from './storydata.js'
 const FACTS = ['time', 'hour', 'map', 'hp', 'job', 'style', 'trade', 'dead', 'group', 'deliver', 'true', 'false'];
 export const EVENTS = ['kill', 'item', 'enter', 'time', 'quality', 'see'];
 // script.js 自己處理的＋交給呼叫方（COM_Talk／uidialog／Story）的
-export const OPS = ['give', 'take', 'count', 'stop', 'trade', 'close', 'goto', 'approach', 'join', 'board', 'deliver'];
+export const OPS = ['give', 'take', 'count', 'stop', 'trade', 'close', 'goto', 'approach', 'join', 'board', 'deliver', 'rent'];
 
 export function condNames(expr)
 {
@@ -31,7 +31,7 @@ export function parseAction(action)
     const m = cmd.match(/^(\S+?)(?:=(\S*)|([+-])(\d+(?:\.\d+)?))$/);
     if (m) {names.push(m[1]); return {names};}
     const [op, ...args] = cmd.split(/\s+/);
-    if (['count', 'stop'].includes(op) && args[0]) names.push(args[0]);
+    if (['count', 'stop', 'rent'].includes(op) && args[0]) names.push(args[0]);
     return {names, op, args};
 }
 

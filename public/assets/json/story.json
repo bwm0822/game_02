@@ -59,6 +59,12 @@
       "default": 0,
       "show": false,
       "label": "冒險者公會點數"
+    },
+    "inn.trump": {
+      "scope": "global",
+      "default": 0,
+      "show": false,
+      "label": "川普旅館訂了房（0＝沒訂）"
     }
   },
   "lines": {
@@ -588,6 +594,57 @@
           }
         }
       }
+    },
+    "inn": {
+      "title": "旅館",
+      "storylets": [
+        {
+          "id": "inn_rent",
+          "who": "trump",
+          "requires": "!inn.trump && gold>=10 && map==m_04x05/trump-inn-f1",
+          "tease": "!inn.trump && map==m_04x05/trump-inn-f1",
+          "hint": "金幣不夠",
+          "label": "訂房（10 金幣）",
+          "effects": [
+            "gold-10",
+            "rent inn.trump"
+          ],
+          "text": "鑰匙拿去，二樓左邊那間就是你的。中午 12 點退房，別睡過頭。"
+        },
+        {
+          "id": "inn_room",
+          "who": "trump",
+          "requires": "inn.trump && map==m_04x05/trump-inn-f1",
+          "label": "我的房間用到什麼時候？",
+          "effects": [
+            "rent inn.trump"
+          ],
+          "text": "二樓左邊那間，中午 12 點退房。"
+        },
+        {
+          "id": "inn_rent",
+          "who": "melanie",
+          "requires": "!inn.trump && gold>=10 && map==m_04x05/trump-inn-f1",
+          "tease": "!inn.trump && map==m_04x05/trump-inn-f1",
+          "hint": "金幣不夠",
+          "label": "訂房（10 金幣）",
+          "effects": [
+            "gold-10",
+            "rent inn.trump"
+          ],
+          "text": "鑰匙拿去，二樓左邊那間就是你的。中午 12 點退房，別睡過頭。"
+        },
+        {
+          "id": "inn_room",
+          "who": "melanie",
+          "requires": "inn.trump && map==m_04x05/trump-inn-f1",
+          "label": "我的房間用到什麼時候？",
+          "effects": [
+            "rent inn.trump"
+          ],
+          "text": "二樓左邊那間，中午 12 點退房。"
+        }
+      ]
     }
   }
 }

@@ -28,6 +28,8 @@ import UiChangeScene  from './uichangescene.js'
 import UiGameOver  from './uigameover.js'
 import UiCraft  from './uicraft.js'
 import UiBoard  from './uiboard.js'
+import UiSleep from './uisleep.js'
+import UiSleeping from './uisleeping.js'
 import UiCover  from './uicover.js'
 import UiDragged  from './uidragged.js'
 import UiMisc  from './uimisc.js'
@@ -88,6 +90,7 @@ export default function createUI(scene)
     new UiMisc(scene);              // 20
     new UiDialog(scene);            // 9
     new UiObserve(scene);           // 10
+    new UiSleep(scene);
     new UiCount(scene);             // 11
     new UiDragged(scene, 80, 80);   // 12
 
@@ -101,6 +104,7 @@ export default function createUI(scene)
     new UiDebuger(scene);           // 18
     new UiConfirm(scene);
     new UiButtons(scene);
+    new UiSleeping(scene);
     new UiChangeScene(scene);       // 17
     
     UiChangeScene.show();

@@ -1499,5 +1499,65 @@
   "_bridge_busy": {
     "lab": "橋上有東西，不能拆",
     "grp": "msg"
+  },
+  "sleep": {
+    "lab": "睡覺",
+    "grp": "sleep"
+  },
+  "cancel": {
+    "lab": "取消",
+    "grp": "sleep"
+  },
+  "today": {
+    "lab": "今天",
+    "grp": "sleep"
+  },
+  "tomorrow": {
+    "lab": "明天",
+    "grp": "sleep"
+  },
+  "dur_h": {
+    "lab": "{#h} 小時",
+    "grp": "sleep"
+  },
+  "dur_m": {
+    "lab": "{#m} 分鐘",
+    "grp": "sleep"
+  },
+  "dur_hm": {
+    "lab": "{#h} 小時 {#m} 分鐘",
+    "grp": "sleep"
+  },
+  "sleep_info": {
+    "lab": "睡 {#dur} → {#time} 起床",
+    "grp": "sleep"
+  },
+  "sleep_drag": {
+    "lab": "拖曳橫條選擇起床時間",
+    "grp": "sleep"
+  },
+  "sleep_checkout": {
+    "lab": "退房時間：{#time}",
+    "grp": "sleep"
+  },
+  "sleep_wake": {
+    "lab": "點一下畫面提早醒來",
+    "grp": "sleep"
+  },
+  "_sleep_threat": {
+    "lab": "附近有危險，現在不能睡",
+    "grp": "msg"
+  },
+  "_sleep_caught": {
+    "lab": "{#who}把你趕下床了",
+    "grp": "msg"
+  },
+  "_sleep_mine": {
+    "lab": "這是我的床！",
+    "grp": "msg"
+  },
+  "_inn_until": {
+    "lab": "房間可以用到{#time}",
+    "grp": "msg"
   }
 }

@@ -137,8 +137,8 @@ run('story-tool', async t => {
         return out;
     });
 
-    t.eq('讀入 qualities＋4 條劇情線', r.load[0], '@qualities,bandit_hunt,wolf_hunt,pelt_trade,guild');
-    t.eq('清單 5 列', r.load[1], 5);
+    t.eq('讀入 qualities＋5 條劇情線', r.load[0], '@qualities,bandit_hunt,wolf_hunt,pelt_trade,guild,inn');
+    t.eq('清單 6 列', r.load[1], 6);
     t.eq('現有資料沒有錯誤', r.clean.join('；'), '');
     t.check('沒改就存檔，內容一字不差', r.roundtrip);
     t.eq('劇情卡／節點卡數量、沒有 [object', JSON.stringify(r.cards), JSON.stringify([7, 4, false]));
@@ -164,5 +164,5 @@ run('story-tool', async t => {
         '沒有宣告 spawn 群組「nope」', '沒有角色「nobody」', 'count 的來源要寫 kill:<角色 id> 或 kill:@<群組>：item:x']));
     t.check('指令自動完成有 kill:@群組', r.killList);
     t.eq('合併：外部的、這邊的都留著，結構不變', JSON.stringify(r.merge), JSON.stringify(['外部', '這邊', 'qualities,lines']));
-    t.eq('總覽 4 條劇情線', r.table, 4);
+    t.eq('總覽 5 條劇情線', r.table, 5);
 });

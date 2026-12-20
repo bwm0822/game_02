@@ -8,6 +8,8 @@ import Ui from '../ui/uicommon.js'
 import UiMark from '../ui/uimark.js'
 import UiCursor from '../ui/uicursor.js'
 import UiTime from '../ui/uitime.js'
+import UiSleeping from '../ui/uisleeping.js'
+import {lutAmbient} from '../data/ambient.js'
 import TimeSystem from '../systems/time.js'
 import AudioManager from '../manager/audio.js'
 import {GameObject} from '../core/gameobject.js'
@@ -15,6 +17,8 @@ import {MiniMap} from '../manager/minimap.js'
 import ScheduleManager from '../manager/schedule.js'
 import Story from '../systems/story.js'
 import Guild from '../systems/guild.js'
+import Inn from '../systems/inn.js'
+import Sleep from '../systems/sleep.js'
 import {Player} from '../roles/player.js'
 import Fixture from '../items/fixture.js'
 import Utility from '../core/utility.js'
@@ -29,35 +33,7 @@ import TileMap from '../core/tilemap.js'
 
 const PLACE_RANGE = 2;  // 放置範圍：玩家周圍 ±2 格(5x5)
 
-// 依當下時鐘小時決定環境光顏色（0~23 對應 lutAmbient 的 index）
 const INDOOR_AMBIENT = 0xffffff;
-
-let lutAmbient = [
-    0x666666	,// 0x333333    ,
-    0x666666	,// 0x333333    ,
-    0x666666	,// 0x333333    ,
-    0x666666	,// 0x333333	,
-    0x666666	,
-    0x999999	,
-    0xcccccc	,
-    0xffffff	,
-    0xffffff	,
-    0xffffff	,
-    0xffffff	,
-    0xffffff	,
-    0xffffff	,
-    0xffffff	,
-    0xffffff	,
-    0xf0f0f0	,
-    0xcccccc	,
-    0x999999	,
-    0x666666	,
-    0x666666	,// 0x333333	,
-    0x666666	,// 0x333333	,
-    0x666666	,// 0x333333	,
-    0x666666	,// 0x333333	,
-    0x666666	,// 0x333333	,
-    ]
 
 export class GameScene extends Scene
 {
@@ -238,6 +214,7 @@ export class GameScene extends Scene
         this.initSchedule();
         TimeSystem.register(Story.onTime.bind(Story));
         TimeSystem.register(Guild.onTime.bind(Guild));
+        TimeSystem.register(Inn.onTime.bind(Inn));
         Story.onEnter();
         this.dbgRect();
         this.processInput();
@@ -464,6 +441,7 @@ export class GameScene extends Scene
         Ui.on(UI.TAG.MAIN);
         Ui.on(UI.TAG.EFFECT)
         TimeSystem.register(UiTime.updateTime.bind(UiTime))
+        TimeSystem.register(UiSleeping.updateTime.bind(UiSleeping))
     }
 
     processInput()
@@ -479,7 +457,8 @@ export class GameScene extends Scene
         })
 
         this.input.keyboard.on('keydown-ESC', ()=>{
-            if(GM.player?.sta===GM.ST.BUSY) {GM.player.stopBusy('cancel');}
+            if(Sleep.busy) {Sleep.stop();}
+            else if(GM.player?.sta===GM.ST.BUSY) {GM.player.stopBusy('cancel');}
             else if(GM.player?.sta===GM.ST.AIM) {GM.player.aimCancel(); UiCursor.set();}
         });
 
@@ -496,11 +475,7 @@ export class GameScene extends Scene
 
     onPointerDown(pointer,gameObject)
     {        
-        if(GM.player.sta===GM.ST.SLEEP)
-        {
-            if(pointer.leftButtonDown() && this._ent===GM.player) {GM.player.wake();}
-            return;
-        }
+        if(GM.player.sta===GM.ST.SLEEP) {return;}
 
         if(GM.player.sta===GM.ST.ACTION) {return;}
 
@@ -901,6 +876,7 @@ export class GameScene extends Scene
                 .on('waterway', ()=>{this._syncWaterExits();})
                 .on('gameover',()=>{this.gameOver();})
                 .on('craft',(owner)=>{Ui.on(UI.TAG.CRAFT,owner);})
+                .on('bed',(bed)=>{Sleep.open(bed);})
                 .on('board',(org,mode)=>{Ui.on(UI.TAG.BOARD,org,mode);})
                 .on('clearpath',()=>{this.clearPath();})
                 .on('fill',()=>{this.fill();})

@@ -473,6 +473,7 @@ export const GM =
         DAMAGE:'damage',
         TURNSTART:'turnstart',
         TURNEND:'turnend',
+        PASSTIME:'passtime',    // 睡覺快轉(分鐘)
         UPDATETIME:'updatetime',
         UPDATEEQUIP:'updatequip',
         ONPICKUP:'onpickup',
@@ -544,6 +545,8 @@ export const UI =
         SELECT:'select',
         CRAFT:'craft',
         BOARD:'board',
+        SLEEP:'sleep',
+        SLEEPING:'sleeping',
         COVER:'cover',
         DRAGGED:'dragged',
         MISC:'misc',

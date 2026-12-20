@@ -93,6 +93,7 @@ export class COM_Busy extends Com
         root.stopBusy = this._stop.bind(this);
         root.busyClick = this._click.bind(this);
         root.idleFor = this._idleFor.bind(this);
+        root.threatened = this._threat.bind(this);
         this.addRt('isBusy', {get:()=>!!this._act});
 
         // 3.註冊(event)給其他元件或外部呼叫

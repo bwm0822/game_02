@@ -80,7 +80,13 @@
                  "template":"..\/..\/templates\/prefabs\/bed-01.tj",
                  "type":"bed",
                  "x":32,
-                 "y":128
+                 "y":128,
+                 "properties":[
+                        {
+                         "name":"rent",
+                         "type":"string",
+                         "value":"inn.trump"
+                        }]
                 }, 
                 {
                  "height":64,

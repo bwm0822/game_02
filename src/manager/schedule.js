@@ -16,6 +16,7 @@ import {buildPlan, DAY, mod} from '../data/schedplan.js'
 export default class ScheduleManager
 {
     static scene;
+    static hold = false;    // 玩家睡覺快轉中：只推進背景狀態，先不生實體
     static plans = {};      // id -> [{key, end, dep, arr, do}]，dep/arr 是一天中的分鐘，end＝結束後從哪出發（有終點的巡邏＝終點）
 
     static get now() {return TimeSystem.toTotalMinutes(TimeSystem.time);}
@@ -24,6 +25,7 @@ export default class ScheduleManager
     {
         this.scene = scene;
         this.plans = {};
+        this.hold = false;
         if(!Record.game.schedule) {Record.game.schedule = {};}
 
         for(const id of DB.roleIds())
@@ -58,7 +60,7 @@ export default class ScheduleManager
                 else {this._depart(id, st, t);}
             }
             st.t = now;
-            if(!ent && this._inScene(st)) {this._spawn(id);}
+            if(!ent && !this.hold && this._inScene(st)) {this._spawn(id);}
         }
     }
 
@@ -71,9 +73,19 @@ export default class ScheduleManager
             const ent = this._entity(id);
             if(!ent?.isAlive || Record.game.schedule[id]?.dead) {continue;}
             ent.stopSchWork?.();
+            ent.wake?.();       // 睡著的先下床，不然床一直記著有人
             ent.save();
             ent._remove();
         }
+    }
+
+    // 作息停在這個節點(地圖:物件名)的人，沒有＝undefined
+    static restingAt(key)
+    {
+        return Object.keys(this.plans).find(id=>{
+            const st = Record.game.schedule[id];
+            return st && !st.dead && !st.path.length && st.node===key;
+        });
     }
 
     //------------------------------------------------------

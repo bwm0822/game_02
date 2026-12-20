@@ -5155,5 +5155,119 @@
       "t": "Something is on the bridge",
       "r": "mt"
     }
+  },
+  "ui.sleep": {
+    "睡覺": {
+      "t": "Sleep",
+      "r": "mt"
+    }
+  },
+  "ui.cancel": {
+    "取消": {
+      "t": "Cancel",
+      "r": "mt"
+    }
+  },
+  "ui.today": {
+    "今天": {
+      "t": "today",
+      "r": "mt"
+    }
+  },
+  "ui.tomorrow": {
+    "明天": {
+      "t": "tomorrow",
+      "r": "mt"
+    }
+  },
+  "ui.dur_h": {
+    "{#h} 小時": {
+      "t": "{#h} h",
+      "r": "mt"
+    }
+  },
+  "ui.dur_m": {
+    "{#m} 分鐘": {
+      "t": "{#m} min",
+      "r": "mt"
+    }
+  },
+  "ui.dur_hm": {
+    "{#h} 小時 {#m} 分鐘": {
+      "t": "{#h} h {#m} min",
+      "r": "mt"
+    }
+  },
+  "ui.sleep_info": {
+    "睡 {#dur} → {#time} 起床": {
+      "t": "Sleep {#dur} → wake up {#time}",
+      "r": "mt"
+    }
+  },
+  "ui.sleep_drag": {
+    "拖曳橫條選擇起床時間": {
+      "t": "Drag the bar to choose when to wake up",
+      "r": "mt"
+    }
+  },
+  "ui.sleep_checkout": {
+    "退房時間：{#time}": {
+      "t": "Checkout: {#time}",
+      "r": "mt"
+    }
+  },
+  "ui.sleep_wake": {
+    "點一下畫面提早醒來": {
+      "t": "Click to wake up early",
+      "r": "mt"
+    }
+  },
+  "ui._sleep_threat": {
+    "附近有危險，現在不能睡": {
+      "t": "There's danger nearby. You can't sleep now",
+      "r": "mt"
+    }
+  },
+  "ui._sleep_caught": {
+    "{#who}把你趕下床了": {
+      "t": "{#who} kicked you out of bed",
+      "r": "mt"
+    }
+  },
+  "ui._sleep_mine": {
+    "這是我的床！": {
+      "t": "That's my bed!",
+      "r": "mt"
+    }
+  },
+  "ui._inn_until": {
+    "房間可以用到{#time}": {
+      "t": "The room is yours until {#time}",
+      "r": "mt"
+    }
+  },
+  "story.let.inn_rent": {
+    "訂房（10 金幣）": {
+      "t": "Rent a room (10 gold)",
+      "r": "mt"
+    },
+    "金幣不夠": {
+      "t": "Not enough gold",
+      "r": "mt"
+    },
+    "鑰匙拿去，二樓左邊那間就是你的。中午 12 點退房，別睡過頭。": {
+      "t": "Here's your key. The room on the left, second floor. Checkout is at noon, so don't oversleep.",
+      "r": "mt"
+    }
+  },
+  "story.let.inn_room": {
+    "我的房間用到什麼時候？": {
+      "t": "How long do I have the room?",
+      "r": "mt"
+    },
+    "二樓左邊那間，中午 12 點退房。": {
+      "t": "The room on the left, second floor. Checkout is at noon.",
+      "r": "mt"
+    }
   }
 }

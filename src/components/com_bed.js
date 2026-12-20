@@ -1,4 +1,5 @@
 import Com from './com.js'
+import Inn from '../systems/inn.js'
 import DB from '../data/db.js'
 import {GM} from '../core/setting.js'
 import {T,dlog} from '../core/debug.js'
@@ -7,7 +8,8 @@ const _tag = 'bed';
 //--------------------------------------------------
 // 類別 : 元件(component)
 // 標籤 : bed
-// 功能 : 提供休息的功能
+// 功能 : 提供休息的功能；玩家＝開睡覺面板(systems/sleep.js)，NPC＝直接躺下
+//  Tiled 的 rent＝要先訂房才能睡(systems/inn.js)
 //--------------------------------------------------
 export class COM_Bed extends Com
 {
@@ -26,8 +28,15 @@ export class COM_Bed extends Com
     //------------------------------------------------------
     _rest(user) 
     {
-        const{root}=this.ctx;
+        const{root,send}=this.ctx;
         if(user.sailing) {return;}
+        if(user.isPlayer) {send('bed', root);}
+        else {this._lie(user);}
+    }
+
+    _lie(user)
+    {
+        const{root}=this.ctx;
         user.sleepAt?.(root);
         root.putUnder(user, this._blanket);
         root.setZone(false, this.tag);
@@ -63,11 +72,12 @@ export class COM_Bed extends Com
         const loc={x:pf.sleepX|0,y:pf.sleepY|0}
         
         // 1.提供 [外部操作的指令]
-        root._setAct(GM.REST, ()=>GM.EN);
+        root._setAct(GM.REST, ()=>Inn.canUse(this.ctx.bb.rent) ? GM.EN : GM.DIS);
 
         // 2.在上層(root)綁定API/Property，提供給其他元件或外部使用
         // this.addP(root,'loc',{get:()=>loc});
         this.addRt('loc',{get:()=>loc})
+        root.lie = this._lie.bind(this);
         root.setEmpty = this._setEmpty.bind(this);
  
         // 3.註冊(event)給其他元件或外部呼叫

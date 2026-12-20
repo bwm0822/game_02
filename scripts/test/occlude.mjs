@@ -325,7 +325,7 @@ run('遮擋挖洞', async t => {
         const bed = Object.values(gs.gos).find(g => g.hasCap?.('bed'));
         if (!bed) return null;
         p.sleepAt(bed);
-        bed.emit(d.GM.REST, p);
+        bed.lie(p);
         const r = p.getShapeRect();
         window.__bed = bed;
         return {prefab: bed.bb.prefab, ratio: coverRatio(samplePts(p), bed.occSprites()), inBed: p.parentContainer && Phaser.Geom.Rectangle.Overlaps(r, bed.getShapeRect())};

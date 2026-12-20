@@ -24,7 +24,7 @@ run('fixture', async t => {
     const prefabs = JSON.parse(fs.readFileSync(new URL('../../public/assets/json/prefab.json', import.meta.url), 'utf8'));
     t.eq('defAct：usage.json 寫的都認得', Object.entries(usages).filter(([u, v]) => v.defAct && v.defAct !== ACT_NONE && !capsOf(u, usages).some(c => CAPS[c].acts?.includes(v.defAct))).map(([u]) => u).join(), '');
     t.eq('defAct：prefab.json 寫的都認得', Object.entries(prefabs).filter(([, p]) => p.defAct && p.defAct !== ACT_NONE && !defActsOf(p, usages).includes(p.defAct)).map(([id]) => id).join(), '');
-    t.eq('defAct：井、三種種植格＝只走過去', Object.keys(usages).filter(u => usages[u].defAct === ACT_NONE).sort().join(), 'planter,plot,tilled,well');
+    t.eq('defAct：井、水、三種種植格＝只走過去', Object.keys(usages).filter(u => usages[u].defAct === ACT_NONE).sort().join(), 'planter,plot,pool,tilled,well');
     t.eq('defActsOf：能力動作＋prefab 的 acts；燈有 prefab 時只看 acts', [defActsOf({usage: 'well', acts: {spin: 'on'}}, usages), defActsOf({usage: 'lamp', acts: {turn_on: 'on'}}, usages)].join('|'), 'drink,fill,spin|turn_on');
 
     // ---- 工具（navgrid／mapcheck 看能力，不看 type 字串） ----

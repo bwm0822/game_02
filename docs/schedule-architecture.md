@@ -95,4 +95,6 @@
 
 **除錯快轉 `ff`**（`uidebuger.js` 的 `cmd_ff`，`ff 30|30m|3h|2d|HH:MM`，只往前、戰鬥中擋、BUSY／AIM 先取消）：實體只會一格一格走，所以跳之前 `ScheduleManager.detach()` 把畫面上有作息、活著的 NPC 照走出地圖的方式交回背景（`root.stopSchWork()` 收工＋unuse、`save()`、`_remove()`），再 `TimeSystem.inc(n)` 一次；`update()` 追完照新狀態重生、`_init()` 擺到該在的位置（停留＝目的地／座位、走路＝路線上那一步、巡邏照 `patrolAt()`）。只推時鐘：回合制的（飢餓口渴、buff／DOT、冷卻、好感回合、屍體消失）不動。`t` 只剩查詢。測試 `scripts/test/ff.mjs`。
 
+**玩家睡覺**（[sleep.md](sleep.md)）也先 `detach()`，另外用 `ScheduleManager.hold` 讓快轉中不生實體、`restingAt(節點)` 查誰的作息停在那張床。
+
 **死亡**：`COM_Schedule` 收到 `ONDEAD` 設 `dead:true`，之後不再推進也不實體化。舊存檔的 `Record.game.roles[id].removed` 在 rebuild 時會轉成 `dead`。

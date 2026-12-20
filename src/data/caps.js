@@ -26,7 +26,7 @@ export const CAPS = {
     harvest:  {act:true, lab:'採集', acts:['harvest'], side:'lr', needLooks:['full'], pf:{yield:PF_TYPE.yield, times:['int', 1], respawn:['int', 60]},
                pfDes:{yield:'每摘一次得到的道具＋數量（必填）', times:'長滿時能摘幾次（預設 1），摘完變成 empty', respawn:'摘完後過幾分鐘（遊戲時間）再長滿（預設 60）'}},
     read:     {act:true, pre:true, lab:'閱讀', acts:['read'], props:{text:'string', title:'string'}},
-    bed:      {act:true, lab:'床', acts:['rest'], pf:{sleepX:'int', sleepY:'int'}, pfAxis:{sleepX:'x', sleepY:'y'},
+    bed:      {act:true, lab:'床', acts:['rest'], props:{rent:'string'}, pf:{sleepX:'int', sleepY:'int'}, pfAxis:{sleepX:'x', sleepY:'y'},
                pfDes:{sleepX:'睡覺時人的位置 x（相對錨點）', sleepY:'睡覺時人的位置 y（相對錨點）'}},
     storage:  {act:true, lab:'收納', acts:['open'], props:{storage:'string'}},
     lock:     {act:true, lab:'鎖', acts:['lock', 'unlock'], props:{lock:'string'}},
