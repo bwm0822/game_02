@@ -18,6 +18,18 @@
   "bench": {
     "caps": ["manu"]
   },
+  "kitchen": {
+    "caps": ["manu"]
+  },
+  "tailor": {
+    "caps": ["manu"]
+  },
+  "forge": {
+    "caps": ["manu"]
+  },
+  "alchemy": {
+    "caps": ["manu"]
+  },
   "well": {
     "caps": ["well"],
     "defAct": "none"

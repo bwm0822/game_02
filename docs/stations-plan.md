@@ -34,22 +34,21 @@
 
 | 工作站 | usage（＝配方的 `at`） | prefab | 位置 | 狀態 |
 |---|---|---|---|---|
-| 灶 | `stove`（鍋子 `pot` 共用） | `stove-01` | `m_04x05/trump-inn-f1` | 已有 |
-| 料理台 | `kitchen` | `kitchen-01` | `m_04x05/trump-inn-f1`，灶旁邊 | 新 |
-| 工作台 | `bench` | `bench-01` | `m_04x05/house-02` | 已有 |
-| 裁縫台 | `tailor` | `tailor-01` | `m_04x05/house-02` | 新 |
-| 鍛造爐 | `forge` | `forge` | `m/m_04x05`，馬斯克的鋪子 | 擺設改成可用 |
-| 製藥台 | `alchemy` | `alchemy-01` | `m_04x05/house-02` | 新 |
+| 灶 | `stove`（鍋子 `pot` 共用） | `stove-01` | `m_04x05/trump-inn-f1` | 已更新 |
+| 料理台 | `kitchen` | `kitchen-01` | `m_04x05/trump-inn-f1`，灶旁邊 | prefab 已完成，待主人擺放 |
+| 工作台 | `bench` | `bench-01` | `m_04x05/house-02` | 已更新 |
+| 裁縫台 | `tailor` | `tailor-01` | `m_04x05/house-02` | prefab 已完成，待主人擺放 |
+| 鍛造爐 | `forge` | `forge-01` | `m/m_04x05`，馬斯克的鋪子 | 已更新 |
+| 製藥台 | `alchemy` | `alchemy-01` | `m_04x05/house-02` | prefab 已完成，待主人擺放 |
 
-- usage.json 各加一筆 `{"caps": ["manu"]}`（`kitchen`、`tailor`、`forge`、`alchemy`）。做法見 crafting.md §3。
-- 三座新的先抄 `bench-01`（`grid`／`zone`／`pts`），圖用現有的桌子頂替，名字和說明要寫。
+- 六座工作站已在 usage.json 設定 `manu`，使用 `textures/prefabs/stations/` 圖片，等比縮到寬 64 px，底部佔地 2×1 格。
+- 六座的縮圖、tileset 與 template 均已完成。
 - `house-02` 是 10×10 格，工作台放在 (128,160)、門在 (128,320)。放完跑 `node scripts/maps.js` 看有沒有擋路。
 
 **鍛造爐要注意**
 
-- prefab `forge` 現在沒寫 `usage`（＝deco），加 `"usage": "forge"`。`kind:"forge"`、`api`、`look`、`saveLook` 都要留著，馬斯克的作息靠它們（`work.json`）。
-- `templates/prefabs/forge.tj` 的 `type` 現在是 `deco`，要跟著改成 `forge`，不然地圖檢查會警告。
-- `pts` 只有左邊一個，馬斯克打鐵時就站那裡。加一個玩家站的點（暫定右邊），確認馬斯克在打鐵時玩家也能走過去開面板，而且玩家站著時馬斯克照常上工。
+- prefab 已改名為 `forge-01`，usage 為 `forge`，保留 `kind:"forge"`、`api`、`look`、`saveLook`，原有地圖引用已更新。
+- 保留左側站位，增加右側與前方站位，供玩家使用。
 
 ## 3. 裝備改名（材質系統）
 

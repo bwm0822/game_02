@@ -8,15 +8,15 @@
  "margin":0,
  "name":"prefabs",
  "spacing":0,
- "tilecount":36,
+ "tilecount":40,
  "tiledversion":"1.11.0",
  "tileheight":245,
  "tiles":[
         {
          "id":0,
-         "image":"..\/textures\/prefabs\/prefab-forge.png",
+         "image":"..\/textures\/prefabs\/prefab-forge-01.png",
          "imagewidth":64,
-         "imageheight":48
+         "imageheight":51
         }, 
         {
          "id":1,
@@ -130,13 +130,13 @@
          "id":19,
          "image":"..\/textures\/prefabs\/prefab-stove-01.png",
          "imagewidth":64,
-         "imageheight":64
+         "imageheight":57
         }, 
         {
          "id":21,
          "image":"..\/textures\/prefabs\/prefab-bench-01.png",
-         "imagewidth":96,
-         "imageheight":49
+         "imagewidth":64,
+         "imageheight":39
         }, 
         {
          "id":22,
@@ -227,6 +227,30 @@
          "image":"..\/textures\/prefabs\/prefab-ship-01.png",
          "imagewidth":104,
          "imageheight":119
+        }, 
+        {
+         "id":37,
+         "image":"..\/textures\/prefabs\/prefab-alchemy-01.png",
+         "imagewidth":64,
+         "imageheight":45
+        }, 
+        {
+         "id":38,
+         "image":"..\/textures\/prefabs\/prefab-tailor-01.png",
+         "imagewidth":64,
+         "imageheight":42
+        }, 
+        {
+         "id":39,
+         "image":"..\/textures\/prefabs\/prefab-kitchen-01.png",
+         "imagewidth":64,
+         "imageheight":42
+        }, 
+        {
+         "id":40,
+         "image":"..\/textures\/prefabs\/prefab-forge.png",
+         "imagewidth":64,
+         "imageheight":48
         }],
  "tilewidth":256,
  "type":"tileset",

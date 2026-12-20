@@ -78,8 +78,8 @@
                 }, 
                 {
                  "id":191,
-                 "template":"..\/..\/templates\/prefabs\/forge.tj",
-                 "type":"deco",
+                 "template":"..\/..\/templates\/prefabs\/forge-01.tj",
+                 "type":"forge",
                  "x":1408,
                  "y":1984
                 }, 

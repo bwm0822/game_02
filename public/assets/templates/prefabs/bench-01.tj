@@ -1,7 +1,7 @@
 { "object":
     {
      "gid":22,
-     "height":49,
+     "height":39,
      "id":1,
      "name":"",
      "properties":[
@@ -14,7 +14,7 @@
      "rotation":0,
      "type":"bench",
      "visible":true,
-     "width":96
+     "width":64
     },
  "tileset":
     {

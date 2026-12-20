@@ -4655,11 +4655,11 @@ function saveDialog(title, dir, path, name, ext = '.png', bake = null, note = nu
     $('dlgName').select();
     return new Promise(res => {
         const again = (msg) => {
-            showWarn(msg);
             dlg.returnValue = '';
             dlg.showModal();
             $('dlgName').select();
             dlg.addEventListener('close', onClose, {once: true});
+            showWarn(msg);
         };
         const onClose = async () => {
             const n = curName();

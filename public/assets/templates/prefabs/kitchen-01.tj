@@ -1,0 +1,25 @@
+{ "object":
+    {
+     "id":1,
+     "name":"",
+     "type":"kitchen",
+     "rotation":0,
+     "visible":true,
+     "gid":40,
+     "width":64,
+     "height":42,
+     "properties":[
+            {
+             "name":"prefab",
+             "propertytype":"PrefabId",
+             "type":"string",
+             "value":"kitchen-01"
+            }]
+    },
+ "tileset":
+    {
+     "firstgid":1,
+     "source":"..\/..\/tilesets\/prefabs.tsj"
+    },
+ "type":"template"
+}

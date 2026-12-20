@@ -1,0 +1,25 @@
+{ "object":
+    {
+     "id":1,
+     "name":"",
+     "type":"alchemy",
+     "rotation":0,
+     "visible":true,
+     "gid":38,
+     "width":64,
+     "height":45,
+     "properties":[
+            {
+             "name":"prefab",
+             "propertytype":"PrefabId",
+             "type":"string",
+             "value":"alchemy-01"
+            }]
+    },
+ "tileset":
+    {
+     "firstgid":1,
+     "source":"..\/..\/tilesets\/prefabs.tsj"
+    },
+ "type":"template"
+}

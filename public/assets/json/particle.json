@@ -257,10 +257,10 @@
       "end": 1.4
     },
     "alpha": {
-      "start": 0.35,
+      "start": 0.8,
       "end": 0
     },
-    "tint": "#888888",
+    "tint": "#ffffff",
     "frequency": 250,
     "quantity": 1
   },

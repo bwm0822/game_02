@@ -742,6 +742,14 @@ run('paperdoll', async t => {
         $('dlgName').value = 'n-*'; $('dlgName').dispatchEvent(new Event('input'));
         out.live = $('dlgMany').textContent;
         out.noStar = [await submit('x', true), $('dlgSave').open];
+        window.__warnModal = true;
+        await submit('x');
+        await until(() => $('dlgWarn')?.open && $('dlgSave').open);
+        const warnOk = $('dlgWarn').querySelector('[data-k=warnOk]');
+        out.warnTop = document.activeElement === warnOk;
+        warnOk.click();
+        out.warnBack = $('dlgSave').open && document.activeElement === $('dlgName');
+        window.__warnModal = false;
         await submit('z-*');
         await q.p;
         out.saved = [await has(output, 'z-p.png'), await has(output, 'z-q.png'), P.srcPath, P.ops.length, P.opacity, Q.srcPath, $('status').textContent];
@@ -781,6 +789,7 @@ run('paperdoll', async t => {
          JSON.stringify(['存檔：2 層', '*-copy', false, '2 層，* ＝圖層名：p-copy.png、q-copy.png', false, '烘入不透明度（1 層半透明）']));
     t.eq('批次存檔：改樣板即時預覽', bs.live, '2 層，* ＝圖層名：n-p.png、n-q.png');
     t.eq('批次存檔：沒寫 * 擋下、對話框留著', JSON.stringify(bs.noStar), JSON.stringify(['檔名要有 *（代表圖層名），不然每層都存成同一個檔名', true]));
+    t.check('批次存檔：警告在存檔視窗上方，關閉後回到檔名', bs.warnTop && bs.warnBack);
     t.eq('批次存檔：照樣板存、拖進來的圖改成新原圖＋烘入', JSON.stringify(bs.saved),
          JSON.stringify([true, true, 'output/z-p.png', 0, 1, 'output/z-q.png', '已存 2 張到 output']));
     t.eq('批次存檔：同批同名擋下', JSON.stringify(bs.dup), JSON.stringify(['這批有同名的檔案，換個樣板或先改圖層名：\np-d.png', true]));

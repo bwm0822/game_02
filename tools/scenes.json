@@ -16,52 +16,47 @@
     "prefabs": [
       {
         "key": "f2",
-        "prefab": "stove-01",
-        "x": 514,
-        "y": 123
+        "prefab": "chair-01",
+        "x": 486,
+        "y": 150
       },
       {
         "key": "f3",
-        "prefab": "field-01",
-        "x": 432,
-        "y": 224
-      },
-      {
-        "key": "f4",
-        "prefab": "vein-iron",
-        "x": 592,
-        "y": 160
-      },
-      {
-        "key": "f5",
-        "prefab": "vein-stone",
-        "x": 400,
-        "y": 187
-      },
-      {
-        "key": "f6",
-        "prefab": "field-tilled",
-        "x": 656,
-        "y": 192
-      },
-      {
-        "key": "f7",
-        "prefab": "pool-dug",
-        "x": 464,
-        "y": 224
+        "prefab": "bench-01",
+        "x": 304,
+        "y": 208
       },
       {
         "key": "f1",
-        "prefab": "boat-01",
-        "x": 498,
-        "y": 257,
-        "look": "r"
+        "prefab": "forge-01",
+        "x": 272,
+        "y": 304,
+        "look": "on"
       },
       {
-        "key": "f8",
-        "prefab": "house-02",
-        "x": 304,
-        "y": 288
+        "key": "f4",
+        "prefab": "stove-01",
+        "x": 400,
+        "y": 304,
+        "look": "on"
+      },
+      {
+        "key": "f5",
+        "prefab": "tailor-01",
+        "x": 400,
+        "y": 208
+      },
+      {
+        "key": "f6",
+        "prefab": "tailor-01",
+        "x": 176,
+        "y": 208
+      },
+      {
+        "key": "f7",
+        "prefab": "kitchen-01",
+        "x": 176,
+        "y": 304
       }
     ]
   }

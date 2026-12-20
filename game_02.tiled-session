@@ -5,17 +5,17 @@
     },
     "activeFile": "public/assets/maps/m/m_04x05.json",
     "expandedProjectPaths": [
-        "public/assets/tilesets",
-        "public/assets/templates/prefabs",
-        "public/assets/maps/m_04x05",
+        "public/assets/maps/m/m_04x05",
         "public/assets/maps",
+        "public/assets",
+        "public/assets/maps/m",
+        "public/assets/tiles",
+        "public/assets/templates/items",
         ".",
         "public",
-        "public/assets/maps/m/m_04x05",
-        "public/assets/tiles",
-        "public/assets/maps/m",
-        "public/assets/templates/items",
-        "public/assets"
+        "public/assets/templates/prefabs",
+        "public/assets/tilesets",
+        "public/assets/maps/m_04x05"
     ],
     "file.lastUsedOpenFilter": "全部檔案 (*)",
     "fileStates": {
@@ -387,11 +387,11 @@
                 3,
                 5
             ],
-            "scale": 0.33,
-            "selectedLayer": 4,
+            "scale": 1.5,
+            "selectedLayer": 5,
             "viewCenter": {
-                "x": 1990.909090909091,
-                "y": 2400
+                "x": 2295.6666666666665,
+                "y": 2434
             }
         },
         "public/assets/maps/m/m_04x06.json": {

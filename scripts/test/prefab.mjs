@@ -389,11 +389,11 @@ run('prefab', async t => {
     await t.gotoMap('m/m_04x05');
     const m = await t.eval(async d => {
         const gs = d.game.scene.getScene('GameScene');
-        const gos = d.objs().filter(o => o.bb?.prefab === 'forge' || o.view?.prefab === 'forge');
+        const gos = d.objs().filter(o => o.bb?.prefab === 'forge-01' || o.view?.prefab === 'forge-01');
         const go = gos[0];
         if (!go) return {n: 0, map: gs._data.map};
         const v = go.view;
-        const pf = d.DB.prefab('forge');
+        const pf = d.DB.prefab('forge-01');
         return {
             n: gos.length, uid: go.uid, pos: [go.x, go.y],
             pngs: v._shape.list.filter(o => o.type !== 'ParticleEmitter').length,
@@ -409,7 +409,7 @@ run('prefab', async t => {
                 const nav = await import('/src/data/navgrid.js');
                 const read = p => fetch(`/assets/${p}`).then(r => r.ok ? r.json() : null);
                 const dm = await nav.loadMap('m/m_04x05', read);
-                const o = dm.objs.find(o => o.props.prefab === 'forge');
+                const o = dm.objs.find(o => o.props.prefab === 'forge-01');
                 const {posG, grid} = nav.placeObject(o);
                 return {posG: [posG.x - go.posG.x, posG.y - go.posG.y], grid: [grid.w, grid.h], tiles: JSON.stringify(gs.map.gridTiles(posG, grid))};
             })(),
@@ -417,15 +417,15 @@ run('prefab', async t => {
     });
     t.eq('m_04x05 有一個 forge', m.n, 1);
     t.eq('錨點＝Tiled 左下角＋(16,−16)（縮圖外框 x−16、下緣在錨點下方 16）', JSON.stringify(m.pos), '[1424,1968]');
-    t.eq('只有前後片 2 張 png（沒多畫縮圖）', m.pngs, 2);
+    t.eq('只有一張工作站 png（沒多畫縮圖）', m.pngs, 1);
     t.eq('預設狀態該有的粒子在跑', m.ems, m.pfEms);
     t.eq('grid 照 prefab（中心相對錨點）', JSON.stringify(m.grid), JSON.stringify(m.pfGrid));
-    t.eq('地圖沒列 prefabs.tsj 也換對 gid（縮圖 key）', JSON.stringify(m.key), '["prefab-forge",null]');
+    t.eq('地圖沒列 prefabs.tsj 也換對 gid（縮圖 key）', JSON.stringify(m.key), '["prefab-forge-01",null]');
     t.eq('路網／工具（navgrid.placeObject）的佔格中心跟大小＝遊戲', JSON.stringify([m.tool.posG, m.tool.grid]), JSON.stringify([[0, 0], m.pfGrid.slice(2)]));
     t.eq('佔的格子跟遊戲一樣', m.tool.tiles, m.tiles);
 
-    // forge.tj 是 Fixture＋prefab：kind／saveLook 都寫在 prefab.json；玩家不能操作（api 不進選單），開關走 op('use'/'unuse')，爐火不存檔
-    const forge = 'd.objs().find(o => o.bb?.prefab === "forge")';
+    // forge-01.tj 是 Fixture＋prefab，玩家可製作，NPC 開關走 op('use'/'unuse')，爐火不存檔
+    const forge = 'd.objs().find(o => o.bb?.prefab === "forge-01")';
     const s = await t.eval(async (d, forge) => {
         const go = eval(forge);
         const {default: Fixture} = await import('/src/items/fixture.js');
@@ -441,7 +441,7 @@ run('prefab', async t => {
         const {default: UiObserve} = await import('/src/ui/uiobserve.js');
         try {UiObserve.show(go); out.panel = !!UiObserve.instance?.visible; UiObserve.instance?.close();}
         catch (e) {out.panel = String(e);}
-        out.dflt = [go.getLook(), d.DB.prefab('forge').look];
+        out.dflt = [go.getLook(), d.DB.prefab('forge-01').look];
         out.ops0 = go.ops();
         out.bad = go.op('nope');
         go.op('unuse');
@@ -460,15 +460,15 @@ run('prefab', async t => {
     }, forge);
     t.check('forge 建成 Fixture、isBlock', s.cls && s.isBlock, JSON.stringify(s));
     t.eq('prefab 的 kind 掛到 root', s.kind, 'forge');
-    t.eq('有 lab：不自動可 hover（Fixture 沒設 interactive）、右鍵只有觀察（api 不進選單）', JSON.stringify([s.acts, s.interactive]), '[["observe"],[false,false]]');
-    t.eq('觀察：左鍵不預設觀察、名字／說明＝prefab 的 lab/des', JSON.stringify(s.observe), JSON.stringify([true, null, '鍛造爐', '燒得通紅的爐子，鐵匠用來加熱、鍛打金屬。']));
+    t.eq('工作站可互動、右鍵有製作與觀察（api 不進選單）', JSON.stringify([s.acts.sort(), s.interactive]), '[["craft","observe"],[true,true]]');
+    t.eq('左鍵製作，名字／說明＝prefab 的 lab/des', JSON.stringify(s.observe), JSON.stringify([true, 'craft', '鍛造爐', '燒得通紅的爐子，鐵匠用來加熱、鍛打金屬。']));
     t.eq('觀察面板：物件（沒有 total）只顯示名字＋說明、不噴錯', s.panel, true);
     t.eq('一開始＝prefab 的預設狀態 off', JSON.stringify(s.dflt), '["off","off"]');
     t.eq('ops()：off 時只有 use', JSON.stringify(s.ops0), '["use"]');
     t.eq('op() 不存在的 id 回 false', s.bad, false);
-    t.eq('on：png＋2 個粒子', JSON.stringify([s.look0, s.pngs0, s.ems0]), '["on",2,2]');
+    t.eq('on：png＋2 個粒子', JSON.stringify([s.look0, s.pngs0, s.ems0]), '["on",1,2]');
     t.eq('ops()：on 時只有 unuse', JSON.stringify(s.ops1), '["unuse"]');
-    t.eq('熄火 → off：png 還在、粒子停', JSON.stringify([s.look1, s.pngs1, s.ems1]), '["off",2,0]');
+    t.eq('熄火 → off：png 還在、粒子停', JSON.stringify([s.look1, s.pngs1, s.ems1]), '["off",1,0]');
 
     await t.gotoMap('m_04x05/house-01');
     await t.gotoMap('m/m_04x05');
@@ -489,11 +489,11 @@ run('prefab', async t => {
         cam.centerOn(go.x, go.y - 24);
         const wait = ms => new Promise(r => setTimeout(r, ms));
         const px = (x, y) => new Promise(res => d.game.renderer.snapshotPixel(Math.round(go.x + x - cam.worldView.x), Math.round(go.y + y - cam.worldView.y), c => res([c.r, c.g, c.b])));
-        const sample = async () => {await wait(250); return [await px(0, -24), await px(20, -10)];};
+        const sample = async () => {await wait(250); return [await px(0, -24), await px(0, 0)];};
         v._setOutline(true);
         const off = await sample();
         go.op('use');
-        // forge 切了前後片後火夾在中間、不是最後畫的：測試自己把粒子搬到最上面，重現 ADD 粒子最後畫的情況
+        // 把粒子搬到最上面，重現 ADD 粒子最後畫的情況
         const em = v._shape.list.filter(o => o.type === 'ParticleEmitter').at(-1);
         if (em) v._shape.bringToTop(em);
         const on = await sample();

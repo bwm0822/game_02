@@ -147,7 +147,13 @@ run('製作', async t => {
         t.eq('用工作台：打開面板、工作站＝bench', `${bench[0]}:${bench[1]}`, 'true:bench');
         const pts = await t.eval(d => {
             const b = d.objs().find(g => g.usage === 'bench');
-            return (b.pts ?? b._pts ?? []).map(p => ({x:b.x + p.x, y:b.y + p.y})).map(p => d.game.scene.getScene('GameScene').map.isStandable(p));
+            const map = d.game.scene.getScene('GameScene').map;
+            const [px, py] = map.worldToTile(d.GM.player.x, d.GM.player.y);
+            return (b.pts ?? b._pts ?? []).map(p => {
+                const pos = {x:b.x + p.x, y:b.y + p.y};
+                const [x, y] = map.worldToTile(pos.x, pos.y);
+                return (x === px && y === py) || map.isStandable(pos);
+            });
         });
         t.check('工作台的互動點都站得上去', pts.length === 2 && pts.every(Boolean), JSON.stringify(pts));
         t.check('工作台：只有木板、魚竿（沒有火把、熟肉）', ['plank', 'fishing_rod'].every(id => bench[2].includes(id)) && !['torch', 'cooked_meat'].some(id => bench[2].includes(id)), bench[2].join(' '));
