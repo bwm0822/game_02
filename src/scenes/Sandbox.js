@@ -682,11 +682,13 @@ export class Sandbox extends GameScene
     _emitterAt(wx, wy)
     {
         const r = 8/this.cameras.main.zoom;
-        return Object.entries(this._emitters ?? {}).find(([k, o])=>{
+        const hit = ([k, o])=>{
             if(!this._markOn('particle', k)) {return false;}
             const p = this._emitPos(o);
             return Math.abs(p.x-wx)<=r && Math.abs(p.y-wy)<=r;
-        });
+        };
+        const entries = Object.entries(this._emitters ?? {});
+        return entries.find(e=>e[0]===this._sel && hit(e)) ?? entries.find(hit);
     }
 
     // 拖曳中：stream 的發射點直接搬，burst 下次噴就在新位置
@@ -759,11 +761,13 @@ export class Sandbox extends GameScene
     _lightAt(wx, wy)
     {
         const r = 8/this.cameras.main.zoom;
-        return Object.entries(this._lights ?? {}).find(([k, o])=>{
+        const hit = ([k, o])=>{
             if(!this._markOn('light', k)) {return false;}
             const p = this._lightPos(o);
             return Math.abs(p.x-wx)<=r && Math.abs(p.y-wy)<=r;
-        });
+        };
+        const entries = Object.entries(this._lights ?? {});
+        return entries.find(e=>e[0]===this._sel && hit(e)) ?? entries.find(hit);
     }
 
     _placeLight(o, x, y)

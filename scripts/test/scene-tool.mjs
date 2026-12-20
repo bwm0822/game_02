@@ -588,6 +588,29 @@ run('scene-tool', async t => {
         folSel.value = 'p2'; folSel.dispatchEvent(new Event('change'));
         out.lightFollow = await until(async () => (await scDisk()).lights[0].follow === 'p2') && await until(() => lo('l1')?.target === prop('p2')?.sp) &&
             [(await scDisk()).lights[0].x, (await scDisk()).lights[0].y, sb()._lightPos(lo('l1'))];
+        const dupSceneObj = async (key, list) => {
+            const before = (await scDisk())[list];
+            doc.querySelector(`#tree [data-key="${key}"]`).dispatchEvent(new win.MouseEvent('contextmenu', {bubbles: true, cancelable: true}));
+            [...doc.querySelectorAll('.ctxmenu button')].find(b => b.textContent === '複製').click();
+            await sc.flush();
+            const after = (await scDisk())[list], copy = after.at(-1);
+            const same = after.length === before.length + 1 && copy.key !== key && sc.S.pick === copy.key &&
+                JSON.stringify({...copy, key}) === JSON.stringify(before.find(o => o.key === key));
+            const isLight = list === 'lights';
+            const picked = await until(() => {
+                const o = (isLight ? sb()._lights : sb()._emitters)?.[copy.key];
+                if (!o) return false;
+                const {x, y} = isLight ? sb()._lightPos(o) : sb()._emitPos(o);
+                return (isLight ? sb()._lightAt(x, y) : sb()._emitterAt(x, y))?.[0] === copy.key;
+            });
+            await sc.undo();
+            const undone = JSON.stringify((await scDisk())[list]) === JSON.stringify(before);
+            await sc.redo();
+            const redone = JSON.stringify((await scDisk())[list]) === JSON.stringify(after) && sc.S.pick === copy.key;
+            await sc.undo();
+            return same && picked && undone && redone;
+        };
+        out.dupLight = await dupSceneObj('l1', 'lights');
         await sc.setProp('p2', {x: 320});
         out.lightFollowMove = await until(() => lo('l1')?.target === prop('p2')?.sp && prop('p2')?.sp.x === 320) && sb()._lightPos(lo('l1')).x;
         // 半徑把手（Shift 吸 16）、拖曳、方向鍵、👁
@@ -986,6 +1009,7 @@ run('scene-tool', async t => {
             return [d.img, JSON.stringify({...d, img: src0.img}) === JSON.stringify(src0), await pjson() === pj0, JSON.stringify(sc.S.refs.particles[sid]) === JSON.stringify(src0)];
         })();
         out.defSandbox = await until(() => em('e1')?.def?.img === 'p-spark') && [em('e1').def.img, !!em('e1').fx?.emitter?.active, rq('defState').textContent.includes('自訂'), !!rq('dropDef')];
+        out.dupEmitter = await dupSceneObj('e1', 'particles');
         out.defTree = doc.querySelector('#tree [data-key="e1"] .id').textContent;
         rq('dropDef').click();
         out.defDrop = await until(async () => !(await scDisk()).particles[0].def) && await until(() => em('e1')?.def?.img === src0.img);
@@ -1197,6 +1221,7 @@ run('scene-tool', async t => {
     t.check('跟著下拉：不跟／角色／擺設', r.folOpts.join() === ',r1,r2,p2', JSON.stringify(r.folOpts));
     t.check('光源跟擺設：位置換成相對、畫面不動', r.lightFollow && r.lightFollow[0] === 100 && r.lightFollow[1] === 100 && r.lightFollow[2].x === 400 && r.lightFollow[2].y === 300, JSON.stringify(r.lightFollow));
     t.eq('光源跟擺設：擺設搬了光跟著', r.lightFollowMove, 420);
+    t.check('複製光源：保留跟隨與位置、選取副本、undo／redo', r.dupLight);
     t.eq('半徑把手：在圈的右邊、抓得到', JSON.stringify(r.rHandle), JSON.stringify([120, true]));
     t.check('拖半徑＋Shift：吸 16 的倍數、寫檔', r.radius);
     t.eq('光源：拖曳放開寫檔、方向鍵', JSON.stringify(r.lightMove), JSON.stringify([11, 20]));
@@ -1301,6 +1326,7 @@ run('scene-tool', async t => {
     t.eq('sandbox 用發射點自己那份播、標「自訂」、有丟掉鈕', JSON.stringify(r.defSandbox), JSON.stringify(['p-spark', true, true, true]));
     t.check('物件樹標 ✎', r.defTree.includes('✎'), r.defTree);
     t.check('丟掉自訂：回到用 particle.json', r.defDrop);
+    t.check('複製發射點：保留自訂粒子與位置、選取副本、undo／redo', r.dupEmitter);
     t.check('複製鈕：整筆拷進來', r.defCopy);
     t.eq('跟來源一樣：換粒子不問、丟掉自己那份', JSON.stringify(r.idNoAsk), JSON.stringify([null, false]));
     t.check('改過：換粒子先問', r.idAsk);

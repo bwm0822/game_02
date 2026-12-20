@@ -78,7 +78,7 @@
 
 - 放置面板的「道具」分頁：拿在手上的道具（有 `equip` 的 `CAT_WEAPON`／`CAT_EQUIP`），標手上零件數（`🔥n 💡n`，停用的不算）；點／拖＝放道具實例；左欄物件清單的道具列（👁、右鍵刪除）。道具分頁的「↗ 場景」跳過來（`item:<道具>`）：選第一個放了它的場景的實例，都沒有就放在目前場景（沒選＝第一個）中間。
 - sandbox 畫**直立的 `equip.sprite`**（`scale`／`ox`／`oy`）＋手上的零件，錨點＝握點、零件座標 1:1（遊戲裡零件不乘 `equip.scale`）。做法：分頁的 `instOf()` 把道具實例當 prefab 實例（`prefab`＝`@<道具>`＝`equip.parts` 合成的 prefab，`synPf()`），sandbox 收到 `@item:<道具>`＝那筆的零件＋**最後**墊道具圖（depth −1e4，零件 index 不變，`itemSandboxPf()`；`under` 的粒子補 depth −2e4＝排在道具圖後面，不 local 的 `ItemView` 看零件的 `under` 排到目標底下），所以選取、拖零件、zone、光源把手都沿用 prefab 實例那套；沒有占地方塊、沒有屬性區。
-- 右欄：「道具 `i<n>`」（換道具、位置，立刻寫 scenes.json）＋「手上零件」＝prefab 的零件清單（標題列只有 ＋粒子／＋光源；勾選＝`off`、左鍵選取、右鍵展開表單、↑↓✕、Del／方向鍵）：
+- 右欄：「道具 `i<n>`」（換道具、位置，立刻寫 scenes.json）＋「手上零件」＝prefab 的零件清單（標題列只有 ＋粒子／＋光源；勾選＝`off`、左鍵選取、右鍵選單可展開表單或複製、↑↓✕、Del／方向鍵）：
   - 粒子表單：粒子下拉（含 `[新增]`）／x／y／☐ 後面（`under`）／粒子內容（共用 n 處、另存新 id，同 prefab），沒有深度、狀態。
   - 光源表單：同 prefab 光源零件，沒有狀態。
   - **草稿**＝`@<道具>` 的草稿；`itemEquip()` 照草稿算道具的 equip（沒零件＝拿掉 `parts`）。儲存（`saveDraft()`）一筆寫 item.json（只換 `equip.parts`，其他欄位不動）＋particle.json；寫了 item.json 重開 sandbox。別的分頁改了那個道具的 `equip.parts` 一起問保留／用新的。
@@ -123,6 +123,8 @@
 - 遊戲裡 Tiled 的燈（`com_lamp`）照讀自訂屬性 `dir`／`arc`／`soft`（不能叫 `angle`：Phaser 會直接設到 Container 本身的 angle）；道具手上的光源是 `equip.parts` 的光源零件（同欄位，見 prefab.md），舊的 `com_light` 已刪。shader 另外把「環境光＋燈光」每通道超過起壓點（0.8 跟環境光取大的）的部分柔性壓縮、不超過 1（疊燈不爆白、環境光本身不被壓暗、白天燈自然加不上去）；燈的強度因此固定 `GM.LIGHT`，不再照環境光算（舊的 `GM.LIGHT − 環境光.r`、`regTS`／`UPDATETIME` 重算都拿掉了）。
 
 ## 記號開關（光源、粒子）
+
+- 場景的粒子發射點／光源可在物件清單或畫面右鍵「複製」，完整保留設定與位置（包含 follow、自訂粒子內容、光源擾動），取得新 key 並選取副本，立即寫檔、一筆 undo。Prefab／道具的粒子及光源零件可在零件列右鍵「複製」，或在畫面選取的零件上右鍵「複製零件」，副本加在清單末尾、展開表單並選取（停用的零件只展開表單），沿用草稿、儲存與 undo。
 
 - 工具列「☑ 光源記號」「☑ 粒子記號」（預設勾、記 `tools.scene.lightIcon`／`tools.scene.particleIcon`、送 `icons {light, particle}`，`syncGame()` 一開就送）：沒勾時光色圓點／橘色菱形不畫、畫面上點不到（點擊落到底下的角色／擺設），**選中的那一個例外**（從左欄選）：照樣畫記號（光源連虛線圈＋半徑把手）、能拖、方向鍵、Del，取消選取又藏。只管記號，光照跟粒子照常；👁 藏的照舊什麼都不畫。不寫 scenes.json、不進 undo（`Sandbox._markOn(kind, key)`）。
 

@@ -230,6 +230,15 @@ run('prefab-tool', async t => {
         out.partFlicker.push(draft().parts[3].light.flicker ?? null);
         await sc.setPart('forge', 3, {r: 90, look: 'on'});
         out.setLight = draft().parts[3];
+        doc.querySelector('#right .part[data-part="3"]').dispatchEvent(new win.MouseEvent('contextmenu', {bubbles: true, cancelable: true}));
+        [...doc.querySelectorAll('.ctxmenu button')].find(b => b.textContent === '複製').click();
+        await until(() => sc.S.part === 4);
+        const dupe = JSON.stringify(draft().parts[4]) === JSON.stringify(draft().parts[3]) && sc.pselOf().parts.join() === '4';
+        await sc.undo();
+        const undone = draft().parts.length === 4 && sc.S.part === 3;
+        await sc.redo();
+        out.partDuplicate = dupe && undone && draft().parts.length === 5 && sc.S.part === 4 && sc.pselOf().parts.join() === '4';
+        await sc.undo();
         await sc.movePart('forge', 3, -1);
         out.movePart = [draft().parts.map(p => p.img ?? p.light?.r), sc.S.part];
         await sc.delPart('forge', 2);
@@ -498,8 +507,10 @@ run('prefab-tool', async t => {
         sc.openPart(null);
         await until(() => psNow() === '[]');
         rclick(prow(1));
+        [...doc.querySelectorAll('.ctxmenu button')].find(b => b.textContent === '展開表單')?.click();
         out.openNoSel = [await until(() => sb()._inspect?.part === 1) && psNow(), sc.S.part, doc.querySelectorAll('#right select.mode').length];
         rclick(prow(1));
+        [...doc.querySelectorAll('.ctxmenu button')].find(b => b.textContent === '收起表單')?.click();
         out.openToggle = await until(() => sc.S.part === null) && sc.S.part;
         prow(0).click();
         prow(1).click();
@@ -1058,6 +1069,7 @@ run('prefab-tool', async t => {
     t.check('sandbox 照草稿重建', r.sbDraft);
     t.eq('零件標題列右邊：＋png／＋粒子／＋光源（摺著也在）', JSON.stringify(r.addBtns), JSON.stringify(['＋png', '＋粒子', '＋光源']));
     t.eq('摺著按＋光源：在錨點、沒有 look、自動打開並展開它', JSON.stringify(r.addLight), JSON.stringify([{light: {r: 120, color: '#ffcc88'}}, 3, '▾', 1]));
+    t.check('複製光源零件：草稿保留完整設定、選取副本、undo／redo', r.partDuplicate);
     t.eq('光源零件勾擾動：寫進 light.flicker（預設）、sandbox 的燈跟著；取消勾拿掉', JSON.stringify(r.partFlicker), JSON.stringify([{i: 0.3, r: 0.1, xy: 2, hz: 8}, true, null]));
     t.eq('光源欄位寫進 light、狀態寫在零件上', JSON.stringify(r.setLight), JSON.stringify({light: {r: 90, color: '#ffcc88'}, look: 'on'}));
     t.eq('零件往前：順序換、展開的跟著', JSON.stringify(r.movePart), JSON.stringify([['Barrel', 'Crate', 90, 80], 2]));

@@ -86,6 +86,15 @@ run('item-scene', async t => {
             !doc.querySelector('#right [data-k="addPng"]'), !!doc.querySelector('#right [data-k="addParticle"]'), !!doc.querySelector('#right [data-k="addLight"]')];
         sc.openPart(0);
         out.form = [!!doc.querySelector('#right .partform [data-k="under"]'), !doc.querySelector('#right .partform [data-k="depthNote"]'), !!doc.querySelector('#right .partform [data-k="toScene"]')];
+        doc.querySelector('#right .part[data-part="0"]').dispatchEvent(new win.MouseEvent('contextmenu', {bubbles: true, cancelable: true}));
+        [...doc.querySelectorAll('.ctxmenu button')].find(b => b.textContent === '複製').click();
+        await until(() => sc.S.part === 1);
+        const copiedParts = sc.itemEquip('t-wand').parts;
+        out.dupHand = copiedParts.length === 2 && JSON.stringify(copiedParts[0]) === JSON.stringify(copiedParts[1]) &&
+            sc.pselOf().parts.join() === '1' && (await itDisk('t-wand')).parts.length === 1;
+        await sc.undo();
+        out.dupHand &&= sc.itemEquip('t-wand').parts.length === 1 && sc.S.part === 0;
+        sc.dropDraft();
 
         // 改位置＝@t-wand 的草稿，sandbox 照草稿；儲存寫 item.json 的 equip.parts、一筆 undo
         await sc.setPart('@t-wand', 0, {x: 5});
@@ -212,6 +221,7 @@ run('item-scene', async t => {
     t.eq('木偶拿 t-wand：手上一個粒子', JSON.stringify(r.pup0), '[1]');
     t.eq('右欄：沒有手上下拉、零件清單、只有＋粒子／＋光源', JSON.stringify(r.panel), '[true,1,true,true,true]');
     t.eq('粒子表單：有「後面」、沒有深度、有移到場景', JSON.stringify(r.form), '[true,true,true]');
+    t.check('複製道具粒子零件：位置設定相同、選取副本、草稿 undo', r.dupHand);
     t.eq('改粒子位置＝@t-wand 草稿、出儲存鈕、equip 照草稿', JSON.stringify(r.pDraft), JSON.stringify(['@t-wand', true, '[{"particle":"fire-charge","x":5,"y":-20}]']));
     t.eq('＋光源木偶多一個、停用少一個；sandbox under 粒子排道具圖後面、停用標 off', JSON.stringify(r.pup1), '[2,1,-20000,true]');
     t.eq('儲存：item.json 的 equip.parts（under／off 寫進去）、草稿清掉、一筆 undo', JSON.stringify(r.pSave), JSON.stringify([{sprite: 'sword-bronze',

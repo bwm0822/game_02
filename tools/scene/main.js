@@ -577,8 +577,9 @@ function draftStep(from, to)
 {
     const d = S.draft, u = d[from].pop();
     if (!u) return status('草稿最早的一步了（再往前要先儲存或放棄）');
-    d[to].push({pf: d.pf, ps: d.ps, part: S.part, ad: d.ad});
+    d[to].push({pf: d.pf, ps: d.ps, part: S.part, ad: d.ad, ...('psel' in u && {psel: structuredClone(S.psel)})});
     ({pf: d.pf, ps: d.ps, part: S.part} = u);
+    if ('psel' in u) S.psel = u.psel;
     d.ad = u.ad ?? NO_AD;
     liveThumb();
     refresh();
@@ -732,6 +733,19 @@ function movePart(id, i, d)
     else if (S.part === i + d) S.part = i;
     remapSel(j => (j === i ? i + d : j === i + d ? i : j));
     return editPf(id, pf => {const a = pf.parts; [a[i], a[i + d]] = [a[i + d], a[i]];});
+}
+
+async function dupPart(id, i)
+{
+    const parts = pfOf(id)?.parts;
+    const p = parts?.[i];
+    if (!p?.particle && !p?.light) return;
+    const j = parts.length;
+    const psel = structuredClone(S.psel);
+    await editPf(id, pf => pf.parts.push(structuredClone(p)));
+    S.draft.undo.at(-1).psel = psel;
+    openPart(j);
+    editSel(s => {s.parts = p.off ? [] : [j]; s.boxes = []; s.pts = [];});
 }
 
 // 刪零件（可以好幾個，一筆 undo）
@@ -1322,8 +1336,12 @@ function partsPanel(o)
     return foldSec('right.parts', `${o.item ? '手上零件' : '零件'}（${parts.length}）`, () => [
         ...parts.flatMap((p, i) => [
             h('div', {class: `part${(p.look && p.look !== look) || p.off ? ' off' : ''}${pselOf().parts.includes(i) && !p.off ? ' picked' : ''}`, dataset: {part: i},
-                title: '左鍵：選取（sandbox 外框、拖曳、方向鍵、Del），再點取消，可多選；右鍵：展開／收起表單',
-                onclick: () => togglePartSel(i), oncontextmenu: (e) => {e.preventDefault(); openPart(i === S.part ? null : i);}},
+                title: `左鍵：選取（sandbox 外框、拖曳、方向鍵、Del），再點取消，可多選；右鍵：展開／收起表單${p.particle || p.light ? '、複製' : ''}`,
+                onclick: () => togglePartSel(i), oncontextmenu: (e) => {
+                    const toggle = () => openPart(i === S.part ? null : i);
+                    if (p.particle || p.light) menu(e, [[i === S.part ? '收起表單' : '展開表單', toggle], ['複製', () => dupPart(id, i)]]);
+                    else {e.preventDefault(); toggle();}
+                }},
                 h('input', {type: 'checkbox', checked: !p.off, dataset: {k: `part${i}.on`}, title: '作用：沒勾＝停用（off，遊戲跟 sandbox 都不建，資料留著）',
                     onclick: (e) => e.stopPropagation(), onchange: (e) => setPartOn(id, i, e.target.checked)}),
                 partIcon(p), h('span', {class: 'id'}, partName(p)), p.look && h('span', {class: 'lab'}, p.look),
@@ -1916,6 +1934,17 @@ function addEmitter(id, x, y)
 {
     const key = emKey();
     return editScene(sc => {(sc.particles ??= []).push({key, id, x, y});}, key);
+}
+
+function dupEffect(key)
+{
+    if (!emOf(key) && !lightOf(key)) return Promise.resolve();
+    const list = listOf(key), next = isEm(key) ? emKey() : lightKey();
+    return editScene(sc => {
+        const objects = sc[list], o = objects?.find(x => x.key === key);
+        if (!o || objects.some(x => x.key === next)) return false;
+        objects.push({...structuredClone(o), key: next});
+    }, next);
 }
 
 function setEmitter(key, patch)
@@ -2977,9 +3006,9 @@ function renderTree()
         ...props().map(p => row(p, imgEl(p.img, 20), propName(p), 'id', '',
             (e) => [...(canCut(p) ? [['編輯圖片…', () => cutProp(p.key)]] : []), ...propRenameItems(p), ['組成 prefab…', () => composePrefab(p.key)], ...addToItems(p.key, e), ['刪除', () => deleteObj(p.key)]])),
         ...emitters().map(e => row(e, h('span', null, '🔥'), e.def ? `${e.id} ✎` : e.id, defOf(e) ? 'id' : 'id warn', e.follow && `→ ${followName(e.follow)}`,
-            (ev) => [['組成 prefab…', () => composePrefab(e.key)], ...addToItems(e.key, ev), ...toItemMenu(e.key, ev), ['刪除', () => deleteObj(e.key)]])),
+            (ev) => [['複製', () => dupEffect(e.key)], ['組成 prefab…', () => composePrefab(e.key)], ...addToItems(e.key, ev), ...toItemMenu(e.key, ev), ['刪除', () => deleteObj(e.key)]])),
         ...lights().map(l => row(l, h('span', {title: `光色 ${l.color ?? '#ffcc88'}`}, '💡'), l.key, 'id', l.follow && `→ ${followName(l.follow)}`,
-            (ev) => [['組成 prefab…', () => composePrefab(l.key)], ...addToItems(l.key, ev), ...toItemMenu(l.key, ev), ['刪除', () => deleteObj(l.key)]])),
+            (ev) => [['複製', () => dupEffect(l.key)], ['組成 prefab…', () => composePrefab(l.key)], ...addToItems(l.key, ev), ...toItemMenu(l.key, ev), ['刪除', () => deleteObj(l.key)]])),
     ];
     box.replaceChildren(h('div', {class: 'row2'}, h('span', {class: 'sec grow'}, `物件（${rows.length}）`)),
         ...(rows.length ? rows : [h('div', {class: 'dim'}, '在畫面空地按右鍵放東西')]));
@@ -3305,6 +3334,7 @@ addEventListener('message', (e) => {
         }
         panel.close();
         const items = [];
+        if (emOf(m.key) || lightOf(m.key)) items.push(['複製', () => dupEffect(m.key)]);
         if (canCut(propOf(m.key))) items.push(['編輯圖片…', () => cutProp(m.key)]);
         items.push(...propRenameItems(propOf(m.key)));
         if (m.key && (isProp(m.key) || isEm(m.key) || isLight(m.key))) items.push(['組成 prefab…', () => composePrefab(m.key)], ...addToItems(m.key, at));
@@ -3312,8 +3342,10 @@ addEventListener('message', (e) => {
         // 選取的零件上按右鍵：所有選取的一起移
         if (onPart)
         {
+            const id = instOf(S.pick).prefab, p = pfOf(id).parts[m.part];
             const idxs = selParts().includes(m.part) ? selParts() : [m.part];
             items.unshift([`移到場景（${idxs.length > 1 ? `選取的 ${idxs.length} 個零件` : `零件 ${m.part + 1}`}）`, () => partsToScene(S.pick, idxs)]);
+            if (p.particle || p.light) items.unshift(['複製零件', () => dupPart(id, m.part)]);
         }
         if (m.key) items.push([`刪除 ${roleOf(m.key)?.id ?? m.key}`, () => deleteObj(m.key)]);
         menu(at, items);
