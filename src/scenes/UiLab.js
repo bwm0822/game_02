@@ -396,6 +396,16 @@ export class UiLab extends Scene
         if(c === null) {return null;}
         const i = docKey(h.path) === key ? h.i : 0;
         const n = this._nodes.get(c), cb = this._bounds(c, this._cur, i);
+        if(n.type === 'overlap')
+        {
+            const sameParent = from !== null && up(from) === c;
+            const child = sameParent ? this._nodes.get(from) : null;
+            const dx = sameParent ? (child.offsetX ?? 0) + x - this._press.x0 : x - cb.left;
+            const dy = sameParent ? (child.offsetY ?? 0) + y - this._press.y0 : y - cb.top;
+            const offset = {offsetX:Math.round(dx), offsetY:Math.round(dy)};
+            const index = sameParent ? toArr(from).at(-1) : (n.children ?? []).length;
+            return {to:c, index, offset, box:cb, point:{x,y}};
+        }
         const vert = n.type === 'tabs' || (n.orientation ?? 'x') === 'y';
         const kids = (n.children ?? []).map((_, k) => join(c, `${k}`)).filter(k => k !== from && this._objs.get(k)?.visible);
         let index = (n.children ?? []).length, before = null;
@@ -437,7 +447,7 @@ export class UiLab extends Scene
         const at = this._peek ? null : this._dropAt(x, y, null);
         this._lib = null;
         this._draw();
-        if(at && type) {this._send({ul:'add', type, to:toArr(at.to), index:at.index});}
+        if(at && type) {this._send({ul:'add', type, to:toArr(at.to), index:at.index, offset:at.offset});}
         return !!at;
     }
 
@@ -562,7 +572,7 @@ export class UiLab extends Scene
         else if(this._drag?.at)
         {
             const {from, at} = this._drag;
-            this._send({ul:'move', from:toArr(from), to:toArr(at.to), index:at.index});
+            this._send({ul:'move', from:toArr(from), to:toArr(at.to), index:at.index, offset:at.offset});
         }
         this._rs = this._press = this._drag = null;
         this._draw();
@@ -647,7 +657,8 @@ export class UiLab extends Scene
         if(at)
         {
             rect(at.box, C.DROP, 1);
-            g.lineStyle(4*k, C.DROP, 1).lineBetween(...at.line);
+            if(at.point) {g.fillStyle(C.DROP, 1).fillCircle(at.point.x, at.point.y, 4*k);}
+            else {g.lineStyle(4*k, C.DROP, 1).lineBetween(...at.line);}
         }
     }
 

@@ -70,7 +70,7 @@ export default class UiInv extends UiFrame {
 | `uiframe.js` | `UiFrame` 基底類別 | 寫任何新面板一定 `extends UiFrame` |
 | `uibuild.js`／`uitypes.js` | 照 ui.json 建面板（`buildUi`／`buildTemplate`）、型別怎麼建（規格在 `src/data/uischema.js`） | 面板用 `{ui:'<id>'}` 時自動用；加新節點型別改這兩個＋uischema |
 | `uicomponents.js` | 元件工廠函式集：`Pic`/`Icon`、`uRect`、`uBbc`（BBCode 文字）、`uDes`、`uPanel`/`uLabel`/`uButton`（`UI.BTN.DEF/ITEM/OPTION/CHECK/FOLD/DROP`）、`uBar`/`uProgress`、`uScroll`、`uStorage`、`uGrid`/`uFix`、`uTabs`、`uSlider`/`uDropdown`、`uInput`、`uFold`、`uGroup` | 建立面板內任何 UI 元素，優先用這裡而不要直接呼叫 rexUI API |
-| `uiclass.js` | ⚠️ 不是 UI 類別註冊表，是遊戲物件層級的可互動元件：`Slot`（物品格，含拖曳/右鍵選單/tooltip）、`EquipSlot`、`MatSlot`、`OutputSlot`、`AbilitySlot`、`AbilityItem`/`Ability`、`Effect` | 面板要顯示「物品格/技能格/buff 圖示」時直接 import 使用 |
+| `uiclass.js` | ⚠️ 不是 UI 類別註冊表，是遊戲物件層級的可互動元件：`Slot`（物品格，含拖曳/右鍵選單/tooltip）、`EquipSlot`、`CraftSlot`、`AbilitySlot`、`AbilityItem`/`Ability`、`Effect` | 面板要顯示「物品格/技能格/buff 圖示」時直接 import 使用 |
 | `uibuttons.js`（`UiButtons`） | 通用「垂直選單彈窗」 | 需要「點一下彈出幾個選項按鈕」時 |
 | `uicursor.js`（`UiCursor`） | 自製游標（取代瀏覽器游標），`static icons` 定義各互動狀態對應圖示 | 新增互動類型時在 `static icons` 補一筆 |
 | `uidragged.js`（`UiDragged`） | 拖曳中物品/技能圖示，跟隨滑鼠 | 拖放邏輯核心，由 `DragService` 呼叫 |

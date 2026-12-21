@@ -934,6 +934,37 @@ run('ui-tool', async t => {
         dlg.querySelector('.buttons button[value="ok"]').click();
         await until(() => U.S.ui.panels.lb.children[0].children.length === 8);
         out.dlg = [out.dlg, JSON.stringify(U.S.ui.panels.lb.children[0].children[1])];
+        await U.edit(ui => {
+            ui.panels.lb.children = [{type:'overlap', width:280, height:180, children:[
+                {type:'rect', width:300, height:32, offsetX:-10, offsetY:12},
+                {type:'button', id:'action', text:'製作', width:110, height:42, offsetX:16, offsetY:12},
+                {type:'text', text:'一些需要自動換行並且縮小字級的說明文字', width:96, height:46, offsetX:145, offsetY:12},
+            ]}];
+        });
+        await until(() => L()._nodes.get('0')?.type === 'overlap');
+        const box = L()._bounds('0'), btn = L()._objs.get('0.1'), text = L()._objs.get('0.2');
+        const bounds = () => {
+            const b = btn.getBounds();
+            return [b.left - box.left, b.top - box.top, b.width, b.height].map(Math.round);
+        };
+        out.overlap = [box.width, box.height, ...bounds(), L()._hit(box.left + 20, box.top + 20)];
+        const fits = t => t.canvasText.linesHeight <= t.height && t.canvasText.linesWidth <= t.width;
+        const font = () => parseFloat(btn._text.style.fontSize);
+        const initial = font();
+        btn.setText('Craft every available recipe in this workshop');
+        L()._frame.layout();
+        out.fit = [fits(text), fits(btn._text), font() < initial, ...bounds()];
+        btn.setText('製作');
+        out.fit.push(font() === initial);
+        L()._libDrop('rect', box.left + 42, box.top + 95);
+        await until(() => L()._nodes.get('0.3')?.offsetX === 42);
+        const added = L()._bounds('0.3');
+        out.placed = [added.left - box.left, added.top - box.top];
+        L()._press = {path:'0.3', x0:added.left + 7, y0:added.top + 8};
+        L()._move({worldX:added.left + 28, worldY:added.top + 12, event:{}});
+        L()._up();
+        await until(() => L()._nodes.get('0.3')?.offsetX === 63);
+        out.placed.push(L()._nodes.get('0.3').offsetX, L()._nodes.get('0.3').offsetY);
         for (const o of [...U.S.open]) U.closeDoc(o);
         await until(() => !L()._cur);
         out.none = [await U.addNew('text', [], 'into'), st()];
@@ -953,8 +984,11 @@ run('ui-tool', async t => {
         return out;
     });
     if (lib.ERR) throw new Error(lib.ERR);
-    t.eq('元件 tag：記住、三組、每種一列＋說明、沒有＋、可拖', JSON.stringify(lib.tab), JSON.stringify(['lib', 'lib', '版面,基本,遊戲', 20, '文字（BBCode）', false, true]));
-    t.eq('元件庫分組摺疊、記住', JSON.stringify(lib.fold), '[14,"[\\"遊戲\\"]"]');
+    t.eq('元件 tag：記住、三組、每種一列＋說明、沒有＋、可拖', JSON.stringify(lib.tab), JSON.stringify(['lib', 'lib', '版面,基本,遊戲', 21, '文字（BBCode）', false, true]));
+    t.eq('元件庫分組摺疊、記住', JSON.stringify(lib.fold), '[15,"[\\"遊戲\\"]"]');
+    t.eq('overlap 外框固定、重疊時選到上層按鈕', JSON.stringify(lib.overlap), '[280,180,16,12,110,42,"0.1"]');
+    t.eq('長文與動態按鈕縮字、短文恢復字級，按鈕位置尺寸固定', JSON.stringify(lib.fit), '[true,true,true,16,12,110,42,true]');
+    t.eq('overlap 放入零件和拖曳保留抓取位置', JSON.stringify(lib.placed), '[42,95,63,99]');
     t.eq('元件 tag 不被目前的換種類拉走', JSON.stringify(lib.stay), '["lib","lib"]');
     t.eq('點一下＝元件預覽：選中列、樹不標、右欄元件、置中、選根、資料不動、帶入角色反灰、lab 自動完成、沒有排法', JSON.stringify(lib.peek), '["button",true,false,true,true,"",true,true,true,false]');
     t.eq('試玩值：表單／把手寫進去、不進草稿', JSON.stringify(lib.trySet), '["試玩",77,true]');

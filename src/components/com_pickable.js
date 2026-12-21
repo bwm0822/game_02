@@ -24,6 +24,7 @@ export class COM_Pickable extends Com
     
     _pickupBy(taker)  // 提供給外界操作
     { 
+        if(this.root.canPickup?.()===false) {return;}
         const {emit,send}=this.ctx;
         
         emit(GM.EVT.ONPICKUP, this.content);    // 通知各元件，物品即將被拾取，

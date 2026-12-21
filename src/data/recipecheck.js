@@ -39,6 +39,7 @@ export function checkRecipes(recipes, {items={}, usages={}, local={}, qualities=
 
         const ins = Object.entries(r.in ?? {});
         if(!ins.length) {report('error', where, '缺 in（材料）');}
+        if(ins.length > 6) {report('error', where, '材料最多六種');}
         for(const [iid, n] of ins)
         {
             if(!items[iid]) {report('error', where, `材料 ${iid} 不在 item.json`);}
@@ -69,6 +70,13 @@ export function checkRecipes(recipes, {items={}, usages={}, local={}, qualities=
         else if(!local[`craft.${r.grp}`]) {report('error', where, `grp:${r.grp} 沒有 local.json 的 craft.${r.grp}`);}
 
         for(const k of Object.keys(r)) {if(!KEYS.has(k)) {report('warn', where, `不認識的欄位 ${k}`);}}
+    }
+    for(const [id, usage] of Object.entries(usages))
+    {
+        for(const [fuel, minutes] of Object.entries(usage.fuel ?? {}))
+        {
+            if(!items[fuel] || !posInt(minutes)) {report('error', `usage.json ${id}`, `燃料 ${fuel} 必須是有效道具且燃燒分鐘為正整數`);}
+        }
     }
     return out;
 }

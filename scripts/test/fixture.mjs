@@ -88,7 +88,6 @@ run('fixture', async t => {
     const wp = await t.eval(d => {const w = d.objs().find(o => o.usage === 'well'), g = w.posG; const ps = w.getPts(d.GM.player);
         return [w.stepOn, ps.length > 0, ps.every(p => Math.hypot(p.x - g.x, p.y - g.y) >= 32)];});
     t.eq('井：沒互動點、有格子＝站旁邊（不踩上去）', JSON.stringify(wp), JSON.stringify([false, true, true]));
-    t.check('純裝飾 deco（沒 text）：沒能力、不可互動', m.some(o => o.p === 'deco' && !o.caps && !o.i));
 
     // ---- prefab caps ----
     const pf = await t.eval(async d => {
@@ -101,7 +100,7 @@ run('fixture', async t => {
         const b = mk(Fixture.of('bed'), 't_deco', 987702);
         const out = {
             a: [a.usage, a.caps.join(), !!a.coms.bed, !!a.view.interactive, a.stepOn, a.hasCap('bed')],
-            b: [b.usage, b.caps.length],
+            b: [b.usage, b.caps.length, !!b.view.interactive],
             top: (() => {const u = gs.add.container(0, 0), s = a.view._shape; a.emit(d.GM.REST, u);
                 const r = u.parentContainer === s && s.getIndex(u) === s.list.length - 1; a.setEmpty(); u.destroy(); return r;})(),
             exit: (() => {const e = new (Fixture.of('port'))(gs, p.x, p.y).init_exit({map: 'x', dest: {x: 0, y: 0}}); const pt = e.getPts(p); const r = [Object.keys(e.coms).sort().join(), !!e.view.interactive, e._gid == null, pt.length === 1 && pt[0].x === e.posG.x && pt[0].y === e.posG.y]; e._remove(); return r;})(),
@@ -112,7 +111,7 @@ run('fixture', async t => {
         return out;
     });
     t.eq('prefab usage：type deco＋usage bed＝照 prefab 掛床、可互動、不踩上去', JSON.stringify(pf.a), JSON.stringify(['bed', 'bed', true, true, false, true]));
-    t.eq('prefab 沒寫 usage＝deco（type bed 不算）', JSON.stringify(pf.b), JSON.stringify(['deco', 0]));
+    t.eq('prefab 沒寫 usage＝deco：沒能力、不可互動（type bed 不算）', JSON.stringify(pf.b), JSON.stringify(['deco', 0, false]));
     t.check('床沒被子：睡的人放在 _shape 最上面', pf.top);
     // ---- 能力登記的動作＝CAPS 的 acts；defAct 的先後 ----
     const da = await t.eval(async (d, caps) => {
@@ -159,4 +158,19 @@ run('fixture', async t => {
     t.eq('defAct：沒寫＝ORDER、usage、none、prefab 蓋 usage（兩向）、不認識＝ORDER、鍋子 craft→pickup', JSON.stringify(da.def), JSON.stringify(['drink', 'fill', null, 'fill', null, 'drink', 'craft', 'pickup']));
     t.eq('defAct 不能用時退回 ORDER：門開著＝關門', da.door.join(), 'open_door,close_door');
     t.eq('邊界出口：port 元件、可互動、不登記 gos、踩上去（getPts＝自己那格）', JSON.stringify(pf.exit), JSON.stringify(['port,view', true, true, true]));
+    const pickup = await t.eval(async d => {
+        const {default: Fixture} = await import('/src/items/fixture.js');
+        const gs = d.game.scene.getScene('GameScene'), p = d.GM.player;
+        const go = new (Fixture.of('pot'))(gs, p.x + 96, p.y).init_runtime({id:'pot'});
+        const empty = go.canPickup();
+        go.addManufactureFuel({id:'wood',count:1});
+        const blocked = !go.canPickup();
+        go.emit(d.GM.PICKUP, p);
+        const kept = go.active && go.manufactureState().fuel?.count === 1;
+        go.takeManufacture(6, p);
+        const cleared = go.canPickup();
+        go._remove();
+        return [empty, blocked, kept, cleared];
+    });
+    t.eq('鍋子有燃料不能拾取，清空後可拾取', JSON.stringify(pickup), '[true,true,true,true]');
 });

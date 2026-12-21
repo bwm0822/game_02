@@ -1232,6 +1232,17 @@
     "lab": "材料",
     "grp": "craft"
   },
+  "craft_output": {"lab": "成品", "grp": "craft"},
+  "craft_fuel": {"lab": "燃料", "grp": "craft"},
+  "craft_take_all": {"lab": "全部領取", "grp": "craft"},
+  "craft_progress": {"lab": "進度 {#done}/{#total}", "grp": "craft"},
+  "craft_left": {"lab": "剩 {#n} 分", "grp": "craft"},
+  "craft_wait_fuel": {"lab": "等燃料", "grp": "craft"},
+  "craft_return_mats": {"lab": "請先領回剩餘材料", "grp": "craft"},
+  "craft_clear_output": {"lab": "請先領完其他成品", "grp": "craft"},
+  "craft_burn": {"lab": "🔥 {#n} 分", "grp": "craft"},
+  "craft_fuel_types": {"lab": "可用燃料", "grp": "craft"},
+  "craft_fuel_time": {"lab": "{#item} {#n} 分鐘", "grp": "craft"},
   "craft_tool": {
     "lab": "工具",
     "grp": "craft"

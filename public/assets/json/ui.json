@@ -891,8 +891,8 @@
     },
     "craft": {
       "anchor": "left-top",
-      "width": 560,
-      "height": 460,
+      "width": 540,
+      "height": 670,
       "orientation": "y",
       "space": "FRAME",
       "bg": true,
@@ -910,19 +910,76 @@
               "space": {"item": 5},
               "expand": true,
               "children": [
-                {"type": "text", "id": "where", "align": "left"},
+                {"type": "text", "id": "where", "align": "left", "wrapWidth": 200},
                 {"type": "button", "id": "only", "style": "check", "lab": "craft_only", "click": "onOnly", "align": "left"},
-                {"type": "scroll", "id": "list", "width": 200, "proportion": 1}
+                {"type": "scroll", "id": "list", "width": 200, "bg": "DARK", "proportion": 1}
               ]
             },
             {
               "type": "panel",
+              "id": "craftRight",
               "orientation": "y",
               "space": {"item": 10},
               "expand": true,
               "proportion": 1,
               "children": [
                 {"type": "scroll", "id": "detail", "bg": "DARK", "space": 10, "expand": true, "proportion": 1},
+                {
+                  "type": "panel",
+                  "orientation": "y",
+                  "space": {"item": 3},
+                  "children": [
+                    {"type": "text", "lab": "craft_mats", "align": "left", "wrapWidth": 250},
+                    {"type": "matgrid", "id": "mats", "column": 3, "row": 2, "size": 80, "bg": "CLEAR", "space": {"left": 0, "right": 0, "top": 0, "bottom": 0}}
+                  ]
+                },
+                {
+                  "type": "panel",
+                  "id": "stationRow",
+                  "width": 250,
+                  "children": [
+                    {
+                      "type": "panel",
+                      "id": "fuelBox",
+                      "orientation": "y",
+                      "space": {"item": 3},
+                      "children": [
+                        {"type": "text", "lab": "craft_fuel", "wrapWidth": 80},
+                        {"type": "craftslot", "id": "fuel", "slot": "fuel", "size": 80}
+                      ]
+                    },
+                    {
+                      "type": "panel",
+                      "proportion": 1,
+                      "expand": true,
+                      "children": [
+                        {"type": "spacer"},
+                        {"type": "text", "id": "progress", "fontSize": 18, "wrapWidth": 90},
+                        {"type": "spacer"}
+                      ]
+                    },
+                    {
+                      "type": "panel",
+                      "orientation": "y",
+                      "space": {"item": 3},
+                      "children": [
+                        {"type": "text", "lab": "craft_output", "wrapWidth": 80},
+                        {"type": "craftslot", "id": "output", "slot": "output", "size": 80}
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "type": "panel",
+                  "id": "stationActions",
+                  "space": {"item": 8},
+                  "expand": true,
+                  "children": [
+                    {"type": "button", "id": "cancelJob", "lab": "cancel", "click": "cancelJob"},
+                    {"type": "spacer"},
+                    {"type": "button", "id": "takeAll", "lab": "craft_take_all", "click": "takeAll"}
+                  ]
+                },
                 {
                   "type": "panel",
                   "space": {"item": 10},

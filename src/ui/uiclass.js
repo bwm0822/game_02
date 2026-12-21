@@ -13,6 +13,7 @@ import UiConfirm from './uiconfirm.js'
 import UiMessage from './uimessage.js'
 import DragService from '../services/dragService.js'
 import UiCursor from './uicursor.js'
+import {FUEL_SLOT} from '../systems/manufacture.js'
 
 export class Slot extends Icon
 {
@@ -248,7 +249,7 @@ export class Slot extends Icon
     update(owner,cat)
     {
         owner && (this.owner=owner);
-        cat && (this.cat=cat);  // for MatSlot
+        cat && (this.cat=cat);
         this.setSlot(this.content);
         const fit = this.capacity==-1 || this._i<this.capacity;
         this.setEnable(fit&&this._filter);
@@ -441,42 +442,50 @@ export class EquipSlot extends Slot
 
 }
 
-export class MatSlot extends Slot
+// 製作面板的格子：內容由面板 display() 給；owner＝工作站（隨手做＝null，只能看）
+//  hint＝hover 時物品資訊下面多的一段（燃料格：可用燃料，空格也顯示）
+export class CraftSlot extends Slot
 {
-    constructor(scene, w, h, i, config)
+    get content() {return this._value;}
+    set content(value) {this._value = value; this.setSlot(value);}
+    get deferredDrag() {return true;}
+    get mode_Trade() {return false;}
+    get mode_Steal() {return false;}
+    get trading() {return false;}
+    get dropable() {return this.i === FUEL_SLOT;}
+    get isValid() {return this.dropable && UiDragged.on && !UiDragged.obj.deferredSource && UiDragged.owner === GM.player && !!this.owner?.canManufactureFuel(UiDragged.obj.content?.id);}
+
+    // pick＝可以拿走／放入，dim＝變暗
+    display(item, pick, dim=!pick)
     {
-        const {onset,...cfg}=config
-        super(scene, w, h, i, cfg);
-        this.onset = onset;
+        this.content = item ? {...item} : null;
+        this.setEnable(!dim);
+        this._on = pick;
+        return this;
     }
 
-    get cat() {return this._cat;}
-    set cat(cat) {this._cat=cat;}
-
-    // get, set 都要 assign 才會正常 work
-    get content() {return super.content;}
-    set content(value) {super.content=value; this.onset?.();}
-
-    rightButtonDown() {}
-}
-
-export class OutputSlot extends Slot
-{
-    constructor(scene, w, h, config={})
+    // 不能拿的格子也看得到物品資訊
+    over()
     {
-        const {onset,...cfg}=config
-        super(scene, w, h, -1, cfg);
-        this.onset = onset;
+        if(Ui.mode !== UI.MODE.NORMAL) {return;}
+        if(this.dropable && UiDragged.isSlot) {super.over(); return;}
+        if((this.isEmpty && !this.hint) || UiDragged.isAbility) {return;}
+        this.setBgColor(GM.COLOR.SLOT_OVER);
+        Ui.delayCall(()=>{UiInfo.show(UI.INFO.SLOT, this);});
     }
 
-    get dropable() {return false;}
-    get capacity() {return -1; }
+    out() {super.out(false);}
 
-    // get, set 都要 assign 才會正常 work
-    get content() {return this.owner?.output;}
-    set content(value) {this.owner.output=value; this.setSlot(value); this.onset?.();}
+    takeDragged(slot)
+    {
+        if(slot.owner !== GM.player || slot.isEquip) {return false;}
+        return this.owner.takeManufacture(this.i, GM.player, slot.i) > 0;
+    }
 
-    empty() {this.content={id:this.content.id,count:0};}
+    acceptDragged(from)
+    {
+        return this.isValid && this.owner.addManufactureFuel(from.content);
+    }
 
     rightButtonDown() {}
 }

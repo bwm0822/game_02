@@ -9,7 +9,8 @@
     "caps": ["storage", "lock"]
   },
   "stove": {
-    "caps": ["manu"]
+    "caps": ["manu"],
+    "fuel": {"wood": 20, "charcoal": 40, "ore-coal": 60}
   },
   "pot": {
     "caps": ["manu", "lamp", "pickable"],
@@ -25,7 +26,8 @@
     "caps": ["manu"]
   },
   "forge": {
-    "caps": ["manu"]
+    "caps": ["manu"],
+    "fuel": {"wood": 20, "charcoal": 40, "ore-coal": 60}
   },
   "alchemy": {
     "caps": ["manu"]

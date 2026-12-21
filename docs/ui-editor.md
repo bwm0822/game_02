@@ -24,7 +24,9 @@ UI 面板的**版面**寫在 `public/assets/json/ui.json`（手寫來源檔，�
 }
 ```
 
-- **排版模型＝rexUI Sizer 巢狀樹**（不是絕對座標）：容器 `panel` 有 `orientation`（x／y）、`space`、`bg`、`width`／`height`（最小尺寸）；每個節點可寫「在父層裡怎麼排」的 `align`／`expand`／`proportion`／`padding`／`offsetX`／`offsetY`（`EXT_KEYS`）。
+- **排版模型**採用 rexUI Sizer 巢狀樹。`panel` 用 `orientation`（x／y）自動排列，`width`／`height` 設定最小尺寸。子節點可用 `align`／`expand`／`proportion`／`padding`／`offsetX`／`offsetY`（`EXT_KEYS`）設定在父層裡的排法。
+- **自由定位**用 `overlap`。子節點預設 `align: "left-top"`、`expand: false`，`offsetX`／`offsetY` 為距左上角的像素數。子節點可重疊、超出外框，外框不會被內容撐大。在預覽內拖移可調整偏移量，同一容器內拖移會保留疊放順序。
+- **文字框與按鈕**可指定 `width` 和 `height`。有寬度時文字在框內換行，有高度時放不下會縮字。呼叫 `setText()` 更換內容時重新從原字級計算。
 - **面板根節點**（`panels.<id>`）沒有 `type`：`anchor`＝`<left|center|right>-<top|center|bottom>` 貼畫面邊（同時當 origin），`x`／`y` 再偏移；`bg:true`＝`UiFrame.addBg()` 的面板預設底（可互動、滑過 `clearpath`），也可寫 `UI.BG` 名字（＝預設底色 `GM.COLOR.PRIMARY`＋那個樣式，如 `BORDER_DARK` 只有框線）。`register`／`setCamera` 這些行為留在程式。
 - **遮罩 `cover`**（只能寫在面板根節點，2026-12-11 從 JS 搬過來）：沒寫＝沒遮罩；`true`＝全預設；物件 `{alpha?, touchClose?}` 只寫跟預設（`COVER_DEF`＝`{alpha:0, touchClose:true}`）不同的。`UiFrame.genCon()` 照它包一層全螢幕 rect（`touchClose`＝點遮罩呼叫 `close()`）。面板用了 `{ui:'<id>'}` 就**只看 ui.json**，JS 傳的 `cover` 忽略（檢查會警告）；沒用 ui.json 的舊面板照舊在 JS 寫。有遮罩的面板 `visible` 一直是 true（藏的是 `_con`），開沒開要看 `isOpen`。關面板：`top` 的 ✕、`cover.touchClose`、`button` 寫 `"click": "close"`。
 - **樣式寫名字**：`space`／`padding` 可以是數字、`UI.SPACE` 的名字（可帶 `.`，如 `LRTBI.p5`）或物件（`{"$": "LRTB_5", "item": 5}`＝拿名字（或數字＝四邊）當底再蓋）；數字＝只有四邊（rexUI 規則，item 不吃）；**沒寫的 key 用 schema 的預設**（`params.<欄>.def`，物件或 `(節點)=>物件`；有寫的疊上去：scroll／tabs 捲動頁四邊 5、matgrid 四邊＋column／row 5、tabs 的 `tabSpace` 見 tabs，其他 0），`keys`＝這個元件吃的 key（表單一格一個、`uicheck` 對自己寫的多餘 key 警告、名字帶來的不算），解析是 `uischema.js` 的 `spaceOwn()`／`resolveSpace()`（遊戲 `uibuild.js` 跟工具共用）；`bg` 是 `UI.BG` 的名字。常數還在 `setting.js`，全部面板搬完才把表搬成資料（`styles`，資料只寫名字所以 ui.json 不用改）。
@@ -38,24 +40,25 @@ UI 面板的**版面**寫在 `public/assets/json/ui.json`（手寫來源檔，�
 | type | 是什麼 | 主要參數 |
 |---|---|---|
 | `panel` | `uPanel`（Sizer），容器 | orientation／space／bg／width／height |
+| `overlap` | OverlapSizer，自由定位容器，預設 240×160 | width／height／bg |
 | `list` | 容器，項目照樣板重建（`fill()`） | 同 panel＋`item`（樣板 id） |
 | `custom` | 空 Sizer 佔位格，程式自己往裡面塞（技能樹、小地圖這種畫布） | width／height |
-| `text` | `uBbc` | lab／text／fontSize／color／wrapWidth／images（bbcode `[img]`，沒寫寬高＝`GM.FONT_SIZE`） |
+| `text` | `uBbc` | lab／text／width／height／fontSize／color／wrapWidth／images（bbcode `[img]`，沒寫寬高＝`GM.FONT_SIZE`） |
 | `rect` | `uRect`（空白、色塊） | width／height／bg |
 | `top` | `uTop` 標題列＋關閉鈕（`frame.close()`），預設 `expand`、`key:'top'` | lab／text |
 | `storage` | `uStorage` 捲動格子（格子由程式 `init()` 填） | column／row／slotSize |
 | `equip` | `EquipSlot` | slot（owner.equips 索引）／cat（`GM.CAT` 名字用 `|` 連；表單是下拉勾選：只列單一 bit 的名字（不列 ALL／ARMOR）、照宣告順序接、清單外的名字保留標 ⚠、全不勾＝刪欄位＋檢查警告「放不進任何東西」、同一次打開連續勾＝一步 undo）／size |
 | `doll` | `Doll` 紙娃娃 | width／height |
 | `pic` | `Pic` 圖框（頭像，程式 `setIcon()`），沒寫寬高＝`GM.PORTRAITS_W/H` | width／height／bg |
-| `button` | `uButton`；`click`＝按下時呼叫面板的哪個方法（帶 btn，如 `close`、`confirm`、`_option`，沒有那個方法 dlog 警告）；符號鈕寫 `icon`（不進翻譯）；`style`＝`UI.BTN` 的值（`itm`＝清單項目）；沒 icon 也沒字＝空字（樣板用，程式 `setText()`）；`bg`＝`UI.BG` 名字（hover 回復成它的顏色／alpha）；`on:"down"`＝按下就觸發（右鍵選單，避免放開右鍵誤按）；`fontSize`＝文字跟文字圖示的字級（如 misc 的 🗺️） | lab／text／icon／fontSize／click／style／bg／on |
+| `button` | `uButton`；`click`＝按下時呼叫面板的哪個方法（帶 btn，如 `close`、`confirm`、`_option`，沒有那個方法 dlog 警告）；符號鈕寫 `icon`（不進翻譯）；`style`＝`UI.BTN` 的值（`itm`＝清單項目）；沒 icon 也沒字＝空字（樣板用，程式 `setText()`）；`bg`＝`UI.BG` 名字（hover 回復成它的顏色／alpha）；`on:"down"`＝按下就觸發（右鍵選單，避免放開右鍵誤按）；`fontSize`＝文字跟文字圖示的字級（如 misc 的 🗺️） | lab／text／width／height／icon／fontSize／click／style／bg／on |
 | `spacer` | rexUI `addSpace()` 的彈性空白，預設 `proportion:1` | — |
 | `slider` | `uSlider`（數值滑桿，程式 `setRange()`／`value`），預設 `expand` | width |
 | `tabs` | `uTabs`＋捲動頁 `uScroll`（`getElement('panel')`；**children＝頁**（2026-12-13）：一個 child 一頁，child 的 `id` 對分頁鈕的 `name`，建好只顯示第一頁＋第一顆鈕選中，點分頁鈕＝先只顯示那一頁再呼叫 `click`，程式切頁用 `tabs.pickPage(name)`（`pickPage(name, false)`＝只換顯示＋鈕畫成選中、不呼叫 click），頁裡的節點照樣 `$()` 拿；沒有 children＝照舊由程式放內容；`page:"sizer"`＝改成空的直排 Sizer、程式自己放頁面，`fill:"yes"`＝頁面跟著 tabs 撐開，tabs 自己要寫 `proportion`）；`tabs`＝分頁按鈕 `[{text|lab, name}]`（`text` 原樣、不進翻譯，`lab`＝local.json key）、`side`＝按鈕在哪邊、`click`＝按分頁呼叫面板方法（帶 btn）、width／height／bg／space＝頁面（`page:"sizer"` 的 space 預設 0、捲動頁預設四邊 5；選中的分頁鈕照抄 bg 的填色／透明度／框線、圓角維持分頁形狀，沒寫 bg＝透明；沒選中的透明；tabs 本身沒有底）、`slider:"auto"`＝不能捲時藏捲軸；`tabSpace`＝tabs 外框（2026-12-13）`{left,right,top,bottom,item,gap,offset}`，沒寫的 key 照預設 10／10／10／10／10／0／0：四邊照傳、`item`＝鈕跟鈕之間（`<side>Button`）、`gap`＝鈕那排跟內容頁之間（左／右側＝`column`、上／下側＝`row`，只加在鈕那一邊）、`offset`＝第一顆鈕往後推（`<side>ButtonsOffset`）；分頁鈕自己的 padding 10／圓角 20 寫死；`tabs.init()` 預設點 `side` 那排第一個 | tabs／side／click／width／height／bg／space／tabSpace／slider |
 | `progress` | `uProgress` 進度條（`setValue(cur, max)`）；`color`＝`GM.COLOR` 名字 | width／height／color |
 | `abslot` | `AbilitySlot` 技能快捷格 | slot（技能欄索引）／size（預設 50） |
 | `scroll` | `uScroll` 捲動框（項目程式 `addItem()`／`clearAll()`、`mouseWheel()`），預設 `expand`；bg 沒寫＝`BORDER` | width／height／bg／space／slider／scrollMode（`y`｜`x`｜`both`）／content（`sizer`＝一排項目｜`container`＝自由擺放，程式自己 `setContentSize`） |
-| `matgrid` | `uGrid`＋`MatSlot` 材料格（column×row 格）；`change`＝格子內容變了呼叫面板方法 | column／row／size（80）／bg／space／change |
-| `output` | `OutputSlot` 成品格；`change` 同上 | size（80）／change |
+| `matgrid` | `uGrid`＋`CraftSlot` 材料格（column×row 格），內容由面板 `slot.display()` 給 | column／row／size（80）／bg／space |
+| `craftslot` | 單一個 `CraftSlot`；`slot`＝`output` 成品格／`fuel` 燃料格 | slot／size（80） |
 | `fix` | `uFix`（rexUI FixWidthSizer，排滿 width 自動換行），項目由程式 `add()`；`lineAlign`＝每行怎麼對齊 | width／lineAlign／space／bg |
 
 加新型別：`uischema.js` 加規格（連 `des` 一句說明、`init` 起手值）、`GROUPS` 歸到一組、`uitypes.js` 的 `MAKE` 加一個建法。帶行為的元件（`Slot` 之類）整個當一種葉子，不拆。
@@ -139,7 +142,7 @@ export default class UiInv extends UiFrame
 
 ## 8. 沒做的（定案時排除）
 
-資料綁定（`bind:"owner.gold"`）、絕對座標排版、間距在畫面上拉、遊戲執行中熱重載 ui.json、mod 覆寫 UI。要做 mod 時再在 B1（id 查節點）上面疊綁定。
+資料綁定（`bind:"owner.gold"`）、間距在畫面上拉、遊戲執行中熱重載 ui.json、mod 覆寫 UI。要做 mod 時再在 B1（id 查節點）上面疊綁定。
 
 ## 測試
 

@@ -11,6 +11,7 @@ const ITEM_DES = {item:'子節點之間的間距'};
 const W = (def, des = '寬；沒寫＝元件預設或照內容撐開') => ({type:'num', def, des});
 const H = (def, des = '高；沒寫＝元件預設或照內容撐開') => ({type:'num', def, des});
 const SIZE = {width:W(), height:H()};
+const TEXT_SIZE = {width:W(undefined, '固定寬度，文字超出時換行'), height:H(undefined, '固定高度，文字放不下時縮小字級')};
 const BG = (des = '背景樣式（UI.BG 名字），沒寫＝沒背景') => ({type:'bg', des});
 const CLICK = (des = '點了呼叫的面板方法名') => ({type:'str', des});
 const ORIENT = {type:'enum', values:['x', 'y'], def:'x', des:'子節點排列方向：x＝橫排、y＝直排'};
@@ -21,9 +22,11 @@ const SLIDER = {type:'enum', values:['show', 'auto'], def:'show', des:'捲軸：
 export const SCHEMA =
 {
     panel:   {kids:true, params:PANEL, des:'容器，子節點照方向排', init:{orientation:'x', bg:'BORDER', width:60, height:40, children:[]}},
+    overlap: {kids:true, params:{width:W(240, '固定寬度'), height:H(160, '固定高度'), bg:BG()},
+              des:'自由定位，子節點從左上角偏移，可重疊', init:{width:240, height:160, bg:'BORDER', children:[]}},
     list:    {params:{...PANEL, item:{type:'template', des:'每一列用的樣板'}}, des:'程式照樣板一列一列填', init:{orientation:'y', bg:'BORDER', width:60, height:40}},
     custom:  {params:{...SIZE, orientation:ORIENT}, des:'空位，內容由程式放', init:{width:60, height:40}},
-    text:    {params:{...TEXT, fontSize:{type:'num', des:'字級；沒寫＝遊戲預設字級'}, color:{type:'str', des:'字色（CSS 色碼，如 #fff）'},
+    text:    {params:{...TEXT, ...TEXT_SIZE, fontSize:{type:'num', des:'字級；沒寫＝遊戲預設字級'}, color:{type:'str', des:'字色（CSS 色碼，如 #fff）'},
                 wrapWidth:{type:'num', des:'超過這個寬度就逐字換行'}, images:{type:'json', des:'BBCode [img] 用到的圖'}}, des:'文字（BBCode）', init:{text:'文字'}},
     rect:    {params:{...SIZE, bg:BG()}, des:'色塊／框', init:{width:50, height:50, bg:'SLOT'}},
     top:     {params:TEXT, ext:{padding:{left:0, right:0}, expand:true, key:'top'}, des:'標題列＋關閉鈕', init:{text:'標題'}},
@@ -31,7 +34,7 @@ export const SCHEMA =
     equip:   {params:{slot:{type:'num', des:'裝備欄編號'}, cat:{type:'cat', des:'能放哪些道具分類'}, size:{type:'num', des:'格子邊長；沒寫＝一般格子大小'}}, des:'裝備格', init:{cat:'WEAPON'}},
     doll:    {params:{width:W(undefined, '寬；沒寫＝一般格子大小'), height:H(undefined, '高；沒寫＝一般格子大小'), bg:BG()}, des:'角色紙娃娃', init:{bg:'SLOT'}},
     pic:     {params:{width:W(undefined, '寬；沒寫＝頭像大小'), height:H(undefined, '高；沒寫＝頭像大小'), bg:BG()}, des:'圖片框（頭像）', init:{bg:'SLOT'}},
-    button:  {params:{...TEXT, icon:{type:'str', des:'圖示：texture key 或文字'}, fontSize:{type:'num', des:'字級（文字跟文字圖示）；沒寫＝遊戲預設字級'}, click:CLICK(),
+    button:  {params:{...TEXT, ...TEXT_SIZE, icon:{type:'str', des:'圖示：texture key 或文字'}, fontSize:{type:'num', des:'字級（文字跟文字圖示）；沒寫＝遊戲預設字級'}, click:CLICK(),
                 style:{type:'enum', values:['def', 'itm', 'option', 'check', 'fold', 'drop'], def:'def',
                        des:'外觀：def＝圓角底、itm＝道具列（hover 才有底）、option＝選單列、check＝前面 ☐☑、fold＝後面 ▸▾、drop＝下拉'},
                 bg:BG(), on:{type:'enum', values:['up', 'down'], def:'up', des:'up＝放開才觸發、down＝按下就觸發'}}, des:'按鈕，click＝呼叫面板方法', init:{text:'按鈕'}},
@@ -58,18 +61,17 @@ export const SCHEMA =
                 content:{type:'enum', values:['sizer', 'container'], def:'sizer', des:'sizer＝子節點自動排、container＝程式自己擺位置'},
              }, ext:{expand:true}},
     matgrid: {params:{column:{type:'num', def:3, des:'欄數'}, row:{type:'num', def:3, des:'列數'}, size:{type:'num', def:80, des:'格子邊長'}, bg:BG(),
-                space:SP([...SIDES, 'column', 'row'], {...SIDES5, column:5, row:5}, '內距＋格子間距', {column:'格子之間的左右間距', row:'格子之間的上下間距'}),
-                change:CLICK('材料放進或拿走時呼叫的面板方法名')}, ext:{key:'grid'}, des:'製作材料格子'},
-    output:  {params:{size:{type:'num', def:80, des:'格子邊長'}, change:CLICK('成品格有變動時呼叫的面板方法名')}, des:'製作成品格'},
+                space:SP([...SIDES, 'column', 'row'], {...SIDES5, column:5, row:5}, '內距＋格子間距', {column:'格子之間的左右間距', row:'格子之間的上下間距'})}, ext:{key:'grid'}, des:'製作材料格子'},
+    craftslot:{params:{slot:{type:'enum', values:['output', 'fuel'], def:'output', des:'output＝成品格、fuel＝燃料格'}, size:{type:'num', def:80, des:'格子邊長'}}, des:'製作的成品／燃料格'},
     fix:     {params:{width:W(undefined, '寬度，超過就換行'), lineAlign:{type:'enum', values:['left', 'center', 'right', 'justify'], def:'left', des:'每一行怎麼對齊'},
                 space:SP([...SIDES, 'item', 'line'], {}, '內距＋間距', {item:'同一行裡的間距', line:'行與行之間的間距'}), bg:BG()}, des:'自動換行排列（效果列）', init:{width:100, bg:'BORDER'}},
 };
 
 // 元件庫的分組（介面分頁的元件 tag、新增節點下拉）
 export const GROUPS = [
-    ['版面', ['panel', 'list', 'custom', 'scroll', 'fix', 'spacer', 'tabs']],
+    ['版面', ['panel', 'overlap', 'list', 'custom', 'scroll', 'fix', 'spacer', 'tabs']],
     ['基本', ['text', 'button', 'rect', 'pic', 'top', 'slider', 'progress']],
-    ['遊戲', ['storage', 'equip', 'doll', 'abslot', 'matgrid', 'output']],
+    ['遊戲', ['storage', 'equip', 'doll', 'abslot', 'matgrid', 'craftslot']],
 ];
 
 // 新節點：type＋起手值（複本）

@@ -294,6 +294,22 @@ run('uibuild', async t => {
         out.page2 = [...v(), hits.length, btns[0]._bg.isFilled];
         p.destroy();
         delete d.DB._uiDB.panels.__p;
+        d.DB._uiDB.panels.__free = {children: [
+            {type:'overlap', id:'box', width:180, height:100, children:[
+                {type:'overlap', width:120, height:50, offsetX:14, offsetY:22, children:[
+                    {type:'button', id:'ok', icon:'✓', text:'完成', fontSize:42, click:'accept', offsetX:7, offsetY:5, width:84, height:30},
+                ]},
+                {type:'button', id:'icon', icon:'✕', width:24, height:24, offsetX:150},
+            ]},
+        ]};
+        const free = new UiFrame(scene, {ui:'__free'}, '__free');
+        free.accept = button => {out.clicked = button === free.$('ok');};
+        free.layout();
+        const origin = free.$('box').getBounds(), ok = free.$('ok'), icon = free.$('icon');
+        ok.emit('pointerup');
+        out.free = [ok.left - origin.left, ok.top - origin.top, ok.width, ok.height, icon.width, icon.height].map(Math.round);
+        free.destroy();
+        delete d.DB._uiDB.panels.__free;
         return out;
     });
     t.eq('tabs 的頁：建好只顯示第一頁、第一顆鈕選中、id 查得到頁裡的節點', JSON.stringify(r.page0), '[true,false,true,false,true]');
@@ -313,4 +329,6 @@ run('uibuild', async t => {
     t.eq('list fill 照樣板建', JSON.stringify(r.rows), '["甲","乙","丙"]');
     t.eq('再 fill 清掉舊的', r.rows2, 1);
     t.eq('need 缺的 id', JSON.stringify(r.missing), '["nope"]');
+    t.eq('巢狀 overlap 的座標累加，含圖示的按鈕維持大小', JSON.stringify(r.free), '[21,27,84,30,24,24]');
+    t.check('巢狀 overlap 可透過 id 找到按鈕並觸發面板方法', r.clicked);
 });

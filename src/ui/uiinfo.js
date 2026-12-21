@@ -176,6 +176,16 @@ export default class UiInfo extends UiFrame
         return this;
     }
 
+    addHint(elm, div=false)
+    {
+        if(elm.hint)
+        {
+            div && ui.uDiv.call(this,this.scene);
+            ui.uDes.call(this,this.scene,{text:elm.hint,color:GM.COLOR.LIGHTGRAY},300);
+        }
+        return this;
+    }
+
     addText(text)
     {
         ui.uBbc.call(this,this.scene,{text:text,ext:{align:'center'}});
@@ -216,6 +226,7 @@ export default class UiInfo extends UiFrame
             .addEffs(elm)
             .addDes(elm)
             .addGold(elm)
+            .addHint(elm, true)
             .setW(WIDTH)
     }
 
@@ -240,7 +251,8 @@ export default class UiInfo extends UiFrame
         switch(style)
         {
             case UI.INFO.SLOT:
-                if(typeof elm.dat === 'object') {this.ifSlot(elm);}
+                if(elm.hint && !elm.dat) {this.addHint(elm).setW(0);}
+                else if(typeof elm.dat === 'object') {this.ifSlot(elm);}
                 // else {this.addText(elm.dat.des(),{align:'center'});}
                 else {this.addText(elm.dat,{align:'center'});}
                 break;

@@ -319,14 +319,14 @@ addEventListener('message', (e) => {
         const r = frame.getBoundingClientRect();
         nodeMenu({clientX: r.left + m.x, clientY: r.top + m.y}, m.path);
     }
-    else if (m.ul === 'move') moveTo(m.from, m.to, m.index);
-    else if (m.ul === 'add') addAt(m.type, m.to, m.index);
+    else if (m.ul === 'move') moveTo(m.from, m.to, m.index, m.offset);
+    else if (m.ul === 'add') addAt(m.type, m.to, m.index, m.offset);
     else if (m.ul === 'size') setSize(m.path, m.size);
     else if (m.ul === 'dbl') {adoptCur(m.id); editText(m.path);}
 });
 
 // 畫面上拖曳：from 搬進 to（容器）的第 index 個前面（index 是搬之前的索引；超過＝最後）
-async function moveTo(from, to, index)
+async function moveTo(from, to, index, offset)
 {
     if (isDocRoot(from) || preKey(from) !== preKey(to)) {status('面板跟樣板之間不能搬'); return;}
     let newPath = null;
@@ -334,7 +334,18 @@ async function moveTo(from, to, index)
         const {doc, p, pre} = loc(ui, from), src = nodeAt(doc, p), parent = nodeAt(doc, loc(ui, to).p);
         if (!src || !parent) return false;
         const before = parent.children?.[index] ?? null;
-        if (before === src) return false;
+        if (before === src) {
+            if (!offset) return false;
+            Object.assign(src, offset);
+            newPath = from;
+            return;
+        }
+        if (offset) {
+            delete src.align;
+            delete src.padding;
+            delete src.expand;
+            Object.assign(src, offset);
+        }
         const sp = parentOf(doc, p);
         sp.children.splice(p.at(-1), 1);
         if (!sp.children.length && sp !== parent) delete sp.children;
@@ -581,8 +592,8 @@ function renderList()
 const LIB_MIME = 'application/x-uinode';
 const KEY_LIBFOLD = 'tools.ui.libFold';
 const LIBFOLD = new Set((() => {try {return JSON.parse(localStorage.getItem(KEY_LIBFOLD)) ?? [];} catch {return [];}})());
-const ICON = {panel: '▭', list: '☰', custom: '◌', scroll: '⇕', fix: '⤶', spacer: '↔', tabs: '⊤', text: 'T', button: '⏺', rect: '■', pic: '▣', top: '▔',
-              slider: '⊸', progress: '▰', storage: '⊞', equip: '⛨', doll: '☺', abslot: '✦', matgrid: '⊡', output: '⇨'};
+const ICON = {panel: '▭', overlap: '⧉', list: '☰', custom: '◌', scroll: '⇕', fix: '⤶', spacer: '↔', tabs: '⊤', text: 'T', button: '⏺', rect: '■', pic: '▣', top: '▔',
+              slider: '⊸', progress: '▰', storage: '⊞', equip: '⛨', doll: '☺', abslot: '✦', matgrid: '⊡', craftslot: '⇨'};
 function libRows()
 {
     const fold = (g) => {
@@ -1034,10 +1045,11 @@ async function addNode(path)
 }
 
 // 新節點（起手值＋元件預覽調過的試玩值）放到 path 的 into／before／after，選中它
-async function addNew(type, path, where)
+async function addNew(type, path, where, offset)
 {
     if (!S.sel || !SCHEMA[type]) {status('先打開一個面板或樣板'); return false;}
     const node = structuredClone(trial(type));
+    if (offset) Object.assign(node, offset);
     let newPath = null;
     const ok = await edit(ui => {
         const {doc: d, p: lp, pre} = loc(ui, path), tgt = d && nodeAt(d, lp);
@@ -1051,11 +1063,11 @@ async function addNew(type, path, where)
 }
 
 // 預覽拖進來：放進容器 to 的第 index 個前面（超過＝最後）
-function addAt(type, to, index)
+function addAt(type, to, index, offset)
 {
     const n = nodeIn(S.ui, to);
     if (!n) return false;
-    return index < (n.children?.length ?? 0) ? addNew(type, [...to, index], 'before') : addNew(type, to, 'into');
+    return index < (n.children?.length ?? 0) ? addNew(type, [...to, index], 'before', offset) : addNew(type, to, 'into', offset);
 }
 
 async function wrapNode(path)
@@ -1394,6 +1406,12 @@ function renderForm()
     const root = isRoot(S.path);
     const inTpl = S.path.includes(TPL);
     const params = root ? ROOT : SCHEMA[n.type]?.params ?? {};
+    const inOverlap = L.p.length > 0 && parentOf(L.doc, L.p)?.type === 'overlap';
+    const layoutFields = inOverlap ? {
+        align: {...EXT.align, def:'left-top'}, expand: EXT.expand, padding: EXT.padding,
+        offsetX: EXT.offsetX, offsetY: EXT.offsetY,
+    } : EXT;
+    const expandDefault = inOverlap ? false : SCHEMA[n.type]?.ext?.expand;
     const row = (k, el, hint) => h('tr', null, h('td', {class: 'k', title: hint ?? ''}, k), h('td', null, el));
     const spaceOr = (k, spec) => spec.type === 'space' ? spaceRow(k, spec, n, (x, merge) => setField(k, x, merge), renderForm) : null;
     const idInp = h('input', {type: 'text', value: n.id ?? '', placeholder: '程式用 this.$(id) 查', onchange: (e) => {
@@ -1424,9 +1442,9 @@ function renderForm()
             !root && row('id', idInp, '程式用 this.$(id) 拿這個元件'),
             Object.entries(params).map(([k, spec]) => spaceOr(k, spec) ?? row(k, field(k, spec, n), spec.des))),
         !root && h('div', {class: 'sec'}, '在父層裡怎麼排'),
-        !root && h('table', null, Object.entries(EXT).map(([k, spec]) => spaceOr(k, spec) ?? row(k, spec.type === 'bool'
+        !root && h('table', null, Object.entries(layoutFields).map(([k, spec]) => spaceOr(k, spec) ?? row(k, spec.type === 'bool'
             ? h('select', {onchange: (e) => setField(k, e.target.value === '' ? undefined : e.target.value === 'true')},
-                h('option', {value: ''}, `（${SCHEMA[n.type]?.ext?.[k] !== undefined ? JSON.stringify(SCHEMA[n.type].ext[k]) : '預設'}）`),
+                h('option', {value: ''}, `（${expandDefault ?? '預設'}）`),
                 h('option', {value: 'true', selected: n[k] === true}, 'true'),
                 h('option', {value: 'false', selected: n[k] === false}, 'false'))
             : field(k, spec, n), spec.des))),

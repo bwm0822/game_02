@@ -3770,6 +3770,18 @@
       "r": "mt"
     }
   },
+  "ui.craft_output": {"成品": {"t": "Output", "r": "mt"}},
+  "ui.craft_fuel": {"燃料": {"t": "Fuel", "r": "mt"}},
+  "ui.craft_take_all": {"全部領取": {"t": "Take all", "r": "mt"}},
+  "ui.craft_progress": {"進度 {#done}/{#total}": {"t": "Done {#done}/{#total}", "r": "mt"}},
+  "ui.craft_left": {"剩 {#n} 分": {"t": "{#n} min", "r": "mt"}},
+  "ui.craft_wait_fuel": {"等燃料": {"t": "Needs fuel", "r": "mt"}},
+  "ui.craft_return_mats": {"請先領回剩餘材料": {"t": "Collect remaining materials first", "r": "mt"}},
+  "ui.craft_clear_output": {"請先領完其他成品": {"t": "Collect existing output first", "r": "mt"}},
+  "ui.craft_burn": {"🔥 {#n} 分": {"t": "🔥 {#n} min", "r": "mt"}},
+  "ui.craft_fuel_types": {"可用燃料": {"t": "Usable fuel", "r": "mt"}},
+  "ui.craft_fuel_time": {"{#item} {#n} 分鐘": {"t": "{#item} {#n} min", "r": "mt"}},
+  "item.charcoal": {"木炭": {"t": "Charcoal", "r": "mt"}, "由木材燒製而成的燃料。": {"t": "Fuel made by burning wood.", "r": "mt"}},
   "ui.craft_tool": {
     "工具": {
       "t": "Tool",

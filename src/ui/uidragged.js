@@ -46,6 +46,7 @@ export default class UiDragged extends ui.Pic
     get gold() {return this.dat.gold;}
     get price() {return this.content.count*this.dat.gold;}
     get count() {return this.content.count}
+    get deferredSource() {return this._obj?.deferredSource;}
 
 
     addListener()
@@ -119,10 +120,11 @@ export default class UiDragged extends ui.Pic
         if(obj instanceof Slot)
         {            
             this._obj = {
-                content: obj.content,
+                content: obj.deferredDrag ? {...obj.content} : obj.content,
                 dat: obj.dat,
                 owner: obj.owner,
-                gold: obj.gold
+                gold: obj.gold,
+                deferredSource: obj.deferredDrag ? obj : null,
             };
 
             this.show()
@@ -156,6 +158,7 @@ export default class UiDragged extends ui.Pic
 
     drop()
     {
+        if(this.deferredSource) {this.empty(); return;}
         // dlog(T.UI)('-----trader=',this.owner.tradeType)
         // if(this._obj && this.owner.tradeType!=GM.SELLER)
         dlog(T.UI)('-----trader=',this.owner.info)

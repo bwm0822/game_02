@@ -7,6 +7,7 @@
   "mushroom_soup": {"grp": "food", "at": "stove", "in": {"mushroom": 2}, "out": "mushroom_soup", "time": 30},
   "baked_potato": {"grp": "food", "at": "stove", "in": {"potato": 1}, "out": "baked_potato", "time": 20},
   "veggie_soup": {"grp": "food", "at": "stove", "in": {"carrot": 1, "potato": 1, "tomato": 1}, "out": "veggie_soup", "time": 30},
+  "charcoal": {"grp": "material", "at": "stove", "in": {"wood": 1}, "out": "charcoal", "time": 10},
   "torch": {"grp": "tool", "at": "hand", "in": {"wood": 1}, "out": "torch", "time": 10},
   "fishing_rod": {"grp": "tool", "at": "bench", "in": {"plank": 2}, "tool": "axe", "out": "fishing_rod", "time": 60},
   "boat": {"grp": "tool", "at": "bench", "in": {"plank": 10}, "tool": "axe", "out": "boat", "time": 180},

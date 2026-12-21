@@ -93,6 +93,13 @@ export function checkUi(ui, {src = {uses:{}, need:{}}, local = {}} = {})
             if(!spec) {add('error', `不認識的 type：${n.type}`); return;}
             params = spec.params;
             if(n.children && !spec.kids) {add('error', `${n.type} 不能有 children`);}
+            if(['overlap', 'button', 'text'].includes(n.type))
+            {
+                for(const key of ['width', 'height'])
+                {
+                    if(n[key] !== undefined && !(n[key] > 0)) {add('error', `${key} 必須大於 0`);}
+                }
+            }
             if(n.type === 'list' && !n.item) {add('error', 'list 沒寫 item（樣板）');}
             if(n.type === 'list' && n.item) {usedTpl.add(n.item);}
             if(n.type === 'custom' && (n.width === undefined || n.height === undefined)) {add('warn', 'custom 沒寫 width／height');}
