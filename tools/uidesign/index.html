@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<title>UI 設計</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="../common/style.css">
+<link rel="stylesheet" href="./style.css">
+</head>
+<body>
+<main>
+    <aside id="left">
+        <div class="section-title">UI 草圖 <span class="grow"></span><button id="newSketch" title="新增草圖">＋</button></div>
+        <div id="sketchList" class="section-list"></div>
+        <div class="doc-actions"><button id="duplicateSketch">複製</button><button id="deleteSketch">刪除</button><button id="save">儲存</button></div>
+        <div class="section-title">零件階層 <span class="grow"></span><button id="expandTree" title="全部展開">⊞</button><button id="collapseTree" title="全部摺疊">⊟</button></div>
+        <div id="tree"></div>
+        <div class="doc-actions"><button id="raise" title="往上層疊放">↑</button><button id="lower" title="往下層疊放">↓</button><button id="remove" title="刪除零件（Del）">刪除</button><span class="grow"></span><button id="undo" title="復原 Ctrl+Z">↶</button><button id="redo" title="重做 Ctrl+Y">↷</button></div>
+        <div id="status" class="dim" role="status"></div>
+    </aside>
+    <section id="view">
+        <div id="toolbar">
+            <strong id="currentName">UI 草圖</strong><span class="sep"></span>
+            <label><input id="grid" type="checkbox" checked> 格點</label>
+            <label><input id="snap" type="checkbox" checked> 吸附</label>
+            <label>格距 <input id="gridSize" type="number" value="10" min="1" max="256"></label>
+            <label><input id="annotations" type="checkbox" checked> 註解</label>
+            <span class="sep"></span>
+            <button id="zoomOut" title="縮小">−</button><span id="zoomLabel">100%</span><button id="zoomIn" title="放大">＋</button><button id="zoomOne" title="回到 100%">1:1</button><button id="fit">符合</button>
+            <button id="preview" title="試用頁籤、選單、滑桿和捲動容器">預覽互動</button>
+            <span class="grow"></span><button id="showJson" title="顯示目前草圖的完整 JSON">JSON</button><button id="export">匯出 PNG</button>
+        </div>
+        <div id="workspace">
+            <div id="stage"><canvas id="canvas" tabindex="0" aria-label="UI 草圖畫布"></canvas></div>
+            <div id="empty">選擇專案資料夾，再新增一份 UI 草圖。</div>
+        </div>
+        <div id="canvasHint" class="dim">滾輪縮放 · 中鍵平移 · 拖曳換父零件 · 拖曳中按 Shift 固定父零件 · Alt 點選父層 · 右鍵拖曳移動選取的零件 · Shift／Ctrl 多選 · 拖把手縮放 · Ctrl+C/V 複製貼上</div>
+    </section>
+    <aside id="right" data-resize-right>
+        <div class="section-title">零件庫</div>
+        <div id="palette"></div>
+        <div class="section-title"><span id="propertiesTitle">草圖屬性</span><span class="grow"></span><button id="expandProperties" title="全部展開屬性" aria-label="全部展開屬性">⊞</button><button id="collapseProperties" title="全部摺疊屬性" aria-label="全部摺疊屬性">⊟</button></div>
+        <div id="properties"></div>
+    </aside>
+</main>
+<dialog id="dlgJson" aria-labelledby="jsonTitle">
+    <form method="dialog">
+        <div id="jsonTitle" class="title"></div>
+        <textarea id="jsonText" readonly spellcheck="false" wrap="off" aria-label="草圖 JSON"></textarea>
+        <div class="buttons"><span id="jsonStatus" class="dim" role="status"></span><span class="grow"></span><button id="copyJson" type="button">複製</button><button autofocus>關閉</button></div>
+    </form>
+</dialog>
+<dialog id="dlgAsk"><form method="dialog"><div class="title"></div><div class="body"></div><div class="buttons"></div></form></dialog>
+<dialog id="dlgIcon" class="imgDlg"><form method="dialog"><div class="tabs"></div><div class="body"></div><div class="info"></div><div class="foot"><input placeholder="圖片 key"><button value="ok">確定</button><button value="cancel">取消</button></div></form></dialog>
+<script type="module" src="./main.js"></script>
+</body>
+</html>

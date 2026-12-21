@@ -1,0 +1,78 @@
+#left { width: 255px; max-width: 43%; min-width: 130px; gap: 0; padding: 0; }
+#right { width: 310px; max-width: 43%; min-width: 185px; display: flex; flex-direction: column; background: #25272b; border-left: 1px solid #111; overflow: hidden; }
+#view { display: flex; flex-direction: column; padding: 0; overflow: hidden; min-width: 160px; }
+main { overflow: auto; }
+.section-title { display: flex; align-items: center; gap: 4px; flex: none; min-height: 30px; padding: 3px 8px; font-weight: 600; background: #c9a227; color: #222; }
+.section-title button { font-size: 14px; padding: 0 6px; background: #302e25; color: #ffe38b; }
+.section-list { min-height: 60px; height: 200px; overflow: auto; padding: 4px; }
+.doc-actions { display: flex; gap: 4px; flex-wrap: wrap; padding: 5px; border-top: 1px solid #383b40; }
+.doc-actions button { font-size: 14px; }
+#tree { flex: 1; min-height: 80px; overflow: auto; padding: 4px; }
+#tree .item, #sketchList .item { min-height: 28px; user-select: none; }
+.tree-name { overflow: hidden; text-overflow: ellipsis; }
+.tree-type { font-size: 12px; margin-left: auto; color: #aaa; }
+.tree-arrow { display: inline-block; width: 14px; flex: none; color: #bbb; }
+.drop-target { outline: 1px dashed #ffd35b; outline-offset: -1px; }
+#tree .item.drop-before { box-shadow: inset 0 2px 0 #ffd35b; }
+#tree .item.drop-after { box-shadow: inset 0 -2px 0 #ffd35b; }
+#status { padding: 4px 7px; min-height: 24px; font-size: 13px; overflow-wrap: anywhere; }
+#toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 5px 9px; padding: 7px 9px; background: #25272b; border-bottom: 1px solid #111; font-size: 14px; flex: none; }
+#toolbar input[type=number] { width: 54px; }
+#toolbar label { display: inline-flex; gap: 3px; align-items: center; }
+#zoomLabel { min-width: 43px; text-align: center; font-variant-numeric: tabular-nums; }
+#workspace { flex: 1; min-height: 0; overflow: hidden; background: #000; position: relative; touch-action: none; }
+#stage { position: absolute; inset: 0; overflow: hidden; }
+#canvas { position: absolute; display: block; background: #303236; box-shadow: 0 0 0 1px #888; touch-action: none; outline: none; }
+#workspace.panning, #workspace.panning #canvas { cursor: grabbing; }
+#empty { position: absolute; inset: 0; display: grid; place-items: center; pointer-events: none; padding: 16px; color: #999; text-align: center; }
+#empty[hidden], #stage[hidden] { display: none; }
+#canvasHint { padding: 5px 9px; background: #25272b; font-size: 12px; flex: none; }
+#palette { display: grid; grid-template-columns: repeat(auto-fit, minmax(84px, 1fr)); grid-auto-rows: max-content; align-content: start; gap: 6px; padding: 8px; overflow: auto; height: 360px; max-height: calc(100% - 140px); flex: none; }
+.part-card { display: flex; flex-direction: column; align-items: center; gap: 4px; cursor: grab; padding: 6px 3px; min-width: 0; font-size: 13px; background: #303238; border: 1px solid #484b51; color: #ddd; user-select: none; }
+.part-card canvas { display: block; background: #303236; border-radius: 2px; max-width: 100%; }
+#properties { flex: 1; min-height: 0; overflow: auto; padding: 10px; }
+#propertiesTitle { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.property-group { margin-bottom: 6px; border: 1px solid #42454a; border-radius: 3px; }
+.property-group > summary { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; padding: 7px 9px; cursor: pointer; background: #303238; color: #ddd; font-size: 14px; font-weight: 600; user-select: none; }
+.property-group > summary::-webkit-details-marker { display: none; }
+.property-group > summary::before { content: '▸'; }
+.property-group[open] > summary::before { content: '▾'; }
+.geometry-summary { margin-left: auto; font: 12px ui-monospace, Consolas, monospace; color: #bbb; white-space: nowrap; }
+.property-name { margin-bottom: 10px; }
+.property-group > summary:hover { background: #3a3d44; }
+.property-group > .group-fields { padding: 8px; }
+.property-group > .group-fields > .field:last-child { margin-bottom: 0; }
+.field { display: grid; grid-template-columns: minmax(70px, 1fr) minmax(0, 1.6fr); align-items: center; gap: 6px; margin-bottom: 7px; }
+.field > span { color: #aaa; white-space: normal; font-size: 14px; }
+.field input, .field textarea, .field select { width: 100%; min-width: 0; padding: 4px; }
+.field textarea { min-height: 52px; }
+.color-field { position: relative; min-width: 0; }
+.swatch { display: inline-block; box-sizing: border-box; flex: none; width: 16px; height: 16px; border: 1px solid #999; }
+.swatch:not([style], input) { border-style: dashed; }
+.color-field > .swatch { position: absolute; left: 6px; top: 50%; transform: translateY(-50%); }
+.color-field > span.swatch { pointer-events: none; }
+.color-field > input.swatch { width: 16px; padding: 0; background: none; cursor: pointer; }
+.color-field > input.swatch::-webkit-color-swatch-wrapper { padding: 0; }
+.color-field > input.swatch::-webkit-color-swatch { border: 0; border-radius: 0; }
+.color-field select { padding-left: 28px; }
+@supports (appearance: base-select) {
+    .color-field select, .color-field select::picker(select) { appearance: base-select; }
+    .color-field select { min-height: 29px; align-items: center; white-space: nowrap; overflow: hidden; }
+    .color-field select::picker(select) { max-height: 360px; background: #2b2d31; color: #ddd; border: 1px solid #666; box-shadow: 0 4px 12px rgba(0, 0, 0, .5); }
+    .color-field option { min-height: 26px; padding: 2px 6px; gap: 6px; white-space: nowrap; }
+    .color-field option::checkmark { display: none; }
+    .color-field option:checked { background: #3a4a63; }
+    .color-field option:is(:hover, :focus-visible) { background: #4a5f80; }
+}
+.pic-field { display: flex; gap: 4px; min-width: 0; }
+.pic-field button { white-space: nowrap; font-size: 13px; }
+#right > .pane-grip { background: #53565b; }
+#right > .pane-grip:hover { background: #c9a227; }
+.left-grip:hover, .right-grip:hover, .pane-grip:hover { background: #c9a227; }
+#dlgAsk .body { margin: 10px 0; }
+#dlgAsk .buttons { display: flex; justify-content: flex-end; gap: 6px; }
+#dlgJson { width: min(880px, 90vw); height: min(700px, 85vh); min-width: 0; max-width: 90vw; }
+#dlgJson form { display: flex; flex-direction: column; gap: 10px; height: 100%; }
+#jsonTitle { font-weight: 600; overflow-wrap: anywhere; }
+#jsonText { flex: 1; min-height: 0; resize: none; padding: 8px; font: 14px/1.5 ui-monospace, Consolas, monospace; }
+#dlgJson .buttons { display: flex; align-items: center; gap: 6px; }

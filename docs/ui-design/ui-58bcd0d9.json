@@ -1,0 +1,479 @@
+{
+  "version": 1,
+  "id": "ui-58bcd0d9",
+  "name": "craft",
+  "width": 1024,
+  "height": 768,
+  "memo": "",
+  "nodes": [
+    {
+      "id": "07a2fa6c-6c0e-427a-935e-b20c36c25dc6",
+      "type": "panel",
+      "name": "Panel",
+      "x": 30,
+      "y": 40,
+      "w": 440,
+      "h": 613,
+      "orientation": "y",
+      "space": {
+        "left": 0,
+        "right": 0,
+        "top": 0,
+        "bottom": 0,
+        "item": 0
+      },
+      "memo": "",
+      "bg": {
+        "color": "PRIMARY",
+        "alpha": 1,
+        "strokeWidth": 0,
+        "strokeColor": "GRAY",
+        "strokeAlpha": 1,
+        "radius": 0
+      },
+      "width": 240,
+      "height": 523,
+      "expand": false,
+      "proportion": 0,
+      "align": "center",
+      "children": [
+        {
+          "id": "b730aa32-3c05-4f23-a75d-2101b5885f86",
+          "type": "top",
+          "name": "Top Bar",
+          "x": 0,
+          "y": 0,
+          "w": 440,
+          "h": 33,
+          "text": "製作",
+          "close": true,
+          "memo": "",
+          "bg": {
+            "color": "PRIMARY",
+            "alpha": 0,
+            "strokeWidth": 0,
+            "strokeColor": "GRAY",
+            "strokeAlpha": 1,
+            "radius": 0
+          },
+          "width": 240,
+          "height": 33,
+          "expand": true,
+          "proportion": 0,
+          "align": "center",
+          "children": []
+        },
+        {
+          "id": "fdf14135-cb09-4d29-9be3-718b7ef0bf3a",
+          "type": "panel",
+          "name": "Panel",
+          "x": 0,
+          "y": 33,
+          "w": 440,
+          "h": 580,
+          "orientation": "x",
+          "space": {
+            "left": 0,
+            "right": 5,
+            "top": 0,
+            "bottom": 0,
+            "item": 5
+          },
+          "memo": "",
+          "bg": {
+            "color": "PRIMARY",
+            "alpha": 1,
+            "strokeWidth": 0,
+            "strokeColor": "GRAY",
+            "strokeAlpha": 1,
+            "radius": 0
+          },
+          "width": 240,
+          "height": 580,
+          "expand": false,
+          "proportion": 0,
+          "align": "center",
+          "children": [
+            {
+              "id": "1a5bd478-54bd-451b-91fd-4873170efee6",
+              "type": "menu",
+              "name": "Menu",
+              "x": 0,
+              "y": 0,
+              "w": 180,
+              "h": 580,
+              "items": [
+                "項目一",
+                "項目二",
+                "項目三",
+                "項目四",
+                "項目五",
+                "項目六"
+              ],
+              "rowHeight": 36,
+              "selected": 0,
+              "scrollY": 0,
+              "memo": "",
+              "bg": {
+                "color": "DARK",
+                "alpha": 1,
+                "strokeWidth": 3,
+                "strokeColor": "GRAY",
+                "strokeAlpha": 1,
+                "radius": 0
+              },
+              "width": 180,
+              "height": 260,
+              "expand": true,
+              "proportion": 0,
+              "align": "center",
+              "children": []
+            },
+            {
+              "id": "970a2eaa-eebe-41f9-8662-af87e8a0abfa",
+              "type": "panel",
+              "name": "Panel",
+              "x": 185,
+              "y": 0,
+              "w": 250,
+              "h": 580,
+              "orientation": "y",
+              "space": {
+                "left": 0,
+                "right": 0,
+                "top": 0,
+                "bottom": 0,
+                "item": 0
+              },
+              "memo": "",
+              "bg": {
+                "color": "PRIMARY",
+                "alpha": 1,
+                "strokeWidth": 0,
+                "strokeColor": "GRAY",
+                "strokeAlpha": 1,
+                "radius": 0
+              },
+              "width": 240,
+              "height": 160,
+              "expand": true,
+              "proportion": 0,
+              "align": "center",
+              "children": [
+                {
+                  "id": "8d663912-13ed-44ce-9897-a7e4ca7fbc12",
+                  "type": "scroll",
+                  "name": "可滑動 Panel",
+                  "x": 0,
+                  "y": 0,
+                  "w": 250,
+                  "h": 190,
+                  "space": {
+                    "left": 5,
+                    "right": 5,
+                    "top": 5,
+                    "bottom": 5,
+                    "item": 0
+                  },
+                  "contentHeight": 360,
+                  "scrollY": 0,
+                  "memo": "",
+                  "bg": {
+                    "color": "PRIMARY",
+                    "alpha": 0,
+                    "strokeWidth": 2,
+                    "strokeColor": "GRAY",
+                    "strokeAlpha": 1,
+                    "radius": 0
+                  },
+                  "width": 240,
+                  "height": 190,
+                  "expand": true,
+                  "proportion": 0,
+                  "align": "top",
+                  "children": []
+                },
+                {
+                  "id": "b397ebf1-643d-40b8-a612-2b902249be82",
+                  "type": "text",
+                  "name": "Text",
+                  "x": 0,
+                  "y": 190,
+                  "w": 250,
+                  "h": 26,
+                  "text": "材料",
+                  "fontSize": 24,
+                  "textAlign": "left",
+                  "memo": "",
+                  "bg": {
+                    "color": "PRIMARY",
+                    "alpha": 0,
+                    "strokeWidth": 0,
+                    "strokeColor": "GRAY",
+                    "strokeAlpha": 1,
+                    "radius": 0
+                  },
+                  "width": 160,
+                  "height": 26,
+                  "expand": true,
+                  "proportion": 0,
+                  "align": "center",
+                  "children": []
+                },
+                {
+                  "id": "05298177-2004-471c-ae0d-0c6f0f8e1a38",
+                  "type": "matgrid",
+                  "name": "物品格組",
+                  "x": 0,
+                  "y": 216,
+                  "w": 250,
+                  "h": 165,
+                  "column": 3,
+                  "row": 2,
+                  "size": 80,
+                  "space": {
+                    "left": 0,
+                    "right": 0,
+                    "top": 0,
+                    "bottom": 0,
+                    "column": 5,
+                    "row": 5
+                  },
+                  "memo": "",
+                  "bg": {
+                    "color": "PRIMARY",
+                    "alpha": 0,
+                    "strokeWidth": 0,
+                    "strokeColor": "GRAY",
+                    "strokeAlpha": 1,
+                    "radius": 0
+                  },
+                  "width": 250,
+                  "height": 165,
+                  "expand": false,
+                  "proportion": 0,
+                  "align": "center",
+                  "children": []
+                },
+                {
+                  "id": "93b9041d-1fc5-4c95-b390-f646989aa5ae",
+                  "type": "panel",
+                  "name": "Panel",
+                  "x": 5,
+                  "y": 381,
+                  "w": 240,
+                  "h": 106,
+                  "orientation": "x",
+                  "space": {
+                    "left": 0,
+                    "right": 0,
+                    "top": 0,
+                    "bottom": 0,
+                    "item": 0
+                  },
+                  "memo": "",
+                  "bg": {
+                    "color": "PRIMARY",
+                    "alpha": 1,
+                    "strokeWidth": 0,
+                    "strokeColor": "GRAY",
+                    "strokeAlpha": 1,
+                    "radius": 0
+                  },
+                  "width": 240,
+                  "height": 106,
+                  "expand": false,
+                  "proportion": 0,
+                  "align": "center",
+                  "children": [
+                    {
+                      "id": "61891a89-4438-43c7-bc9d-81bcaee93865",
+                      "type": "panel",
+                      "name": "Panel",
+                      "x": 0,
+                      "y": 0,
+                      "w": 80,
+                      "h": 106,
+                      "orientation": "y",
+                      "space": {
+                        "left": 0,
+                        "right": 0,
+                        "top": 0,
+                        "bottom": 0,
+                        "item": 0
+                      },
+                      "memo": "",
+                      "bg": {
+                        "color": "PRIMARY",
+                        "alpha": 1,
+                        "strokeWidth": 0,
+                        "strokeColor": "GRAY",
+                        "strokeAlpha": 1,
+                        "radius": 0
+                      },
+                      "width": 80,
+                      "height": 106,
+                      "expand": false,
+                      "proportion": 0,
+                      "align": "center",
+                      "children": [
+                        {
+                          "id": "ff794ca3-ce6a-4d49-8f50-49eb4bd11a78",
+                          "type": "text",
+                          "name": "Text",
+                          "x": 15,
+                          "y": 0,
+                          "w": 50,
+                          "h": 26,
+                          "text": "燃料",
+                          "fontSize": 24,
+                          "textAlign": "left",
+                          "memo": "",
+                          "bg": {
+                            "color": "PRIMARY",
+                            "alpha": 0,
+                            "strokeWidth": 0,
+                            "strokeColor": "GRAY",
+                            "strokeAlpha": 1,
+                            "radius": 0
+                          },
+                          "width": 50,
+                          "height": 26,
+                          "expand": false,
+                          "proportion": 0,
+                          "align": "center",
+                          "children": []
+                        },
+                        {
+                          "id": "66370c81-26a0-42a8-9b9c-6de8e6823596",
+                          "type": "slot",
+                          "name": "單個物品格",
+                          "x": 0,
+                          "y": 26,
+                          "w": 80,
+                          "h": 80,
+                          "image": "",
+                          "memo": "",
+                          "bg": {
+                            "color": "SLOT",
+                            "alpha": 1,
+                            "strokeWidth": 0,
+                            "strokeColor": "GRAY",
+                            "strokeAlpha": 1,
+                            "radius": 0
+                          },
+                          "width": 80,
+                          "height": 80,
+                          "expand": false,
+                          "proportion": 0,
+                          "align": "center",
+                          "children": []
+                        }
+                      ]
+                    },
+                    {
+                      "id": "f946a109-064f-412c-85ca-4a0ca45614df",
+                      "type": "spacer",
+                      "name": "Spacer",
+                      "x": 80,
+                      "y": 0,
+                      "w": 80,
+                      "h": 106,
+                      "proportion": 1,
+                      "memo": ""
+                    },
+                    {
+                      "id": "257f8947-7f03-4642-93ff-5e473716232f",
+                      "type": "panel",
+                      "name": "Panel",
+                      "x": 160,
+                      "y": 0,
+                      "w": 80,
+                      "h": 106,
+                      "orientation": "y",
+                      "space": {
+                        "left": 0,
+                        "right": 0,
+                        "top": 0,
+                        "bottom": 0,
+                        "item": 0
+                      },
+                      "memo": "",
+                      "bg": {
+                        "color": "PRIMARY",
+                        "alpha": 1,
+                        "strokeWidth": 0,
+                        "strokeColor": "GRAY",
+                        "strokeAlpha": 1,
+                        "radius": 0
+                      },
+                      "width": 80,
+                      "height": 106,
+                      "expand": false,
+                      "proportion": 0,
+                      "align": "center",
+                      "children": [
+                        {
+                          "id": "a01dcccb-8227-431d-80f2-5efb668c0978",
+                          "type": "text",
+                          "name": "Text",
+                          "x": 15,
+                          "y": 0,
+                          "w": 50,
+                          "h": 26,
+                          "text": "成品",
+                          "fontSize": 24,
+                          "textAlign": "left",
+                          "memo": "",
+                          "bg": {
+                            "color": "PRIMARY",
+                            "alpha": 0,
+                            "strokeWidth": 0,
+                            "strokeColor": "GRAY",
+                            "strokeAlpha": 1,
+                            "radius": 0
+                          },
+                          "width": 50,
+                          "height": 26,
+                          "expand": false,
+                          "proportion": 0,
+                          "align": "center",
+                          "children": []
+                        },
+                        {
+                          "id": "370105d6-239c-4930-9290-c38019c81bb3",
+                          "type": "slot",
+                          "name": "單個物品格",
+                          "x": 0,
+                          "y": 26,
+                          "w": 80,
+                          "h": 80,
+                          "image": "",
+                          "memo": "",
+                          "bg": {
+                            "color": "SLOT",
+                            "alpha": 1,
+                            "strokeWidth": 0,
+                            "strokeColor": "GRAY",
+                            "strokeAlpha": 1,
+                            "radius": 0
+                          },
+                          "width": 80,
+                          "height": 80,
+                          "expand": false,
+                          "proportion": 0,
+                          "align": "center",
+                          "children": []
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
