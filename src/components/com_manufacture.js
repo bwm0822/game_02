@@ -89,13 +89,6 @@ export class COM_Manu extends Com
         return item;
     }
 
-    _takeAll(taker)
-    {
-        let count = this._take(OUTPUT_SLOT, taker);
-        for(let i=0; i<FUEL_SLOT; i++) {count += this._take(i, taker);}
-        return count;
-    }
-
     _cancel(taker)
     {
         const state = this._state();
@@ -159,7 +152,6 @@ export class COM_Manu extends Com
         root.cancelManufacture = this._cancel.bind(this);
         root.takeManufacture = this._take.bind(this);
         root.pullManufacture = this._pull.bind(this);
-        root.takeAllManufacture = this._takeAll.bind(this);
         root.canManufactureFuel = this._canFuel.bind(this);
         root.addManufactureFuel = this._addFuel.bind(this);
         const canPickup = root.canPickup;

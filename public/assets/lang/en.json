@@ -230,6 +230,12 @@
       "r": "mt"
     }
   },
+  "ui.claim": {
+    "領取": {
+      "t": "Take",
+      "r": "mt"
+    }
+  },
   "ui.openbag": {
     "開啟": {
       "t": "Open",
@@ -3772,9 +3778,6 @@
   },
   "ui.craft_output": {"成品": {"t": "Output", "r": "mt"}},
   "ui.craft_fuel": {"燃料": {"t": "Fuel", "r": "mt"}},
-  "ui.craft_take_all": {"全部領取": {"t": "Take all", "r": "mt"}},
-  "ui.craft_bar": {"{#done}/{#total}　剩 {#n} 分": {"t": "{#done}/{#total}  {#n} min left", "r": "mt"}},
-  "ui.craft_bar_need": {"{#done}/{#total}　需 {#n} 分": {"t": "{#done}/{#total}  needs {#n} min", "r": "mt"}},
   "ui.craft_wait_fuel": {"等燃料": {"t": "Needs fuel", "r": "mt"}},
   "ui.craft_return_mats": {"請先領回剩餘材料": {"t": "Collect remaining materials first", "r": "mt"}},
   "ui.craft_clear_output": {"請先領完其他成品": {"t": "Collect existing output first", "r": "mt"}},

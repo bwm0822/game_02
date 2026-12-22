@@ -98,7 +98,7 @@ run('製作', async t => {
         const m = p._materials.map(s => Math.round(b(s).width));
         const root = b(p), bottom = b(p.$('make')).bottom;
         return {size:[Math.round(root.width), Math.round(root.height)], slot:[...new Set(m)], inside:bottom <= root.bottom, screen:root.bottom <= d.GM.h,
-                order:b(p._detail).bottom <= b(p._materials[0]).top, detail:Math.round(b(p._detail).height), row:vis('stationRow'), fuel:vis('fuelBox'), act:vis('stationActions')};
+                order:b(p._detail).bottom <= b(p._materials[0]).top, detail:Math.round(b(p._detail).height), row:vis('stationRow'), fuel:vis('fuelBox')};
     });
     // 每個配方點一遍（多塞一個超長名字的），面板／清單／說明框的寬度都不能變；long＝進度也塞長字
     const widths = () => t.eval(d => {
@@ -136,7 +136,7 @@ run('製作', async t => {
     t.eq('隨手做：寬度固定、長名換行圖示靠上', await widths(), FIXED);
     const h1 = await lay();
     t.eq('隨手做：540×670、格子 80、說明在材料格上面、都在面板裡', JSON.stringify([h1.size, h1.slot, h1.order, h1.inside, h1.screen]), '[[540,670],[80],true,true,true]');
-    t.eq('隨手做：沒有燃料／成品那排跟領取鈕', JSON.stringify([h1.row, h1.act]), '[false,false]');
+    t.eq('隨手做：沒有燃料／成品那排', h1.row, false);
     const hs = await t.eval(d => {
         const p = d.Ui.get(d.UI.TAG.CRAFT), s = p._materials[0];
         s.leftButtonDown(5, 5);
@@ -146,11 +146,15 @@ run('製作', async t => {
     const tc1 = await has(t, 'torch');
     const panel = () => t.eval(d => {
         const p = d.Ui.get(d.UI.TAG.CRAFT);
-        return {open:p.isOpen, btn:p._make._text.text, bar:p._bar.p.bbc.text, val:+p._bar.p.bar.value.toFixed(2), rid:p._rid, n:p._n, sta:d.GM.player.sta,
+        return {open:p.isOpen, btn:p._make._text.text, bar:`${p._bar.p.bbc.text}|${p._barTime.text}`, val:+p._bar.p.bar.value.toFixed(2), rid:p._rid, n:p._n, sta:d.GM.player.sta,
 };
     });
     const tTime = await t.eval(d => d.DB.recipe('torch').time);
-    t.eq('沒在做：製作鈕＝製作、進度條＝預估（2 把）', JSON.stringify(await panel().then(s => [s.btn, s.bar, s.val])), JSON.stringify(['製作', `0/2　需 ${tTime * 2} 分`, 0]));
+    t.eq('沒在做：製作鈕＝製作、進度條＝預估（2 把）', JSON.stringify(await panel().then(s => [s.btn, s.bar, s.val])), JSON.stringify(['製作', `0/2|⏳${tTime * 2}`, 0]));
+    t.eq('進度條文字：數量貼左、時間貼右，各離邊 10px', JSON.stringify(await t.eval(d => {
+        const p = d.Ui.get(d.UI.TAG.CRAFT), b = p._bar.p.bar.getBounds(), l = p._bar.p.bbc.getBounds(), r = p._barTime.getBounds();
+        return [Math.round(l.left - b.left), Math.round(b.right - r.right), Math.abs(l.centerY - b.centerY) < 1, Math.abs(r.centerY - b.centerY) < 1];
+    })), '[10,10,true,true]');
     // 真的用滑鼠點製作鈕：點面板不能傳到 GameScene 當成「點畫面」中斷
     const clickMake = async () => {
         const p = await t.eval(d => {
@@ -168,7 +172,7 @@ run('製作', async t => {
     await clickMake();
     const s1 = await panel();
     t.eq('按製作（滑鼠）：面板開著、busy、鈕變取消', JSON.stringify([s1.open, s1.sta, s1.btn]), '[true,"busy","取消"]');
-    t.check('做的時候：進度條整批剩餘時間', /^0\/2　剩 \d+ 分$/.test(s1.bar), s1.bar);
+    t.check('做的時候：進度條整批剩餘時間', /^0\/2\|⏳\d+$/.test(s1.bar), s1.bar);
     t.eq('做的時候：數量鈕鎖住、點別的配方不換', JSON.stringify(await t.eval(d => {const p = d.Ui.get(d.UI.TAG.CRAFT); p._select('t_both'); return [p._rid, p.$('inc').input.enabled, p.$('dec').input.enabled];})), '["torch",false,false]');
     await t.eval(d => {d.GM.CRAFT_SPEED = 20;});
     await t.waitFor(d => d.GM.player.sta === 'idle', {what:'面板做的火把'});
@@ -210,7 +214,7 @@ run('製作', async t => {
         t.check('灶的面板只有料理（有熟肉、沒有火把）', r2.includes('cooked_meat') && !r2.includes('torch'), r2.join(' '));
         t.eq('灶：寬度固定、不疊到背包', await widths(), FIXED);
         const h2 = await lay();
-        t.eq('灶：同樣大小，燃料／成品那排跟領取鈕都在', JSON.stringify([h2.size, h2.slot, h2.order, h2.inside, h2.row, h2.fuel, h2.act]), '[[540,670],[80],true,true,true,true,true]');
+        t.eq('灶：同樣大小，燃料／成品那排都在', JSON.stringify([h2.size, h2.slot, h2.order, h2.inside, h2.row, h2.fuel]), '[[540,670],[80],true,true,true,true]');
         t.check('灶的說明欄比隨手做矮，至少 150', h2.detail < h1.detail && h2.detail >= 150, `${h2.detail} / ${h1.detail}`);
         const info = await t.eval(async d => {
             const p = d.Ui.get(d.UI.TAG.CRAFT), I = d.Ui.get(d.UI.TAG.INFO);
@@ -255,12 +259,12 @@ run('製作', async t => {
             const slots = [p._materials.length, !!p._output, !!p._fuel, d.Ui.get(d.UI.TAG.INV).isOpen];
             p.make();
             const work = s.manufactureState();
-            const r = [slots, p.isOpen, d.GM.player.sta, work.materials[0].count, work.job.total, p._make._text.text, p._bar.p.bbc.text];
+            const r = [slots, p.isOpen, d.GM.player.sta, work.materials[0].count, work.job.total, p._make._text.text, `${p._bar.p.bbc.text}|${p._barTime.text}`];
             p.close();
             return [...r, !!s.manufactureState().job];
         });
         t.eq('工作站有六格材料／輸出／燃料，做四份：面板開著、玩家閒置、鈕變取消、進度條整批', JSON.stringify(started),
-            JSON.stringify([[6,true,true,true], true, 'idle', 4, 4, '取消', `0/4　剩 ${await t.eval(d => d.DB.recipe('cooked_meat').time * 4)} 分`, true]));
+            JSON.stringify([[6,true,true,true], true, 'idle', 4, 4, '取消', `0/4|⏳${await t.eval(d => d.DB.recipe('cooked_meat').time * 4)}`, true]));
         t.eq('整批材料先扣', await has(t, 'raw_meat'), meat0 - 4);
         await t.eval(async d => {await d.TimeSystem.inc(5);});
         t.eq('沒有燃料：不消耗備料、不產出成品', await t.eval(d => {
@@ -297,8 +301,11 @@ run('製作', async t => {
             const inventory = d.GM.player.storage;
             const bag = inventory.items;
             inventory.items = Array.from({length:inventory.capacity}, ()=>({id:'wood', count:d.DB.item('wood').cps}));
-            const full = s.takeAllManufacture(d.GM.player) === 0 && s.manufactureState().output.count === 3;
+            const full = p._output.claim() === false && s.manufactureState().output.count === 3;
             inventory.items = bag;
+            const O = d.Ui.get(d.UI.TAG.OPTION);
+            const menu = slot => {O.close(); slot.rightButtonDown(10, 10); const r = O.isOpen ? Object.entries(O._items).filter(([, b]) => b.visible).map(([k]) => k).join() : null; O.close(); return r;};
+            const menus = [menu(p._output), menu(p._materials[0]), menu(p._fuel)];
             const slots = [];
             d.Ui.get(d.UI.TAG.INV)._bag.loop(it=>slots.push(it));
             const empty = () => slots.find(it => it.enabled && it.isEmpty);
@@ -325,15 +332,16 @@ run('製作', async t => {
             const swapped = [held(), apple.id];
             empty().leftButtonDown(10, 10);
             const done = held();
-            p.takeAll();
+            p.refresh();
             const waiting = shown();
             const btn = p._make._text.text;
             p.make();
             const none = shown();
             p.close();
-            return {locked, full, before, picked, cntTop, part, sameFull, overSwap, backOut, swapped, done, waiting, none, btn};
+            return {locked, full, menus, before, picked, cntTop, part, sameFull, overSwap, backOut, swapped, done, waiting, none, btn};
         });
-        t.eq('材料鎖定、包滿全部領取時成品保留', JSON.stringify([collected.locked, collected.full]), '[true,true]');
+        t.eq('材料鎖定、包滿領取時成品保留', JSON.stringify([collected.locked, collected.full]), '[true,true]');
+        t.eq('右鍵：成品＝只有領取、生產中的材料／燒完沒燃料不跳', JSON.stringify(collected.menus), '["claim",null,null]');
         t.eq('拖成品＝整疊拿出來：工作站沒了、格子變正在做的半透明', JSON.stringify([collected.before, ...collected.picked]),
             JSON.stringify(['{"id":"cooked_meat","count":3}', '{"id":"cooked_meat","count":0}', 'cooked_meat:3', null]));
         t.check('拖曳圖的數字在圖片上層', collected.cntTop === true);
@@ -356,9 +364,11 @@ run('製作', async t => {
             const finished = [work.output?.id, work.output?.count, work.burn];
             await d.TimeSystem.inc(15);
             const idleBurn = s.manufactureState().burn;
-            s.takeAllManufacture(player);
             const p = d.Ui.get(d.UI.TAG.CRAFT);
             p.show(s);
+            d.Ui.get(d.UI.TAG.OPTION).show(0, 0, p._output.acts, p._output);
+            d.Ui.get(d.UI.TAG.OPTION).claim();
+            const claimed = [s.manufactureState().output, p._output.content];
             const shown = () => JSON.stringify(p._fuel.content);
             const idle = shown();
             s.addManufactureFuel({id:'ore-coal', count:1});
@@ -406,10 +416,11 @@ run('製作', async t => {
             const matRefuse = held();
             u.drop();
             const dropped = [held(), s.manufactureState().materials[0]];
-            s.takeAllManufacture(player);
+            for(const i of [0, 1, 2, 3, 4, 5, 7]) {s.takeManufacture(i, player);}
             p.close();
-            return {ok, finished, idleBurn, idle, other, pick, putBack, wood, swap, swapBack, woodHome, notFuel, closed, reopened, dragMat, matRefuse, dropped};
+            return {ok, finished, idleBurn, claimed, idle, other, pick, putBack, wood, swap, swapBack, woodHome, notFuel, closed, reopened, dragMat, matRefuse, dropped};
         });
+        t.eq('右鍵領取：成品進包包、工作站跟格子都空', JSON.stringify(burn.claimed), '[null,null]');
         t.eq('木炭配方可生產，閒置不消耗剩餘燃燒時間；燃料格：半透明木材→補煤實心', JSON.stringify([burn.ok, burn.finished, burn.idleBurn, burn.idle, burn.other]),
             JSON.stringify([true, ['charcoal', 1, 10], 10, '{"id":"wood","count":0}', '{"id":"ore-coal","count":1}']));
         t.eq('拖燃料＝拿出來：格子變燒的那種半透明、工作站沒燃料', JSON.stringify(burn.pick), JSON.stringify(['{"id":"wood","count":0}', 'ore-coal:1', 'null']));
@@ -440,7 +451,7 @@ run('製作', async t => {
     {
         t.eq('工作台：寬度固定、不疊到背包', await widths(), FIXED);
         const h3 = await lay();
-        t.eq('工作台不用燃料：沒有燃料格、有成品', JSON.stringify([h3.size, h3.row, h3.fuel, h3.act]), '[[540,670],true,false,true]');
+        t.eq('工作台不用燃料：沒有燃料格、有成品', JSON.stringify([h3.size, h3.row, h3.fuel]), '[[540,670],true,false]');
         t.eq('用工作台：打開面板、工作站＝bench', `${bench[0]}:${bench[1]}`, 'true:bench');
         const pts = await t.eval(d => {
             const b = d.objs().find(g => g.usage === 'bench');

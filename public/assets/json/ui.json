@@ -801,6 +801,15 @@
         },
         {
           "type": "button",
+          "id": "claim",
+          "lab": "claim",
+          "style": "option",
+          "on": "down",
+          "click": "claim",
+          "expand": true
+        },
+        {
+          "type": "button",
           "id": "use",
           "lab": "use",
           "style": "option",
@@ -967,16 +976,6 @@
                         {"type": "craftslot", "id": "output", "slot": "output", "size": 80}
                       ]
                     }
-                  ]
-                },
-                {
-                  "type": "panel",
-                  "id": "stationActions",
-                  "space": {"item": 8},
-                  "expand": true,
-                  "children": [
-                    {"type": "spacer"},
-                    {"type": "button", "id": "takeAll", "lab": "craft_take_all", "click": "takeAll"}
                   ]
                 },
                 {

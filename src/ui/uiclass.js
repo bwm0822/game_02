@@ -495,7 +495,16 @@ export class CraftSlot extends Slot
         return true;
     }
 
-    rightButtonDown() {}
+    get acts() {return {claim:GM.EN};}
+
+    // 右鍵＝領取(整疊收進包包、放不下拿到裝得下為止)；變暗／空格／數量 0 的預覽不跳
+    rightButtonDown(x,y)
+    {
+        if(!this.owner || !this.enabled || this.isEmpty) {return;}
+        UiOption.show(this.left+x+20,this.top+y-20, this.acts, this);
+    }
+
+    claim() {return this.owner.takeManufacture(this.i, GM.player) > 0;}
 }
 
 export class AbilitySlot extends Pic

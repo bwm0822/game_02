@@ -9,15 +9,16 @@ import UiInv from './uiinv.js'
 
 // 製作面板(docs/crafting.md §1)：版面在 ui.json 的 panels.craft
 //  左＝配方清單(照 grp 分組、材料不夠變灰、☐ 只顯示能做的)
-//  右上＝說明(可捲)，右下＝材料格、燃料／燃燒／成品、領取、數量＋進度條＋製作鈕(固定)
-//  show(owner)：owner＝工作站物件(灶、鍋子…)，沒給＝隨手做(沒有燃料／成品那排跟領取鈕)
+//  右上＝說明(可捲)，右下＝材料格、燃料／燃燒／成品、數量＋進度條＋製作鈕(固定)；格子拖曳／右鍵領取＝拿取
+//  show(owner)：owner＝工作站物件(灶、鍋子…)，沒給＝隨手做(沒有燃料／成品那排)
 //  按製作不關面板；做的時候製作鈕＝取消、清單跟數量鎖住；隨手做關面板＝取消
 const ICON = 32;
 // 面板 540＝清單 200＋說明 310 固定不變：內容寬度超過就會把 sizer 撐開，所以文字一律照扣掉捲軸／內距後的寬度換行
 const ROW_TEXT = 123;
 const DETAIL_W = 265;
 const HEAD_ICON = 64, HEAD_GAP = 10;
-const BTN_TEXT = {only:155, takeAll:135, make:135};
+const BTN_TEXT = {only:155, make:135};
+const BAR_GAP = 10;
 const _wrap = (width)=>({mode:'mix', width});
 const _item = (id)=>DB.item(id);
 const _lab = (id)=>_item(id)?.lab || id;
@@ -25,7 +26,7 @@ const _lab = (id)=>_item(id)?.lab || id;
 export default class UiCraft extends UiFrame
 {
     static instance = null;
-    static need = ['where', 'only', 'list', 'detail', 'dec', 'num', 'inc', 'make', 'craftRight', 'mats', 'stationRow', 'fuelBox', 'fuel', 'burn', 'output', 'stationActions', 'takeAll', 'bar'];
+    static need = ['where', 'only', 'list', 'detail', 'dec', 'num', 'inc', 'make', 'craftRight', 'mats', 'stationRow', 'fuelBox', 'fuel', 'burn', 'output', 'bar'];
 
     constructor(scene)
     {
@@ -48,10 +49,11 @@ export default class UiCraft extends UiFrame
         const barText = this._bar.p.bbc;
         this._bar.p.remove(barText);
         this._bar.p.pin(barText);
-        barText.setOrigin(0.5).setFontSize(GM.FONT_SIZE - 2);
+        barText.setOrigin(0, 0.5).setFontSize(GM.FONT_SIZE - 2);
+        this._barTime = ui.uBbc(scene, {text:''}).setOrigin(1, 0.5).setFontSize(GM.FONT_SIZE - 2);
+        this._bar.p.pin(this._barTime);
         this._bar.p.setMinWidth(0);
         this._bar.p.bar.minWidth = 0;
-        this._takeAll = this.$('takeAll');
         for(const [id, w] of Object.entries(BTN_TEXT)) {this.$(id)._text.setWrapMode('mix').setWrapWidth(w).updateText(true);}
         this._setOwner(null);
         this._onlyCan = false;
@@ -63,12 +65,17 @@ export default class UiCraft extends UiFrame
         this.layout().hide();
     }
 
-    // 進度條跟數量／製作鈕擠一排(右欄 310)：文字 pin 著不參與排版(長字不撐開面板)，排完才擺到條的中間
+    // 進度條跟數量／製作鈕擠一排(右欄 310)：文字 pin 著不參與排版(長字不撐開面板)，排完才擺上去：數量貼左、時間貼右
     layout()
     {
         super.layout();
         const bar = this._bar?.p.bar, text = this._bar?.p.bbc;
-        if(bar && text) {text.setPosition(bar.x + (0.5 - bar.originX) * bar.displayWidth, bar.y + (0.5 - bar.originY) * bar.displayHeight);}
+        if(bar && text)
+        {
+            const l = bar.x - bar.originX * bar.displayWidth, y = bar.y + (0.5 - bar.originY) * bar.displayHeight;
+            text.setPosition(l + BAR_GAP, y);
+            this._barTime.setPosition(l + bar.displayWidth - BAR_GAP, y);
+        }
         return this;
     }
 
@@ -88,12 +95,6 @@ export default class UiCraft extends UiFrame
     dec() {this._setNum(this._n - 1);}
 
     inc() {this._setNum(this._n + 1);}
-
-    takeAll()
-    {
-        this._owner?.takeAllManufacture(this.player);
-        this.refreshAll();
-    }
 
     make()
     {
@@ -131,27 +132,33 @@ export default class UiCraft extends UiFrame
     _refreshBar()
     {
         const job = this._job();
-        let frac = 0, text = '';
+        let frac = 0, cnt = '', time = '';
         if(job)
         {
             const left = job.left || job.time;
             frac = (job.done + (job.time - left) / job.time) / job.total;
-            text = 'craft_bar'.lab({done:job.done, total:job.total, n:left + (job.total - job.done - 1) * job.time});
+            cnt = 'craft_bar_cnt'.lab({done:job.done, total:job.total});
+            time = 'craft_bar_time'.lab({n:left + (job.total - job.done - 1) * job.time});
         }
-        else if(DB.recipe(this._rid)) {text = 'craft_bar_need'.lab({done:0, total:this._n, n:DB.recipe(this._rid).time * this._n});}
+        else if(DB.recipe(this._rid))
+        {
+            cnt = 'craft_bar_cnt'.lab({done:0, total:this._n});
+            time = 'craft_bar_time'.lab({n:DB.recipe(this._rid).time * this._n});
+        }
         this._bar.p.bar.setValue(Phaser.Math.Clamp(frac, 0, 1));
-        this._bar.p.bbc?.setText(text);
+        this._bar.p.bbc?.setText(cnt);
+        this._barTime.setText(time);
         this._bar.p.layout();
     }
 
-    // 換工作站：隨手做藏掉燃料／成品那排跟領取鈕，不用燃料的工作站藏燃料格
+    // 換工作站：隨手做藏掉燃料／成品那排，不用燃料的工作站藏燃料格
     _setOwner(owner)
     {
         this._owner = owner;
-        const row = this.$('stationRow'), fuelBox = this.$('fuelBox'), actions = this.$('stationActions');
+        const row = this.$('stationRow'), fuelBox = this.$('fuelBox');
         const fuels = owner?.manufactureFuels();
         for(const slot of [...this._materials, this._fuel, this._output]) {slot.owner = owner;}
-        for(const o of [row, actions]) {owner ? this._right.show(o) : this._right.hide(o);}
+        owner ? this._right.show(row) : this._right.hide(row);
         if(owner) {fuels ? row.show(fuelBox) : row.hide(fuelBox);}
         this._fuel.hint = fuels ? ['craft_fuel_types'.lab(), ...Object.entries(fuels).map(([id, n])=>'craft_fuel_time'.lab({item:_lab(id), n}))].join('\n') : '';
     }
@@ -270,7 +277,6 @@ export default class UiCraft extends UiFrame
         const fuels = this._owner.manufactureFuels();
         this._output.display(state.output ?? (job ? {id:job.out.id, count:0} : null), true);
         this._fuel.display(state.fuel ?? (state.burn > 0 && state.burnId ? {id:state.burnId, count:0} : null), true);
-        this._takeAll.setEnable(!!state.output || (!job && stored));
 
         const lines = [];
         if(fuels)

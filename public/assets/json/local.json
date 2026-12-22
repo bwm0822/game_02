@@ -146,6 +146,10 @@
     "lab": "移動",
     "grp": "general"
   },
+  "claim": {
+    "lab": "領取",
+    "grp": "general"
+  },
   "openbag": {
     "lab": "開啟",
     "grp": "general"
@@ -1234,9 +1238,8 @@
   },
   "craft_output": {"lab": "成品", "grp": "craft"},
   "craft_fuel": {"lab": "燃料", "grp": "craft"},
-  "craft_take_all": {"lab": "全部領取", "grp": "craft"},
-  "craft_bar": {"lab": "{#done}/{#total}　剩 {#n} 分", "grp": "craft"},
-  "craft_bar_need": {"lab": "{#done}/{#total}　需 {#n} 分", "grp": "craft"},
+  "craft_bar_cnt": {"lab": "{#done}/{#total}", "grp": "craft"},
+  "craft_bar_time": {"lab": "⏳{#n}", "grp": "craft"},
   "craft_wait_fuel": {"lab": "等燃料", "grp": "craft"},
   "craft_return_mats": {"lab": "請先領回剩餘材料", "grp": "craft"},
   "craft_clear_output": {"lab": "請先領完其他成品", "grp": "craft"},

@@ -140,6 +140,12 @@ export default class UiOption extends UiFrame
         }
     }
 
+    claim()
+    {
+        this.close();
+        if(this.ent.claim()) {this.refreshAll();}
+    }
+
     use()
     {
         this.close();
