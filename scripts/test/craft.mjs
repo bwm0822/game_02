@@ -103,15 +103,13 @@ run('製作', async t => {
         const p = d.Ui.get(d.UI.TAG.CRAFT); p._select('torch');
         return [p._materials[0]._cnt.text.replace(/\[.*?\]/g, ''), p.$('make').input.enabled, p.$('dec').input.enabled, p.$('inc').input.enabled, `${p._bar.p.bbc.text}|${p._barTime.text}`, p._materials[0]._img.alpha];
     })), '["0/1",false,false,true,"|",1]');
-    t.eq('數量 0：背包不夠一份＝右上右下紅字、底色同空格（蓋板在圖示底下）、不能拿', JSON.stringify(await t.eval(d => {
+    t.eq('數量 0：背包不夠一份＝右上右下紅字、圖示半透明、底色不變、不能拿', JSON.stringify(await t.eval(d => {
         const p = d.Ui.get(d.UI.TAG.CRAFT), r = d.DB.recipe('torch'), old = r.in, s = p._materials[0];
-        const empty = p._materials.find(m => !m.content), dl = s._disabled.displayList, at = o => dl.getIndex(o);
         r.in = {wood:3}; p._refreshSlots();
-        const out = [s._have.text.includes('ff6060'), s._cnt.text.includes('ff6060'), s.enabled, s._img.alpha, s._disabled.fillAlpha === empty._disabled.fillAlpha,
-                     at(s._disabled) < Math.min(at(s._img), at(s._cnt), at(s._have))];
+        const out = [s._have.text.includes('ff6060'), s._cnt.text.includes('ff6060'), s.enabled, s._img.alpha, s._disabled.fillAlpha];
         r.in = old; p._refreshSlots();
-        return [...out, s._have.text.includes('ff6060'), s._cnt.text.includes('ff6060'), s._disabled.fillAlpha];
-    })), '[true,true,false,1,true,true,false,false,0]');
+        return [...out, s._have.text.includes('ff6060'), s._cnt.text.includes('ff6060'), s._img.alpha, s._disabled.fillAlpha];
+    })), '[true,true,false,0.5,0,false,false,1,0]');
     const woodInfo = JSON.stringify([true, await t.eval(d => d.DB.item('wood').lab), await t.eval(d => d.DB.item('wood').gold ?? null)]);
     t.eq('數量 0：hover 材料跳道具 info、價錢＝單價', JSON.stringify(await hoverMat(t)), woodInfo);
     await t.eval(d => {const p = d.Ui.get(d.UI.TAG.CRAFT); p.inc(); p.inc(); p.inc();});
