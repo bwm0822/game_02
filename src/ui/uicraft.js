@@ -261,7 +261,7 @@ export default class UiCraft extends UiFrame
     }
 
     // 材料格：右上＝背包裡有幾個，右下＝總數/單個
-    //  製作中＝工作站裡剩下的；還沒做＝選中配方 × 數量的預覽(包包的 < max(單個,總數)＝右上右下紅字＋變暗)
+    //  製作中＝工作站裡剩下的；還沒做＝選中配方 × 數量的預覽(包包的 < max(單個,總數)＝右上右下紅字，不變暗)
     _refreshSlots()
     {
         const state = this._owner?.manufactureState(), job = state?.job;
@@ -282,7 +282,7 @@ export default class UiCraft extends UiFrame
             const [id, one] = preview[i], total = one*this._n, have = haveOf(id);
             const ok = have >= Math.max(one, total);
             const red = s=>ok ? s : `[color=#ff6060]${s}[/color]`;
-            slot.display({id, count:total}, false, !ok);
+            slot.display({id, count:total}, false, false);
             slot.setIcon(slot.dat?.icon);
             slot.setCount(red(`${total}/${one}`));
             slot.setHave(red(have));
