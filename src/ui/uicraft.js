@@ -282,7 +282,7 @@ export default class UiCraft extends UiFrame
             const [id, one] = preview[i], total = one*this._n, have = haveOf(id);
             const ok = have >= Math.max(one, total);
             const red = s=>ok ? s : `[color=#ff6060]${s}[/color]`;
-            slot.display({id, count:total}, false, false);
+            slot.display({id, count:total}, false, false, true);
             slot.setShade(!ok);
             slot.setIcon(slot.dat?.icon);
             slot.setCount(red(`${total}/${one}`));

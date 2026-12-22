@@ -481,22 +481,25 @@ export class CraftSlot extends Slot
         return this;
     }
 
-    // pick＝可以拿走／放入，dim＝變暗
-    display(item, pick, dim=!pick)
+    // pick＝可以拿走／放入，dim＝變暗，preview＝選中配方的材料預覽(數量 0 也看得到資訊、價錢算單價)
+    display(item, pick, dim=!pick, preview=false)
     {
         this.content = item ? {...item} : null;
+        this.preview = preview && !!item;
         this.setHave('');
         this.setEnable(!dim);
         this._on = pick;
         return this;
     }
 
+    get priceCount() {return this.preview ? 1 : undefined;}
+
     // 不能拿的格子也看得到物品資訊
     over()
     {
         if(Ui.mode !== UI.MODE.NORMAL) {return;}
         if(this.dropable && UiDragged.isSlot) {super.over(); return;}
-        if((this.isEmpty && !this.hint) || UiDragged.isAbility) {return;}
+        if((this.isEmpty && !this.preview && !this.hint) || UiDragged.isAbility) {return;}
         this.setBgColor(GM.COLOR.SLOT_OVER);
         Ui.delayCall(()=>{UiInfo.show(UI.INFO.SLOT, this);});
     }

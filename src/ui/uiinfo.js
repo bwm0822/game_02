@@ -142,7 +142,7 @@ export default class UiInfo extends UiFrame
         if(elm.dat.gold)
         {
             let images = {gold:{key:'buffs',frame:210,width:GM.FONT_SIZE,height:GM.FONT_SIZE,tintFill:true }};
-            let text = `\n[color=yellow][img=gold][/color] ${(elm.content.count??1)*elm.dat.gold}`
+            let text = `\n[color=yellow][img=gold][/color] ${(elm.priceCount??elm.content.count??1)*elm.dat.gold}`
             ui.uBbc.call(this,this.scene,{text:text,images:images,ext:{align:'right'}});
         }
 

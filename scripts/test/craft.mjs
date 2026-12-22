@@ -5,6 +5,17 @@ const now = d => d.TimeSystem.toTotalMinutes(d.TimeSystem.time);
 const has = (t, id) => t.eval((d, id) => d.GM.player.queryItem(i => i.id === id).reduce((s, i) => s + i.count, 0), id);
 const ids = (t, station) => t.eval((d, st) => d.GM.player.recipesAt(st).map(([id]) => id), station);
 const sleep = ms => new Promise(r => setTimeout(r, ms));
+// hover 製作面板第一格材料：[info 有沒有出來, 標題, 價錢]
+const hoverMat = t => t.eval(async d => {
+    const s = d.Ui.get(d.UI.TAG.CRAFT)._materials[0], info = d.Ui.get(d.UI.TAG.INFO);
+    info.hide(); s.over();
+    await new Promise(r => setTimeout(r, d.GM.OVER_DELAY + 100));
+    const texts = info.getAllChildren().map(o => o.text).filter(x => typeof x === 'string');
+    const gold = texts.find(x => x.includes('[img=gold]'));
+    const out = [info.visible, texts[0] ?? '', gold ? +gold.split(' ').pop() : null];
+    s.out();
+    return out;
+});
 
 run('製作', async t => {
     await t.newGame();
@@ -101,8 +112,11 @@ run('製作', async t => {
         r.in = old; p._refreshSlots();
         return [...out, s._have.text.includes('ff6060'), s._cnt.text.includes('ff6060'), s._disabled.fillAlpha];
     })), '[true,true,false,1,true,true,false,false,0]');
+    const woodInfo = JSON.stringify([true, await t.eval(d => d.DB.item('wood').lab), await t.eval(d => d.DB.item('wood').gold ?? null)]);
+    t.eq('數量 0：hover 材料跳道具 info、價錢＝單價', JSON.stringify(await hoverMat(t)), woodInfo);
     await t.eval(d => {const p = d.Ui.get(d.UI.TAG.CRAFT); p.inc(); p.inc(); p.inc();});
     t.eq('＋ 不會超過材料夠做的數量（2 根木頭）', await t.eval(d => d.Ui.get(d.UI.TAG.CRAFT)._n), 2);
+    t.eq('數量 2：hover 材料價錢還是單價', JSON.stringify(await hoverMat(t)), woodInfo);
     await t.eval(d => {const p = d.Ui.get(d.UI.TAG.CRAFT); p._onlyCan = true; p._fillList();});
     t.check('只顯示能做的：全部都能做', (await rows(t)).every(s => s.endsWith(':1')), (await rows(t)).join(' '));
     const lay = () => t.eval(d => {
@@ -287,11 +301,11 @@ run('製作', async t => {
             const work = s.manufactureState();
             const r = [slots, p.isOpen, d.GM.player.sta, work.materials[0].count, work.job.total, p._make._text.text, `${p._bar.p.bbc.text}|${p._barTime.text}`];
             const m = p._materials[0], txt = o => o.text.replace(/\[.*?\]/g, '');
-            const slotTxt = `${txt(m._have)}|${txt(m._cnt)}`;
+            const slotTxt = `${txt(m._have)}|${txt(m._cnt)}|${m.preview}|${m.priceCount}`;
             p.close();
             return [...r, !!s.manufactureState().job, slotTxt];
         });
-        t.eq('製作中材料格：右上＝背包剩幾個、右下＝工作站剩下的/單個', started.pop(), `${meat0 - 4}|4/1`);
+        t.eq('製作中材料格：右上＝背包剩幾個、右下＝工作站剩下的/單個、不是預覽（價錢照總價）', started.pop(), `${meat0 - 4}|4/1|false|undefined`);
         t.eq('工作站有六格材料／輸出／燃料，做四份：面板開著、玩家閒置、鈕變取消、進度條整批', JSON.stringify(started),
             JSON.stringify([[6,true,true,true], true, 'idle', 4, 4, '取消', `0/4|⏳${await t.eval(d => d.DB.recipe('cooked_meat').time * 4)}`, true]));
         t.eq('整批材料先扣', await has(t, 'raw_meat'), meat0 - 4);
