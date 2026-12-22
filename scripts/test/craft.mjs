@@ -90,15 +90,15 @@ run('製作', async t => {
     t.eq('選中第一筆，數量 0', await t.eval(d => {const p = d.Ui.get(d.UI.TAG.CRAFT); return `${p._rid}:${p._n}`;}), `${r1[0].split(':')[0]}:0`);
     t.eq('數量 0：右下 0/單個、製作／－ 反灰、＋ 可按、進度條空白', JSON.stringify(await t.eval(d => {
         const p = d.Ui.get(d.UI.TAG.CRAFT); p._select('torch');
-        return [p._materials[0]._cnt.text.replace(/\[.*?\]/g, ''), p.$('make').input.enabled, p.$('dec').input.enabled, p.$('inc').input.enabled, `${p._bar.p.bbc.text}|${p._barTime.text}`];
-    })), '["0/1",false,false,true,"|"]');
+        return [p._materials[0]._cnt.text.replace(/\[.*?\]/g, ''), p.$('make').input.enabled, p.$('dec').input.enabled, p.$('inc').input.enabled, `${p._bar.p.bbc.text}|${p._barTime.text}`, p._materials[0]._img.alpha];
+    })), '["0/1",false,false,true,"|",1]');
     t.eq('數量 0：背包不夠一份＝右上右下紅字＋變暗', JSON.stringify(await t.eval(d => {
         const p = d.Ui.get(d.UI.TAG.CRAFT), r = d.DB.recipe('torch'), old = r.in, s = p._materials[0];
         r.in = {wood:3}; p._refreshSlots();
-        const out = [s._have.text.includes('ff6060'), s._cnt.text.includes('ff6060'), s.enabled];
+        const out = [s._have.text.includes('ff6060'), s._cnt.text.includes('ff6060'), s.enabled, s._img.alpha, s._disabled.fillAlpha];
         r.in = old; p._refreshSlots();
         return [...out, s._have.text.includes('ff6060'), s._cnt.text.includes('ff6060')];
-    })), '[true,true,false,false,false]');
+    })), '[true,true,false,1,0.35,false,false]');
     await t.eval(d => {const p = d.Ui.get(d.UI.TAG.CRAFT); p.inc(); p.inc(); p.inc();});
     t.eq('＋ 不會超過材料夠做的數量（2 根木頭）', await t.eval(d => d.Ui.get(d.UI.TAG.CRAFT)._n), 2);
     await t.eval(d => {const p = d.Ui.get(d.UI.TAG.CRAFT); p._onlyCan = true; p._fillList();});
