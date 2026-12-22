@@ -87,8 +87,19 @@ run('製作', async t => {
     t.eq('按 C 打開製作面板', await t.eval(d => d.Ui.get(d.UI.TAG.CRAFT).isOpen), true);
     const r1 = await rows(t);
     t.check('隨手做面板列出火把、沒有熟肉', r1.some(s => s.startsWith('torch:')) && !r1.some(s => s.startsWith('cooked_meat:')), r1.join(' '));
-    t.eq('選中第一筆，數量 1', await t.eval(d => {const p = d.Ui.get(d.UI.TAG.CRAFT); return `${p._rid}:${p._n}`;}), `${r1[0].split(':')[0]}:1`);
-    await t.eval(d => {const p = d.Ui.get(d.UI.TAG.CRAFT); p._select('torch'); p.inc(); p.inc(); p.inc();});
+    t.eq('選中第一筆，數量 0', await t.eval(d => {const p = d.Ui.get(d.UI.TAG.CRAFT); return `${p._rid}:${p._n}`;}), `${r1[0].split(':')[0]}:0`);
+    t.eq('數量 0：右下 0/單個、製作／－ 反灰、＋ 可按、進度條空白', JSON.stringify(await t.eval(d => {
+        const p = d.Ui.get(d.UI.TAG.CRAFT); p._select('torch');
+        return [p._materials[0]._cnt.text.replace(/\[.*?\]/g, ''), p.$('make').input.enabled, p.$('dec').input.enabled, p.$('inc').input.enabled, `${p._bar.p.bbc.text}|${p._barTime.text}`];
+    })), '["0/1",false,false,true,"|"]');
+    t.eq('數量 0：背包不夠一份＝右上右下紅字＋變暗', JSON.stringify(await t.eval(d => {
+        const p = d.Ui.get(d.UI.TAG.CRAFT), r = d.DB.recipe('torch'), old = r.in, s = p._materials[0];
+        r.in = {wood:3}; p._refreshSlots();
+        const out = [s._have.text.includes('ff6060'), s._cnt.text.includes('ff6060'), s.enabled];
+        r.in = old; p._refreshSlots();
+        return [...out, s._have.text.includes('ff6060'), s._cnt.text.includes('ff6060')];
+    })), '[true,true,false,false,false]');
+    await t.eval(d => {const p = d.Ui.get(d.UI.TAG.CRAFT); p.inc(); p.inc(); p.inc();});
     t.eq('＋ 不會超過材料夠做的數量（2 根木頭）', await t.eval(d => d.Ui.get(d.UI.TAG.CRAFT)._n), 2);
     await t.eval(d => {const p = d.Ui.get(d.UI.TAG.CRAFT); p._onlyCan = true; p._fillList();});
     t.check('只顯示能做的：全部都能做', (await rows(t)).every(s => s.endsWith(':1')), (await rows(t)).join(' '));
@@ -137,8 +148,10 @@ run('製作', async t => {
     const h1 = await lay();
     t.eq('隨手做：540×670、格子 80、說明在材料格上面、都在面板裡', JSON.stringify([h1.size, h1.slot, h1.order, h1.inside, h1.screen]), '[[540,670],[80],true,true,true]');
     t.eq('隨手做：沒有燃料／成品那排', h1.row, false);
+    t.eq('換配方數量歸 0', await t.eval(d => d.Ui.get(d.UI.TAG.CRAFT)._n), 0);
     const hs = await t.eval(d => {
         const p = d.Ui.get(d.UI.TAG.CRAFT), s = p._materials[0];
+        p._setNum(2);
         s.leftButtonDown(5, 5);
         const tr = (o, k) => o.getBounds()[k] - s.getBounds()[k];
         return [s._have.text.replace(/\[.*?\]/g, ''), s._cnt.text.replace(/\[.*?\]/g, ''), s.enabled,
@@ -188,7 +201,7 @@ run('製作', async t => {
     await sleep(100);
     t.eq('面板做了 2 把', await has(t, 'torch'), tc1 + 2);
     const s2 = await panel();
-    t.eq('做完：面板還開著、鈕變回製作、進度條歸零', JSON.stringify([s2.open, s2.btn, s2.val, s2.rid]), '[true,"製作",0,"torch"]');
+    t.eq('做完：面板還開著、鈕變回製作、進度條歸零、數量歸 0', JSON.stringify([s2.open, s2.btn, s2.val, s2.rid, s2.n]), '[true,"製作",0,"torch",0]');
 
     await t.give('wood', 2);
     await t.eval(d => {d.GM.CRAFT_SPEED = 400; const p = d.Ui.get(d.UI.TAG.CRAFT); p.refresh(); p._select('torch'); p._setNum(2);});
@@ -198,10 +211,12 @@ run('製作', async t => {
     t.check('做到一半：進度條有往前', mid.val > 0 && mid.val < 0.5, `${mid.val} ${mid.bar}`);
     await clickMake();
     const s3 = await panel();
-    t.eq('按取消（滑鼠）：idle、面板開著、鈕變回製作', JSON.stringify([s3.sta, s3.open, s3.btn]), '["idle",true,"製作"]');
+    t.eq('按取消（滑鼠）：idle、面板開著、鈕變回製作、數量歸 0', JSON.stringify([s3.sta, s3.open, s3.btn, s3.n]), '["idle",true,"製作",0]');
     t.eq('取消：木頭沒扣', await has(t, 'wood'), 2);
 
     await t.eval(d => {const p = d.Ui.get(d.UI.TAG.CRAFT); p.make();});
+    t.eq('數量 0 按製作沒反應', await t.eval(d => d.GM.player.sta), 'idle');
+    await t.eval(d => {const p = d.Ui.get(d.UI.TAG.CRAFT); p._setNum(1); p.make();});
     t.eq('再做一次是 busy', await t.eval(d => d.GM.player.sta), 'busy');
     await t.eval(d => d.Ui.get(d.UI.TAG.CRAFT).close());
     t.eq('隨手做：關面板＝取消', JSON.stringify(await t.eval(d => [d.GM.player.sta, d.GM.player.craftJob()])), '["idle",null]');

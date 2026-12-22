@@ -104,7 +104,7 @@ export default class UiCraft extends UiFrame
             this.refreshAll();
             return;
         }
-        if(!this._rid) {return;}
+        if(!this._rid || !this._n) {return;}
         const ok = this._owner ? this._owner.startManufacture(this._rid, this._n, this.player) : this.player.craft(this._rid, this._n, this.station);
         if(ok) {this.refreshAll();}
         else {this._fillList();}
@@ -117,11 +117,13 @@ export default class UiCraft extends UiFrame
     {
         const max = this._rid ? this._max(this._rid) : 0;
         const job = this._job();
-        this._n = job ? job.total : Math.max(1, Math.min(n, Math.max(1, max)));
+        if(!job && this._wasJob) {n = 0;}
+        this._wasJob = !!job;
+        this._n = job ? job.total : Phaser.Math.Clamp(n, 0, max);
         this._num.setText(`${this._n}`);
         this._make.setText((job ? 'cancel' : 'make').lab());
-        this._make.setEnable(!!job || max > 0);
-        this.$('dec').setEnable(!job && this._n > 1);
+        this._make.setEnable(!!job || this._n > 0);
+        this.$('dec').setEnable(!job && this._n > 0);
         this.$('inc').setEnable(!job && this._n < max);
         this._refreshSlots();
         this._refreshBar();
@@ -140,7 +142,7 @@ export default class UiCraft extends UiFrame
             cnt = 'craft_bar_cnt'.lab({done:job.done, total:job.total});
             time = 'craft_bar_time'.lab({n:left + (job.total - job.done - 1) * job.time});
         }
-        else if(DB.recipe(this._rid))
+        else if(DB.recipe(this._rid) && this._n > 0)
         {
             cnt = 'craft_bar_cnt'.lab({done:0, total:this._n});
             time = 'craft_bar_time'.lab({n:DB.recipe(this._rid).time * this._n});
@@ -223,6 +225,7 @@ export default class UiCraft extends UiFrame
     {
         if(this._job()) {return;}
         this._rid = rid;
+        this._n = 0;
         this._rows.forEach(b=>b.setValue(b.rid === rid));
         this._fillDetail();
     }
@@ -254,11 +257,11 @@ export default class UiCraft extends UiFrame
         }
         this._hint = ui.uBbc(scene, {text:'', color:'#ffff00', wrap:_wrap(DETAIL_W)});
         this._detail.addItem(this._hint, {align:'left'});
-        this._setNum(this._n ?? 1);
+        this._setNum(this._n ?? 0);
     }
 
     // 材料格：右上＝背包裡有幾個，右下＝總數/單個
-    //  製作中＝工作站裡剩下的；還沒做＝選中配方 × 數量的預覽(連一個都做不了＝右上紅字＋變暗)
+    //  製作中＝工作站裡剩下的；還沒做＝選中配方 × 數量的預覽(包包的 < max(單個,總數)＝右上右下紅字＋變暗)
     _refreshSlots()
     {
         const state = this._owner?.manufactureState(), job = state?.job;
@@ -277,10 +280,11 @@ export default class UiCraft extends UiFrame
             }
             if(!preview[i]) {slot.display(null, false); return;}
             const [id, one] = preview[i], total = one*this._n, have = haveOf(id);
-            const ok = have >= total;
+            const ok = have >= Math.max(one, total);
+            const red = s=>ok ? s : `[color=#ff6060]${s}[/color]`;
             slot.display({id, count:total}, false, !ok);
-            slot.setCount(`${total}/${one}`);
-            slot.setHave(ok ? have : `[color=#ff6060]${have}[/color]`);
+            slot.setCount(red(`${total}/${one}`));
+            slot.setHave(red(have));
         });
         if(!this._owner) {return;}
 
@@ -316,7 +320,8 @@ export default class UiCraft extends UiFrame
         if(this.isOpen) {this.close();}
         super.show();
         this._setOwner(owner);
-        this._n = 1;
+        this._n = 0;
+        this._wasJob = false;
         const name = owner ? (DB.prefab(owner.bb?.prefab)?.lab || DB.item(owner.bb?.id)?.lab || this.station) : 'craft_hand'.lab();
         this._where.setText(`[color=yellow]${name}[/color]`);
         this._only.setValue(this._onlyCan);
