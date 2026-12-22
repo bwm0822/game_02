@@ -472,6 +472,15 @@ export class CraftSlot extends Slot
     get dropable() {return this.i === FUEL_SLOT;}
     get isValid() {return this.dropable && UiDragged.isSlot && UiDragged.owner === GM.player && !!this.owner?.canManufactureFuel(UiDragged.obj.content?.id);}
 
+    // 底色跟空格一樣暗，但蓋板壓在圖示／數字底下，不弄暗內容
+    setShade(on)
+    {
+        this._disabled.fillAlpha = on ? 0.35 : 0;
+        const dl = this._disabled.displayList;
+        if(on && dl) {dl.moveTo(this._disabled, dl.getIndex(this.getElement('background')) + 1);}
+        return this;
+    }
+
     // pick＝可以拿走／放入，dim＝變暗
     display(item, pick, dim=!pick)
     {
