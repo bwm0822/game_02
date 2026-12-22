@@ -117,7 +117,8 @@ run('製作', async t => {
             Object.defineProperty(it, 'des', {value:s.repeat(4), configurable:true, writable:true});
             p._fillList();
             measure();
-            if(p._owner) {p._progress.setText(s); p.layout(); out.add([p, p._list, p._detail].map(W).join());}
+            if(p._owner) {p._burn.setText(s); p.layout(); out.add([p, p._list, p._detail].map(W).join());}
+            p._bar.p.bbc.setText(s.repeat(2)); p.layout(); out.add([p, p._list, p._detail].map(W).join());
         }
         const row = p._rows.find(b => b.rid === 't_long'), y = o => o.getBounds().top;
         const icon = [Math.round(row.displayHeight) > 40, Math.abs(y(row._icon) - y(row._text)) <= 1];
@@ -143,10 +144,55 @@ run('製作', async t => {
     });
     t.eq('隨手做：材料格寫「有／要」、不能拿', JSON.stringify(hs), '["2/2",false]');
     const tc1 = await has(t, 'torch');
-    await t.eval(d => d.Ui.get(d.UI.TAG.CRAFT).make());
-    t.eq('按製作：面板關起來', await t.eval(d => d.Ui.get(d.UI.TAG.CRAFT).isOpen), false);
+    const panel = () => t.eval(d => {
+        const p = d.Ui.get(d.UI.TAG.CRAFT);
+        return {open:p.isOpen, btn:p._make._text.text, bar:p._bar.p.bbc.text, val:+p._bar.p.bar.value.toFixed(2), rid:p._rid, n:p._n, sta:d.GM.player.sta,
+};
+    });
+    const tTime = await t.eval(d => d.DB.recipe('torch').time);
+    t.eq('沒在做：製作鈕＝製作、進度條＝預估（2 把）', JSON.stringify(await panel().then(s => [s.btn, s.bar, s.val])), JSON.stringify(['製作', `0/2　需 ${tTime * 2} 分`, 0]));
+    // 真的用滑鼠點製作鈕：點面板不能傳到 GameScene 當成「點畫面」中斷
+    const clickMake = async () => {
+        const p = await t.eval(d => {
+            const ui = d.Ui.get(d.UI.TAG.CRAFT), b = ui._make.getBounds(), cx = b.centerX, cy = b.centerY;
+            const cam = ui.scene.cameras.main;
+            const sx = (cx - cam.worldView.x) * cam.zoom + cam.x, sy = (cy - cam.worldView.y) * cam.zoom + cam.y;
+            const r = d.game.canvas.getBoundingClientRect();
+            return {x: r.left + sx * r.width / d.GM.w, y: r.top + sy * r.height / d.GM.h};
+        });
+        await t.page.mouse.move(p.x, p.y);
+        await t.page.mouse.click(p.x, p.y, {delay:80});
+        await sleep(100);
+    };
+    await t.eval(d => {d.GM.CRAFT_SPEED = 400; d.Ui.get(d.UI.TAG.CRAFT)._onlyCan = false;});
+    await clickMake();
+    const s1 = await panel();
+    t.eq('按製作（滑鼠）：面板開著、busy、鈕變取消', JSON.stringify([s1.open, s1.sta, s1.btn]), '[true,"busy","取消"]');
+    t.check('做的時候：進度條整批剩餘時間', /^0\/2　剩 \d+ 分$/.test(s1.bar), s1.bar);
+    t.eq('做的時候：數量鈕鎖住、點別的配方不換', JSON.stringify(await t.eval(d => {const p = d.Ui.get(d.UI.TAG.CRAFT); p._select('t_both'); return [p._rid, p.$('inc').input.enabled, p.$('dec').input.enabled];})), '["torch",false,false]');
+    await t.eval(d => {d.GM.CRAFT_SPEED = 20;});
     await t.waitFor(d => d.GM.player.sta === 'idle', {what:'面板做的火把'});
+    await sleep(100);
     t.eq('面板做了 2 把', await has(t, 'torch'), tc1 + 2);
+    const s2 = await panel();
+    t.eq('做完：面板還開著、鈕變回製作、進度條歸零', JSON.stringify([s2.open, s2.btn, s2.val, s2.rid]), '[true,"製作",0,"torch"]');
+
+    await t.give('wood', 2);
+    await t.eval(d => {d.GM.CRAFT_SPEED = 400; const p = d.Ui.get(d.UI.TAG.CRAFT); p.refresh(); p._select('torch'); p._setNum(2);});
+    await clickMake();
+    await t.waitFor(d => d.Ui.get(d.UI.TAG.CRAFT)._bar.p.bar.value > 0, {what:'進度條往前'});
+    const mid = await panel();
+    t.check('做到一半：進度條有往前', mid.val > 0 && mid.val < 0.5, `${mid.val} ${mid.bar}`);
+    await clickMake();
+    const s3 = await panel();
+    t.eq('按取消（滑鼠）：idle、面板開著、鈕變回製作', JSON.stringify([s3.sta, s3.open, s3.btn]), '["idle",true,"製作"]');
+    t.eq('取消：木頭沒扣', await has(t, 'wood'), 2);
+
+    await t.eval(d => {const p = d.Ui.get(d.UI.TAG.CRAFT); p.make();});
+    t.eq('再做一次是 busy', await t.eval(d => d.GM.player.sta), 'busy');
+    await t.eval(d => d.Ui.get(d.UI.TAG.CRAFT).close());
+    t.eq('隨手做：關面板＝取消', JSON.stringify(await t.eval(d => [d.GM.player.sta, d.GM.player.craftJob()])), '["idle",null]');
+    await t.eval(d => {d.GM.CRAFT_SPEED = 30;});
 
     await t.gotoMap('m_04x05/trump-inn-f1');
     const st = await t.eval(d => {
@@ -209,9 +255,12 @@ run('製作', async t => {
             const slots = [p._materials.length, !!p._output, !!p._fuel, d.Ui.get(d.UI.TAG.INV).isOpen];
             p.make();
             const work = s.manufactureState();
-            return [slots, p.isOpen, d.GM.player.sta, work.materials[0].count, work.job.total];
+            const r = [slots, p.isOpen, d.GM.player.sta, work.materials[0].count, work.job.total, p._make._text.text, p._bar.p.bbc.text];
+            p.close();
+            return [...r, !!s.manufactureState().job];
         });
-        t.eq('工作站有六格材料／輸出／燃料，做四份後離開面板、玩家閒置', JSON.stringify(started), '[[6,true,true,true],false,"idle",4,4]');
+        t.eq('工作站有六格材料／輸出／燃料，做四份：面板開著、玩家閒置、鈕變取消、進度條整批', JSON.stringify(started),
+            JSON.stringify([[6,true,true,true], true, 'idle', 4, 4, '取消', `0/4　剩 ${await t.eval(d => d.DB.recipe('cooked_meat').time * 4)} 分`, true]));
         t.eq('整批材料先扣', await has(t, 'raw_meat'), meat0 - 4);
         await t.eval(async d => {await d.TimeSystem.inc(5);});
         t.eq('沒有燃料：不消耗備料、不產出成品', await t.eval(d => {
@@ -226,20 +275,20 @@ run('製作', async t => {
             slot.leftButtonDown(10, 10);
             p._fuel.leftButtonDown(10, 10);
             const work = s.manufactureState();
-            const result = [work.burn, work.fuel, work.materials[0].count];
+            const result = [work.burn, work.fuel, work.materials[0].count, p._fuel.content, p._fuel.enabled];
             p.close();
             return result;
         });
-        t.eq('燃料從包包拖進工作站，立即點燃且開始第一份', JSON.stringify(loadedFuel), '[60,null,3]');
+        t.eq('燃料從包包拖進工作站，立即點燃且開始第一份；燃料格顯示燒的那種（count 0＝半透明）', JSON.stringify(loadedFuel), '[60,null,3,{"id":"ore-coal","count":0},true]');
         t.eq('燃料離開包包', await has(t, 'ore-coal'), 0);
         await t.gotoMap('m_04x05/house-02');
         await t.eval(async d => {await d.TimeSystem.inc(65);});
         await t.gotoMap('m_04x05/trump-inn-f1');
         const offMap = await t.eval(d => {
             const s = d.objs().find(g => g.usage === 'stove').manufactureState();
-            return [s.output?.count, s.job?.done, s.materials[0]?.count, s.burn];
+            return [s.output?.count, s.job?.done, s.materials[0]?.count, s.burn, s.burnId];
         });
-        t.eq('跨地圖生產三份，燃料耗盡後第四份等待', JSON.stringify(offMap), '[3,3,1,0]');
+        t.eq('跨地圖生產三份，燃料耗盡後第四份等待', JSON.stringify(offMap), '[3,3,1,0,null]');
         t.eq('成品仍留在工作站', await has(t, 'cooked_meat'), cooked0);
         const collected = await t.eval(d => {
             const s = d.objs().find(g => g.usage === 'stove'), p = d.Ui.get(d.UI.TAG.CRAFT);
@@ -250,22 +299,52 @@ run('製作', async t => {
             inventory.items = Array.from({length:inventory.capacity}, ()=>({id:'wood', count:d.DB.item('wood').cps}));
             const full = s.takeAllManufacture(d.GM.player) === 0 && s.manufactureState().output.count === 3;
             inventory.items = bag;
-            let slot;
-            d.Ui.get(d.UI.TAG.INV)._bag.loop(it=>{if(it?.enabled && it.isEmpty && !slot) {slot = it;}});
+            const slots = [];
+            d.Ui.get(d.UI.TAG.INV)._bag.loop(it=>slots.push(it));
+            const empty = () => slots.find(it => it.enabled && it.isEmpty);
+            const u = d.game.scene.getScene('UI').children.list.find(o => o.name === d.UI.TAG.DRAGGED).list[0];
+            const held = () => u.visible ? `${u.content.id}:${u.content.count}` : null;
+            const shown = () => JSON.stringify(p._output.content);
+            const before = shown();
             p._output.leftButtonDown(10, 10);
-            slot.leftButtonDown(10, 10);
-            const work = s.manufactureState();
-            const count = work.output?.count ?? 0;
+            const picked = [shown(), held(), s.manufactureState().output];
+            const dl = u._img.displayList;
+            const cntTop = dl === u._cnt.displayList && dl.getIndex(u._cnt) > dl.getIndex(u._img);
+            const a = empty();
+            a.leftButtonDown(10, 10);
+            const part = held();
+            a.leftButtonDown(10, 10);
+            const sameFull = held();
+            const apple = slots.find(it => it.id === 'apple');
+            apple.leftButtonDown(10, 10);
+            const overSwap = held();
+            p._output.leftButtonDown(10, 10);
+            const backOut = held();
+            empty().leftButtonDown(10, 10);
+            apple.leftButtonDown(10, 10);
+            const swapped = [held(), apple.id];
+            empty().leftButtonDown(10, 10);
+            const done = held();
             p.takeAll();
-            p.cancelJob();
+            const waiting = shown();
+            const btn = p._make._text.text;
+            p.make();
+            const none = shown();
             p.close();
-            return [count, work.output, locked, full];
+            return {locked, full, before, picked, cntTop, part, sameFull, overSwap, backOut, swapped, done, waiting, none, btn};
         });
-        t.eq('拖曳遵守單格容量、全部領取、材料鎖定、包滿成品保留', JSON.stringify(collected), '[2,null,true,true]');
+        t.eq('材料鎖定、包滿全部領取時成品保留', JSON.stringify([collected.locked, collected.full]), '[true,true]');
+        t.eq('拖成品＝整疊拿出來：工作站沒了、格子變正在做的半透明', JSON.stringify([collected.before, ...collected.picked]),
+            JSON.stringify(['{"id":"cooked_meat","count":3}', '{"id":"cooked_meat","count":0}', 'cooked_meat:3', null]));
+        t.check('拖曳圖的數字在圖片上層', collected.cntTop === true);
+        t.eq('超過 cps：空格放 1 個剩 2、放滿的同種／不同種／成品格都不給放', JSON.stringify([collected.part, collected.sameFull, collected.overSwap, collected.backOut]),
+            JSON.stringify(['cooked_meat:2', 'cooked_meat:2', 'cooked_meat:2', 'cooked_meat:2']));
+        t.eq('剩 1 個（≤ cps）可以跟蘋果互換，蘋果再放空格', JSON.stringify([...collected.swapped, collected.done]), JSON.stringify(['apple:1', 'cooked_meat', null]));
+        t.eq('成品格：領完還在做＝半透明→按製作鈕（取消）＝空', JSON.stringify([collected.waiting, collected.btn, collected.none]), JSON.stringify(['{"id":"cooked_meat","count":0}', '取消', 'null']));
         t.eq('三份成品進包包', await has(t, 'cooked_meat'), cooked0 + 3);
         t.eq('取消：未開始的第四份材料退回', await has(t, 'raw_meat'), meat0 - 3);
 
-        await t.give('wood', 2);
+        await t.give('wood', 3);
         const charcoal0 = await has(t, 'charcoal');
         const burn = await t.eval(async d => {
             const s = d.objs().find(g => g.usage === 'stove'), player = d.GM.player;
@@ -278,9 +357,71 @@ run('製作', async t => {
             await d.TimeSystem.inc(15);
             const idleBurn = s.manufactureState().burn;
             s.takeAllManufacture(player);
-            return [ok, finished, idleBurn];
+            const p = d.Ui.get(d.UI.TAG.CRAFT);
+            p.show(s);
+            const shown = () => JSON.stringify(p._fuel.content);
+            const idle = shown();
+            s.addManufactureFuel({id:'ore-coal', count:1});
+            p.refresh();
+            const other = shown();
+            const u = d.game.scene.getScene('UI').children.list.find(o => o.name === d.UI.TAG.DRAGGED).list[0];
+            const held = () => u.visible ? `${u.content.id}:${u.content.count}` : null;
+            const slots = [];
+            d.Ui.get(d.UI.TAG.INV)._bag.loop(it=>slots.push(it));
+            const fuel = () => JSON.stringify(s.manufactureState().fuel);
+
+            p._fuel.leftButtonDown(10, 10);
+            const pick = [shown(), held(), fuel()];
+            p._fuel.leftButtonDown(10, 10);
+            const putBack = [shown(), held()];
+
+            const woodSlot = slots.find(it => it.id === 'wood'), wood = woodSlot.content.count;
+            woodSlot.leftButtonDown(10, 10);
+            p._fuel.leftButtonDown(10, 10);
+            const swap = [fuel(), held()];
+            p._fuel.leftButtonDown(10, 10);
+            const swapBack = [fuel(), held()];
+            woodSlot.leftButtonDown(10, 10);
+            const woodHome = [held(), woodSlot.id];
+
+            const apple = slots.find(it => it.id === 'apple');
+            apple.leftButtonDown(10, 10);
+            p._fuel.leftButtonDown(10, 10);
+            const notFuel = [held(), fuel()];
+            apple.leftButtonDown(10, 10);
+
+            p._fuel.leftButtonDown(10, 10);
+            p.close();
+            const closed = held();
+            p.show(s);
+            p._fuel.leftButtonDown(10, 10);
+            const reopened = [held(), shown()];
+
+            const mats = s.manufactureState();
+            mats.materials[0] = {id:'raw_meat', count:1};
+            p.refresh();
+            p._materials[0].leftButtonDown(10, 10);
+            const dragMat = [held(), s.manufactureState().materials[0]];
+            p._materials[0].leftButtonDown(10, 10);
+            const matRefuse = held();
+            u.drop();
+            const dropped = [held(), s.manufactureState().materials[0]];
+            s.takeAllManufacture(player);
+            p.close();
+            return {ok, finished, idleBurn, idle, other, pick, putBack, wood, swap, swapBack, woodHome, notFuel, closed, reopened, dragMat, matRefuse, dropped};
         });
-        t.eq('木炭配方可生產，閒置不消耗剩餘燃燒時間', JSON.stringify(burn), '[true,["charcoal",1,10],10]');
+        t.eq('木炭配方可生產，閒置不消耗剩餘燃燒時間；燃料格：半透明木材→補煤實心', JSON.stringify([burn.ok, burn.finished, burn.idleBurn, burn.idle, burn.other]),
+            JSON.stringify([true, ['charcoal', 1, 10], 10, '{"id":"wood","count":0}', '{"id":"ore-coal","count":1}']));
+        t.eq('拖燃料＝拿出來：格子變燒的那種半透明、工作站沒燃料', JSON.stringify(burn.pick), JSON.stringify(['{"id":"wood","count":0}', 'ore-coal:1', 'null']));
+        t.eq('拖出來的燃料放回燃料格', JSON.stringify(burn.putBack), JSON.stringify(['{"id":"ore-coal","count":1}', null]));
+        t.eq('不同種燃料互換（兩個方向）、換上來的木材放回包包', JSON.stringify([...burn.swap, ...burn.swapBack, ...burn.woodHome]),
+            JSON.stringify([`{"id":"wood","count":${burn.wood}}`, 'ore-coal:1', '{"id":"ore-coal","count":1}', `wood:${burn.wood}`, null, 'wood']));
+        t.eq('不是燃料不給放', JSON.stringify(burn.notFuel), JSON.stringify(['apple:1', '{"id":"ore-coal","count":1}']));
+        t.eq('關面板：拖著的燃料還在游標上，重開放得回去', JSON.stringify([burn.closed, ...burn.reopened]), JSON.stringify(['ore-coal:1', null, '{"id":"ore-coal","count":1}']));
+        t.eq('拖材料格＝拿出來、材料格不收東西', JSON.stringify([...burn.dragMat, burn.matRefuse]), JSON.stringify(['raw_meat:1', null, 'raw_meat:1']));
+        t.eq('點外面＝丟在地上', JSON.stringify(burn.dropped), JSON.stringify([null, null]));
+        await sleep(300);
+        t.check('地上有掉落的生肉', await t.eval(d => d.objs().some(g => g.isDrop && g.bb.content?.id === 'raw_meat')));
         t.eq('木炭領取進包包', await has(t, 'charcoal'), charcoal0 + 1);
     }
 

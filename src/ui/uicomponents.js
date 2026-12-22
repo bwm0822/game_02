@@ -44,6 +44,18 @@ export class Pic extends OverlapSizer
                                 })
     }
 
+    // 第一次 setIcon 才補建的圖會疊在數字／條等疊加物上面：排回背景正上方
+    _imgToBack()
+    {
+        const img = this._img, dl = img.displayList;
+        if(!dl) {return;}
+        const bg = this.getElement('background');
+        const idx = this.getAllChildren().filter(c=>c!==img && c!==bg && c.displayList===dl).map(c=>dl.getIndex(c));
+        if(!idx.length) {return;}
+        const i = Math.min(...idx);
+        if(dl.getIndex(img) > i) {dl.moveTo(img, i);}
+    }
+
     _createBbc(icon)
     {
         this._bbc = uBbc.call(this,this.scene,{   
@@ -75,7 +87,7 @@ export class Pic extends OverlapSizer
         if(Utility.isTexture(this.scene,icon))
         {
             if(this._bbc) {this.hide(this._bbc);}
-            if(!this._img) {this._createImg(icon);}
+            if(!this._img) {this._createImg(icon); this._imgToBack();}
             else {this._updateImg(icon);}
             this._img.setTint(tint).setAlpha(alpha);
         }

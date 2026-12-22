@@ -23,7 +23,7 @@ export default class DragService
         UiDragged.set(slot);           
         UiDragged.setPos(pointerX, pointerY);
         // 2. 取出：把原格子清空
-        if(!slot.deferredDrag) {slot.empty();}
+        slot.empty();
         // 3. 設定裝備欄位的背景顏色
         UiInv.checkEquipSlots(slot.cat, UiDragged.dat);
         return true;
@@ -32,22 +32,9 @@ export default class DragService
     static _dropOnSlot(slot) 
     {
         const from = UiDragged.obj;
-        if(from.deferredSource)
-        {
-            if(slot.enabled && from.deferredSource.takeDragged(slot))
-            {
-                UiDragged.empty();
-                Ui.refreshAll();
-            }
-            return;
-        }
         if(slot.acceptDragged)
         {
-            if(slot.enabled && slot.acceptDragged(from))
-            {
-                UiDragged.empty();
-                Ui.refreshAll();
-            }
+            if(slot.enabled && slot.acceptDragged(from)) {Ui.refreshAll();}
             return;
         }
         if (!slot.isValid)

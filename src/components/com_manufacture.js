@@ -59,32 +59,34 @@ export class COM_Manu extends Com
         return state.materials[i];
     }
 
-    _take(i, taker, index)
+    _clear(state, i)
+    {
+        if(i === FUEL_SLOT) {state.fuel = null;}
+        else if(i === OUTPUT_SLOT) {state.output = null;}
+        else {state.materials[i] = null;}
+    }
+
+    _take(i, taker)
     {
         const state = this._state();
         if(i < FUEL_SLOT && state.job) {return 0;}
         const item = this._slot(state, i);
         if(!item?.count) {return 0;}
-        let count = item.count;
-        if(index !== undefined)
-        {
-            if(!Number.isInteger(index) || index < 0 || (taker.storage.capacity !== -1 && index >= taker.storage.capacity)) {return 0;}
-            const dest = taker.storage.items[index];
-            if(dest?.id && dest.id !== item.id) {return 0;}
-            count = Math.min(count, (DB.item(item.id).cps ?? 1) - (dest?.count ?? 0));
-            if(count <= 0) {return 0;}
-            taker.receive({...item, count:count + (dest?.count ?? 0)}, index);
-        }
-        else {count -= taker.receive({...item}) ?? count;}
-
+        const count = item.count - (taker.receive({...item}) ?? item.count);
         item.count -= count;
-        if(item.count === 0)
-        {
-            if(i === FUEL_SLOT) {state.fuel = null;}
-            else if(i === OUTPUT_SLOT) {state.output = null;}
-            else {state.materials[i] = null;}
-        }
+        if(item.count === 0) {this._clear(state, i);}
         return count;
+    }
+
+    // 拖曳：整疊拿出來（生產中材料鎖定）
+    _pull(i)
+    {
+        const state = this._state();
+        if(i < FUEL_SLOT && state.job) {return null;}
+        const item = this._slot(state, i);
+        if(!item?.count) {return null;}
+        this._clear(state, i);
+        return item;
     }
 
     _takeAll(taker)
@@ -103,20 +105,19 @@ export class COM_Manu extends Com
         return true;
     }
 
-    _canFuel(id)
-    {
-        const state = this._state();
-        return !!(this.fuels?.[id] > 0 && (!state.fuel || state.fuel.id === id));
-    }
+    _canFuel(id) {return !!(this.fuels?.[id] > 0);}
 
+    // 放燃料：同種疊上去（不受 cps 限制）、不同種互換；回傳換出來的那疊（沒有＝null），不能放＝false
     _addFuel(item)
     {
         if(!item?.count || !this._canFuel(item.id)) {return false;}
         const state = this._state();
+        let old = null;
+        if(state.fuel && state.fuel.id !== item.id) {old = state.fuel; state.fuel = null;}
         state.fuel ??= {id:item.id, count:0};
         state.fuel.count += item.count;
         if(state.job && state.burn <= 0) {beginManufacture(state, this.fuels);}
-        return true;
+        return old;
     }
 
     //------------------------------------------------------
@@ -157,6 +158,7 @@ export class COM_Manu extends Com
         root.startManufacture = this._start.bind(this);
         root.cancelManufacture = this._cancel.bind(this);
         root.takeManufacture = this._take.bind(this);
+        root.pullManufacture = this._pull.bind(this);
         root.takeAllManufacture = this._takeAll.bind(this);
         root.canManufactureFuel = this._canFuel.bind(this);
         root.addManufactureFuel = this._addFuel.bind(this);

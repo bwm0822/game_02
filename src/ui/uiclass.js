@@ -443,17 +443,18 @@ export class EquipSlot extends Slot
 }
 
 // 製作面板的格子：內容由面板 display() 給；owner＝工作站（隨手做＝null，只能看）
+//  拖曳＝整疊從工作站拿出來、算玩家的（dragOwner），只有燃料格收東西
 //  hint＝hover 時物品資訊下面多的一段（燃料格：可用燃料，空格也顯示）
 export class CraftSlot extends Slot
 {
     get content() {return this._value;}
     set content(value) {this._value = value; this.setSlot(value);}
-    get deferredDrag() {return true;}
+    get dragOwner() {return GM.player;}
     get mode_Trade() {return false;}
     get mode_Steal() {return false;}
     get trading() {return false;}
     get dropable() {return this.i === FUEL_SLOT;}
-    get isValid() {return this.dropable && UiDragged.on && !UiDragged.obj.deferredSource && UiDragged.owner === GM.player && !!this.owner?.canManufactureFuel(UiDragged.obj.content?.id);}
+    get isValid() {return this.dropable && UiDragged.isSlot && UiDragged.owner === GM.player && !!this.owner?.canManufactureFuel(UiDragged.obj.content?.id);}
 
     // pick＝可以拿走／放入，dim＝變暗
     display(item, pick, dim=!pick)
@@ -476,15 +477,22 @@ export class CraftSlot extends Slot
 
     out() {super.out(false);}
 
-    takeDragged(slot)
+    // 被拖起來：從工作站拿走
+    empty()
     {
-        if(slot.owner !== GM.player || slot.isEquip) {return false;}
-        return this.owner.takeManufacture(this.i, GM.player, slot.i) > 0;
+        this.owner?.pullManufacture(this.i);
+        super.empty();
+        Ui.refreshAll();
     }
 
+    // 燃料格：同種疊上去、不同種把格子裡那疊換到游標上
     acceptDragged(from)
     {
-        return this.isValid && this.owner.addManufactureFuel(from.content);
+        if(!this.isValid) {return false;}
+        const old = this.owner.addManufactureFuel({...from.content});
+        if(old === false) {return false;}
+        from.content = old;
+        return true;
     }
 
     rightButtonDown() {}

@@ -3,7 +3,7 @@ export const OUTPUT_SLOT = 7;
 
 export function stationState(now)
 {
-    return {materials:[], fuel:null, burn:0, output:null, job:null, at:now};
+    return {materials:[], fuel:null, burn:0, burnId:null, output:null, job:null, at:now};
 }
 
 export function beginManufacture(state, fuels)
@@ -16,6 +16,7 @@ export function beginManufacture(state, fuels)
         const duration = fuels[fuel?.id];
         if(!fuel?.count || !(duration > 0)) {return false;}
         state.burn = duration;
+        state.burnId = fuel.id;
         if(--fuel.count === 0) {state.fuel = null;}
     }
     if(job.left === 0)
@@ -45,6 +46,7 @@ export function advanceManufacture(state, now, fuels)
         minutes -= step;
         job.left -= step;
         if(fuels) {state.burn -= step;}
+        if(state.burn <= 0) {state.burnId = null;}
         if(job.left === 0)
         {
             state.output ??= {id:job.out.id, count:0};

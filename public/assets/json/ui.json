@@ -954,7 +954,7 @@
                       "expand": true,
                       "children": [
                         {"type": "spacer"},
-                        {"type": "text", "id": "progress", "fontSize": 18, "wrapWidth": 90},
+                        {"type": "text", "id": "burn", "fontSize": 18, "wrapWidth": 90},
                         {"type": "spacer"}
                       ]
                     },
@@ -975,7 +975,6 @@
                   "space": {"item": 8},
                   "expand": true,
                   "children": [
-                    {"type": "button", "id": "cancelJob", "lab": "cancel", "click": "cancelJob"},
                     {"type": "spacer"},
                     {"type": "button", "id": "takeAll", "lab": "craft_take_all", "click": "takeAll"}
                   ]
@@ -988,7 +987,7 @@
                     {"type": "button", "id": "dec", "icon": "－", "click": "dec"},
                     {"type": "text", "id": "num"},
                     {"type": "button", "id": "inc", "icon": "＋", "click": "inc"},
-                    {"type": "spacer"},
+                    {"type": "progress", "id": "bar", "height": 26, "proportion": 1},
                     {"type": "button", "id": "make", "lab": "make", "click": "make"}
                   ]
                 }

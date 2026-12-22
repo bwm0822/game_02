@@ -79,26 +79,32 @@ export class COM_Craft extends Com
         n = Math.min(Math.max(1, Math.floor(n)), this._craftable(rid));
         if(n <= 0) {send('msg', '_craft_lack'.lab()); return false;}
 
-        let done = 0;
-        let left = r.time;
+        const job = this._job = {rid, total:n, done:0, left:r.time, time:r.time};
         root.pop?.('⚒', {duration:-1});
         root.busy?.({
             speed: GM.CRAFT_SPEED,
             step: ()=>{
-                if(--left > 0) {return 'go';}
+                if(--job.left > 0) {return 'go';}
                 if(this._craftable(rid) <= 0) {return 'done';}
                 this._consume(r);
                 this._give(r);
-                left = r.time;
-                return ++done >= n ? 'done' : 'go';
+                job.left = r.time;
+                return ++job.done >= n ? 'done' : 'go';
             },
             click: ()=>false,
             stop: (why)=>{
                 root.pop?.();
-                if(why !== 'done') {send('msg', '_craft_stop'.lab({count:done}));}
+                if(this._job === job) {this._job = null;}
+                if(why !== 'done') {send('msg', '_craft_stop'.lab({count:job.done}));}
+                send('refresh');
             },
         });
         return true;
+    }
+
+    _cancel()
+    {
+        if(this._job) {this.root.stopBusy?.('cancel');}
     }
 
     //------------------------------------------------------
@@ -112,5 +118,7 @@ export class COM_Craft extends Com
         root.recipesAt = this._recipesAt.bind(this);
         root.craftable = this._craftable.bind(this);
         root.craft = this._craft.bind(this);
+        root.craftJob = ()=>this._job ?? null;
+        root.cancelCraft = this._cancel.bind(this);
     }
 }

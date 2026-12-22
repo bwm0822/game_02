@@ -22,7 +22,18 @@ function doMerge(from, to)
     return 'merged';
 }
 
-function doSwap(from, to) 
+// 游標上那疊超過 cps（工作站拿出來的）：只能放空格（放 cps 個、剩下留在游標）或合併，不能互換
+function overCps(from) {return (from.content?.count ?? 0) > (from.dat?.cps ?? 1);}
+
+function doPart(from, to)
+{
+    const cps = from.dat?.cps ?? 1;
+    to.content = {...from.content, count:cps};
+    from.content.count -= cps;
+    return 'merged';
+}
+
+function doSwap(from, to)
 {
     const ret = to.isEmpty ? 'moved' : 'swapped';
     const trigger = from.owner!==to.owner;  // 要先判斷，因為下面會改變from.owner 
@@ -52,6 +63,7 @@ export default class InventoryService
         }
         // 合併
         else if (mergePossible(from, to)) {return doMerge(from, to);}
+        else if (overCps(from)) {return to.isEmpty ? doPart(from, to) : 'blocked';}
         // 移動 / 互換 
         else {return doSwap(from, to);}
     }

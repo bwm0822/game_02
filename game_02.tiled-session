@@ -3,18 +3,18 @@
         "height": 4300,
         "width": 2
     },
-    "activeFile": "public/assets/maps/m/m_04x05.json",
+    "activeFile": "public/assets/maps/m_04x05/trump-inn-f2.json",
     "expandedProjectPaths": [
-        "public/assets/maps/m/m_04x05",
-        "public/assets/maps",
         "public/assets",
         "public/assets/maps/m",
-        "public/assets/tiles",
+        "public/assets/maps/m/m_04x05",
         "public/assets/templates/items",
+        "public/assets/maps",
+        "public/assets/tiles",
         ".",
-        "public",
         "public/assets/templates/prefabs",
         "public/assets/tilesets",
+        "public",
         "public/assets/maps/m_04x05"
     ],
     "file.lastUsedOpenFilter": "全部檔案 (*)",
@@ -548,8 +548,8 @@
             "scale": 1,
             "selectedLayer": 2,
             "viewCenter": {
-                "x": 222,
-                "y": 239.5
+                "x": 239.5,
+                "y": 239
             }
         },
         "public/assets/maps/m_04x05/trump-inn-f2.json#tiles": {
@@ -1006,10 +1006,10 @@
     "property.type": "PrefabId",
     "recentFiles": [
         "public/assets/maps/m/m_03x05.json",
-        "public/assets/maps/m_04x05/trump-inn-f2.json",
-        "public/assets/maps/m_04x05/trump-inn-f1.json",
-        "public/assets/maps/m/m_04x06.json",
         "public/assets/maps/m/m_04x05.json",
+        "public/assets/maps/m/m_04x06.json",
+        "public/assets/maps/m_04x05/trump-inn-f1.json",
+        "public/assets/maps/m_04x05/trump-inn-f2.json",
         "public/assets/maps/m/m_00x09.json",
         "public/assets/maps/m_04x05/house-01.json",
         "public/assets/maps/village-01.json",
