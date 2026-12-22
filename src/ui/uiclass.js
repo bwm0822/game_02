@@ -447,6 +447,22 @@ export class EquipSlot extends Slot
 //  hint＝hover 時物品資訊下面多的一段（燃料格：可用燃料，空格也顯示）
 export class CraftSlot extends Slot
 {
+    constructor(scene, w, h, i, config)
+    {
+        super(scene, w, h, i, config);
+        this._have=uBbc.call(this,scene,{text:'',fontSize:20,color:'#fff',strokeThickness:5,
+                                        ext:{align:'right-top',expand:false,offsetY:-10,offsetX:10}})
+        this.layout();
+    }
+
+    // 右上角的字（材料格：背包裡有幾個）
+    setHave(text)
+    {
+        this._have.setText(text === '' ? '' : `[stroke=#000]${text}[/stroke]`);
+        this.layout();
+        return this;
+    }
+
     get content() {return this._value;}
     set content(value) {this._value = value; this.setSlot(value);}
     get dragOwner() {return GM.player;}
@@ -460,6 +476,7 @@ export class CraftSlot extends Slot
     display(item, pick, dim=!pick)
     {
         this.content = item ? {...item} : null;
+        this.setHave('');
         this.setEnable(!dim);
         this._on = pick;
         return this;

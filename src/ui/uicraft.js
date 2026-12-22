@@ -257,20 +257,30 @@ export default class UiCraft extends UiFrame
         this._setNum(this._n ?? 1);
     }
 
-    // 材料格：備料中＝工作站裡的；還沒做＝選中配方 × 數量的預覽(有／要，不夠紅字變暗)
+    // 材料格：右上＝背包裡有幾個，右下＝總數/單個
+    //  製作中＝工作站裡剩下的；還沒做＝選中配方 × 數量的預覽(連一個都做不了＝右上紅字＋變暗)
     _refreshSlots()
     {
         const state = this._owner?.manufactureState(), job = state?.job;
         const stored = !!state?.materials.some(Boolean);
         const recipe = DB.recipe(this._rid);
-        const preview = !job && !stored && recipe ? Object.entries(recipe.in).map(([id, count])=>({id, count:count*this._n})) : [];
+        const preview = !job && !stored && recipe ? Object.entries(recipe.in) : [];
+        const haveOf = id=>this.player.queryItem(it=>it.id === id).reduce((sum, it)=>sum + it.count, 0);
         this._materials.forEach((slot, i)=>{
-            const item = state?.materials[i], need = preview[i];
-            if(item || !need) {slot.display(item, !!item && !job); return;}
-            const have = this.player.queryItem(it=>it.id === need.id).reduce((sum, it)=>sum + it.count, 0);
-            const ok = have >= need.count;
-            slot.display(need, false, !ok);
-            slot.setCount(`[color=${ok ? '#ffffff' : '#ff6060'}]${have}/${need.count}[/color]`);
+            const item = state?.materials[i];
+            if(item)
+            {
+                slot.display(item, !job);
+                slot.setCount(job ? `${item.count}/${job.in[item.id]}` : item.count);
+                slot.setHave(haveOf(item.id));
+                return;
+            }
+            if(!preview[i]) {slot.display(null, false); return;}
+            const [id, one] = preview[i], total = one*this._n, have = haveOf(id);
+            const ok = have >= total;
+            slot.display({id, count:total}, false, !ok);
+            slot.setCount(`${total}/${one}`);
+            slot.setHave(ok ? have : `[color=#ff6060]${have}[/color]`);
         });
         if(!this._owner) {return;}
 

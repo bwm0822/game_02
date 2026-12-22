@@ -140,9 +140,18 @@ run('製作', async t => {
     const hs = await t.eval(d => {
         const p = d.Ui.get(d.UI.TAG.CRAFT), s = p._materials[0];
         s.leftButtonDown(5, 5);
-        return [s._cnt.text.replace(/\[.*?\]/g, ''), s.enabled];
+        const tr = (o, k) => o.getBounds()[k] - s.getBounds()[k];
+        return [s._have.text.replace(/\[.*?\]/g, ''), s._cnt.text.replace(/\[.*?\]/g, ''), s.enabled,
+                tr(s._have, 'top') < tr(s._cnt, 'top'), Math.abs(tr(s._have, 'right') - tr(s._cnt, 'right')) <= 1];
     });
-    t.eq('隨手做：材料格寫「有／要」、不能拿', JSON.stringify(hs), '["2/2",false]');
+    t.eq('隨手做：材料格右上＝背包有幾個、右下＝總數/單個、不能拿', JSON.stringify(hs), '["2","2/1",false,true,true]');
+    t.eq('數量 1：右下照樣寫 單個/單個', await t.eval(d => {
+        const p = d.Ui.get(d.UI.TAG.CRAFT), n = p._n;
+        p._setNum(1); p._refreshSlots();
+        const txt = p._materials[0]._cnt.text.replace(/\[.*?\]/g, '');
+        p._setNum(n); p._refreshSlots();
+        return txt;
+    }), '1/1');
     const tc1 = await has(t, 'torch');
     const panel = () => t.eval(d => {
         const p = d.Ui.get(d.UI.TAG.CRAFT);
@@ -260,9 +269,12 @@ run('製作', async t => {
             p.make();
             const work = s.manufactureState();
             const r = [slots, p.isOpen, d.GM.player.sta, work.materials[0].count, work.job.total, p._make._text.text, `${p._bar.p.bbc.text}|${p._barTime.text}`];
+            const m = p._materials[0], txt = o => o.text.replace(/\[.*?\]/g, '');
+            const slotTxt = `${txt(m._have)}|${txt(m._cnt)}`;
             p.close();
-            return [...r, !!s.manufactureState().job];
+            return [...r, !!s.manufactureState().job, slotTxt];
         });
+        t.eq('製作中材料格：右上＝背包剩幾個、右下＝工作站剩下的/單個', started.pop(), `${meat0 - 4}|4/1`);
         t.eq('工作站有六格材料／輸出／燃料，做四份：面板開著、玩家閒置、鈕變取消、進度條整批', JSON.stringify(started),
             JSON.stringify([[6,true,true,true], true, 'idle', 4, 4, '取消', `0/4|⏳${await t.eval(d => d.DB.recipe('cooked_meat').time * 4)}`, true]));
         t.eq('整批材料先扣', await has(t, 'raw_meat'), meat0 - 4);
@@ -503,14 +515,15 @@ run('製作', async t => {
             b.startManufacture('plank', 2, player);
             const bag = player.storage.items;
             player.storage.items = Array.from({length:player.storage.capacity}, ()=>({id:'wood', count:d.DB.item('wood').cps}));
+            const woodOnGround = () => d.objs().filter(g => g.constructor.name === 'Pickup' && g.bb?.content?.id === 'wood').reduce((s, g) => s + g.bb.content.count, 0);
+            const before = woodOnGround();
             b.cancelManufacture(player);
-            const held = b.manufactureState().materials[0]?.count;
-            const blocked = b.manufactureMax('plank', player) === 0 && !b.canPickup();
+            const dropped = woodOnGround() - before;
+            const empty = !b.manufactureState().materials.some(Boolean);
             player.storage.items = bag;
-            const received = b.takeManufacture(0, player);
-            return [held, blocked, received, b.manufactureState().materials[0]];
+            return [dropped, empty, b.manufactureMax('plank', player) > 0];
         });
-        t.eq('取消時包滿：未用材料留在格內，領回後清空', JSON.stringify(refund), '[1,true,1,null]');
+        t.eq('取消時包滿：未用材料丟在地上、工作站材料格清空、可以開新單', JSON.stringify(refund), '[1,true,true]');
     }
 
     // 換語言（固定文字在建面板時就定了，所以重建一個）：qps＝每個字串拉長一倍

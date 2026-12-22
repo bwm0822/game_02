@@ -94,7 +94,14 @@ export class COM_Manu extends Com
         const state = this._state();
         if(!state.job) {return false;}
         state.job = null;
-        for(let i=0; i<FUEL_SLOT; i++) {this._take(i, taker);}
+        for(let i=0; i<FUEL_SLOT; i++)
+        {
+            const item = state.materials[i];
+            if(!item?.count) {continue;}
+            const remain = taker?.receive?.({...item}) ?? item.count;
+            if(remain > 0) {this.ctx.dropItem({...item, count:remain});}
+        }
+        state.materials = [];
         return true;
     }
 
