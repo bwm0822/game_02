@@ -1,5 +1,6 @@
 import UiFrame from './uiframe.js'
 import * as ui from './uicomponents.js'
+import {RecipeSlot} from './uiclass.js'
 import {GM,UI} from '../core/setting.js'
 import DB from '../data/db.js'
 import Local from '../infra/local.js'
@@ -8,38 +9,35 @@ import TimeSystem from '../systems/time.js'
 import UiInv from './uiinv.js'
 
 // 製作面板(docs/crafting.md §1)：版面在 ui.json 的 panels.craft
-//  左＝配方清單(照 grp 分組、材料不夠變灰、☐ 只顯示能做的)
-//  右上＝說明(可捲)，右下＝材料格、燃料／燃燒／成品、數量＋進度條＋製作鈕(固定)；格子拖曳／右鍵領取＝拿取
-//  show(owner)：owner＝工作站物件(灶、鍋子…)，沒給＝隨手做(沒有燃料／成品那排)
-//  按製作不關面板；做的時候製作鈕＝取消、清單跟數量鎖住；隨手做關面板＝取消
-const ICON = 32;
-// 面板 540＝清單 200＋說明 310 固定不變：內容寬度超過就會把 sizer 撐開，所以文字一律照扣掉捲軸／內距後的寬度換行
-const ROW_TEXT = 123;
-const DETAIL_W = 265;
-const HEAD_ICON = 64, HEAD_GAP = 10;
+//  上＝生產清單：分頁照配方 grp 動態產生（只列這個工作站有的）、☐ 只顯示能做的、80 格子（hover＝道具資訊＋配方、點＝選）
+//  下＝材料 3×2、燃料｜成品、黃字提示、數量＋進度條＋製作鈕；格子拖曳／右鍵領取＝拿取
+//  show(owner)：owner＝工作站物件(灶、鍋子…)，沒給＝隨手做(沒有燃料／成品)；標題＝工作站名
+//  按製作不關面板；做的時候製作鈕＝取消、點格子跟數量鎖住（hover／切分頁照常）；隨手做關面板＝取消
+const CELL = 80, COLS = 5, GAP = 5;
 const BTN_TEXT = {only:155, make:135};
+const TAB_TEXT = 90;    // 分頁字太長就換行，免得分頁＋☐ 撐開面板
 const BAR_GAP = 10;
-const _wrap = (width)=>({mode:'mix', width});
+const OTHER = 'other';
 const _item = (id)=>DB.item(id);
 const _lab = (id)=>_item(id)?.lab || id;
+const _grp = (r)=>r.grp ?? OTHER;
 
 export default class UiCraft extends UiFrame
 {
     static instance = null;
-    static need = ['where', 'only', 'list', 'detail', 'dec', 'num', 'inc', 'make', 'craftRight', 'mats', 'stationRow', 'fuelBox', 'fuel', 'burn', 'output', 'bar'];
+    static need = ['title', 'tabs', 'only', 'list', 'dec', 'num', 'inc', 'make', 'craftBottom', 'mats', 'stationRow', 'fuelBox', 'fuel', 'burn', 'output', 'ctrl', 'hint', 'bar'];
 
     constructor(scene)
     {
         super(scene, {ui:'craft'}, UI.TAG.CRAFT);
         UiCraft.instance = this;
 
-        this._where = this.$('where');
+        this._tabs = this.$('tabs');
         this._only = this.$('only');
         this._list = this.$('list');
-        this._detail = this.$('detail');
         this._num = this.$('num');
         this._make = this.$('make');
-        this._right = this.$('craftRight');
+        this._hint = this.$('hint');
         this._materials = [];
         this.$('mats').loop(slot=>this._materials.push(slot));
         this._fuel = this.$('fuel');
@@ -55,6 +53,8 @@ export default class UiCraft extends UiFrame
         this._bar.p.setMinWidth(0);
         this._bar.p.bar.minWidth = 0;
         for(const [id, w] of Object.entries(BTN_TEXT)) {this.$(id)._text.setWrapMode('mix').setWrapWidth(w).updateText(true);}
+        this._rows = [];
+        this._grps = '';
         this._setOwner(null);
         this._onlyCan = false;
         this._onTime = ()=>{
@@ -65,7 +65,7 @@ export default class UiCraft extends UiFrame
         this.layout().hide();
     }
 
-    // 進度條跟數量／製作鈕擠一排(右欄 310)：文字 pin 著不參與排版(長字不撐開面板)，排完才擺上去：數量貼左、時間貼右
+    // 進度條跟數量／製作鈕擠一排：文字 pin 著不參與排版(長字不撐開面板)，排完才擺上去：數量貼左、時間貼右
     layout()
     {
         super.layout();
@@ -87,10 +87,14 @@ export default class UiCraft extends UiFrame
     // 進行中的訂單 {rid, total, done, left, time}：工作站的 job／隨手做的 craftJob
     _job() {return this._owner ? this._owner.manufactureState().job : this.player?.craftJob?.() ?? null;}
 
+    _haveOf(id) {return this.player.queryItem(it=>it.id === id).reduce((sum, it)=>sum + it.count, 0);}
+
     //------------------------------------------------------
     //  按鈕(ui.json 的 click)
     //------------------------------------------------------
     onOnly(btn) {this._onlyCan = btn.value; this._fillList();}
+
+    onTab(btn) {this._tab = btn.name; this._fillList();}
 
     dec() {this._setNum(this._n - 1);}
 
@@ -153,72 +157,91 @@ export default class UiCraft extends UiFrame
         this._bar.p.layout();
     }
 
-    // 換工作站：隨手做藏掉燃料／成品那排，不用燃料的工作站藏燃料格
+    // 換工作站：隨手做藏掉燃料／成品，不用燃料的工作站藏燃料格
     _setOwner(owner)
     {
         this._owner = owner;
-        const row = this.$('stationRow'), fuelBox = this.$('fuelBox');
+        const bottom = this.$('craftBottom'), row = this.$('stationRow'), fuelBox = this.$('fuelBox');
         const fuels = owner?.manufactureFuels();
         for(const slot of [...this._materials, this._fuel, this._output]) {slot.owner = owner;}
-        owner ? this._right.show(row) : this._right.hide(row);
+        owner ? bottom.show(row) : bottom.hide(row);
         if(owner) {fuels ? row.show(fuelBox) : row.hide(fuelBox);}
         this._fuel.hint = fuels ? ['craft_fuel_types'.lab(), ...Object.entries(fuels).map(([id, n])=>'craft_fuel_time'.lab({item:_lab(id), n}))].join('\n') : '';
     }
 
-    _row(rid, r)
+    // hover 格子時道具資訊下面那段：材料(包包有/單個，不夠紅字)、工具、時間、夠做幾個
+    _recipeHint(rid, r)
     {
-        const o = outOf(r);
-        const max = this._max(rid);
-        // uButton 的 ITEM 樣式把 icon 當文字(setColor)，圖片 icon 自己組：hover／選中＝底色
-        const btn = ui.uLabel(this.scene, {
-            icon: {icon:_item(o.id)?.icon, width:ICON, height:ICON, ext:{align:'top'}},
-            text: {text:`${_lab(o.id)}${o.n > 1 ? ` x${o.n}` : ''}`, wrap:_wrap(ROW_TEXT)},
-            space: {left:3, right:3, top:2, bottom:2, item:4},
-            bg: {color:GM.COLOR.LIGHTGRAY},
-        });
-        btn.rid = rid;
-        btn.alpha = max > 0 ? 1 : 0.5;
-        btn.setAlpha(btn.alpha);
-        const paint = ()=>btn._bg.setAlpha(btn._over || btn._sel ? (btn._sel ? 0.6 : 0.3) : 0);
-        btn.setValue = (on)=>{btn._sel = on; paint(); return btn;};
-        btn.setInteractive()
-            .on('pointerover', ()=>{btn._over = true; paint();})
-            .on('pointerout', ()=>{btn._over = false; paint();})
-            .on('pointerup', ()=>this._select(rid));
-        btn.setValue(rid === this._rid);
-        return btn;
+        const red = (s, ok)=>ok ? s : `[color=#ff6060]${s}[/color]`;
+        const lines = [`${'craft_mats'.lab()}：`];
+        for(const [id, one] of Object.entries(r.in))
+        {
+            const have = this._haveOf(id);
+            lines.push(red(`  ${_lab(id)} ${have}/${one}`, have >= one));
+        }
+        if(r.tool) {lines.push(`${'craft_tool'.lab()}：${red(Local.name(r.tool), this._hasTool(r.tool))}`);}
+        lines.push(`${'craft_time'.lab()}：${'craft_minutes'.lab({n:r.time})}`);
+        lines.push('craft_can'.lab({n:this._max(rid)}));
+        return lines.join('\n');
+    }
+
+    // 分頁鈕：分類變了才重建（每回合都會刷新）
+    _fillTabs(grps)
+    {
+        const key = grps.join();
+        if(key !== this._grps)
+        {
+            this._grps = key;
+            this._tabs.clearButtons('top', true);
+            for(const g of grps)
+            {
+                const text = g === OTHER ? 'other'.lab() : `craft.${g}`.lab();
+                const btn = ui.uLabel(this.scene, {space:10, bg:{radius:{tl:20, tr:20}}, text:{text, wrap:{mode:'mix', width:TAB_TEXT}}});
+                btn.name = g;
+                this._tabs.addButton('top', btn);
+            }
+        }
+        const i = grps.indexOf(this._tab);
+        this._tabs.mark(i < 0 ? null : this._tabs.getButton('top', i));
     }
 
     _fillList()
     {
-        this._list.clearAll();
         const job = this._job();
         const rows = this.player.recipesAt(this.station).filter(([rid])=>rid === job?.rid || !this._onlyCan || this._max(rid) > 0);
-        const groups = new Map();
-        for(const [rid, r] of rows)
+        const grps = [...new Set(rows.map(([, r])=>_grp(r)))];
+        if(!grps.includes(this._tab)) {this._tab = grps[0] ?? null;}
+        this._fillTabs(grps);
+
+        const page = rows.filter(([, r])=>_grp(r) === this._tab);
+        const key = page.map(([rid])=>rid).join();
+        if(key !== this._page)
         {
-            const g = r.grp ?? 'other';
-            if(!groups.has(g)) {groups.set(g, []);}
-            groups.get(g).push([rid, r]);
+            this._page = key;
+            this._list.clearAll();
+            const grid = this.scene.rexUI.add.gridSizer({column:COLS, row:Math.max(1, Math.ceil(page.length / COLS)), space:{column:GAP, row:GAP}});
+            this._rows = page.map(([rid, r])=>{
+                const cell = new RecipeSlot(this.scene, CELL, CELL, rid, outOf(r), (id)=>this._select(id));
+                grid.add(cell);
+                return cell;
+            });
+            // 外框固定 5 格寬：格子少也靠左排，整塊在清單裡置中
+            const box = ui.uPanel(this.scene, {width:COLS * CELL + (COLS - 1) * GAP});
+            box.add(grid, {align:'left'});
+            this._list.addItem(box, {align:'center'});
         }
-        this._rows = [];
-        for(const [g, list] of groups)
+        for(const cell of this._rows)
         {
-            const title = g === 'other' ? 'other'.lab() : `craft.${g}`.lab();
-            const group = ui.uGroup(this.scene, {title, fontSize:GM.FONT_SIZE + 2});
-            for(const [rid, r] of list)
-            {
-                const btn = this._row(rid, r);
-                this._rows.push(btn);
-                group.addItem(btn, {align:'left', expand:true});
-            }
-            this._list.addItem(group);
+            const max = this._max(cell.rid);
+            cell.alpha = max > 0 ? 1 : 0.5;
+            cell.setAlpha(cell.alpha);
+            cell.hint = this._recipeHint(cell.rid, DB.recipe(cell.rid));
         }
+
         if(job) {this._rid = job.rid;}
-        else if(!rows.some(([rid])=>rid === this._rid)) {this._rid = rows[0]?.[0] ?? null;}
-        this._rows.forEach(b=>b.setValue(b.rid === this._rid));
-        this._fillDetail();
-        this.layout();
+        else if(!rows.some(([rid])=>rid === this._rid)) {this._rid = page[0]?.[0] ?? null;}
+        this._rows.forEach(c=>c.setSel(c.rid === this._rid));
+        this._setNum(this._n ?? 0);
     }
 
     _select(rid)
@@ -226,38 +249,8 @@ export default class UiCraft extends UiFrame
         if(this._job()) {return;}
         this._rid = rid;
         this._n = 0;
-        this._rows.forEach(b=>b.setValue(b.rid === rid));
-        this._fillDetail();
-    }
-
-    _fillDetail()
-    {
-        const scene = this.scene;
-        this._detail.clearAll();
-        const r = DB.recipe(this._rid);
-        if(r)
-        {
-            const o = outOf(r);
-            const it = _item(o.id);
-            const card = ui.uPanel(scene, {orientation:'y', space:{item:6}});
-            const head = ui.uPanel(scene, {space:{item:HEAD_GAP}});
-            head.add(new ui.Icon(scene, HEAD_ICON, HEAD_ICON, {icon:it?.icon, count:o.n > 1 ? o.n : ''}), {align:'top'});
-            ui.uBbc.call(head, scene, {text:`[color=yellow]${_lab(o.id)}[/color]\n${it?.des ?? ''}`, wrap:_wrap(DETAIL_W - HEAD_ICON - HEAD_GAP), ext:{align:'top'}});
-            card.add(head, {align:'left', expand:true});
-
-            const lines = [];
-            if(r.tool)
-            {
-                const ok = this._hasTool(r.tool);
-                lines.push(`${'craft_tool'.lab()}：[color=${ok ? '#ffffff' : '#ff6060'}]${Local.name(r.tool)}[/color]`);
-            }
-            lines.push(`${'craft_time'.lab()}：${'craft_minutes'.lab({n:r.time})}`);
-            card.add(ui.uBbc(scene, {text:lines.join('\n'), wrap:_wrap(DETAIL_W)}), {align:'left'});
-            this._detail.addItem(card, {align:'left', expand:true});
-        }
-        this._hint = ui.uBbc(scene, {text:'', color:'#ffff00', wrap:_wrap(DETAIL_W)});
-        this._detail.addItem(this._hint, {align:'left'});
-        this._setNum(this._n ?? 0);
+        this._rows.forEach(c=>c.setSel(c.rid === rid));
+        this._setNum(0);
     }
 
     // 材料格：右上＝背包裡有幾個，右下＝總數/單個
@@ -268,18 +261,17 @@ export default class UiCraft extends UiFrame
         const stored = !!state?.materials.some(Boolean);
         const recipe = DB.recipe(this._rid);
         const preview = !job && !stored && recipe ? Object.entries(recipe.in) : [];
-        const haveOf = id=>this.player.queryItem(it=>it.id === id).reduce((sum, it)=>sum + it.count, 0);
         this._materials.forEach((slot, i)=>{
             const item = state?.materials[i];
             if(item)
             {
                 slot.display(item, !job);
                 slot.setCount(job ? `${item.count}/${job.in[item.id]}` : item.count);
-                slot.setHave(haveOf(item.id));
+                slot.setHave(this._haveOf(item.id));
                 return;
             }
             if(!preview[i]) {slot.display(null, false); return;}
-            const [id, one] = preview[i], total = one*this._n, have = haveOf(id);
+            const [id, one] = preview[i], total = one*this._n, have = this._haveOf(id);
             const ok = have >= Math.max(one, total);
             const short = s=>ok ? s : `[color=#ffa040]${s}[/color]`;
             slot.display({id, count:total}, false, false, true);
@@ -287,22 +279,32 @@ export default class UiCraft extends UiFrame
             slot.setCount(short(`${total}/${one}`));
             slot.setHave(short(have));
         });
-        if(!this._owner) {return;}
 
-        const fuels = this._owner.manufactureFuels();
-        this._output.display(state.output ?? (job ? {id:job.out.id, count:0} : null), true);
-        this._fuel.display(state.fuel ?? (state.burn > 0 && state.burnId ? {id:state.burnId, count:0} : null), true);
-
-        const lines = [];
-        if(fuels)
+        let blocked = null;
+        if(this._owner)
         {
-            lines.push('craft_burn'.lab({n:state.burn}));
-            if(job && !state.burn && !state.fuel) {lines.push(`[color=#ff6060]${'craft_wait_fuel'.lab()}[/color]`);}
-        }
-        this._burn.setText(lines.join('\n'));
+            const fuels = this._owner.manufactureFuels();
+            this._output.display(state.output ?? (job ? {id:job.out.id, count:0} : null), true);
+            this._fuel.display(state.fuel ?? (state.burn > 0 && state.burnId ? {id:state.burnId, count:0} : null), true);
 
-        const blocked = !job && (stored ? 'craft_return_mats' : state.output && recipe && outOf(recipe).id !== state.output.id ? 'craft_clear_output' : null);
-        this._hint.setText(blocked ? blocked.lab() : '');
+            const lines = [];
+            if(fuels)
+            {
+                lines.push('craft_burn'.lab({n:state.burn}));
+                if(job && !state.burn && !state.fuel) {lines.push(`[color=#ff6060]${'craft_wait_fuel'.lab()}[/color]`);}
+            }
+            this._burn.setText(lines.join('\n'));
+            blocked = !job && (stored ? 'craft_return_mats' : state.output && recipe && outOf(recipe).id !== state.output.id ? 'craft_clear_output' : null);
+        }
+        this._setHint(blocked ? blocked.lab() : '');
+    }
+
+    // 黃字提示：沒字就不佔位
+    _setHint(text)
+    {
+        this._hint.setText(text);
+        const ctrl = this.$('ctrl');
+        text ? ctrl.show(this._hint) : ctrl.hide(this._hint);
     }
 
     _hasTool(cat)
@@ -323,12 +325,15 @@ export default class UiCraft extends UiFrame
         this._setOwner(owner);
         this._n = 0;
         this._wasJob = false;
+        this._rid = null;
+        this._page = null;
+        const job = this._job(), jr = job && DB.recipe(job.rid);
+        this._tab = jr ? _grp(jr) : null;
         const name = owner ? (DB.prefab(owner.bb?.prefab)?.lab || DB.item(owner.bb?.id)?.lab || this.station) : 'craft_hand'.lab();
-        this._where.setText(`[color=yellow]${name}[/color]`);
+        this.$('title').getElement('label')?.setText(name);
         this._only.setValue(this._onlyCan);
         this._fillList();
         this._list.mouseWheel(true);
-        this._detail.mouseWheel(true);
         this.closeAll(GM.UI_LEFT_P);
         this.register(GM.UI_LEFT);
         this.setCamera(GM.CAM_RIGHT);
@@ -345,7 +350,6 @@ export default class UiCraft extends UiFrame
         if(!this.isOpen) {return;}
         super.close();
         this._list.mouseWheel(false);
-        this._detail.mouseWheel(false);
         this.unregister();
         this.clrCamera(GM.CAM_RIGHT);
         TimeSystem.unregister(this._onTime);

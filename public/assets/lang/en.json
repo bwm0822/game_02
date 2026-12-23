@@ -3803,6 +3803,7 @@
       "r": "mt"
     }
   },
+  "ui.craft_can": {"材料夠做 {#n} 個": {"t": "Enough for {#n}", "r": "mt"}},
   "ui._craft_return": {
     "之前放在這裡的東西拿回來了": {
       "t": "You took back what you had left here",

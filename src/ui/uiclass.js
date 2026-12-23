@@ -527,6 +527,32 @@ export class CraftSlot extends Slot
     claim() {return this.owner.takeManufacture(this.i, GM.player) > 0;}
 }
 
+// 製作面板的生產清單格：成品圖示（一次出 n 個標 xN）、hover＝道具資訊＋配方 hint、左鍵＝onpick(rid)
+//  不能拖、不能放、沒有右鍵；不夠做＝整格半透明；選中＝亮框
+export class RecipeSlot extends CraftSlot
+{
+    constructor(scene, w, h, rid, out, onpick)
+    {
+        super(scene, w, h, -1);
+        this.rid = rid;
+        this._onpick = onpick;
+        this.display({id:out.id, count:out.n}, false, false, true);
+        this.setCount(out.n > 1 ? `x${out.n}` : '');
+    }
+
+    get priceCount() {return this.content?.count ?? 1;}
+
+    setSel(on)
+    {
+        this.getElement('background').setStrokeStyle(on ? 3 : 0, 0xffd700, 1);
+        return this;
+    }
+
+    rightButtonDown() {}
+
+    leftButtonDown() {this._onpick?.(this.rid);}
+}
+
 export class AbilitySlot extends Pic
 {
     static selected = null; // 用來記錄目前選擇的技能

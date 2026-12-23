@@ -117,51 +117,74 @@ run('製作', async t => {
     t.eq('數量 2：hover 材料價錢還是單價', JSON.stringify(await hoverMat(t)), woodInfo);
     await t.eval(d => {const p = d.Ui.get(d.UI.TAG.CRAFT); p._onlyCan = true; p._fillList();});
     t.check('只顯示能做的：全部都能做', (await rows(t)).every(s => s.endsWith(':1')), (await rows(t)).join(' '));
+    // 版面：生產清單在上（露出至少 3 列 80 格、一列 5 格都在清單裡）、材料等在下
     const lay = () => t.eval(d => {
         const p = d.Ui.get(d.UI.TAG.CRAFT), b = o => o.getBounds();
         const vis = id => p.$(id).visible;
-        const m = p._materials.map(s => Math.round(b(s).width));
-        const root = b(p), bottom = b(p.$('make')).bottom;
-        return {size:[Math.round(root.width), Math.round(root.height)], slot:[...new Set(m)], inside:bottom <= root.bottom, screen:root.bottom <= d.GM.h,
-                order:b(p._detail).bottom <= b(p._materials[0]).top, detail:Math.round(b(p._detail).height), row:vis('stationRow'), fuel:vis('fuelBox')};
+        const m = p._materials.map(s => Math.round(b(s).width)), c = p._rows.map(s => Math.round(b(s).width));
+        const root = b(p), bottom = b(p.$('make')).bottom, list = b(p._list);
+        const cells = p._rows.slice(0, 5).map(b);
+        return {size:[Math.round(root.width), Math.round(root.height)], slot:[...new Set([...m, ...c])], inside:bottom <= root.bottom, screen:root.bottom <= d.GM.h,
+                order:list.bottom <= b(p._materials[0]).top, rows3:list.height >= 3 * 80 + 2 * 5,
+                fit:cells.every(r => r.left >= list.left && r.right <= list.right), row:vis('stationRow'), fuel:vis('fuelBox')};
     });
-    // 每個配方點一遍（多塞一個超長名字的），面板／清單／說明框的寬度都不能變；long＝進度也塞長字
+    // 每個配方點一遍（多塞超長名字＋第 6 格），面板寬度都不能變；進度／燃燒也塞長字
     const widths = () => t.eval(d => {
         const p = d.Ui.get(d.UI.TAG.CRAFT), W = o => Math.round(o.displayWidth);
         const out = new Set(), only = p._onlyCan, it = d.DB.item('torch'), lab = it.lab, des = it.des;
-        const measure = () => p._rows.map(b => b.rid).forEach(rid => {p._select(rid); out.add([p, p._list, p._detail].map(W).join());});
-        const rid = p._rid;
+        const measure = () => p._rows.map(b => b.rid).forEach(rid => {p._select(rid); out.add([p, p._list].map(W).join());});
+        const rid = p._rid, tab = p._tab;
         p._onlyCan = false;
         p._fillList();
         measure();
-        const at = p._owner ? p.station : 'hand';
-        d.DB.recipes().t_long = {grp:'tool', at, in:{wood:1}, out:'torch', time:2, tool:'axe'};
+        const at = p._owner ? p.station : 'hand', grp = p._tab, extra = ['t_long', 't_x1', 't_x2', 't_x3', 't_x4', 't_x5'];
+        for(const id of extra) {d.DB.recipes()[id] = {grp, at, in:{wood:1}, out:'torch', time:2, tool:'axe'};}
         for(const s of ['超長的名字超長的名字超長的名字', 'Tomato Veggie Soup With Extra Cheese', 'Supercalifragilisticexpialidocious'])
         {
             Object.defineProperty(it, 'lab', {value:s, configurable:true, writable:true});
             Object.defineProperty(it, 'des', {value:s.repeat(4), configurable:true, writable:true});
             p._fillList();
             measure();
-            if(p._owner) {p._burn.setText(s); p.layout(); out.add([p, p._list, p._detail].map(W).join());}
-            p._bar.p.bbc.setText(s.repeat(2)); p.layout(); out.add([p, p._list, p._detail].map(W).join());
+            if(p._owner) {p._burn.setText(s); p.layout(); out.add([p, p._list].map(W).join());}
+            p._bar.p.bbc.setText(s.repeat(2)); p.layout(); out.add([p, p._list].map(W).join());
         }
-        const row = p._rows.find(b => b.rid === 't_long'), y = o => o.getBounds().top;
-        const icon = [Math.round(row.displayHeight) > 40, Math.abs(y(row._icon) - y(row._text)) <= 1];
+        const ys = new Set(p._rows.map(c => Math.round(c.getBounds().top)));
         const bag = d.Ui.get(d.UI.TAG.INV);
         const clear = !p._owner || p.getBounds().right <= bag.getBounds().left;
-        delete d.DB.recipes().t_long;
+        for(const id of extra) {delete d.DB.recipes()[id];}
         Object.defineProperty(it, 'lab', {value:lab, configurable:true, writable:true});
         Object.defineProperty(it, 'des', {value:des, configurable:true, writable:true});
         p._onlyCan = only;
+        p._tab = tab;
         p._fillList();
         if(rid) {p._select(rid);}
-        return JSON.stringify([[...out], icon, clear]);
+        return JSON.stringify([[...out].map(s => s.split(',')[0]), ys.size >= 2, clear]);
     });
-    const FIXED = '[["540,200,310"],[true,true],true]';
-    t.eq('隨手做：寬度固定、長名換行圖示靠上', await widths(), FIXED);
+    const FIXED = '[["540"],true,true]';
+    t.eq('隨手做：寬度固定、超過 5 格換列', await widths(), FIXED);
     const h1 = await lay();
-    t.eq('隨手做：540×670、格子 80、說明在材料格上面、都在面板裡', JSON.stringify([h1.size, h1.slot, h1.order, h1.inside, h1.screen]), '[[540,670],[80],true,true,true]');
-    t.eq('隨手做：沒有燃料／成品那排', h1.row, false);
+    t.eq('隨手做：540×670、格子 80、清單在材料格上面、露出 3 列、5 格放得下、都在面板裡', JSON.stringify([h1.size, h1.slot, h1.order, h1.rows3, h1.fit, h1.inside, h1.screen]), '[[540,670],[80],true,true,true,true,true]');
+    t.eq('隨手做：沒有燃料／成品', h1.row, false);
+    const tabs = await t.eval(d => {
+        const p = d.Ui.get(d.UI.TAG.CRAFT), names = () => p._tabs.getButtonsSizer('top').buttons.map(b => b.name).join();
+        const first = [names(), p._tab, p.$('title').getElement('label').text];
+        const btn = p._tabs.getButton('top', 1);
+        p._tabs.emitButtonClick('top', 1);
+        const second = [p._tab, p._rows.map(c => c.rid).join()];
+        p._tabs.emitButtonClick('top', 0);
+        return [...first, btn.name, ...second, p._rows.some(c => c.rid === 'torch')];
+    });
+    t.eq('隨手做：分頁照 grp（tool,food）、先選第一頁、標題＝隨手做；點第二頁只列料理', JSON.stringify(tabs), JSON.stringify(['tool,food', 'tool', '隨手做', 'food', 'food', 't_if,t_both', true]));
+    const hov = await t.eval(async d => {
+        const p = d.Ui.get(d.UI.TAG.CRAFT), info = d.Ui.get(d.UI.TAG.INFO), c = p._rows.find(c => c.rid === 'torch');
+        info.hide(); c.over();
+        await new Promise(r => setTimeout(r, d.GM.OVER_DELAY + 100));
+        const texts = info.getAllChildren().map(o => o.text).filter(x => typeof x === 'string').join('|'), shown = info.visible;
+        c.out();
+        c.leftButtonDown(5, 5);
+        return [shown, texts.startsWith(d.DB.item('torch').lab), texts.includes('材料'), texts.includes('夠做'), p._rid, c.getElement('background').lineWidth > 0];
+    });
+    t.eq('hover 配方格：道具資訊＋材料／夠做幾個；點＝選中亮框', JSON.stringify(hov), '[true,true,true,true,"torch",true]');
     t.eq('換配方數量歸 0', await t.eval(d => d.Ui.get(d.UI.TAG.CRAFT)._n), 0);
     const hs = await t.eval(d => {
         const p = d.Ui.get(d.UI.TAG.CRAFT), s = p._materials[0];
@@ -252,8 +275,12 @@ run('製作', async t => {
         t.check('灶的面板只有料理（有熟肉、沒有火把）', r2.includes('cooked_meat') && !r2.includes('torch'), r2.join(' '));
         t.eq('灶：寬度固定、不疊到背包', await widths(), FIXED);
         const h2 = await lay();
-        t.eq('灶：同樣大小，燃料／成品那排都在', JSON.stringify([h2.size, h2.slot, h2.order, h2.inside, h2.row, h2.fuel]), '[[540,670],[80],true,true,true,true]');
-        t.check('灶的說明欄比隨手做矮，至少 150', h2.detail < h1.detail && h2.detail >= 150, `${h2.detail} / ${h1.detail}`);
+        t.eq('灶：同樣大小，燃料／成品都在', JSON.stringify([h2.size, h2.slot, h2.order, h2.rows3, h2.inside, h2.row, h2.fuel]), '[[540,670],[80],true,true,true,true,true]');
+        const sf = await t.eval(d => {
+            const p = d.Ui.get(d.UI.TAG.CRAFT), b = o => o.getBounds(), f = b(p._fuel), o = b(p._output), m = b(p._materials[2]);
+            return [p._tabs.getButtonsSizer('top').buttons.map(b => b.name).join(), Math.abs(f.top - o.top) < 1 && f.right < o.left, m.right < f.left, b(p._burn).top >= f.bottom];
+        });
+        t.eq('灶：分頁 food,material；燃料｜成品左右並排在材料右邊、燃燒字在燃料底下', JSON.stringify(sf), '["food,material",true,true,true]');
         const info = await t.eval(async d => {
             const p = d.Ui.get(d.UI.TAG.CRAFT), I = d.Ui.get(d.UI.TAG.INFO);
             const text = () => I.getAllChildren().map(o => o.text).filter(s => typeof s === 'string').join('|');
@@ -499,7 +526,10 @@ run('製作', async t => {
         const p = d.Ui.get(d.UI.TAG.CRAFT);
         p._onlyCan = false;
         b.emit(d.GM.CRAFT, d.GM.player);
-        return [p.isOpen, p.station, p._rows.map(r => r.rid)];
+        const all = [], n = p._tabs.getButtonsSizer('top').buttons.length;
+        for(let i = 0; i < n; i++) {p._tabs.emitButtonClick('top', i); all.push(...p._rows.map(r => r.rid));}
+        p._tabs.emitButtonClick('top', 0);
+        return [p.isOpen, p.station, all];
     });
     t.check('house-02 有工作台', bench !== null);
     if (bench)
