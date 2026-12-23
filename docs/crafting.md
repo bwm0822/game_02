@@ -43,6 +43,7 @@
 - 目前：`stove`（灶 `stove-01`，旅館一樓）、`pot`（鍋子，`station:"stove"` 共用灶的配方）、`bench`（工作台 `bench-01`，`m_04x05/house-02`）。
 - 新增一種工作站：usage.json 加一筆 `{"caps":["manu"]}`（要共用別人的配方就寫 `station`）＋prefab 寫那個 `usage`、`zone`、`pts`；`node scripts/tiledtypes.js` 會補 Tiled 下拉。
 - `usage.json` 的 `fuel` 是可接受的燃料 item id → 燃燒分鐘，鍋子沿用 `station:"stove"` 的設定；灶／鍛造爐目前支援木材 20、木炭 40、煤礦 60 分鐘，其他工作站不用燃料。木炭在灶以木材 1 個製作 10 分鐘。
+- **起火**（2026-12-23）：有 `fuel` 的工作站（灶、鍛造爐）由 `COM_Manu` 決定 prefab 的 look：`(訂單在燒 job && burn>0) || 有人在用` ＝ `on`，其他 `off`（等燃料、做完、取消都熄，剩的燃燒時間照舊留著）。NPC 作息的 `op('use')`／`op('unuse')` 在這種工作站只切「有人在用」旗標 `_using`（不存檔，作息會重新 use），`ops()` 對這兩個看旗標不看 look，所以馬斯克收工不會關掉玩家的火、玩家的單燒完也不會關掉馬斯克的火。工作站在地圖上自己掛 `TimeSystem` 每回合補算＋重算火（不靠面板），開單／取消／加燃料／讀檔後也當下重算；prefab 寫 `saveLook:false`，進地圖照狀態算。不用燃料的工作站不碰 look。
 - `COM_Manu`（`src/components/com_manufacture.js`）處理 act `craft`、工作站的備料／燃料／輸出與訂單。`src/systems/manufacture.js` 依遊戲總分鐘與上次結算時間 `at` 補算，包括跨地圖、存讀檔；每個實例的 `manu.work` 隨自身存檔，工作站有訂單或內有物品時禁止拾取。
 - **舊存檔**：以前材料要拖進灶的格子（`manu.storage`）。讀到還有東西就留在 `_legacy`（存檔照存），玩家下次用它時倒回包包（滿了掉地上）＋訊息 `_craft_return`，還完就不存。
 

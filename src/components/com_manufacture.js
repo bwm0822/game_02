@@ -26,7 +26,32 @@ export class COM_Manu extends Com
     {
         this._work ??= stationState(this._now());
         advanceManufacture(this._work, this._now(), this.fuels);
+        this._fire();
         return this._work;
+    }
+
+    // 有燃料的工作站：火＝訂單在燒 或 有人在用(NPC 的 use/unuse)
+    _fire()
+    {
+        if(!this.fuels || !this._work) {return;}
+        const w = this._work;
+        this.root.setLook?.((w.job && w.burn > 0) || this._using ? 'on' : 'off');
+    }
+
+    _bindUse(root)
+    {
+        const ops = root.ops, op = root.op;
+        const USE = {use:true, unuse:false};
+        root.ops = ()=>{
+            const list = (ops?.() ?? []).filter(id=>!(id in USE));
+            return [...list, this._using ? 'unuse' : 'use'];
+        };
+        root.op = (id)=>{
+            if(!(id in USE)) {return op?.(id);}
+            this._using = USE[id];
+            this._state();
+            return true;
+        };
     }
 
     _canStart(rid, taker)
@@ -48,6 +73,7 @@ export class COM_Manu extends Com
         for(const item of state.materials) {taker.consumeItem(item);}
         state.job = {rid, total:n, done:0, left:0, time:r.time, in:{...r.in}, out:outOf(r)};
         beginManufacture(state, this.fuels);
+        this._fire();
         Story.onItem();
         return true;
     }
@@ -102,6 +128,7 @@ export class COM_Manu extends Com
             if(remain > 0) {this.ctx.dropItem({...item, count:remain});}
         }
         state.materials = [];
+        this._fire();
         return true;
     }
 
@@ -117,6 +144,7 @@ export class COM_Manu extends Com
         state.fuel ??= {id:item.id, count:0};
         state.fuel.count += item.count;
         if(state.job && state.burn <= 0) {beginManufacture(state, this.fuels);}
+        this._fire();
         return old;
     }
 
@@ -169,6 +197,16 @@ export class COM_Manu extends Com
 
         // 3.註冊(event)給其他元件或外部呼叫
         root.on(GM.CRAFT, this._craft.bind(this));
+
+        // 有燃料的工作站自己跟著時間補算、開關火(不靠面板)；場景關掉時 Phaser 直接 destroy，要自己取消
+        if(this.fuels)
+        {
+            this._using = false;
+            this._bindUse(root);
+            const tick = ()=>{if(root.scene) {this._state();} else {TimeSystem.unregister(tick);}};
+            TimeSystem.register(tick);
+            root.scene.events.once('shutdown', ()=>TimeSystem.unregister(tick));
+        }
     }
 
     //------------------------------------------------------
@@ -179,6 +217,7 @@ export class COM_Manu extends Com
         const items = data?.[_tag]?.storage?.items?.filter(it=>it?.id && it.count > 0);
         if(items?.length) {this._legacy = items;}
         if(data?.[_tag]?.work) {this._work = structuredClone(data[_tag].work);}
+        if(this.fuels) {this._state();}
     }
 
     save()

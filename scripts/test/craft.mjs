@@ -301,8 +301,11 @@ run('製作', async t => {
             const m = p._materials[0], txt = o => o.text.replace(/\[.*?\]/g, '');
             const slotTxt = `${txt(m._have)}|${txt(m._cnt)}|${m.preview}|${m.priceCount}`;
             p.close();
-            return [...r, !!s.manufactureState().job, slotTxt];
+            return [...r, !!s.manufactureState().job, s.getLook(), slotTxt];
         });
+        const slotTxt0 = started.pop();
+        t.eq('有訂單但沒燃料：灶不起火', started.pop(), 'off');
+        started.push(slotTxt0);
         t.eq('製作中材料格：右上＝背包剩幾個、右下＝工作站剩下的/單個、不是預覽（價錢照總價）', started.pop(), `${meat0 - 4}|4/1|false|undefined`);
         t.eq('工作站有六格材料／輸出／燃料，做四份：面板開著、玩家閒置、鈕變取消、進度條整批', JSON.stringify(started),
             JSON.stringify([[6,true,true,true], true, 'idle', 4, 4, '取消', `0/4|⏳${await t.eval(d => d.DB.recipe('cooked_meat').time * 4)}`, true]));
@@ -322,17 +325,20 @@ run('製作', async t => {
             const work = s.manufactureState();
             const result = [work.burn, work.fuel, work.materials[0].count, p._fuel.content, p._fuel.enabled];
             p.close();
-            return result;
+            return [...result, s.getLook()];
         });
+        t.eq('放燃料點燃：灶起火', loadedFuel.pop(), 'on');
         t.eq('燃料從包包拖進工作站，立即點燃且開始第一份；燃料格顯示燒的那種（count 0＝半透明）', JSON.stringify(loadedFuel), '[60,null,3,{"id":"ore-coal","count":0},true]');
         t.eq('燃料離開包包', await has(t, 'ore-coal'), 0);
         await t.gotoMap('m_04x05/house-02');
         await t.eval(async d => {await d.TimeSystem.inc(65);});
         await t.gotoMap('m_04x05/trump-inn-f1');
         const offMap = await t.eval(d => {
-            const s = d.objs().find(g => g.usage === 'stove').manufactureState();
-            return [s.output?.count, s.job?.done, s.materials[0]?.count, s.burn, s.burnId];
+            const g = d.objs().find(g => g.usage === 'stove'), look = g.getLook();
+            const s = g.manufactureState();
+            return [s.output?.count, s.job?.done, s.materials[0]?.count, s.burn, s.burnId, look];
         });
+        t.eq('重進地圖：燃料燒完在等＝火是熄的', offMap.pop(), 'off');
         t.eq('跨地圖生產三份，燃料耗盡後第四份等待', JSON.stringify(offMap), '[3,3,1,0,null]');
         t.eq('成品仍留在工作站', await has(t, 'cooked_meat'), cooked0);
         const collected = await t.eval(d => {
@@ -400,7 +406,13 @@ run('製作', async t => {
             const ok = s.startManufacture('charcoal', 1, player);
             player.consumeItem({id:'wood', count:1});
             s.addManufactureFuel({id:'wood', count:1});
+            const fire = [s.getLook(), s.ops().includes('use')];
+            s.op('use'); s.op('unuse');
+            fire.push(s.getLook());
             await d.TimeSystem.inc(10);
+            fire.push(s.getLook());
+            s.op('use'); fire.push(s.getLook(), s.ops().includes('unuse'));
+            s.op('unuse'); fire.push(s.getLook());
             const work = s.manufactureState();
             const finished = [work.output?.id, work.output?.count, work.burn];
             await d.TimeSystem.inc(15);
@@ -459,8 +471,10 @@ run('製作', async t => {
             const dropped = [held(), s.manufactureState().materials[0]];
             for(const i of [0, 1, 2, 3, 4, 5, 7]) {s.takeManufacture(i, player);}
             p.close();
-            return {ok, finished, idleBurn, claimed, idle, other, pick, putBack, wood, swap, swapBack, woodHome, notFuel, closed, reopened, dragMat, matRefuse, dropped};
+            return {ok, fire, finished, idleBurn, claimed, idle, other, pick, putBack, wood, swap, swapBack, woodHome, notFuel, closed, reopened, dragMat, matRefuse, dropped};
         });
+        t.eq('起火：在燒＝on、在燒時 use→unuse 不熄、做完（時間走、沒開面板）熄、use＝on（ops 換 unuse）、unuse 熄',
+            JSON.stringify(burn.fire), JSON.stringify(['on', true, 'on', 'off', 'on', true, 'off']));
         t.eq('右鍵領取：成品進包包、工作站跟格子都空', JSON.stringify(burn.claimed), '[null,null]');
         t.eq('木炭配方可生產，閒置不消耗剩餘燃燒時間；燃料格：半透明木材→補煤實心', JSON.stringify([burn.ok, burn.finished, burn.idleBurn, burn.idle, burn.other]),
             JSON.stringify([true, ['charcoal', 1, 10], 10, '{"id":"wood","count":0}', '{"id":"ore-coal","count":1}']));
