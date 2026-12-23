@@ -900,7 +900,6 @@
     },
     "craft": {
       "anchor": "left-top",
-      "width": 540,
       "height": 670,
       "orientation": "y",
       "space": "FRAME",
@@ -986,7 +985,7 @@
           "space": {"item": 5},
           "expand": true,
           "children": [
-            {"type": "text", "id": "hint", "color": "#ffff00", "align": "left", "wrapWidth": 500},
+            {"type": "text", "id": "hint", "color": "#ffff00", "align": "left", "wrap": "fill", "expand": true},
             {
               "type": "panel",
               "space": {"item": 10},

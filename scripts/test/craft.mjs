@@ -126,7 +126,8 @@ run('製作', async t => {
         const cells = p._rows.slice(0, 5).map(b);
         return {size:[Math.round(root.width), Math.round(root.height)], slot:[...new Set([...m, ...c])], inside:bottom <= root.bottom, screen:root.bottom <= d.GM.h,
                 order:list.bottom <= b(p._materials[0]).top, rows3:list.height >= 3 * 80 + 2 * 5,
-                fit:cells.every(r => r.left >= list.left && r.right <= list.right), row:vis('stationRow'), fuel:vis('fuelBox')};
+                fit:cells.every(r => r.left >= list.left && r.right <= list.right), row:vis('stationRow'), fuel:vis('fuelBox'),
+                gap:Math.round(cells[0].left - list.left)};
     });
     // 每個配方點一遍（多塞超長名字＋第 6 格），面板寬度都不能變；進度／燃燒也塞長字
     const widths = () => t.eval(d => {
@@ -160,10 +161,17 @@ run('製作', async t => {
         if(rid) {p._select(rid);}
         return JSON.stringify([[...out].map(s => s.split(',')[0]), ys.size >= 2, clear]);
     });
-    const FIXED = '[["540"],true,true]';
+    const FIXED = '[["475"],true,true]';
     t.eq('隨手做：寬度固定、超過 5 格換列', await widths(), FIXED);
     const h1 = await lay();
-    t.eq('隨手做：540×670、格子 80、清單在材料格上面、露出 3 列、5 格放得下、都在面板裡', JSON.stringify([h1.size, h1.slot, h1.order, h1.rows3, h1.fit, h1.inside, h1.screen]), '[[540,670],[80],true,true,true,true,true]');
+    t.eq('隨手做：475×670（格子撐開、離清單左邊 5）、格子 80、清單在材料格上面、露出 3 列、5 格放得下、都在面板裡', JSON.stringify([h1.size, h1.gap, h1.slot, h1.order, h1.rows3, h1.fit, h1.inside, h1.screen]), '[[475,670],5,[80],true,true,true,true,true]');
+    t.eq('超長黃字提示：換行、不撐寬面板', JSON.stringify(await t.eval(d => {
+        const p = d.Ui.get(d.UI.TAG.CRAFT), h = p.$('hint');
+        p._setHint('很長的提示'.repeat(40)); p.layout();
+        const out = [Math.round(p.displayWidth), h.height > 2 * h.style.fontSize.replace('px', '')];
+        p._setHint(''); p.layout();
+        return out;
+    })), '[475,true]');
     t.eq('隨手做：沒有燃料／成品', h1.row, false);
     const tabs = await t.eval(d => {
         const p = d.Ui.get(d.UI.TAG.CRAFT), names = () => p._tabs.getButtonsSizer('top').buttons.map(b => b.name).join();
@@ -275,7 +283,7 @@ run('製作', async t => {
         t.check('灶的面板只有料理（有熟肉、沒有火把）', r2.includes('cooked_meat') && !r2.includes('torch'), r2.join(' '));
         t.eq('灶：寬度固定、不疊到背包', await widths(), FIXED);
         const h2 = await lay();
-        t.eq('灶：同樣大小，燃料／成品都在', JSON.stringify([h2.size, h2.slot, h2.order, h2.rows3, h2.inside, h2.row, h2.fuel]), '[[540,670],[80],true,true,true,true,true]');
+        t.eq('灶：同樣大小，燃料／成品都在', JSON.stringify([h2.size, h2.slot, h2.order, h2.rows3, h2.inside, h2.row, h2.fuel]), '[[475,670],[80],true,true,true,true,true]');
         const sf = await t.eval(d => {
             const p = d.Ui.get(d.UI.TAG.CRAFT), b = o => o.getBounds(), f = b(p._fuel), o = b(p._output), m = b(p._materials[2]);
             return [p._tabs.getButtonsSizer('top').buttons.map(b => b.name).join(), Math.abs(f.top - o.top) < 1 && f.right < o.left, m.right < f.left, b(p._burn).top >= f.bottom];
@@ -536,7 +544,7 @@ run('製作', async t => {
     {
         t.eq('工作台：寬度固定、不疊到背包', await widths(), FIXED);
         const h3 = await lay();
-        t.eq('工作台不用燃料：沒有燃料格、有成品', JSON.stringify([h3.size, h3.row, h3.fuel]), '[[540,670],true,false]');
+        t.eq('工作台不用燃料：沒有燃料格、有成品', JSON.stringify([h3.size, h3.row, h3.fuel]), '[[475,670],true,false]');
         t.eq('用工作台：打開面板、工作站＝bench', `${bench[0]}:${bench[1]}`, 'true:bench');
         const pts = await t.eval(d => {
             const b = d.objs().find(g => g.usage === 'bench');

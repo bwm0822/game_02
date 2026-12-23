@@ -43,7 +43,7 @@ UI 面板的**版面**寫在 `public/assets/json/ui.json`（手寫來源檔，�
 | `overlap` | OverlapSizer，自由定位容器，預設 240×160 | width／height／bg |
 | `list` | 容器，項目照樣板重建（`fill()`） | 同 panel＋`item`（樣板 id） |
 | `custom` | 空 Sizer 佔位格，程式自己往裡面塞（技能樹、小地圖這種畫布） | width／height |
-| `text` | `uBbc` | lab／text／width／height／fontSize／color／wrapWidth／images（bbcode `[img]`，沒寫寬高＝`GM.FONT_SIZE`） |
+| `text` | `uBbc` | lab／text／width／height／fontSize／color／wrapWidth／wrap／images（bbcode `[img]`，沒寫寬高＝`GM.FONT_SIZE`）；`wrap:"fill"`＝`rexUI.wrapExpandText()`，跟著父層分到的寬度換行、最小寬 0 不撐寬，要配 `expand:true`（如製作面板的 `hint`） |
 | `rect` | `uRect`（空白、色塊） | width／height／bg |
 | `top` | `uTop` 標題列＋關閉鈕（`frame.close()`），預設 `expand`、`key:'top'` | lab／text |
 | `storage` | `uStorage` 捲動格子（格子由程式 `init()` 填） | column／row／slotSize |

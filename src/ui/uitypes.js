@@ -94,6 +94,7 @@ const MAKE =
     text: (s, n, R) => {
         const text = ui.uBbc(s, clean({text:R.text(n) ?? '', fontSize:n.fontSize, color:n.color, wrapWidth:n.wrapWidth, images:R.images(n.images)}));
         fitText(text, n.width, n.height, n.wrapWidth);
+        if(n.wrap === 'fill') {s.rexUI.wrapExpandText(text);}
         return text;
     },
     rect: (s, n, R) => ui.uRect(s, clean({width:n.width, height:n.height, ...R.bg(n.bg)})),
