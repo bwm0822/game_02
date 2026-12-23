@@ -924,7 +924,7 @@
                   "click": "onTab",
                   "page": "sizer",
                   "bg": "DARK",
-                  "tabSpace": {"left": 0, "right": 0, "top": 0, "bottom": 0, "item": 5, "gap": 0, "offset": 10},
+                  "tabSpace": {"left": 0, "right": 0, "top": 0, "bottom": 0, "item": 0, "gap": 0, "offset": 0},
                   "proportion": 1
                 },
                 {"type": "button", "id": "only", "style": "check", "lab": "craft_only", "click": "onOnly", "align": "bottom"}
