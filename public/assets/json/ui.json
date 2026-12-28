@@ -946,13 +946,13 @@
                 {"type": "matgrid", "id": "mats", "column": 3, "row": 2, "size": 80, "bg": "CLEAR", "space": {"left": 0, "right": 0, "top": 0, "bottom": 0, "column": 5, "row": 5}}
               ]
             },
-            {"type": "spacer", "padding": {"left": 20}},
             {
               "type": "panel",
               "id": "stationRow",
-              "space": {"item": 10},
               "align": "top",
+              "proportion": 1,
               "children": [
+                {"type": "spacer"},
                 {
                   "type": "panel",
                   "id": "fuelBox",
@@ -964,6 +964,7 @@
                     {"type": "text", "id": "burn", "fontSize": 18, "wrapWidth": 90}
                   ]
                 },
+                {"type": "spacer"},
                 {
                   "type": "panel",
                   "orientation": "y",
