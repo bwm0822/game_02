@@ -925,8 +925,8 @@
       "t": "Hunger",
       "r": "mt"
     },
-    "飢餓度\n大於[color=red]50%[/color]，生命開始流逝": {
-      "t": "Hunger\nAbove [color=red]50%[/color], you start losing health",
+    "飢餓度\n到 [color=red]70%[/color] 不再自然回血\n到 [color=red]100%[/color] 生命開始流逝": {
+      "t": "Hunger\nAt [color=red]70%[/color], health stops regenerating\nAt [color=red]100%[/color], you start losing health",
       "r": "mt"
     }
   },
@@ -935,8 +935,8 @@
       "t": "Thirst",
       "r": "mt"
     },
-    "口渴度\n大於[color=red]50%[/color]，生命開始流逝": {
-      "t": "Thirst\nAbove [color=red]50%[/color], you start losing health",
+    "口渴度\n到 [color=red]70%[/color] 不再自然回血\n到 [color=red]100%[/color] 生命開始流逝": {
+      "t": "Thirst\nAt [color=red]70%[/color], health stops regenerating\nAt [color=red]100%[/color], you start losing health",
       "r": "mt"
     }
   },

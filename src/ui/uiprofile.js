@@ -2,6 +2,7 @@ import UiFrame from './uiframe.js'
 import * as ui from './uicomponents.js'
 import Ui from './uicommon.js'
 import UiConfirm from './uiconfirm.js'
+import UiInfo from './uiinfo.js'
 import {GM, UI} from '../core/setting.js'
 import {RESPEC_COST} from '../core/level.js'
 
@@ -37,11 +38,12 @@ export default class UiProfile extends UiFrame
         this._updateExp();
 
         const left = this._left;
+        this._closeInfo();
         stats.removeAll(true);
         for(const key of GM.BASE)
         {
             const add = this._add[key] ?? 0;
-            const row = ui.uStat.call(stats, this.scene, key.lab(), add ? `[color=lime]${this.total[key] + add}[/color]` : this.total[key]);
+            const row = this._stat(stats, key, add ? `[color=lime]${this.total[key] + add}[/color]` : this.total[key]);
             const plus = ui.uButton.call(row, this.scene, {text:'＋', space:0, onclick:()=>this.onPlus(key)});
             row.setChildVisible(plus, left > 0);    // 沒點數只是看不見，位置留著
         }
@@ -53,6 +55,25 @@ export default class UiProfile extends UiFrame
     get _pending() {return GM.BASE.reduce((n, k)=>n + (this._add[k] ?? 0), 0);}
 
     get _left() {return (this.owner.freePts?.() ?? 0) - this._pending;}
+
+    // 一列屬性，滑到顯示說明(local.json 的 des)
+    _stat(parent, key, val)
+    {
+        const row = ui.uStat.call(parent, this.scene, key.lab(), val, {
+            onover: ()=>{this._hover = true; Ui.delayCall(()=>UiInfo.show(UI.INFO.PROP, {p:key, row}));},
+            onout: ()=>this._closeInfo(),
+        });
+        return row;
+    }
+
+    // 列重建時收不到 pointerout，重建前、關面板都要自己收
+    _closeInfo()
+    {
+        if(!this._hover) {return;}
+        this._hover = false;
+        Ui.cancelDelayCall();
+        UiInfo.close();
+    }
 
     _vis(id, on) {const o = this.$(id); on ? o.show() : o.hide();}
 
@@ -105,9 +126,10 @@ export default class UiProfile extends UiFrame
     updatePage()
     {
         const scene = this.scene;
-        const addItem = (key,val)=>{this._page.addItem(ui.uStat(scene,key.lab(),val,true))}
+        const addItem = (key,val)=>{this._page.addItem(this._stat(null,key,val))}
         const addSeg = (seg)=>{this._page.addItem( ui.uBbc(scene,{text:`[color=yellow]${seg.lab()}[/color]`}), {} );}
 
+        this._closeInfo();
         this._page.clearAll();
 
         switch(this._tab)
@@ -185,6 +207,7 @@ export default class UiProfile extends UiFrame
         if(!this.visible) {return;}
 
         super.close();
+        this._closeInfo();
         this._page.mouseWheel(false);
 
         this.unregister();

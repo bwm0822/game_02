@@ -287,7 +287,7 @@ export default class UiInfo extends UiFrame
     show(style, elm, cam)
     {
         super.show();
-        let b=Utility.getBound(elm, cam);
+        let b=Utility.getBound(elm.row ?? elm, cam);     // PROP 的 elm＝{p:屬性 key, row:那一列}
         let [x,y]=[b.x,b.y];
         
         switch(style)

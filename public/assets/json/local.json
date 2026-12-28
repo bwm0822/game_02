@@ -560,12 +560,12 @@
   },
   "hunger": {
     "lab": "飢餓",
-    "des": "飢餓度\n大於[color=red]50%[/color]，生命開始流逝",
+    "des": "飢餓度\n到 [color=red]70%[/color] 不再自然回血\n到 [color=red]100%[/color] 生命開始流逝",
     "grp": "stat"
   },
   "thirst": {
     "lab": "口渴",
-    "des": "口渴度\n大於[color=red]50%[/color]，生命開始流逝",
+    "des": "口渴度\n到 [color=red]70%[/color] 不再自然回血\n到 [color=red]100%[/color] 生命開始流逝",
     "grp": "stat"
   },
   "hot": {

@@ -184,6 +184,44 @@ run('等級', async t => {
     t.eq('有點數：顯示整排＋重置、五圍旁有 ＋', J(u.open), '[[true,false,false,true],3]');
     t.eq('按 ＋ 還沒生效、出現 ❌ ✔️', J(u.pend), '[[true,true,true,false],5,0]');
     t.eq('❌ 清掉、✔️ 才生效', J([u.cancel, u.ok]), '[[0,5],[1,1]]');
+    const tip = await t.eval(async d => {
+        const f = d.Ui.get('profile'), I = d.Ui.get('info'), out = {};
+        const wait = () => new Promise(r => setTimeout(r, d.GM.OVER_DELAY + 100));
+        const text = () => I.visible ? I.getElement('items').map(o => o.text).join() : null;
+        const row = f.$('stats').getElement('items')[0];
+        row.emit('pointerover'); await wait();
+        out.base = [text() === 'str'.des(), I.left >= row.right];
+        row.emit('pointerout');
+        out.out = I.visible;
+        const miss = [], tab = name => {f._tabs.pickPage(name); return f._page._panel.getChildren().filter(o => o.input);};
+        const all = {stats: [...d.GM.COMBAT, ...d.GM.RESIST], states: [d.GM.HP, ...d.GM.SURVIVAL]};
+        for (const [name, keys] of Object.entries(all))
+        {
+            const rows = tab(name);
+            if (rows.length !== keys.length) {miss.push(`${name}:${rows.length}`);}
+            for (const [i, key] of keys.entries())
+            {
+                rows[i]?.emit('pointerover'); await wait();
+                if (!key.des() || text() !== key.des()) {miss.push(key);}
+                rows[i]?.emit('pointerout');
+            }
+        }
+        out.miss = miss.join();
+        f.$('stats').getElement('items')[1].emit('pointerover'); await wait();
+        const was = I.visible;
+        f.refresh();
+        out.refresh = [was, I.visible];
+        f.$('stats').getElement('items')[1].emit('pointerover');
+        f.close(); await wait();
+        out.close = I.visible;
+        f.show(d.GM.player);
+        f.$('stats').getElement('items')[1].emit('pointerover'); await wait();
+        return out;
+    });
+    if (process.env.SHOT) {await t.page.screenshot({path: process.env.SHOT.replace('.png', '-tip.png')});}
+    t.eq('滑到力量：右邊跳出說明、移開就收', J([tip.base, tip.out]), '[[true,true],false]');
+    t.eq('兩個分頁每一列都有說明', tip.miss, '');
+    t.eq('列重建、關面板：說明跟著收', J([tip.refresh, tip.close]), '[[true,false],false]');
     const obs = await t.eval(async d => {
         d.Ui.get('profile').close();
         const f = d.Ui.get('observe'), b = d.objs().find(o => o.bb?.meta?.kind === 'npc' && o.isAlive);
