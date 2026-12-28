@@ -286,9 +286,9 @@ run('製作', async t => {
         t.eq('灶：同樣大小，燃料／成品都在', JSON.stringify([h2.size, h2.slot, h2.order, h2.rows3, h2.inside, h2.row, h2.fuel]), '[[475,670],[80],true,true,true,true,true]');
         const sf = await t.eval(d => {
             const p = d.Ui.get(d.UI.TAG.CRAFT), b = o => o.getBounds(), f = b(p._fuel), o = b(p._output), m = b(p._materials[2]);
-            return [p._tabs.getButtonsSizer('top').buttons.map(b => b.name).join(), Math.abs(f.top - o.top) < 1 && f.right < o.left, m.right < f.left, b(p._burn).top >= f.bottom];
+            return [p._tabs.getButtonsSizer('top').buttons.map(b => b.name).join(), Math.abs(f.top - o.top) < 1 && f.right < o.left, m.right < f.left, b(p._burn).top >= f.bottom, Math.abs(o.right - b(p._list).right) < 1];
         });
-        t.eq('灶：分頁 food,material；燃料｜成品左右並排在材料右邊、燃燒字在燃料底下', JSON.stringify(sf), '["food,material",true,true,true]');
+        t.eq('灶：分頁 food,material；燃料｜成品左右並排在材料右邊、燃燒字在燃料底下、成品格貼齊清單右邊', JSON.stringify(sf), '["food,material",true,true,true,true]');
         const info = await t.eval(async d => {
             const p = d.Ui.get(d.UI.TAG.CRAFT), I = d.Ui.get(d.UI.TAG.INFO);
             const text = () => I.getAllChildren().map(o => o.text).filter(s => typeof s === 'string').join('|');

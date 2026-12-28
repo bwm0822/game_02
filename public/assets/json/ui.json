@@ -935,8 +935,7 @@
         {
           "type": "panel",
           "id": "craftBottom",
-          "space": {"item": 20},
-          "align": "left",
+          "expand": true,
           "children": [
             {
               "type": "panel",
@@ -947,6 +946,7 @@
                 {"type": "matgrid", "id": "mats", "column": 3, "row": 2, "size": 80, "bg": "CLEAR", "space": {"left": 0, "right": 0, "top": 0, "bottom": 0, "column": 5, "row": 5}}
               ]
             },
+            {"type": "spacer", "padding": {"left": 20}},
             {
               "type": "panel",
               "id": "stationRow",
