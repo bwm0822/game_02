@@ -542,6 +542,11 @@ export class RecipeSlot extends CraftSlot
 
     get priceCount() {return this.content?.count ?? 1;}
 
+    // 清單只是挑配方：不畫耐久／容量／次數；用 setChildAlpha，格子整個 setAlpha(半透明)時才不會被同步回來
+    setBar() {this.setChildAlpha(this._bar, 0);}
+    setProgress() {this.setChildAlpha(this._progress, 0);}
+    setTimes() {this.setChildAlpha(this._times, 0);}
+
     setSel(on)
     {
         this.getElement('background').setStrokeStyle(on ? 3 : 0, 0xffd700, 1);

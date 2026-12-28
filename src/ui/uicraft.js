@@ -290,7 +290,8 @@ export default class UiCraft extends UiFrame
             const lines = [];
             if(fuels)
             {
-                lines.push('craft_burn'.lab({n:state.burn}));
+                const stock = state.fuel ? state.fuel.count * (fuels[state.fuel.id] ?? 0) : 0;
+                lines.push('craft_burn'.lab({n:Math.max(0, state.burn) + stock}));
                 if(job && !state.burn && !state.fuel) {lines.push(`[color=#ff6060]${'craft_wait_fuel'.lab()}[/color]`);}
             }
             this._burn.setText(lines.join('\n'));
