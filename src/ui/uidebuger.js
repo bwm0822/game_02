@@ -268,11 +268,13 @@ function cmd_pop(args)
 //  - if：欄位顯示條件；fresh：每次重建都重算預設值（目前時間、玩家位置）；def 可以是函式 (目前的表單值)=>預設值
 //  - parse：右鍵選單直接丟指令字串進來時，反解析回表單值
 ///////////////////////////////////////////////////
-const CAT_NAME = Object.fromEntries(Object.entries(GM.CAT).map(([k,v])=>[v,k]));
+const CAT_LAB = {HELMET:'頭盔', CHESTPLATE:'護甲', GLOVES:'手套', BOOTS:'靴子', NECKLACE:'項鍊', RING:'戒指', ITEM:'道具',
+                 BAG:'背包', EQUIP:'手持', FOOD:'食物', DEVICE:'裝置', WEAPON:'武器'};
+const CAT_NAME = Object.fromEntries(Object.entries(GM.CAT).map(([k,v])=>[v, CAT_LAB[k] ? `${k} ${CAT_LAB[k]}` : k]));
 
 const opts = (arr)=>arr.map((o)=>typeof o==='object'?o:{text:String(o),value:o});
 
-const npcOpts = ()=>DB.roleIds().filter((id)=>DB.role(id).kind==='npc').map((id)=>({text:id,value:id}));
+const npcOpts = ()=>DB.roleIds().filter((id)=>DB.role(id).kind==='npc').map((id)=>({text:`${id} ${DB.role(id).lab ?? ''}`.trim(),value:id}));
 
 const catOpts = ()=>{
     const cats = [...new Set(DB.itemIds().map((id)=>DB.item(id).cat))];
@@ -305,83 +307,83 @@ const CMDS =
             fields:[{key:'line', get w() {return GM.w/2-150;}}],
             build:(v)=>v.line},
 
-    get:    {usage:'取得金錢／道具',
-            fields:[{key:'type', dd:()=>opts(['item','gold']), w:80},
-                    {key:'cat', dd:catOpts, w:130, if:(v)=>v.type==='item'},
+    get:    {text:'取得', usage:'取得金錢／道具',
+            fields:[{key:'type', dd:()=>opts([{text:'item 道具',value:'item'},{text:'gold 金錢',value:'gold'}]), w:110},
+                    {key:'cat', dd:catOpts, w:220, if:(v)=>v.type==='item'},
                     {key:'id', dd:(v)=>itemOpts(v.cat), w:160, if:(v)=>v.type==='item'},
                     {key:'count', lab:'數量', def:'1'}],
             build:(v)=>v.type==='item'
                 ? `get ${v.cat==='set'?'set':'item'} ${v.id} ${v.count}`
                 : `get gold - ${v.count}`},
 
-    w:      {usage:'設定格子權重（世界座標）',
+    w:      {text:'格子權重', usage:'設定格子權重（世界座標）',
             fields:[{key:'x', lab:'x', fresh:true, def:()=>String(Math.round(GM.player?.pos.x??0))},
                     {key:'y', lab:'y', fresh:true, def:()=>String(Math.round(GM.player?.pos.y??0))},
                     {key:'weight', lab:'weight', def:'0'}],
             build:(v)=>`w ${v.x} ${v.y} ${v.weight}`},
 
-    t:      {usage:'查詢時間（往前跳用 ff）',
+    t:      {text:'查時間', usage:'查詢時間（往前跳用 ff）',
             fields:[],
             build:()=>'t'},
 
-    ff:     {usage:'時間快轉（只往前；戰鬥中不行、持續動作會取消）',
+    ff:     {text:'快轉', usage:'時間快轉（只往前；戰鬥中不行、持續動作會取消）',
             fields:[{key:'mode', dd:()=>opts([{text:'時長',value:'len'},{text:'到時刻',value:'at'}]), w:90},
                     {key:'n', lab:'數量', def:'1', if:(v)=>v.mode==='len'},
                     {key:'unit', dd:()=>opts([{text:'時',value:'h'},{text:'天',value:'d'},{text:'分',value:'m'}]), w:60, if:(v)=>v.mode==='len'},
                     {key:'at', lab:'HH:MM', def:'06:00', if:(v)=>v.mode==='at'}],
             build:(v)=>v.mode==='at' ? `ff ${v.at}` : `ff ${v.n}${v.unit}`},
 
-    wait:   {usage:'原地等（持續動作，點畫面或 Esc 中斷）',
+    wait:   {text:'等待', usage:'原地等（持續動作，點畫面或 Esc 中斷）',
             fields:[{key:'m', lab:'分鐘', def:'30'}],
             build:(v)=>`wait ${v.m}`},
 
-    craft:  {usage:'照配方做東西（不用站在工作站旁；持續動作，點畫面或 Esc 中斷）',
+    craft:  {text:'製作', usage:'照配方做東西（不用站在工作站旁；持續動作，點畫面或 Esc 中斷）',
             fields:[{key:'id', dd:()=>Object.keys(DB.recipes()).map((id)=>({text:DB.item(id)?.lab ?? id,value:id})), w:160},
                     {key:'n', lab:'數量', def:'1'}],
             build:(v)=>`craft ${v.id} ${v.n}`},
 
-    grow:   {usage:'附近 2 格內的種植格直接長幾天（不用澆水）',
+    grow:   {text:'催熟', usage:'附近 2 格內的種植格直接長幾天（不用澆水）',
             fields:[{key:'n', lab:'天數', def:'1'}],
             build:(v)=>`grow ${v.n}`},
 
-    dig:    {usage:'旁邊第一個能挖的格子挖水池（要有鏟子）',
+    dig:    {text:'挖水池', usage:'旁邊第一個能挖的格子挖水池（要有鏟子）',
             fields:[],
             build:()=>`dig`},
 
-    till:   {usage:'旁邊第一個能開墾的格子直接開成田（要有鋤頭）',
+    till:   {text:'開墾', usage:'旁邊第一個能開墾的格子直接開成田（要有鋤頭）',
             fields:[],
             build:()=>`till`},
 
-    water:  {usage:'查詢／暫時改水面的數字（改的是所有水面，不寫檔）',
+    water:  {text:'水面', usage:'查詢／暫時改水面的數字（改的是所有水面，不寫檔）',
             fields:[{key:'k', def:'?', dd:()=>opts([{text:'查詢',value:'?'}, ...LOOKS.map(k=>({text:LOOK_LAB[k],value:k})), {text:'還原',value:'reset'}]), w:90},
                     {key:'n', lab:'數字', fresh:true, def:(v)=>String(waterNow(v.k) ?? ''), if:(v)=>LOOKS.includes(v.k)}],
             build:(v)=>v.k==='?' ? 'water' : v.k==='reset' ? 'water reset' : `water ${v.k} ${v.n}`},
 
-    spawn:  {usage:'在附近叫出敵人（離開地圖就消失）',
+    spawn:  {text:'叫敵人', usage:'在附近叫出敵人（離開地圖就消失）',
             fields:[{key:'id', dd:()=>spawnIds().map((id)=>({text:`${DB.role(id).lab ?? id}（${id}）`,value:id})), w:180},
                     {key:'n', lab:'數量', def:'1'}],
             build:(v)=>`spawn ${v.id} ${v.n}`},
 
-    heal:   {usage:'玩家補滿血、清掉狀態',
+    heal:   {text:'補血', usage:'玩家補滿血、清掉狀態',
             fields:[],
             build:()=>`heal`},
 
-    exp:    {usage:'玩家得到經驗（會升級）',
+    exp:    {text:'加經驗', usage:'玩家得到經驗（會升級）',
             fields:[{key:'n', lab:'經驗', def:'50'}],
             build:(v)=>`exp ${v.n}`},
 
-    guild:  {usage:'馬上重抽委託板的布告',
+    guild:  {text:'換布告', usage:'馬上重抽委託板的布告',
             fields:[],
             build:()=>`guild refresh`},
 
-    org:    {usage:'加組織點數（沒入會先入會，照門檻升級＋禮物）',
+    org:    {text:'組織點數', usage:'加組織點數（沒入會先入會，照門檻升級＋禮物）',
             fields:[{key:'org', dd:()=>Object.keys(DB.orgs()).map((id)=>({text:DB.org(id).lab ?? id,value:id})), w:140},
                     {key:'n', lab:'點數', def:'50'}],
             build:(v)=>`org pts ${v.org} ${v.n}`},
 
-    q:      {usage:'查詢／設定 quality',
+    q:      {text:'劇情狀態', usage:'查詢／設定 quality',
             fields:[{key:'name', dd:qOpts, w:180},
-                    {key:'npc', dd:npcOpts, w:100, if:(v)=>isNpcQ(v.name)},
+                    {key:'npc', dd:npcOpts, w:250, if:(v)=>isNpcQ(v.name)},
                     {key:'op', dd:()=>opts([{text:'查詢',value:'?'},'=','+','-']), w:70, if:(v)=>v.name},
                     {key:'val', def:'10', if:(v)=>v.name&&v.op!=='?'}],
             build:(v)=>{
@@ -390,12 +392,12 @@ const CMDS =
                 return v.op==='?' ? `q ${full}` : `q ${full}${v.op}${v.val}`;
             }},
 
-    story:  {usage:'列出 NPC 的對話卡與事件卡',
-            fields:[{key:'npc', dd:npcOpts, w:120}],
+    story:  {text:'對話卡', usage:'列出 NPC 的對話卡與事件卡',
+            fields:[{key:'npc', dd:npcOpts, w:250}],
             build:(v)=>`story ${v.npc}`,
             parse:(args)=>({npc:args[1]})},
 
-    pop:    {usage:'測試彈出訊息',
+    pop:    {text:'彈出訊息', usage:'測試彈出訊息',
             fields:[{key:'msg', lab:'訊息', def:'測試訊息', w:250}],
             build:(v)=>`pop ${v.msg}`},
 }
@@ -489,9 +491,9 @@ export default class UiDebuger extends UiFrame
     {
         const p = ui.uPanel(scene,{space:{item:10}});
         ui.uDropdown.call(p, scene, {
-                    width: 100,
+                    width: 170,
                     ext: {},
-                    options: Object.entries(CMDS).map(([k,d])=>({text:d.text??k,value:k})),
+                    options: Object.entries(CMDS).map(([k,d])=>({text:k==='raw' ? d.text : `${k} ${d.text}`,value:k})),
                     onchange: (v)=>{
                         if(v===this._cmd) {return;}
                         this._cmd = v;

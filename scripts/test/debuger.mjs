@@ -126,6 +126,18 @@ run('debuger', async t => {
     const st = await t.eval(d => {const g = d.Ui.get(d.UI.TAG.DEBUGER); return [g._cmd, g._vals.story.npc, g._area.text.includes('> story karen')];});
     t.eq('右鍵 story 切表單', st.join(), 'story,karen,true');
 
+    const exp = await t.eval(d => {
+        const g = d.Ui.get(d.UI.TAG.DEBUGER), p = d.GM.player;
+        g._cmd = 'exp'; g.page_Cmd();
+        const label = g._page._panel.getChildren()[1].getChildren()[0].getAllChildren().map(c => c.text).find(Boolean);
+        const was = [p.level, p.exp].join();
+        g._inputs.n.setValue('60');
+        g.exec();
+        return {label, was, now: [p.level, p.exp].join()};
+    });
+    t.eq('指令下拉英文後面有中文', exp.label, 'exp 加經驗');
+    t.eq('exp 60：1 級升 2 級剩 10', `${exp.was} → ${exp.now}`, '1,0 → 2,10');
+
     await t.eval(d => {
         const g = d.Ui.get(d.UI.TAG.DEBUGER);
         g._cmd = 'w'; g.buildParams(); g.exec();
