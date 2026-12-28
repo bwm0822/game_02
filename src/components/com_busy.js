@@ -70,7 +70,7 @@ export class COM_Busy extends Com
     {
         const {root} = this.ctx;
         let left = Math.max(1, Math.round(minutes));
-        root.pop?.('⏳', {duration:-1});
+        root.pop?.('st-wait', {duration:-1});
         this._start({
             speed,
             step: ()=>--left <= 0 ? 'done' : 'go',

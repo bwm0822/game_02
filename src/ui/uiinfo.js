@@ -158,7 +158,8 @@ export default class UiInfo extends UiFrame
         p.addSpace();
         if(ability.dat.cd)
         {
-            ui.uBbc.call(p,scene,{text:`⌛${ability.dat.cd}`});
+            const cd = ui.uBbc.call(p,scene);
+            cd.setText(`${ui.inlineIcon(cd, 'ui-hourglass', '⌛')}${ability.dat.cd}`);
         }
 
         return this;

@@ -45,7 +45,7 @@ run('敵人', async t => {
         const P = d.GM.player, out = {};
         window.__pp(3, 8);
         const said = [];
-        const spy = (r, tag) => {const s = r.speak, p = r.pop; r.speak = (w, ...a) => {if (w) said.push(tag + w); s(w, ...a);}; r.pop = (w, ...a) => {if (w === '❗') said.push(tag + w); p(w, ...a);}; return r;};
+        const spy = (r, tag) => {const s = r.speak, p = r.pop; r.speak = (w, ...a) => {if (w) said.push(tag + w); s(w, ...a);}; r.pop = (w, ...a) => {if (w === 'st-alert') said.push(tag + w); p(w, ...a);}; return r;};
         const a = spy(window.__put('bandit-4', 10, 8, -1), 'a');       // 看得到玩家
         const b = spy(window.__put('bandit-1', 17, 8, 1), 'b');        // 離 a 7 格、背對
         const c = spy(window.__put('rogue-1', 23, 8, 1), 'c');         // 離 a 13 格、離 b 6 格：不能轉叫
@@ -67,7 +67,7 @@ run('敵人', async t => {
         return out;
     });
     t.check('盜匪主動敵對', rally.hostile);
-    t.eq('看到玩家：喊一聲、8 格內的同伴冒 ❗', rally.said, 'b❗,a📢');
+    t.eq('看到玩家：喊一聲、8 格內的同伴冒警覺圖示', rally.said, 'bst-alert,ast-rally');
     t.check('同伴記住玩家當時的位置、算盯著玩家', rally.to && rally.watch);
     t.eq('8 格外的聽不到', rally.far, null);
     t.eq('不同類的（獸人）不理', rally.orc, null);

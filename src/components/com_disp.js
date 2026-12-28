@@ -1,6 +1,6 @@
 ﻿import Com from './com.js'
 import Utility from '../core/utility.js'
-import {uBbc,uRect,uImage,Pic,uPanel} from '../ui/uicomponents.js'
+import {uBbc,uRect,uImage,Pic,uPanel,inlineIcon} from '../ui/uicomponents.js'
 import { GM } from '../core/setting.js'
 import {T,dlog} from '../core/debug.js'
 import DB from '../data/db.js'
@@ -113,7 +113,8 @@ export class COM_Disp extends Com
 
         if(words)
         {
-            this._spk.getElement('text').setText(words);
+            const text = this._spk.getElement('text');
+            text.setText(typeof words === 'string' && words.startsWith('st-') ? inlineIcon(text, words) : words);
             this._spk.show();
             if(duration>0)
             {
@@ -156,7 +157,8 @@ export class COM_Disp extends Com
 
         if(icon)
         {
-            this._p.getElement('text').setText(icon);
+            const text = this._p.getElement('text');
+            text.setText(inlineIcon(text, icon));
             this._p.show();
             
             if(duration>0)

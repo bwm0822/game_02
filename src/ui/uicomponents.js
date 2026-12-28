@@ -284,6 +284,22 @@ export function uBbc(scene, config={})
     return t;
 }
 
+export function inlineIcon(text, icon, fallback=icon)
+{
+    if(!icon || typeof icon !== 'string' || !Utility.isTexture(text.scene, icon)) {return fallback ?? '';}
+    const [key, frame] = icon.split(':');
+    const size = parseFloat(text.style.fontSize);
+    text.addImage(icon, {key, frame, width:size, height:size, tintFill:key.startsWith('ui-')});
+    return `[img=${icon}]`;
+}
+
+export function uIconText(scene, {icon, ...config}={})
+{
+    const text = uBbc.call(this, scene, config);
+    text.setIcon = value => text.setText(inlineIcon(text, value));
+    return text.setIcon(icon);
+}
+
 export function uDes(scene, text_or_config, wrapWidth=250)    
 {
     const config={wrapWidth:wrapWidth,ext:{align:'left'}};
@@ -335,7 +351,7 @@ export function uLabel(scene, config={})
 
     if(icon)
     {
-        if(Utility.isTexture(scene,icon)) {lab._icon=uSprite.call(lab,scene, typeof icon==='object'?icon:{icon:icon});}
+        if(Utility.isTexture(scene,icon)) {lab._icon=labelSprite.call(lab,scene,icon,fontSize);}
         else {lab._icon=uBbc.call(lab,scene,{text:icon,...fs,ext:{align:'center',expand:false}});}
     }
 
@@ -343,13 +359,31 @@ export function uLabel(scene, config={})
 
     if(iconR)
     {
-        if(Utility.isTexture(scene,iconR)) {lab._icon=uSprite.call(lab,scene, typeof iconR==='object'?iconR:{icon:iconR});}
+        if(Utility.isTexture(scene,iconR)) {lab._icon=labelSprite.call(lab,scene,iconR,fontSize);}
         else {lab._icon=uBbc.call(lab,scene,{text:iconR,ext:{align:'center',expand:false}});}
     }
 
     lab.setText = (text)=>{lab._text?.setText(text);return lab;}
     if(this&&this.add) {this.add(lab, ext);}
     return lab;
+}
+
+const isUiIcon = icon => icon?.texture?.key?.startsWith('ui-');
+const iconColor = (icon, state) => {
+    if(!isUiIcon(icon)) {return;}
+    const key = icon.texture.key;
+    const colors = {normal:0xffffff, hover:0xffe4a0, selected:0xe8b747, disabled:0x777777};
+    const semantic = key === 'ui-confirm' ? 0x46d36a : key === 'ui-cancel' ? 0xef5252 : undefined;
+    icon.setTint(state === 'disabled' ? colors.disabled : semantic ?? colors[state]);
+};
+
+function labelSprite(scene, icon, fontSize=GM.FONT_SIZE)
+{
+    const cfg = typeof icon === 'object' ? {...icon} : {icon};
+    if(cfg.icon?.startsWith('ui-')) {cfg.width ??= fontSize; cfg.height ??= fontSize;}
+    const sprite = uSprite.call(this, scene, cfg);
+    iconColor(sprite, 'normal');
+    return sprite;
 }
 
 export function uButton(scene,config={})
@@ -393,13 +427,15 @@ export function uButton(scene,config={})
     }
 
     const btn = uLabel(scene, cfg);
+    let selected = false, hovered = false, enabled = true;
+    const paintIcon = () => iconColor(btn._icon, !enabled ? 'disabled' : hovered ? 'hover' : selected ? 'selected' : 'normal');
 
     switch(style)
     {
         case UI.BTN.ITEM:
             btn._bg?.setAlpha(0);    // 不可以用setVisible(false)，因為加入scrollablePanel會被設成true
             btn._text?.setColor(cDEF);
-            btn._icon?.setColor(cDEF);
+            btn._icon?.setColor?.(cDEF);
             break;
         case UI.BTN.OPTION:  
             btn._bg?.setAlpha(0);    // 不可以用setVisible(false)，因為加入scrollablePanel會被設成true
@@ -412,6 +448,7 @@ export function uButton(scene,config={})
 
     const _over = (on)=>
     {
+        hovered = on;
         switch(style)
         {
             case UI.BTN.DEF:
@@ -423,7 +460,7 @@ export function uButton(scene,config={})
                 else
                 {
                     btn._text?.setTint(on?cDEF:cHL);
-                    btn._icon?.setTint(on?cDEF:cHL);
+                    if(!isUiIcon(btn._icon)) {btn._icon?.setTint(on?cDEF:cHL);}
                 }
                 break;
             case UI.BTN.ITEM:
@@ -431,6 +468,7 @@ export function uButton(scene,config={})
                 btn._bg?.setAlpha(on?1:0);
                 break;
         }
+        paintIcon();
     }
 
      // 提供外界操作
@@ -443,15 +481,17 @@ export function uButton(scene,config={})
         else
         {
             btn._text?.setColor(on?cHL:cDEF);
-            btn._icon?.setColor(on?cHL:cDEF);
+            btn._icon?.setColor?.(on?cHL:cDEF);
         }
-
+        selected = on;
+        paintIcon();
         return btn;
     }
     btn.setText = (text)=>{btn._text?.setText(text); return btn;}
     btn.setIcon = (icon)=>{
         const[key,frame]=icon.split(':');
         btn._icon?.setTexture(key,frame); 
+        paintIcon();
         return btn;
     }
     btn.setTcon = (text)=>{
@@ -459,6 +499,8 @@ export function uButton(scene,config={})
         return btn;
     }
     btn.setEnable = (on)=>{
+        enabled = on;
+        if(!on) {hovered = false;}
         // console.log(`${btn._text.text} : ${on}`)
         if(on) {    
             btn.setInteractive();
@@ -468,9 +510,10 @@ export function uButton(scene,config={})
         else {  
             btn.disableInteractive();
             btn._text?.setAlpha(0.5);
-            btn._icon?.setAlpha(0.5);
-            style===UI.BTN.DEF&&btn._bg.setFillStyle(cBG);
+            btn._icon?.setAlpha(isUiIcon(btn._icon) ? 1 : 0.5);
+            style===UI.BTN.DEF&&btn._bg?.setFillStyle(cBG);
         }
+        paintIcon();
         return btn;
     }
 
@@ -852,9 +895,9 @@ export function uTabs(scene,{top,bottom,left,right,onclick,createpanel,onover,on
     tabs.init = (groupName='top')=>{tabs.emitButtonClick(groupName,0);}
     // 只畫成選中，不呼叫 onclick
     tabs.mark = (button)=>{
-        if(previous) {paint(previous, {});}
+        if(previous) {paint(previous, {}); iconColor(previous._icon, 'normal');}
         previous=button;
-        button && paint(button, sel);
+        if(button) {paint(button, sel); iconColor(button._icon, 'selected');}
     }
 
     // events
@@ -864,10 +907,12 @@ export function uTabs(scene,{top,bottom,left,right,onclick,createpanel,onover,on
         })
 
     tabs.on('button.over', (button, groupName, index)=>{
+        iconColor(button._icon, 'hover');
         onover?.();
     })
 
     tabs.on('button.out', (button, groupName, index)=>{
+        iconColor(button._icon, button === previous ? 'selected' : 'normal');
         onout?.();
     })
 
@@ -936,7 +981,7 @@ export function uSlider(scene,config={})
     const valuechange=(newValue, prevValue)=>{
         p.value = getVal(newValue,dp)
         if(p.l) {p.l.setText(p.value).layout();}
-        if(p.i) {p.i.setText(getIcon(newValue));}
+        if(p.i) {p.i.setIcon(getIcon(newValue));}
         // 判斷prevValue，避免create時，呼叫onchange
         if(prevValue!==undefined) {onchange?.(p.value)}
     }
@@ -956,12 +1001,12 @@ export function uSlider(scene,config={})
     switch(style)
     {
         case UI.SLIDER.NV:
-            if(icon){p.i=uBbc.call(p,scene,{text:icons[0],fontSize:C.fSize});}
+            if(icon){p.i=uIconText.call(p,scene,{icon:icons[0],fontSize:C.fSize});}
             p.s=uSliderBase.call(p,scene,{gap:gap,
                                     ext:{proportion:1},onchange:valuechange})
             break;
         case UI.SLIDER.VR:
-            if(icon){p.i=uBbc.call(p,scene,{text:icons[0],fontSize:C.fSize});}
+            if(icon){p.i=uIconText.call(p,scene,{icon:icons[0],fontSize:C.fSize});}
             p.s=uSliderBase.call(p,scene,{gap:gap,
                                     ext:{proportion:1},onchange:valuechange})
             p.l=uLabel.call(p,scene,{text:{text:0,align:'center',ext:{proportion:1}},bg:bg,width:C.w,height:C.h})
@@ -970,7 +1015,7 @@ export function uSlider(scene,config={})
             p.l=uLabel.call(p,scene,{text:{text:0,align:'center',ext:{proportion:1}},bg:bg,width:C.w,height:C.h})
             p.s=uSliderBase.call(p,scene,{gap:gap,
                                     ext:{proportion:1},onchange:valuechange})
-            if(icon){p.i=uBbc.call(p,scene,{text:icons[0],fontSize:C.fSize});}
+            if(icon){p.i=uIconText.call(p,scene,{icon:icons[0],fontSize:C.fSize});}
             break;
     }
     
@@ -1178,7 +1223,7 @@ export function uDropdown(scene,config={})
     const p = uPanel(scene,{width:width,space:{item:10}});
     if(title) 
     {
-        bbc=uBbc.call(p,scene,{text:title,fontSize:40})
+        bbc=uIconText.call(p,scene,{icon:title,fontSize:40})
         if(wid) {wid-=bbc.width;}
     }
 

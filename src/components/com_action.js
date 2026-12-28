@@ -261,28 +261,25 @@ export class COM_Action extends Com
         await this._step(pt, duration, 'quad.in', {onUpdate:()=>root.setDepth(root.y+FRONT)});
     }
 
-    _castImg(ability) {return ability.cast.img ?? ability.icon;}
+    _travel(ability) {return ability.travel;}
 
-    // stage2 飛行：img 同 cast／fx，沒寫＝技能 icon、'' 只有拖尾
-    _travel(ability) {return ability.travel && {...ability.travel, img:ability.travel.img ?? ability.icon};}
-
-    // stage1 施法：施法者身上噴 cast.particle(不等)＋icon 跳一下(cast.img 寫 '' 就不跳)
+    // stage1 施法：施法者身上噴 cast.particle(不等)＋有指定的 cast.img 才跳一下
     _castFx(ability)
     {
         const c = ability.cast;
         playParticle(this.scene, DB.particle(c.particle), {target:this.root});
-        if(c.img === '') {return;}
-        return this.root.fx?.({icon:this._castImg(ability)});
+        if(!c.img) {return;}
+        return this.root.fx?.({icon:c.img});
     }
 
-    // stage3 命中：命中點噴 fx.particle(不等)＋icon 跳一下(fx.img 寫 '' 就不跳)；target 沒有(空格)就在 pos 播
+    // stage3 命中：命中點噴 fx.particle(不等)＋有指定的 fx.img 才跳一下；target 沒有(空格)就在 pos 播
     // 打到角色時 pos＝aimAt(離施法者最近那格)，icon 在它上方 16(身體中段，避開頭上的泡泡／傷害數字)
     _hitFx(ability, target, pos)
     {
         const f = ability.fx;
         playParticle(this.scene, DB.particle(f.particle), {x:pos.x, y:pos.y});
-        if(f.img === '') {return;}
-        const icon = f.img ?? ability.icon;
+        if(!f.img) {return;}
+        const icon = f.img;
         return target ? target.fx?.({icon, x:pos.x-target.pos.x, y:pos.y-target.pos.y-16}) : this._fxAt(pos, icon);
     }
 

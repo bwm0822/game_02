@@ -83,6 +83,7 @@ run('uibuild', async t => {
     const mainSet = await t.eval(async d => {
         const m = d.Ui.get('main'), out = {};
         out.slots = m.$type('abslot').length;
+        out.mainIcons = m.$type('button').map(btn => btn._icon?.texture?.key);
         const inv = d.Ui.get('inv');
         if (inv.isOpen) {inv.close();}
         const was = inv.isOpen;
@@ -93,12 +94,15 @@ run('uibuild', async t => {
         const s = new C(d.game.scene.getScene('UI'));
         s.show();
         out.tab1 = s._tab;
+        out.settingIcons = s._page.getAllChildren().filter(o => o.text?.startsWith?.('[img=ui-')).map(o => o.text);
         s._tabs.emitButtonClick('left', 1);
         out.tab2 = [s._tab, s._page.getChildren().length];
         s.hide(); s.destroy();
         return out;
     });
-    t.eq('main：10 個技能格、🎒 按鈕 click 開背包', JSON.stringify([mainSet.slots, mainSet.inv]), '[10,[false,true]]');
+    t.eq('main：10 個技能格、背包圖示 click 開背包', JSON.stringify([mainSet.slots, mainSet.inv]), '[10,[false,true]]');
+    t.eq('主選單實際使用 8 張 PNG', JSON.stringify(mainSet.mainIcons), JSON.stringify(['ui-bag','ui-profile','ui-book','ui-ability','ui-craft','ui-hourglass','ui-settings','ui-debug']));
+    t.check('設定頁實際使用語言與音量圖示', mainSet.settingIcons.includes('[img=ui-language]') && mainSet.settingIcons.includes('[img=ui-music]') && mainSet.settingIcons.some(v => /^\[img=ui-(?:mute|volume-)/.test(v)), JSON.stringify(mainSet.settingIcons));
     t.eq('setting：預設 main 分頁、點 other 換頁（2 個勾選）', JSON.stringify([mainSet.tab1, mainSet.tab2]), '["main",["other",2]]');
 
     const misc = await t.eval(async d => {
@@ -124,7 +128,8 @@ run('uibuild', async t => {
         L.$('shift').emit('pointerup');
         const a = [Math.round(L.x - x0) === Math.round(w), L.$('shift')._icon.text];
         L.$('shift').emit('pointerup');
-        const b = [L.x === x0, L.$('shift')._icon.text, L.$('names')._text.text.startsWith('🏷️'), L.$('names').value];
+        const prefix = L.scene.textures.exists('ui-tag') ? '[img=ui-tag]' : '🏷️';
+        const b = [L.x === x0, L.$('shift')._icon.text, L.$('names')._text.text.startsWith(prefix), L.$('names').value];
         L.close();
         return [...a, ...b];
     });
@@ -188,13 +193,34 @@ run('uibuild', async t => {
     const ab = await t.eval(async d => {
         const A = d.Ui.get('ability'), trees = Object.keys(d.GM.player.abTree);
         A.show();
-        const items = A._menu.getChildren(), cnt = () => A._panel.getChildren().filter(o => o.constructor.name === 'AbilityItem').length;
-        const out = [items.length === trees.length, A._itemSel?.id === trees[0], cnt() === d.GM.player.abTree[trees[0]].length];
-        if (items[1]) {items[1].emit('pointerup'); out.push(A._itemSel?.id === trees[1] && cnt() === d.GM.player.abTree[trees[1]].length);}
+        const items = A._menu.getChildren(), slots = () => A._panel.getChildren().filter(o => o.constructor.name === 'AbilityItem');
+        const out = [items.length === trees.length, A._itemSel?.id === trees[0], slots().length === d.GM.player.abTree[trees[0]].length];
+        if (items[1]) {items[1].emit('pointerup'); out.push(A._itemSel?.id === trees[1] && slots().length === d.GM.player.abTree[trees[1]].length);}
+        const b = A.getBounds();
+        const frame = [b.width, b.height, b.left, b.top, b.right, b.bottom].map(Math.round);
+        const fire = items.find(i => i.id === 'Fire');
+        fire.emit('pointerup');
+        const tree = d.GM.player.abTree.Fire;
+        const sizes = slots().map(s => [s.width, s.height, s._img?.displayWidth, s._img?.displayHeight]);
+        const strokes = slots().every(s => s.getElement('background').strokeColor === (s.en ? d.GM.COLOR.WHITE : d.GM.COLOR.GRAY));
+        const positions = slots().every(s => {
+            const node = tree.find(n => n.id === s.id);
+            return s.x === 45 + node.x * 80 && s.y === 45 + node.y * 80;
+        });
+        const view = A._panel.getBounds();
+        const fits = slots().every(s => {
+            const r = s.getBounds();
+            return r.left >= view.left - 1 && r.right <= view.right + 1 && r.top >= view.top - 1 && r.bottom <= view.bottom + 1;
+        });
         A.close();
-        return out;
+        return {out, frame, strokes, mainTop:d.Ui.get('main').getBounds().top, sizes, positions, fits, viewport:[view.width, view.height]};
     });
-    t.check('ability：清單列出所有樹、預設畫第一棵、點別棵換畫', ab.every(Boolean), JSON.stringify(ab));
+    t.check('ability：清單列出所有樹、預設畫第一棵、點別棵換畫', ab.out.every(Boolean), JSON.stringify(ab.out));
+    t.check('ability：視窗至少 740×600，完整位於遊戲畫面內', ab.frame[0] >= 740 && ab.frame[1] >= 600 && ab.frame[2] >= 0 && ab.frame[3] >= 0 && ab.frame[4] <= 1024 && ab.frame[5] <= 768, JSON.stringify(ab.frame));
+    t.check('ability：不蓋到主視窗', ab.frame[5] <= ab.mainTop, `${ab.frame[5]} / ${ab.mainTop}`);
+    t.check('ability：外框 已學會＝白、未啟用＝灰', ab.strokes);
+    t.check('ability：技能格及 PNG 圖示放大至 80×80、按新格距排列', ab.positions && ab.sizes.every(s => s.every(n => Math.round(n) === 80)), JSON.stringify(ab.sizes));
+    t.check('ability：7 列火系技能樹可完整顯示', ab.fits, JSON.stringify(ab.viewport));
 
     const msg = await t.eval(async d => {
         const m = d.Ui.get('message');
@@ -331,4 +357,70 @@ run('uibuild', async t => {
     t.eq('need 缺的 id', JSON.stringify(r.missing), '["nope"]');
     t.eq('巢狀 overlap 的座標累加，含圖示的按鈕維持大小', JSON.stringify(r.free), '[21,27,84,30,24,24]');
     t.check('巢狀 overlap 可透過 id 找到按鈕並觸發面板方法', r.clicked);
+
+    const icons = await t.eval(async d => {
+        const scene = d.game.scene.getScene('UI'), player = d.GM.player;
+        const ui = await import('/src/ui/uicomponents.js');
+        const keys = ['ui-test-icon', 'ui-confirm', 'ui-cancel', 'st-test-icon'];
+        const made = keys.filter(key => !scene.textures.exists(key));
+        for(const key of made) {
+            const tex = scene.textures.createCanvas(key, 64, 64);
+            const ctx = tex.getContext();
+            ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, 64, 64); tex.refresh();
+        }
+        const btn = ui.uButton(scene, {icon:keys[0], fontSize:20}).layout();
+        const colors = [btn._icon.tintTopLeft];
+        btn.emit('pointerover'); colors.push(btn._icon.tintTopLeft);
+        btn.emit('pointerout'); btn.setValue(true); colors.push(btn._icon.tintTopLeft);
+        btn.setEnable(false); colors.push(btn._icon.tintTopLeft);
+        btn.setEnable(true); colors.push(btn._icon.tintTopLeft);
+        const ok = ui.uButton(scene, {icon:'ui-confirm'}), no = ui.uButton(scene, {icon:'ui-cancel'});
+        const text = ui.uIconText(scene, {icon:keys[3], fontSize:20});
+        const inline = [text.text, text.imageManager.get(keys[3]).width];
+        text.setIcon('❓'); inline.push(text.text);
+        const slider = ui.uSlider(scene, {icon:[keys[0], '🔊'], style:d.UI.SLIDER.NV});
+        slider.setValue(1); const sliderText = [slider.i.text];
+        slider.setValue(0); sliderText.push(slider.i.text);
+        const disp = player.coms.disp;
+        player.pop(keys[3], {duration:-1});
+        player.speak(keys[3], {duration:-1});
+        const bubbles = [disp._p.getElement('text').text, disp._spk.getElement('text').text];
+        player.pop('❓', {duration:-1}); bubbles.push(disp._p.getElement('text').text);
+        player.pop(); player.speak();
+        const effects = [], originalFx = player.fx;
+        player.fx = cfg => effects.push(cfg.icon);
+        try {
+            await player.castFx({icon:keys[0], cast:{}});
+            await player.castFx({icon:keys[0], cast:{img:keys[3]}});
+            const action = player.coms.action;
+            await action._hitFx({icon:keys[0], fx:{}}, player, player.pos);
+            await action._hitFx({icon:keys[0], fx:{img:keys[3]}}, player, player.pos);
+            effects.push(action._travel({icon:keys[0], travel:{type:'spell'}}).img ?? null);
+        } finally {player.fx = originalFx;}
+        const stats = player.coms.stats, saved = stats.save(), originalOn = player.fxOn;
+        let migrated;
+        player.fxOn = () => {};
+        try {
+            stats.load({stats:{actives:[{id:'burn',icon:'🔥',remaining:2},{id:'new-effect',icon:'🔥',remaining:3}]}});
+            migrated = player.actives.map(e => [e.icon, e.remaining]);
+            stats.load(saved);
+        } finally {player.fxOn = originalOn;}
+        const profile = d.Ui.get('profile');
+        const tabIcons = profile._tabs.getElement('topButtons').map(b => b._icon?.texture?.key);
+        const skill = d.DB.ability('fireball');
+        const actual = [skill.icon, skill.effects[0].icon, skill.travel.img];
+        const result = {colors, size:btn._icon.displayWidth, semantic:[ok._icon.tintTopLeft, no._icon.tintTopLeft], inline, sliderText, bubbles, effects, migrated, tabIcons, actual};
+        for(const o of [btn, ok, no, text, slider]) {o.destroy();}
+        made.forEach(key => scene.textures.remove(key));
+        return result;
+    });
+    t.eq('PNG 按鈕：一般、懸停、選中、停用、恢復', JSON.stringify(icons.colors), JSON.stringify([0xffffff,0xffe4a0,0xe8b747,0x777777,0xe8b747]));
+    t.eq('PNG 按鈕：依字級縮放、確認及取消依語意上色', JSON.stringify([icons.size, ...icons.semantic]), JSON.stringify([20,0x46d36a,0xef5252]));
+    t.eq('行內圖：圖片尺寸跟字級、可切回 emoji', JSON.stringify(icons.inline), JSON.stringify(['[img=st-test-icon]',20,'❓']));
+    t.eq('設定滑桿支援 PNG 和 emoji', JSON.stringify(icons.sliderText), JSON.stringify(['🔊','[img=ui-test-icon]']));
+    t.eq('頭上提示及對話框支援 PNG 和 emoji', JSON.stringify(icons.bubbles), JSON.stringify(['[img=st-test-icon]','[img=st-test-icon]','❓']));
+    t.eq('場景施法、命中及投射物不退回技能圖', JSON.stringify(icons.effects), JSON.stringify(['st-test-icon','st-test-icon',null]));
+    t.eq('舊存檔已知效果圖示轉 PNG，保留新效果 emoji 與剩餘回合', JSON.stringify(icons.migrated), JSON.stringify([['st-burn',2],['🔥',3]]));
+    t.eq('角色頁籤使用 PNG', JSON.stringify(icons.tabIcons), JSON.stringify(['ui-stats','ui-heart']));
+    t.eq('火球術使用獨立技能、狀態及場景圖', JSON.stringify(icons.actual), JSON.stringify(['ab-fireball','st-burn','fx-fireball']));
 });

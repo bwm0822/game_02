@@ -114,7 +114,7 @@ export const EFF_FIELDS = {
     ctrl: {label: '控制', type: 'bool'},
     elm: {label: '元素', type: 'enum', options: ['', 'phy', 'fire', 'ice', 'poison'], names: {phy: '物理', fire: '火', ice: '冰', poison: '毒'}},
     id: {label: 'id', type: 'list', suggest: ['lifesteal']},
-    icon: {label: '圖示', type: 'text'},
+    icon: {label: '圖示', type: 'icon'},
 };
 
 const BUFF = ['stage', 'scope', 'key', 'a', 'm', 'dur', 'stack', 'chance', 'ctrl', 'id', 'icon'];
@@ -143,10 +143,11 @@ export function effSummary(e)
     const name = (f, v) => EFF_FIELDS[f].names?.[v] ?? v;
     const num = e.a !== undefined ? (PCT.includes(e.key) ? pct(e.a) : signed(e.a)) : e.m !== undefined ? pct(e.m) : '';
     const what = [e.key, e.elm && name('elm', e.elm), num].filter(Boolean).join(' ');
+    const icon = /\p{Extended_Pictographic}/u.test(e.icon ?? '') ? e.icon : '';
     return [
         e.stage && name('stage', e.stage),
         e.scope && `對${name('scope', e.scope)}`,
-        `${name('type', e.type ?? '')}${e.id ? ` ${e.icon ?? ''}${e.id}` : ''}${what ? ` ${what}` : ''}`,
+        `${name('type', e.type ?? '')}${e.id ? ` ${icon}${e.id}` : ''}${what ? ` ${what}` : ''}`,
         e.dur !== undefined && `${e.dur} 回合`,
         e.stack !== undefined && `最多 ${e.stack} 層`,
         e.chance !== undefined && `${Math.round(e.chance * 100)}% 機率`,

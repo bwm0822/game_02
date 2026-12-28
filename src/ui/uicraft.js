@@ -153,7 +153,7 @@ export default class UiCraft extends UiFrame
         }
         this._bar.p.bar.setValue(Phaser.Math.Clamp(frac, 0, 1));
         this._bar.p.bbc?.setText(cnt);
-        this._barTime.setText(time);
+        this._barTime.setText(time ? `${ui.inlineIcon(this._barTime, 'ui-hourglass', '⏳')}${time}` : '');
         this._bar.p.layout();
     }
 
@@ -293,7 +293,7 @@ export default class UiCraft extends UiFrame
             if(fuels)
             {
                 const stock = state.fuel ? state.fuel.count * (fuels[state.fuel.id] ?? 0) : 0;
-                lines.push('craft_burn'.lab({n:Math.max(0, state.burn) + stock}));
+                lines.push(`${ui.inlineIcon(this._burn, 'ui-fire', '🔥')} ${'craft_burn'.lab({n:Math.max(0, state.burn) + stock})}`);
                 if(job && !state.burn && !state.fuel) {lines.push(`[color=#ff6060]${'craft_wait_fuel'.lab()}[/color]`);}
             }
             this._burn.setText(lines.join('\n'));

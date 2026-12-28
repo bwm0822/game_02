@@ -42,9 +42,9 @@ ADD 粒子放進掛了 postFX（hover 外框 rexOutline）的 container：Phaser
 ## 使用端（規劃，見計畫順序）
 
 - 技能（已完成，`com_action.js`）：`cast`／`travel`／`fx` 物件內的 `particle`
-  - `cast.particle`：`_castFx()` 在施法者身上噴（follow），不等；`cast.img` 寫 `''` 就不跳 icon（不寫＝技能 icon，跟以前一樣）。summon 型（`com_ability.js`）走 `root.castFx`
+  - `cast.particle`：`_castFx()` 在施法者身上噴（follow），不等；`cast.img` 有設定才跳指定圖。summon 型（`com_ability.js`）走 `root.castFx`
   - `travel.particle`：`Projectile` 的 `trail`（spell／fall／ranged 都有），world＋follow 投射物，命中時 `stop()` 讓殘留的飄散；emitter 比投射物先建，同 depth 畫在後面
-  - `fx.particle`：`_hitFx()` 在命中點（目標的 pos，或補位空格）噴，不等；`fx.img` 寫 `''` 就不跳 icon
+  - `fx.particle`：`_hitFx()` 在命中點（目標的 pos，或補位空格）噴，不等；`fx.img` 有設定才跳指定圖
   - 能力分頁檢查 `cast`／`travel`／`fx` 的 `particle` 在 particle.json 有沒有（這三個物件在表單的「特效框」改，見 [ability-tool.md](ability-tool.md)）
 - 武器動畫（2026-12-17，`anim.json` 的 `fx:[{particle, from?, to?}]`）：`COM_Anim` 時間軸到 `from`（沒寫＝hit）開始噴、到 `to`（沒寫＝end＝開始收回；`hold` 動畫沒寫＝放開 `anim_end()` 才停）`stop()`，被打斷也停；發射點＝動的那隻手上道具的 `equip.tip`（暫拿工具優先，`view.handTip(node)`，空手＝手腕）用 `at` 每幀跟著，噴的當下照 `root.faceDir()` 帶 `flipX`；粒子分頁把 anim.json 算進引用（↗ 跳試穿動畫分頁）。見 [fit-tool.md](fit-tool.md)
 - fx.json（已完成）：上層 `particle`（狀態期間持續）／`tickParticle`（tick 時噴、不等），`img` 改選填

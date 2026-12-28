@@ -66,14 +66,13 @@ export const FIELDS = {
 };
 
 // ---------- 特效框：照播放順序 動畫 → 施法 → 飛行 → 命中 → 區域 ----------
-// img（icon3）：沒寫＝技能的 icon、''＝不顯示、其他＝那個 icon
-const ICON3 = {label: 'icon', type: 'icon3'};
+const STAGE_ICON = {label: 'icon', type: 'stageIcon'};
 const PARTICLE = {label: '粒子', type: 'particle'};
 
 export const TRAVEL_TYPES = ['spell', 'fall', 'ranged', 'melee'];
 export const TRAVEL_NAMES = {spell: '法術飛行', fall: '從天落下', ranged: '遠程武器', melee: '近戰武器'};
 export const TRAVEL_FIELDS = {
-    img: ICON3,
+    img: STAGE_ICON,
     size: {label: '大小', type: 'num', ph: 25},
     deg: {label: '圖的角度', type: 'num', ph: -90},
     angle: {label: '落下角度', type: 'num', ph: 90},
@@ -95,9 +94,9 @@ export const travelFields = (t) => TRAVEL_BY_TYPE[t?.type] ?? Object.keys(TRAVEL
 // type：obj＝子欄位物件（加出來是 blank()）、travel 另外照 type 列欄位
 export const FX = {
     anim: {label: '動畫', type: 'list', des: '施法者揮武器的動畫（anim.json）'},
-    cast: {label: '施法', type: 'obj', fields: {particle: PARTICLE, img: ICON3}, blank: () => ({}), des: '施法者身上噴粒子、icon 跳一下'},
+    cast: {label: '施法', type: 'obj', fields: {particle: PARTICLE, img: STAGE_ICON}, blank: () => ({}), des: '施法者身上噴粒子、icon 跳一下'},
     travel: {label: '飛行', type: 'travel', blank: () => ({type: 'spell'}), des: '從施法者飛到目標'},
-    fx: {label: '命中', type: 'obj', fields: {particle: PARTICLE, img: ICON3}, blank: () => ({}), des: '命中點噴粒子、icon 跳一下'},
+    fx: {label: '命中', type: 'obj', fields: {particle: PARTICLE, img: STAGE_ICON}, blank: () => ({}), des: '命中點噴粒子、icon 跳一下'},
     zoneFx: {label: '區域特效', type: 'list', des: '地面區域的外觀（fx.json）'},
 };
 

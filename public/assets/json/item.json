@@ -2277,7 +2277,9 @@
   },
   "charcoal": {
     "cat": "CAT_ITEM",
-    "cat_sub": ["material"],
+    "cat_sub": [
+      "material"
+    ],
     "icon": "ore-coal",
     "gold": 2,
     "cps": 20,
@@ -2695,7 +2697,7 @@
         "dur": 3,
         "elm": "phy",
         "id": "bleed",
-        "icon": "🩸"
+        "icon": "st-bleed"
       }
     ],
     "cat_sub": [
@@ -2738,7 +2740,7 @@
         "dur": 3,
         "elm": "phy",
         "id": "bleed",
-        "icon": "🩸"
+        "icon": "st-bleed"
       }
     ],
     "cat_sub": [
@@ -2781,7 +2783,7 @@
         "dur": 3,
         "elm": "phy",
         "id": "bleed",
-        "icon": "🩸"
+        "icon": "st-bleed"
       }
     ],
     "cat_sub": [
@@ -2824,7 +2826,7 @@
         "dur": 3,
         "elm": "phy",
         "id": "bleed",
-        "icon": "🩸"
+        "icon": "st-bleed"
       }
     ],
     "cat_sub": [
@@ -2897,7 +2899,7 @@
         "chance": 0.1,
         "dur": 1,
         "id": "stun",
-        "icon": "💫"
+        "icon": "st-stun"
       }
     ],
     "cat_sub": [
@@ -2932,7 +2934,7 @@
         "chance": 0.15,
         "dur": 1,
         "id": "stun",
-        "icon": "💫"
+        "icon": "st-stun"
       }
     ],
     "cat_sub": [
@@ -2967,7 +2969,7 @@
         "chance": 0.2,
         "dur": 1,
         "id": "stun",
-        "icon": "💫"
+        "icon": "st-stun"
       }
     ],
     "cat_sub": [
@@ -3002,7 +3004,7 @@
         "chance": 0.25,
         "dur": 1,
         "id": "stun",
-        "icon": "💫"
+        "icon": "st-stun"
       }
     ],
     "cat_sub": [
@@ -3071,7 +3073,7 @@
         "stack": 3,
         "elm": "poison",
         "id": "poison",
-        "icon": "☠️"
+        "icon": "st-poison"
       }
     ],
     "cat_sub": [
@@ -3108,7 +3110,7 @@
         "stack": 3,
         "elm": "poison",
         "id": "poison",
-        "icon": "☠️"
+        "icon": "st-poison"
       }
     ],
     "cat_sub": [
@@ -3145,7 +3147,7 @@
         "stack": 3,
         "elm": "poison",
         "id": "poison",
-        "icon": "☠️"
+        "icon": "st-poison"
       }
     ],
     "cat_sub": [
@@ -3182,7 +3184,7 @@
         "stack": 3,
         "elm": "poison",
         "id": "poison",
-        "icon": "☠️"
+        "icon": "st-poison"
       }
     ],
     "cat_sub": [
@@ -3383,7 +3385,7 @@
         "dur": 3,
         "elm": "ice",
         "id": "frostbite",
-        "icon": "❄️"
+        "icon": "st-ice"
       }
     ],
     "cat_sub": [
@@ -3418,7 +3420,7 @@
         "dur": 3,
         "elm": "fire",
         "id": "burn",
-        "icon": "🔥"
+        "icon": "st-burn"
       }
     ],
     "cat_sub": [
@@ -3453,7 +3455,7 @@
         "dur": 3,
         "elm": "ice",
         "id": "frostbite",
-        "icon": "❄️"
+        "icon": "st-ice"
       }
     ],
     "cat_sub": [
@@ -3488,7 +3490,7 @@
         "dur": 3,
         "elm": "fire",
         "id": "burn",
-        "icon": "🔥"
+        "icon": "st-burn"
       }
     ],
     "cat_sub": [
@@ -3536,7 +3538,7 @@
         "chance": 0.5,
         "dur": 1,
         "id": "stun",
-        "icon": "💫"
+        "icon": "st-stun"
       },
       {
         "stage": "hit",
@@ -3546,7 +3548,7 @@
         "dur": 3,
         "elm": "poison",
         "id": "poison",
-        "icon": "☠️"
+        "icon": "st-poison"
       },
       {
         "stage": "hit",
@@ -3557,7 +3559,7 @@
         "dur": 3,
         "id": "burn",
         "stack": 3,
-        "icon": "🔥"
+        "icon": "st-burn"
       },
       {
         "stage": "hit",
@@ -3577,7 +3579,7 @@
         "a": 1,
         "dur": 3,
         "id": "strong",
-        "icon": "💪"
+        "icon": "st-boost"
       }
     ],
     "cat_sub": [

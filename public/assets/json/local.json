@@ -1269,7 +1269,7 @@
     "grp": "craft"
   },
   "craft_bar_time": {
-    "lab": "⏳{#n}",
+    "lab": "{#n}",
     "grp": "craft"
   },
   "craft_wait_fuel": {
@@ -1285,7 +1285,7 @@
     "grp": "craft"
   },
   "craft_burn": {
-    "lab": "🔥 {#n} 分",
+    "lab": "{#n} 分",
     "grp": "craft"
   },
   "craft_fuel_types": {

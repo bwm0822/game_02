@@ -64,7 +64,7 @@ export class COM_Alarm extends Com
         if(!inRange(root, src)) {return;}
         if(bb.sta===GM.ST.SLEEP) {root.wake?.();}
         bb.alarmPos = {x:src.x, y:src.y};
-        root.pop?.('❗');
+        root.pop?.('st-alert');
         dlog(T.AI,bb.id)('[ALARM] hear alarm from', src.id);
     }
 

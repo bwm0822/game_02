@@ -276,7 +276,7 @@ export class FishWater
         f.tw?.pause();
         this._ring(f, GM.RIPPLE.BIG, 2);
         this.scene.tweens.add({targets:f.bob, y:f.y + 4, alpha:0.5, duration:120});
-        f.taker.pop?.('❗', {duration:-1});
+        f.taker.pop?.('st-alert', {duration:-1});
         this._send('msg', '_fish_bite'.lab());
         f.bite = this.scene.time.now;
         const tug = AudioManager.startSfx(GM.SFX.FISH_TUG, this.scene);

@@ -42,7 +42,7 @@ export const SCHEMA =
     spacer:  {params:{}, ext:{proportion:1, minWidth:0, minHeight:0}, des:'彈性空白，把兩邊推開'},
     slider:  {params:{width:W(100, '寬')}, ext:{expand:true}, des:'滑桿'},
     tabs:    {kids:true, des:'分頁鈕＋內容頁；children＝頁（id 對分頁鈕的 name，切分頁只顯示那一頁）', init:{tabs:[{text:'一', name:'a'}, {text:'二', name:'b'}], width:100, height:100}, params:{
-                tabs:{type:'json', des:'分頁鈕清單 [{text 或 lab, name}]'},
+                tabs:{type:'json', des:'分頁鈕清單 [{text、lab 或 icon, name}]'},
                 side:{type:'enum', values:['top', 'left', 'right', 'bottom'], def:'top', des:'分頁鈕放哪一邊'}, click:CLICK('點分頁鈕時呼叫的面板方法名'),
                 width:W(50, '內容頁的寬'), height:H(100, '內容頁的高'), bg:BG('內容頁的背景（UI.BG 名字），選中的分頁鈕照抄'),
                 space:SP([...SIDES, 'item'], (n) => n.page === 'sizer' ? {} : SIDES5, '內容頁的內距＋子節點間距', ITEM_DES),

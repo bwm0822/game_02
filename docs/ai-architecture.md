@@ -56,7 +56,7 @@ Npc.process()                       src/roles/npc.js
 
 ### 3.1 感知（`COM_Sense`）
 
-- **看**（`canSee()`）：`senseBB` 方框 8 格內 ＋ 不在死角 ＋ `map.los()`（牆擋、角色不擋）。跳 `👁️‍🗨️`
+- **看**（`canSee()`）：`senseBB` 方框 8 格內 ＋ 不在死角 ＋ `map.los()`（牆擋、角色不擋）。跳 `st-eye` 圖示
 - **死角**：角色只有左右兩個面向（`root.faceDir()`：`View` 提供，+1 右 / −1 左），正背後 ±60 度看不到（跟面向夾角 > 120 度）。同一格、或沒有 `View` 的物件不算死角
 - **聽**：2 格內（`hearTiles`）不管方向、可以穿牆。跳 `‼️`；聽到但沒看到時會 `root.face()` 轉向玩家，轉完馬上重新判斷一次能不能看到（沒被牆擋就變成看到）
 - 圖示只有對玩家好感度 ≤ `HATE` 才跳；`COM_Alarm.witness()` 也走 `canSee()`，所以背對著的人不算目擊
@@ -100,7 +100,7 @@ Npc.process()                       src/roles/npc.js
 受害者收到 `UNDERATK`、攻擊者是玩家時：
 1. 受害者對玩家好感度 ≤ `HATE` → 當作正當防衛，什麼都不做
 2. **目擊**：對 `scene.roles` 每個人呼叫 `witness()`；醒著、15 格內、看得到玩家（含死角判斷）的人 → 對玩家好感度 −45
-3. **呼救**：只有受害者 `bb.beh` 是 `SCHEDULE`（或 undefined）才喊（`root.speak()` 隨機台詞）；對每個人呼叫 `hearAlarm(受害者)`，15 格內（可穿牆）、`bb.beh` 不是 `ATTACK`/`FLEE`/`INVESTIGATE` 的人 → 睡著的先 `wake()`，設定 `bb.alarmPos`（新的蓋舊的），跳 `❗`。**聽到不扣好感度**，要到現場目擊才扣
+3. **呼救**：只有受害者 `bb.beh` 是 `SCHEDULE`（或 undefined）才喊（`root.speak()` 隨機台詞）；對每個人呼叫 `hearAlarm(受害者)`，15 格內（可穿牆）、`bb.beh` 不是 `ATTACK`/`FLEE`/`INVESTIGATE` 的人 → 睡著的先 `wake()`，設定 `bb.alarmPos`（新的蓋舊的），跳 `st-alert` 圖示。**聽到不扣好感度**，要到現場目擊才扣
 
 - `COM_Alarm` 必須在 `COM_Favor` **前面** `addCom`：兩者都聽 `UNDERATK`，正當防衛要讀 `COM_Favor` 扣 50 之前的好感度
 - `alarmPos`、`beh` 不存檔
@@ -109,7 +109,7 @@ Npc.process()                       src/roles/npc.js
 
 ## 6b. 叫同伴與走位（第 2 批，2026-12-28）
 
-**叫同伴**（`COM_Rally`，只掛 `style:"aggressive"`）：發現玩家或挨打時喊 📢，8 格內同 `clan`（role.json，沒寫＝同 id；盜匪和盜賊都是 `bandit`）的人冒 ❗，`bb.alarmPos`＝玩家當時的位置，由 `BehRespond` 跑過去，看到才開打。每場只喊一次，被叫來的不再往外叫；一擊打死的來不及喊（在 `DAMAGE` 才喊，死了就不喊）。
+**叫同伴**（`COM_Rally`，只掛 `style:"aggressive"`）：發現玩家或挨打時顯示 `st-rally`，8 格內同 `clan`（role.json，沒寫＝同 id；盜匪和盜賊都是 `bandit`）的人冒 `st-alert`，`bb.alarmPos`＝玩家當時的位置，由 `BehRespond` 跑過去，看到才開打。每場只喊一次，被叫來的不再往外叫；一擊打死的來不及喊（在 `DAMAGE` 才喊，死了就不喊）。
 
 **走位**（`ai/tactic.js`，role.json 的 `tactic`，沒寫＝直走）：只決定打架時站哪裡，要不要打還是看 `style`。
 

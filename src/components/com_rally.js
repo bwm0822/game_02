@@ -32,7 +32,7 @@ export class COM_Rally extends Com
         this._done = true;
         const mates = this.scene.roles.filter(r=>r!==root && r.clan===root.clan && r.hearRally && this._near(r));
         const heard = mates.filter(r=>r.hearRally(GM.player.pos));
-        if(heard.length) {root.speak?.('📢');}
+        if(heard.length) {root.speak?.('st-rally');}
         dlog(T.AI,bb.id)('[RALLY]', heard.length);
     }
 
@@ -44,7 +44,7 @@ export class COM_Rally extends Com
         this._done = true;
         if(bb.sta===GM.ST.SLEEP) {root.wake?.();}
         bb.alarmPos = {x:pos.x, y:pos.y};
-        root.pop?.('❗');
+        root.pop?.('st-alert');
         return true;
     }
 

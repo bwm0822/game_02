@@ -38,12 +38,12 @@ export default class UiSetting extends UiFrame
         const options = [{text:'中文',value:'zh-TW'},
                         {text:'ENGLISH',value:'en'},]
         if(import.meta.env.DEV) {options.push({text:'【偽翻譯】',value:'qps'});}
-        const icons = ['🔇','🔈','🔉','🔊'];
+        const icons = ['ui-mute','ui-volume-low','ui-volume-mid','ui-volume-high'];
         this._page.clearAll();
 
-        this._page.add(this.dropdown('🌐',Record.setting,'lang',options,(v)=>this._setLang(v)),{align:'left'})
+        this._page.add(this.dropdown('ui-language',Record.setting,'lang',options,(v)=>this._setLang(v)),{align:'left'})
         this._page.add(this.slider(icons,Record.setting,'sfxVolume'),{align:'left'})
-        this._page.add(this.slider('🎵',Record.setting,'bgmVolume'),{align:'left'})
+        this._page.add(this.slider('ui-music',Record.setting,'bgmVolume'),{align:'left'})
         // this._page.add(this.slider('🎵',Record.data,'bgmVolume'))
         // this._page.add(this.slider('🎵',Record.data,'bgmVolume'))
         this.layout();

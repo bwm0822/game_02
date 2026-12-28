@@ -1,39 +1,39 @@
 {
   "steal": {
-    "icon": "🧤",
+    "icon": "ab-steal",
     "mode": "passive",
     "tag": "steal",
     "lab": "偷竊",
     "des": "從 NPC 或怪物身上獲取財物。成功率視敏捷而定。"
   },
   "lockpick": {
-    "icon": "🗝️",
+    "icon": "ab-lockpick",
     "mode": "passive",
     "tag": "lockpick",
     "lab": "開鎖",
     "des": "破解寶箱或門鎖。解鎖更高難度的鎖具。"
   },
   "butcher": {
-    "icon": "🔪",
+    "icon": "ab-butcher",
     "mode": "passive",
     "tag": "butcher",
     "lab": "解剖",
     "des": "分解動物屍體，取得肉類、皮毛與骨頭...等可用素材。"
   },
   "stealth": {
-    "icon": "👤",
+    "icon": "ab-stealth",
     "mode": "passive",
     "lab": "潛行",
     "des": "進入半透明狀態，大幅降低敵方偵測範圍。"
   },
   "barter": {
-    "icon": "💰",
+    "icon": "ab-barter",
     "mode": "passive",
     "lab": "討價還價",
     "des": "交易時獲得更好價格。商店售價 -15%，回收價 +15%。"
   },
   "slash": {
-    "icon": "🗡️",
+    "icon": "ab-slash",
     "mode": "active",
     "tag": "atk",
     "reqClass": "sword",
@@ -54,7 +54,7 @@
     "des": "基本橫劈，對前方弧形範圍造成 {#fmt} 點{#elm}傷害。{#formula}"
   },
   "dash": {
-    "icon": "📍",
+    "icon": "ab-dash",
     "mode": "active",
     "tag": "atk",
     "reqClass": "sword",
@@ -76,7 +76,7 @@
     "des": "衝向敵人，造成 {#fmt} 點{#elm}傷害並擊退 {#knock} 格。{#formula}"
   },
   "whirlwind": {
-    "icon": "🌪️",
+    "icon": "ab-whirlwind",
     "mode": "active",
     "tag": "atk",
     "refs": [
@@ -96,7 +96,7 @@
     "des": "旋轉劍身，對周圍範圍{#wh}方格造成多段傷害。"
   },
   "swordmastery": {
-    "icon": "⚔️",
+    "icon": "ab-swordmastery",
     "mode": "passive",
     "tag": "buff",
     "effects": [
@@ -117,7 +117,7 @@
     "des": "精通劍術。裝備劍類武器時，提升命中與攻擊力。"
   },
   "swordmaster": {
-    "icon": "👑",
+    "icon": "ab-swordmaster",
     "mode": "passive",
     "tag": "buff",
     "refs": [
@@ -141,7 +141,7 @@
     "des": "劍術造詣爐火純青。裝備劍類武器時，命中與攻擊力再進一步大幅提升。"
   },
   "snipe": {
-    "icon": "🎯",
+    "icon": "ab-snipe",
     "mode": "active",
     "tag": "atk",
     "reqClass": "bow",
@@ -161,7 +161,7 @@
     "des": "瞄準敵人的弱點射擊，造成 {#fmt} 點{#elm}傷害。{#formula}"
   },
   "archeryexpert": {
-    "icon": "🏹",
+    "icon": "ab-archeryexpert",
     "mode": "passive",
     "tag": "buff",
     "effects": [
@@ -182,7 +182,7 @@
     "des": "精通弓術。裝備弓類武器時，提升命中與攻擊力。"
   },
   "archerymaster": {
-    "icon": "🎖️",
+    "icon": "ab-archerymaster",
     "mode": "passive",
     "tag": "buff",
     "refs": [
@@ -206,7 +206,7 @@
     "des": "弓術造詣爐火純青。裝備弓類武器時，命中與攻擊力再進一步大幅提升。"
   },
   "fireball": {
-    "icon": "🔥",
+    "icon": "ab-fireball",
     "mode": "active",
     "tag": "atk",
     "scope": "single",
@@ -222,7 +222,7 @@
     ],
     "travel": {
       "type": "spell",
-      "img": "🔥",
+      "img": "fx-fireball",
       "size": 25,
       "deg": -90,
       "particle": "ember"
@@ -239,7 +239,7 @@
         "elm": "fire",
         "a": -5,
         "dur": 3,
-        "icon": "🔥",
+        "icon": "st-burn",
         "id": "burn",
         "stack": 3
       }
@@ -251,7 +251,7 @@
     }
   },
   "firewall": {
-    "icon": "🧱",
+    "icon": "ab-firewall",
     "mode": "active",
     "tag": "summon",
     "cd": 3,
@@ -269,7 +269,7 @@
         "elm": "fire",
         "a": -5,
         "dur": 3,
-        "icon": "🔥",
+        "icon": "st-burn",
         "id": "burn",
         "stack": 3
       }
@@ -278,7 +278,7 @@
     "des": "召喚{#wh}方格的火焰地帶。對經過者施加持續灼燒。"
   },
   "fireballvolley": {
-    "icon": "🔥",
+    "icon": "ab-fireballvolley",
     "mode": "active",
     "tag": "atk",
     "refs": [
@@ -302,7 +302,7 @@
     },
     "travel": {
       "type": "spell",
-      "img": "🔥",
+      "img": "fx-fireball",
       "size": 25,
       "deg": -90,
       "particle": "ember"
@@ -319,7 +319,7 @@
         "elm": "fire",
         "a": -5,
         "dur": 3,
-        "icon": "🔥",
+        "icon": "st-burn",
         "id": "burn",
         "stack": 3
       }
@@ -328,7 +328,7 @@
     "des": "朝指定方向 {#angle}° 扇形、{#range} 格內的每個角色各自發射火球，每發造成 {#fmt} 點{#elm}傷害。{#formula}"
   },
   "combustion": {
-    "icon": "🌋",
+    "icon": "ab-combustion",
     "mode": "active",
     "tag": "atk",
     "refs": [
@@ -358,7 +358,7 @@
         "elm": "fire",
         "a": -5,
         "dur": 3,
-        "icon": "🔥",
+        "icon": "st-burn",
         "id": "burn",
         "stack": 3
       }
@@ -367,7 +367,7 @@
     "des": "引爆範圍{#wh}方格內目標身上的灼燒狀態，造成 {#fmt} 點{#elm}瞬間大傷害。{#formula}"
   },
   "meteorshower": {
-    "icon": "☄️",
+    "icon": "ab-meteorshower",
     "mode": "active",
     "tag": "atk",
     "refs": [
@@ -394,7 +394,7 @@
     "h": 7,
     "travel": {
       "type": "fall",
-      "img": "☄️",
+      "img": "fx-meteor",
       "size": 25,
       "deg": -135,
       "angle": 60,
@@ -406,7 +406,7 @@
       "randomDelay": 800
     },
     "fx": {
-      "img": "🔥"
+      "img": "fx-fire-impact"
     },
     "minCount": 10,
     "effects": [
@@ -417,7 +417,7 @@
         "elm": "fire",
         "a": -5,
         "dur": 3,
-        "icon": "🔥",
+        "icon": "st-burn",
         "id": "burn",
         "stack": 3
       }
@@ -426,7 +426,7 @@
     "des": "大範圍{#wh}方格隕石轟炸，每顆造成 {#fmt0} 點{#elm0}傷害及 {#fmt1} 點{#elm1}傷害，摧毀範圍內一切。{#formula0}{#formula1}"
   },
   "icebolt": {
-    "icon": "❄️",
+    "icon": "ab-icebolt",
     "mode": "active",
     "tag": "atk",
     "hits": [
@@ -443,7 +443,7 @@
     "des": "單體冰錐。造成傷害並減速 30%。"
   },
   "icewall": {
-    "icon": "🧊",
+    "icon": "ab-icewall",
     "mode": "active",
     "tag": "atk",
     "hits": [
@@ -460,7 +460,7 @@
     "des": "召喚可抵擋飛行道具的冰塊物理障礙物。"
   },
   "deepfreeze": {
-    "icon": "🥶",
+    "icon": "ab-deepfreeze",
     "mode": "active",
     "tag": "atk",
     "refs": [
@@ -481,7 +481,7 @@
     "des": "將減速狀態轉為凍結，使敵方完全無法行動 3 秒。"
   },
   "blizzard": {
-    "icon": "🌨️",
+    "icon": "ab-blizzard",
     "mode": "active",
     "tag": "atk",
     "refs": [
@@ -501,7 +501,7 @@
     "des": "大範圍持續性傷害，並有 10% 機率直接凍結敵人。"
   },
   "poisondart": {
-    "icon": "🐍",
+    "icon": "ab-poisondart",
     "mode": "active",
     "tag": "atk",
     "hits": [
@@ -518,7 +518,7 @@
     "des": "遠程發射毒針，使目標進入每秒扣血的中毒狀態。"
   },
   "poisonmist": {
-    "icon": "🌫️",
+    "icon": "ab-poisonmist",
     "mode": "active",
     "tag": "atk",
     "hits": [
@@ -535,7 +535,7 @@
     "des": "在指定區域散佈致命毒氣。"
   },
   "venomburst": {
-    "icon": "🍄",
+    "icon": "ab-venomburst",
     "mode": "active",
     "tag": "atk",
     "refs": [
@@ -556,7 +556,7 @@
     "des": "使受毒者爆炸，將毒素噴濺至周圍目標。"
   },
   "heal": {
-    "icon": "💖",
+    "icon": "ab-heal",
     "mode": "active",
     "tag": "heal",
     "cd": 2,
@@ -564,7 +564,7 @@
     "des": "恢復目標生命值。"
   },
   "cure": {
-    "icon": "🧪",
+    "icon": "ab-cure",
     "mode": "active",
     "tag": "heal",
     "cd": 3,
@@ -572,7 +572,7 @@
     "des": "清除體內毒素。"
   },
   "holylight": {
-    "icon": "☀️",
+    "icon": "ab-holylight",
     "mode": "active",
     "tag": "heal",
     "cd": 3,
@@ -580,7 +580,7 @@
     "des": "移除 1 個負面狀態。"
   },
   "purify": {
-    "icon": "✨",
+    "icon": "ab-purify",
     "mode": "active",
     "tag": "heal",
     "refs": [
@@ -592,28 +592,28 @@
     "des": "清除體內毒素，移除所有負面狀態。"
   },
   "strboost": {
-    "icon": "💪",
+    "icon": "ab-strboost",
     "mode": "active",
     "tag": "buff",
     "lab": "力量增強",
     "des": "增加力量，可提升近戰傷害。"
   },
   "agiboost": {
-    "icon": "👟",
+    "icon": "ab-agiboost",
     "mode": "active",
     "tag": "buff",
     "lab": "敏捷增強",
     "des": "增加敏捷，可提升閃避。"
   },
   "intboost": {
-    "icon": "🧠",
+    "icon": "ab-intboost",
     "mode": "active",
     "tag": "buff",
     "lab": "智力增強",
     "des": "增加智力，可提升法術效果。"
   },
   "e_smash": {
-    "icon": "🔨",
+    "icon": "ab-e_smash",
     "mode": "active",
     "tag": "atk",
     "windup": 1,
@@ -635,14 +635,14 @@
         "ctrl": true,
         "dur": 1,
         "id": "stun",
-        "icon": "💫"
+        "icon": "st-stun"
       }
     ],
     "lab": "重砸",
     "des": "舉起大槌，下一回合砸向面前三格，造成 {#fmt} 點{#elm}傷害並昏迷 1 回合。{#formula}"
   },
   "e_snipe": {
-    "icon": "🎯",
+    "icon": "ab-e_snipe",
     "mode": "active",
     "tag": "atk",
     "windup": 1,
@@ -661,7 +661,7 @@
     "des": "拉滿弓，下一回合射穿直線 {#range} 格，造成 {#fmt} 點{#elm}傷害。{#formula}"
   },
   "e_rush": {
-    "icon": "📍",
+    "icon": "ab-e_rush",
     "mode": "active",
     "tag": "atk",
     "windup": 1,
@@ -682,7 +682,7 @@
     "des": "壓低身子，下一回合直線衝出 {#range} 格，造成 {#fmt} 點{#elm}傷害並擊退 {#knock} 格。{#formula}"
   },
   "e_fireblast": {
-    "icon": "🔥",
+    "icon": "ab-e_fireblast",
     "mode": "active",
     "tag": "atk",
     "windup": 1,
@@ -701,7 +701,7 @@
     "anim": "chop",
     "travel": {
       "type": "spell",
-      "img": "🔥",
+      "img": "fx-fireball",
       "size": 35,
       "deg": -90,
       "particle": "ember"
@@ -718,7 +718,7 @@
         "elm": "fire",
         "a": -2,
         "dur": 3,
-        "icon": "🔥",
+        "icon": "st-burn",
         "id": "burn",
         "stack": 3
       }
@@ -727,7 +727,7 @@
     "des": "唸咒一回合，火球落在{#wh}方格，造成 {#fmt} 點{#elm}傷害並燃燒。{#formula}"
   },
   "e_pounce": {
-    "icon": "🐺",
+    "icon": "ab-e_pounce",
     "mode": "active",
     "tag": "atk",
     "windup": 1,
@@ -748,7 +748,7 @@
         "elm": "phy",
         "a": -2,
         "dur": 3,
-        "icon": "🩸",
+        "icon": "st-bleed",
         "id": "bleed"
       }
     ],
@@ -756,7 +756,7 @@
     "des": "伏低身子，下一回合撲過 {#range} 格咬住目標，造成 {#fmt} 點{#elm}傷害並流血。{#formula}"
   },
   "e_quake": {
-    "icon": "💥",
+    "icon": "ab-e_quake",
     "mode": "active",
     "tag": "atk",
     "windup": 2,

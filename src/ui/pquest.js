@@ -40,11 +40,11 @@ export class PQuest
         wrapper.add(btn, {key: 'btn'});
 
         const dot = ui.uBbc(scene, {
-            text: '🔴',
             fontSize: 18,
             color: GM.COLOR.RED,
             ext: {align: 'left-top', expand: false}
         });
+        dot.setText(ui.inlineIcon(dot, 'ui-dot', '🔴'));
 
         dot.setAlpha(0);
         wrapper.add(dot, {key: 'dot', align: 'left-top', offsetX: -10, offsetY: -10});

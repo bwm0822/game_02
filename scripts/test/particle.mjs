@@ -139,8 +139,8 @@ run('粒子特效', async t => {
             't-trail': {img: 'p-soft', lifespan: 150, frequency: 20},
             't-hit': {img: 'p-spark', mode: 'burst', count: 5, lifespan: 150, speed: 30},
         });
-        const ab = {tag: 'atk', icon: '🔥', cast: {img: '', particle: 't-cast'}, travel: {type: 'spell', img: '🔥', size: 25, deg: -90, particle: 't-trail'},
-                    fx: {particle: 't-hit'}, hits: [{elm: 'fire', pow: 0, flat: 0}]};
+        const ab = {tag: 'atk', icon: 'ab-fireball', cast: {img: '', particle: 't-cast'}, travel: {type: 'spell', img: 'fx-fireball', size: 25, deg: -90, particle: 't-trail'},
+                    fx: {particle: 't-hit', img: 'fx-fire-impact'}, hits: [{elm: 'fire', pow: 0, flat: 0}]};
         let trailDuring = null;
         const watch = setInterval(() => {const t = made.find(m => m.key === 'p-soft'); if (t && trailDuring === null && t.em.active) trailDuring = !!t.em.follow;}, 10);
         await p.attack([target], ab);
@@ -218,7 +218,7 @@ run('粒子特效', async t => {
     t.eq('技能三段：施法者噴 cast、投射物拖尾、命中一次噴', JSON.stringify(g.made), JSON.stringify(['p-dot', 'p-soft', 'p-spark:burst']));
     t.check('拖尾跟著投射物（world＋follow）', g.trailFollow);
     t.eq('命中時拖尾停止發射', g.trailStopped, false);
-    t.eq('cast.img 空字串不跳 icon；fx 沒寫 img 用技能 icon', JSON.stringify(g.icons), JSON.stringify(['target:🔥']));
+    t.eq('cast.img 空字串不跳 icon；fx 用指定場景圖', JSON.stringify(g.icons), JSON.stringify(['target:fx-fire-impact']));
     t.check('播完全部清掉', g.cleaned);
     t.eq('fx particle：閃一下的特效也常駐粒子、跟著角色、位置照 cell.align', JSON.stringify(g.fxOn), JSON.stringify(['p-soft', true, true]));
     t.eq('fx tickParticle：tick 噴一次', g.fxTick, 'p-soft,p-spark:burst');

@@ -4,6 +4,9 @@ import * as ui from './uicomponents.js'
 import {AbilityItem} from './uiclass.js'
 import {T,dlog} from '../core/debug.js'
 
+const CELL_SIZE = 80;
+const HALF_CELL = CELL_SIZE / 2;
+
 
 // 版面在 ui.json 的 panels.ability：menu＝技能樹清單、tree＝畫技能格跟連線的畫布（container 捲動框）
 export default class UiAbility extends UiFrame
@@ -57,22 +60,22 @@ export default class UiAbility extends UiFrame
         {
             if(p0.y===p1.y)   // 自我標記(鎖定狀態小短線)
             {
-                const s0={x:p1.x, y:p1.y-50};
-                const s1={x:p1.x, y:p1.y-25};
+                const s0={x:p1.x, y:p1.y-CELL_SIZE};
+                const s1={x:p1.x, y:p1.y-HALF_CELL};
                 this._graphic.lineBetween(s0.x,s0.y,s1.x,s1.y);
             }
             else              // 同欄父子連線，依實際間距延伸
             {
-                const s0={x:p1.x, y:p0.y+25};
-                const s1={x:p1.x, y:p1.y-25};
+                const s0={x:p1.x, y:p0.y+HALF_CELL};
+                const s1={x:p1.x, y:p1.y-HALF_CELL};
                 this._graphic.lineBetween(s0.x,s0.y,s1.x,s1.y);
             }
         }
         else
         {
-            const s0={x:p0.x, y:p0.y+25};
-            const s1={x:p0.x, y:p1.y-50};
-            const s2={x:p1.x, y:p1.y-50};
+            const s0={x:p0.x, y:p0.y+HALF_CELL};
+            const s1={x:p0.x, y:p1.y-CELL_SIZE};
+            const s2={x:p1.x, y:p1.y-CELL_SIZE};
             this._graphic.lineBetween(s0.x,s0.y,s1.x,s1.y);
             this._graphic.lineBetween(s1.x,s1.y,s2.x,s2.y);
         }
@@ -91,10 +94,10 @@ export default class UiAbility extends UiFrame
         let xMax=0, yMax=0;
         const slots=[];
         tree.forEach(ab=>{
-            const slot = new AbilityItem(this.scene,50,50);
+            const slot = new AbilityItem(this.scene,CELL_SIZE,CELL_SIZE);
             slots.push(slot);
-            const x = 25+M+ab.x*50;
-            const y = 25+M+ab.y*50
+            const x = HALF_CELL+M+ab.x*CELL_SIZE;
+            const y = HALF_CELL+M+ab.y*CELL_SIZE
             slot.set(ab.id,x,y)
             this._panel.addItem(slot)
             xMax = Math.max(xMax, x);
@@ -110,7 +113,7 @@ export default class UiAbility extends UiFrame
         });
 
         dlog(T.UI)(xMax,yMax)
-        this._panel.setContentSize(xMax+25+M,yMax+25+M);
+        this._panel.setContentSize(xMax+HALF_CELL+M,yMax+HALF_CELL+M);
         this.layout();
     }
 

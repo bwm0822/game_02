@@ -231,10 +231,10 @@ run('ability', async t => {
         ab.select('fireball');
         out.fxRows = [...document.querySelectorAll('#pv .fxbox .fields > .k:not(.unset)')].map(e => e.textContent);
         out.fxIcon = [q('fx.cast.img')?.value, q('fx.travel.img')?.value];
-        // icon 三選一：用技能的＝拿掉 img；清空所有欄位 cast 留 {}（跳技能 icon），不會整個不見
+        // 不顯示＝拿掉 img；清空所有欄位 cast 留 {}
         const cast0 = JSON.stringify(A().fireball.cast);
         fire(q('fx.cast.particle'), 'fire-burst');
-        fire(q('fx.cast.img'), 'def');
+        fire(q('fx.cast.img'), 'none');
         out.castDef = JSON.stringify(A().fireball.cast);
         fire(q('fx.cast.particle'), '');
         out.castEmpty = JSON.stringify(A().fireball.cast);
@@ -536,7 +536,7 @@ run('ability', async t => {
     t.check('跨樹警告', r.cross);
     t.eq('最後沒有警告', r.final, 0);
 
-    t.eq('卡片摘要', r.cards.join(' | '), '火 10+1.5×int | 命中時・對目標・持續傷害 🔥burn 火 -5・3 回合・最多 3 層');
+    t.eq('卡片摘要', r.cards.join(' | '), '火 10+1.5×int | 命中時・對目標・持續傷害 burn 火 -5・3 回合・最多 3 層');
     t.eq('卡片改欄位', r.hitPow, 2);
     t.eq('新增傷害卡', r.addHit.slice(0, 2).join(' '), '2 {"elm":"phy","pow":1}');
     t.eq('新增後卡片數', r.addHit[2], 3);
@@ -547,10 +547,10 @@ run('ability', async t => {
     t.eq('加欄位叫出來的空列有刪除鈕、按了收回去、不改資料', JSON.stringify(r.drop), '[true,false,true]');
 
     t.eq('特效框照播放順序列階段', r.fxRows.join(), '施法,飛行,命中');
-    t.eq('icon 三選一：cast 不顯示、travel 自訂', r.fxIcon.join(), 'none,own');
-    t.eq('用技能的＝拿掉 img', r.castDef, '{"particle":"fire-burst"}');
+    t.eq('cast 不顯示、travel 自訂', r.fxIcon.join(), 'none,own');
+    t.eq('不顯示＝拿掉 img', r.castDef, '{"particle":"fire-burst"}');
     t.eq('清空所有欄位 cast 留 {}', r.castEmpty, '{}');
-    t.eq('自訂＝先帶技能 icon、出選圖器', r.castOwn.join(), '🔥,true');
+    t.eq('自訂＝先帶佔位圖、出選圖器', r.castOwn.join(), '❓,true');
     t.check('cast undo 回原樣', r.castUndo);
     t.check('particle 存在有 ↗', r.ptGo);
     t.eq('particle 不存在標紅、沒 ↗', r.ptBad.join(), 'true,false');

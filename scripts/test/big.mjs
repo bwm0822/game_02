@@ -157,7 +157,7 @@ run('佔多格角色', async t => {
         o.hitAim = JSON.stringify(rel(aim));
         const fx0 = wolf.fx; let got = null;
         wolf.fx = (cfg) => {got = cfg;};
-        act._hitFx({fx:{}, icon:'🔥'}, wolf, aim);
+        act._hitFx({fx:{img:'fx-fire-impact'}, icon:'ab-fireball'}, wolf, aim);
         wolf.fx = fx0;
         o.hitIcon = got && [got.x, got.y];
         const view = wolf.view;
@@ -167,7 +167,7 @@ run('佔多格角色', async t => {
         o.speakX = disp._sz.x;
         wolf.speak(null);
         const n = wolf.list.length;
-        wolf.fx({icon:'🔥'});
+        wolf.fx({icon:'fx-fire-impact'});
         o.castX = wolf.list[n]?.x;
         delete view.pivot;
         return o;

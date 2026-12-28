@@ -1,4 +1,4 @@
-import {Pic, Icon, uRect, uBbc, uBar} from './uicomponents.js'
+import {Pic, Icon, uRect, uBbc, uBar, inlineIcon} from './uicomponents.js'
 import {GM, UI, CAT2ICON, ROLE_PART, PART_NODE, flatDepth, nodeFor} from '../core/setting.js'
 import {T,dlog} from '../core/debug.js'
 import DB from '../data/db.js'
@@ -749,7 +749,7 @@ export class AbilityItem extends Pic
 
     update()
     {
-        this._locked.setText(this.locked?'🔒':'');
+        this._locked.setText(this.locked ? inlineIcon(this._locked, 'ui-lock', '🔒') : '');
         this._disabled.fillAlpha=this.en?0:0.6;
         // 框線內側一半被圖示蓋住，看得到的只有外側 3px
         this.getElement('background').setStrokeStyle(6, this.en?GM.COLOR.WHITE:GM.COLOR.GRAY, 1);

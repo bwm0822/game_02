@@ -1,5 +1,6 @@
 import UiFrame from './uiframe.js'
 import {GM,UI} from '../core/setting.js'
+import {inlineIcon} from './uicomponents.js'
 
 // 版面在 ui.json 的 panels.maplegend；shift 鈕把 menu 收到畫面外／拉回來
 export default class UiMapLegend extends UiFrame
@@ -15,8 +16,8 @@ export default class UiMapLegend extends UiFrame
         this._p = this.$('menu');
         this._ndName = this.$('names');
         this._ndTag = this.$('quests');
-        this._ndName.setText(`🏷️${this._ndName._text.text}`);
-        this._ndTag.setText(`📜${this._ndTag._text.text}`);
+        this._ndName.setText(`${inlineIcon(this._ndName._text, 'ui-tag', '🏷️')}${this._ndName._text.text}`);
+        this._ndTag.setText(`${inlineIcon(this._ndTag._text, 'ui-scroll', '📜')}${this._ndTag._text.text}`);
         this.layout().hide();
     }
 

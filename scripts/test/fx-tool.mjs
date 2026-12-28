@@ -109,10 +109,11 @@ run('fx-tool', async t => {
         // 預覽：Phaser 跑遊戲的 FxCell；預設角色是怪物
         const PV = fx.PV, st = PV.st;
         const until = async (f) => {for (let i = 0; i < 250 && !f(); i++) await sleep(20); return f();};
+        const usesImage = key => st.imgs.has(key) && st.fx?.img === st.imgs.get(key) && st.scene.textures.exists(st.fx.img);
         PV.P.auto = false;
         S.sel = 'stun'; S.view = 'form'; fx.render();
         out.pvEl = !!q('#view .pv .stage canvas');
-        await until(() => st.fx?.img === '💫' && st.root);
+        await until(() => usesImage('fx-stun') && st.root);
         out.pvRole = st.ext.roles[PV.P.role]?.kind;
         PV.replay();
         // stun：align top → 掛在圖範圍（view.rect）上緣；有 body → 身體會擺
@@ -130,7 +131,7 @@ run('fx-tool', async t => {
         D.undo();
         // poison：閃一下，不常駐，播完自己消失
         S.sel = 'poison'; fx.render();
-        await until(() => st.fx?.img === '☠️');
+        await until(() => usesImage('fx-poison'));
         PV.stop(); PV.on();
         out.flash = [st.cur?.cell ?? null, st.flashes.size];
         await until(() => st.flashes.size === 0);
@@ -157,7 +158,7 @@ run('fx-tool', async t => {
         out.zoneRef = (S.refs.firewall ?? []).map(r => `${r.tab}:${r.id}:${r.type}`).join(',');
         out.zoneForm = [!!q('[data-k="cell.jitter"]'), !!q('[data-k="cell.flash"]'), !!q('[data-k="spawn.stagger"]'), !!q('[data-k="spawn.from"]'),
                         qa('#view .box .bar [title="body"]').length];
-        await until(() => st.zone && st.fx?.img === '🔥' && st.zcells);
+        await until(() => st.zone && usesImage('fx-firewall') && st.zcells);
         out.zoneCells = [st.zcells?.length, PV.st.sel.disabled];
         await until(() => st.zpart);
         const zq = st.zpart?.emitter?.quantity;
@@ -171,7 +172,7 @@ run('fx-tool', async t => {
 
         // 自動循環
         S.sel = 'poison'; fx.render();
-        await until(() => st.fx?.img === '☠️' && !st.zone);
+        await until(() => usesImage('fx-poison') && !st.zone);
         PV.P.auto = true; PV.replay();
         await until(() => st.flashes.size > 0);
         out.auto = st.flashes.size > 0;

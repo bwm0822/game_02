@@ -186,9 +186,9 @@
           "type": "panel",
           "expand": true,
           "children": [
-            {"type": "button", "icon": "❌", "click": "cancel"},
+            {"type": "button", "icon": "ui-cancel", "click": "cancel"},
             {"type": "spacer"},
-            {"type": "button", "icon": "✔️", "click": "confirm"}
+            {"type": "button", "icon": "ui-confirm", "click": "confirm"}
           ]
         }
       ],
@@ -257,8 +257,8 @@
                   "children": [
                     {"type": "text", "id": "pts", "color": "#ffff00"},
                     {"type": "spacer"},
-                    {"type": "button", "id": "ptCancel", "icon": "❌", "click": "onPtCancel"},
-                    {"type": "button", "id": "ptOk", "icon": "✔️", "click": "onPtOk"},
+                    {"type": "button", "id": "ptCancel", "icon": "ui-cancel", "click": "onPtCancel"},
+                    {"type": "button", "id": "ptOk", "icon": "ui-confirm", "click": "onPtOk"},
                     {"type": "button", "id": "respec", "lab": "respec", "click": "onRespec"}
                   ]
                 }
@@ -271,7 +271,7 @@
         {
           "type": "tabs",
           "id": "tabs",
-          "tabs": [{"text": "🎴", "name": "stats"}, {"text": "❤️", "name": "states"}],
+          "tabs": [{"icon": "ui-stats", "name": "stats"}, {"icon": "ui-heart", "name": "states"}],
           "click": "onTab",
           "width": 400,
           "height": 300,
@@ -305,11 +305,11 @@
       "space": "LRTBI.p5",
       "bg": true,
       "children": [
-        {"type": "button", "icon": "🎒", "click": "_inv", "align": "bottom"},
-        {"type": "button", "icon": "👤", "click": "_profile", "align": "bottom"},
-        {"type": "button", "icon": "📖", "click": "_misc", "align": "bottom"},
-        {"type": "button", "icon": "🧠", "click": "_ability", "align": "bottom"},
-        {"type": "button", "icon": "⚒️", "click": "_craft", "align": "bottom"},
+        {"type": "button", "icon": "ui-bag", "click": "_inv", "align": "bottom"},
+        {"type": "button", "icon": "ui-profile", "click": "_profile", "align": "bottom"},
+        {"type": "button", "icon": "ui-book", "click": "_misc", "align": "bottom"},
+        {"type": "button", "icon": "ui-ability", "click": "_ability", "align": "bottom"},
+        {"type": "button", "icon": "ui-craft", "click": "_craft", "align": "bottom"},
         {
           "type": "panel",
           "orientation": "y",
@@ -341,9 +341,9 @@
             }
           ]
         },
-        {"type": "button", "icon": "⏳", "click": "_next", "align": "bottom"},
-        {"type": "button", "icon": "⚙️", "click": "_option", "align": "bottom"},
-        {"type": "button", "icon": "🐛", "click": "_debug", "align": "bottom"}
+        {"type": "button", "icon": "ui-hourglass", "click": "_next", "align": "bottom"},
+        {"type": "button", "icon": "ui-settings", "click": "_option", "align": "bottom"},
+        {"type": "button", "icon": "ui-debug", "click": "_debug", "align": "bottom"}
       ]
     },
     "setting": {
@@ -462,7 +462,7 @@
                           "expand": true,
                           "children": [
                             {"type": "spacer"},
-                            {"type": "button", "id": "mapBtn", "icon": "🗺️", "fontSize": 36, "bg": "DARK", "click": "toMap", "align": "right"}
+                            {"type": "button", "id": "mapBtn", "icon": "ui-map", "fontSize": 36, "bg": "DARK", "click": "toMap", "align": "right"}
                           ]
                         }
                       ]
@@ -1057,7 +1057,7 @@
     "ability": {
       "anchor": "center-top",
       "y": 5,
-      "width": 250,
+      "width": 740,
       "orientation": "y",
       "space": "FRAME",
       "bg": true,
@@ -1067,14 +1067,14 @@
         {
           "type": "panel",
           "bg": "BORDER",
-          "height": 300,
+          "height": 600,
           "expand": true,
           "children": [
-            {"type": "scroll", "id": "menu", "width": 100},
+            {"type": "scroll", "id": "menu", "width": 140},
             {
               "type": "scroll",
               "id": "tree",
-              "width": 300,
+              "width": 560,
               "bg": "DARK",
               "slider": "auto",
               "scrollMode": "both",
@@ -1098,9 +1098,9 @@
           "type": "panel",
           "expand": true,
           "children": [
-            {"type": "button", "icon": "❌", "click": "cancel"},
+            {"type": "button", "icon": "ui-cancel", "click": "cancel"},
             {"type": "spacer"},
-            {"type": "button", "icon": "✔️", "click": "confirm"}
+            {"type": "button", "icon": "ui-confirm", "click": "confirm"}
           ]
         }
       ]

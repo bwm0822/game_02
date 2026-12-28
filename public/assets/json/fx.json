@@ -6,7 +6,7 @@
     }
   },
   "stun": {
-    "img": "💫",
+    "img": "fx-stun",
     "cell": {
       "size": 20,
       "align": "top"
@@ -46,7 +46,7 @@
     }
   },
   "poison": {
-    "img": "☠️",
+    "img": "fx-poison",
     "cell": {
       "size": 20,
       "align": "center",
@@ -73,7 +73,7 @@
     }
   },
   "firewall": {
-    "img": "🔥",
+    "img": "fx-firewall",
     "particle": "ember",
     "cell": {
       "size": 30,
@@ -128,7 +128,7 @@
     }
   },
   "windup": {
-    "img": "💢",
+    "img": "fx-windup",
     "cell": {
       "size": 20,
       "align": "top"

@@ -80,7 +80,7 @@ export class COM_Craft extends Com
         if(n <= 0) {send('msg', '_craft_lack'.lab()); return false;}
 
         const job = this._job = {rid, total:n, done:0, left:r.time, time:r.time};
-        root.pop?.('⚒', {duration:-1});
+        root.pop?.('st-craft', {duration:-1});
         root.busy?.({
             speed: GM.CRAFT_SPEED,
             step: ()=>{

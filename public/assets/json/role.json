@@ -1376,7 +1376,7 @@
         "dur": 3,
         "stack": 3,
         "id": "poison",
-        "icon": "☠️"
+        "icon": "st-poison"
       }
     ],
     "states": {
@@ -1588,7 +1588,7 @@
         "dur": 3,
         "stack": 3,
         "id": "poison",
-        "icon": "☠️"
+        "icon": "st-poison"
       }
     ],
     "loot": [

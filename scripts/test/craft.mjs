@@ -217,7 +217,7 @@ run('製作', async t => {
 };
     });
     const tTime = await t.eval(d => d.DB.recipe('torch').time);
-    t.eq('沒在做：製作鈕＝製作、進度條＝預估（2 把）', JSON.stringify(await panel().then(s => [s.btn, s.bar, s.val])), JSON.stringify(['製作', `0/2|⏳${tTime * 2}`, 0]));
+    t.eq('沒在做：製作鈕＝製作、進度條＝預估（2 把）', JSON.stringify(await panel().then(s => [s.btn, s.bar, s.val])), JSON.stringify(['製作', `0/2|[img=ui-hourglass]${tTime * 2}`, 0]));
     t.eq('進度條文字：數量貼左、時間貼右，各離邊 10px', JSON.stringify(await t.eval(d => {
         const p = d.Ui.get(d.UI.TAG.CRAFT), b = p._bar.p.bar.getBounds(), l = p._bar.p.bbc.getBounds(), r = p._barTime.getBounds();
         return [Math.round(l.left - b.left), Math.round(b.right - r.right), Math.abs(l.centerY - b.centerY) < 1, Math.abs(r.centerY - b.centerY) < 1];
@@ -239,7 +239,7 @@ run('製作', async t => {
     await clickMake();
     const s1 = await panel();
     t.eq('按製作（滑鼠）：面板開著、busy、鈕變取消', JSON.stringify([s1.open, s1.sta, s1.btn]), '[true,"busy","取消"]');
-    t.check('做的時候：進度條整批剩餘時間', /^0\/2\|⏳\d+$/.test(s1.bar), s1.bar);
+    t.check('做的時候：進度條整批剩餘時間', /^0\/2\|\[img=ui-hourglass\]\d+$/.test(s1.bar), s1.bar);
     t.eq('做的時候：數量鈕鎖住、點別的配方不換', JSON.stringify(await t.eval(d => {const p = d.Ui.get(d.UI.TAG.CRAFT); p._select('t_both'); return [p._rid, p.$('inc').input.enabled, p.$('dec').input.enabled];})), '["torch",false,false]');
     await t.eval(d => {d.GM.CRAFT_SPEED = 20;});
     await t.waitFor(d => d.GM.player.sta === 'idle', {what:'面板做的火把'});
@@ -349,7 +349,7 @@ run('製作', async t => {
         started.push(slotTxt0);
         t.eq('製作中材料格：右上＝背包剩幾個、右下＝工作站剩下的/單個、不是預覽（價錢照總價）', started.pop(), `${meat0 - 4}|4/1|false|undefined`);
         t.eq('工作站有六格材料／輸出／燃料，做四份：面板開著、玩家閒置、鈕變取消、進度條整批', JSON.stringify(started),
-            JSON.stringify([[6,true,true,true], true, 'idle', 4, 4, '取消', `0/4|⏳${await t.eval(d => d.DB.recipe('cooked_meat').time * 4)}`, true]));
+            JSON.stringify([[6,true,true,true], true, 'idle', 4, 4, '取消', `0/4|[img=ui-hourglass]${await t.eval(d => d.DB.recipe('cooked_meat').time * 4)}`, true]));
         t.eq('整批材料先扣', await has(t, 'raw_meat'), meat0 - 4);
         await t.eval(async d => {await d.TimeSystem.inc(5);});
         t.eq('沒有燃料：不消耗備料、不產出成品', await t.eval(d => {
@@ -368,7 +368,7 @@ run('製作', async t => {
             const per = s.manufactureFuels()['ore-coal'];
             work.fuel = {id:'ore-coal', count:2};
             p._refreshSlots();
-            const total = [p._burn.text.replace(/\[.*?\]/g, '').split('\n')[0], `🔥 ${work.burn + 2 * per} 分`];
+            const total = [p._burn.text.split('\n')[0], `[img=ui-fire] ${work.burn + 2 * per} 分`];
             work.fuel = null;
             p._refreshSlots();
             const bars = p._rows.length > 0 && p._rows.every(c => !c._bar.alpha && !c._progress.alpha && !c._times.alpha);
@@ -378,7 +378,7 @@ run('製作', async t => {
         const loadedLook = loadedFuel.pop();
         t.eq('生產清單格子不畫耐久／容量／次數', loadedFuel.pop(), true);
         const [burnTxt, burnWant] = loadedFuel.pop();
-        t.eq('🔥＝正在燒的剩餘＋燃料格數量×每個分鐘', burnTxt, burnWant);
+        t.eq('燃料圖示＝正在燒的剩餘＋燃料格數量×每個分鐘', burnTxt, burnWant);
         loadedFuel.push(loadedLook);
         t.eq('放燃料點燃：灶起火', loadedFuel.pop(), 'on');
         t.eq('燃料從包包拖進工作站，立即點燃且開始第一份；燃料格顯示燒的那種（count 0＝半透明）', JSON.stringify(loadedFuel), '[60,null,3,{"id":"ore-coal","count":0},true]');

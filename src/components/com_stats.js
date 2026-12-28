@@ -11,6 +11,14 @@ const REGEN_TURNS = 5;      // 自然回血：每幾回合 +1
 const HUNGRY = 70;          // 飢餓、口渴都低於這個%才會自然回血
 const STARVE = 100;         // 到這個%每回合扣血(飢餓、口渴各 1)
 
+const LEGACY_EFFECT_ICONS = {
+    burn: ['🔥', 'st-burn'],
+    frostbite: ['❄️', 'st-ice'],
+    poison: ['☠️', 'st-poison'],
+    stun: ['💫', 'st-stun'],
+    bleed: ['🩸', 'st-bleed'],
+    strong: ['💪', 'st-boost'],
+};
 
 function _baseHPMAX(base) {return Math.round((base[GM.CON] || 0) * 10);}     // HPMAX = CON x 10
 const _atkKey = (sub, type)=>sub.includes('staff') ? GM.INT : sub.includes('bow') || type!==GM.MELEE ? GM.DEX : GM.STR;    // 攻擊看哪個五圍：法杖＝智力、弓＝敏捷、其他＝力量
@@ -578,7 +586,10 @@ export class COM_Stats extends Com
         if(d?.states) {Object.assign(this._states, d.states);}
         if(d?.actives)
         {
-            Object.assign(this._actives, d.actives);
+            this._actives = d.actives.map(eff => {
+                const legacy = LEGACY_EFFECT_ICONS[eff.id];
+                return legacy && eff.icon === legacy[0] ? {...eff, icon:legacy[1]} : eff;
+            });
             this._actives.forEach(eff=>this.ctx.root.fxOn?.(eff.id, {skipSpawn:true}));   // 讀檔時狀態本來就在，直接進 idle
         }
     }

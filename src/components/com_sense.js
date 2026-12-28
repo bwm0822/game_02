@@ -85,12 +85,12 @@ export class COM_Sense extends Com
         if(bb.sensePlayer && !sensed)
         {
             bb.sensePlayer = null;
-            if(foe()) {root.pop?.('❓');}
+            if(foe()) {root.pop?.('st-question');}
         }
         else if(!bb.sensePlayer && sensed)
         {
             bb.sensePlayer = player;
-            if(foe()) {root.pop?.(see ? '👁️‍🗨️' : '‼️');}
+            if(foe()) {root.pop?.(see ? 'st-eye' : 'st-danger');}
         }
 
         dlog(T.AI,bb.id)("see=",see,"hear=",hear)

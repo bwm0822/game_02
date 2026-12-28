@@ -27,7 +27,7 @@ export class COM_Sleep extends Com
         const{root,bb}=this.ctx;
         root.removeWeight?.();
         root.pos=bed.loc;
-        root.pop?.('💤',{duration:-1,tween:true})
+        root.pop?.('st-sleep',{duration:-1,tween:true})
         bb.sta=GM.ST.SLEEP;
         root._setAct(GM.WAKE, ()=>GM.EN);
         this._bed=bed;

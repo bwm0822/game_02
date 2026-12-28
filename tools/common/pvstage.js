@@ -77,6 +77,7 @@ export async function imgTexture(scene, img, cache, prefix)
     if (cache.has(img)) return cache.get(img);
     const fr = await IC.frameOf(img);
     if (!fr) return img;
+    if (cache.has(img)) return cache.get(img);
     const cv = document.createElement('canvas');
     cv.width = fr.f.w; cv.height = fr.f.h;
     cv.getContext('2d').drawImage(fr.img, fr.f.x, fr.f.y, fr.f.w, fr.f.h, 0, 0, fr.f.w, fr.f.h);

@@ -948,15 +948,14 @@ function otherBox(id, ab, known)
 }
 
 // ---------- 特效框 ----------
-const ICON3 = [['def', '用技能的'], ['none', '不顯示'], ['own', '自訂']];
+const STAGE_ICONS = [['none', '不顯示'], ['own', '自訂']];
 
-function icon3Input(ab, val, put, k)
+function stageIconInput(val, put, k)
 {
-    const mode = val === undefined ? 'def' : val === '' ? 'none' : 'own';
-    const pick = (m) => put(m === 'def' ? undefined : m === 'none' ? '' : (ab.icon || '❓'));
+    const mode = val ? 'own' : 'none';
+    const pick = (m) => put(m === 'none' ? undefined : '❓');
     return h('span', {class: 'iconField'},
-        h('select', {dataset: {k}, onchange: e => pick(e.target.value)}, ICON3.map(([v, t]) => h('option', {value: v, selected: v === mode}, t))),
-        mode === 'def' && IC.iconEl(ab.icon, 24),
+        h('select', {dataset: {k}, onchange: e => pick(e.target.value)}, STAGE_ICONS.map(([v, t]) => h('option', {value: v, selected: v === mode}, t))),
         mode === 'own' && fieldInput({type: 'icon'}, val, put, `${k}.own`));
 }
 
@@ -979,11 +978,11 @@ function rangeInput(val, put, k)
         h('label', null, 'max', numInput(`${k}.1`, 'scale', 'num', a[1], '', one(1))));
 }
 
-function fxInput(ab, def, val, put, k)
+function fxInput(def, val, put, k)
 {
     switch (def.type)
     {
-        case 'icon3': return icon3Input(ab, val, put, k);
+        case 'stageIcon': return stageIconInput(val, put, k);
         case 'particle': return particleInput(val, put, k);
         case 'range': return rangeInput(val, put, k);
         // parallel 預設 true（同時），勾＝寫 false
@@ -994,7 +993,7 @@ function fxInput(ab, def, val, put, k)
     }
 }
 
-// 不用 setAt：清空最後一欄要留 {}（cast:{}＝跳技能 icon，跟沒有這個階段不一樣）
+// 不用 setAt：清空最後一欄要保留使用者新增的階段 {}
 const setStage = (id, k, f, v) => commit(() => {const o = abs()[id][k]; if (v === undefined) delete o[f]; else o[f] = v;});
 
 function stageCard(id, ab, k)
@@ -1016,7 +1015,7 @@ function stageCard(id, ab, k)
             hidden.length > 0 && h('span', {class: 'dim', title: '換 type 前填的，現在這型用不到，存檔時清掉'}, `（存檔清掉：${hidden.join('、')}）`),
             del),
         fields.length > 0 && h('div', {class: 'sub'}, fields.map(f => h('label', null, h('span', {title: f}, defs[f].label),
-            fxInput(ab, defs[f], o[f], v => setStage(id, k, f, v), `fx.${k}.${f}`)))));
+            fxInput(defs[f], o[f], v => setStage(id, k, f, v), `fx.${k}.${f}`)))));
 }
 
 function addStage(id, k)
