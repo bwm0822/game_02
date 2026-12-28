@@ -5,7 +5,7 @@ const menuTexts = t => t.eval(d => d.game.scene.getScene('MainMenu').children.li
 
 run('選角', async t => {
     await t.waitFor(d => d?.game.scene.isActive('MainMenu'), {what:'主選單'});
-    t.eq('可選角色照 role.json 順序', (await t.eval(d => d.DB.playerIds())).join(), 'wick,mary');
+    t.eq('可選角色照 role.json 順序', (await t.eval(d => d.DB.playerIds())).join(), 'wick,mary,horse-1');
     t.check('沒存檔不顯示繼續遊戲', !(await menuTexts(t)).includes('繼續遊戲'));
 
     await t.newGame('mary');
