@@ -750,7 +750,9 @@ export class AbilityItem extends Pic
     update()
     {
         this._locked.setText(this.locked?'🔒':'');
-        this._disabled.fillAlpha=this.en?0:0.7;
+        this._disabled.fillAlpha=this.en?0:0.6;
+        // 框線內側一半被圖示蓋住，看得到的只有外側 3px
+        this.getElement('background').setStrokeStyle(6, this.en?GM.COLOR.WHITE:GM.COLOR.GRAY, 1);
     }
 
     set(id, x, y)
@@ -761,8 +763,7 @@ export class AbilityItem extends Pic
         this._ability =  this.owner.abilities[this._id];
         this._dat = DB.ability(this._id);
         this.setIcon(this._dat.icon);
-        this._locked.setText(this.locked?'🔒':'');
-        this._disabled.fillAlpha=this.en?0:0.7;
+        this.update();
         this.bringChildToTop(this._disabled);
         this.bringChildToTop(this._locked);
         this.layout();

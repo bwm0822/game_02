@@ -1055,6 +1055,8 @@
       ]
     },
     "ability": {
+      "anchor": "center-top",
+      "y": 5,
       "width": 250,
       "orientation": "y",
       "space": "FRAME",
