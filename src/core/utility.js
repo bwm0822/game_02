@@ -331,7 +331,7 @@ export default class Utility
                     const value = Math.round((stats[statKey]||0) * pow + flat);
                     return this._chip(value);
                 }
-                // 自成一行的計算公式，例如「火焰 10+1.5×智慧」，省略沒作用的 +0 / ×1
+                // 自成一行的計算公式，例如「火焰 10+1.5×智力」，省略沒作用的 +0 / ×1
                 case 'formula':
                 {
                     const hit = this._fmtHit(elm.dat, idx);

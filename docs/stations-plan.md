@@ -277,7 +277,7 @@ git grep -nE "(sword|axe|hammer|dagger|bow|staff)-[1-5]|(helmet|armor|boots)-(cl
 | `bread` | 麵包 | 24 | −35% | | |
 | `grilled_corn` | 烤玉米 | 18 | −20% | | |
 | `onion_soup` | 洋蔥湯 | 25 | −25% | −20% | |
-| `pumpkin_soup` | 南瓜濃湯 | 72 | −45% | −20% | 智慧 `int` +2 |
+| `pumpkin_soup` | 南瓜濃湯 | 72 | −45% | −20% | 智力 `int` +2 |
 | `stew` | 燉肉 | 48 | −60% | −10% | 力量 `str` +2 |
 | `apple_pie` | 蘋果派 | 50 | −50% | | 敏捷 `dex` +2 |
 | `pizza` | 披薩 | 60 | −60% | | 體質 `con` +2 |

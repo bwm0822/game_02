@@ -13,7 +13,7 @@ const STARVE = 100;         // 到這個%每回合扣血(飢餓、口渴各 1)
 
 
 function _baseHPMAX(base) {return Math.round((base[GM.CON] || 0) * 10);}     // HPMAX = CON x 10
-const _atkKey = (sub, type)=>sub.includes('staff') ? GM.INT : sub.includes('bow') || type!==GM.MELEE ? GM.DEX : GM.STR;    // 攻擊看哪個五圍：法杖＝智慧、弓＝敏捷、其他＝力量
+const _atkKey = (sub, type)=>sub.includes('staff') ? GM.INT : sub.includes('bow') || type!==GM.MELEE ? GM.DEX : GM.STR;    // 攻擊看哪個五圍：法杖＝智力、弓＝敏捷、其他＝力量
 function _baseDEF(base) {return (base[GM.CON] || 0);}                        // 物防 = CON
 function _baseACC(base) {return 1;}                                          // 準確 = 1
 function _baseEVA(base) {return (base[GM.DEX] || 0) * 0.01;}                 // 閃避 = DEX x 0.01

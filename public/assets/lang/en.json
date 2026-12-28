@@ -703,8 +703,8 @@
       "t": "STR",
       "r": "mt"
     },
-    "影響劍、斧、槌、匕首的攻擊": {
-      "t": "Affects sword, axe, hammer and dagger attack",
+    "增加近戰的攻擊": {
+      "t": "Increases melee attack",
       "r": "mt"
     }
   },
@@ -713,8 +713,8 @@
       "t": "DEX",
       "r": "mt"
     },
-    "影響閃避、暴擊和弓的攻擊": {
-      "t": "Affects evasion, critical hits and bow attack",
+    "增加閃避、暴擊和弓的攻擊": {
+      "t": "Increases evasion, critical hits and bow attack",
       "r": "mt"
     }
   },
@@ -723,18 +723,18 @@
       "t": "CON",
       "r": "mt"
     },
-    "影響生命和防禦": {
-      "t": "Affects health and defense",
+    "增加生命和防禦": {
+      "t": "Increases health and defense",
       "r": "mt"
     }
   },
   "ui.int": {
-    "智慧": {
+    "智力": {
       "t": "INT",
       "r": "mt"
     },
-    "影響治療、法術和法杖的攻擊": {
-      "t": "Affects healing, spells and staff attack",
+    "增加治療、法術和法杖的攻擊": {
+      "t": "Increases healing, spells and staff attack",
       "r": "mt"
     }
   },
@@ -743,8 +743,8 @@
       "t": "LUK",
       "r": "mt"
     },
-    "影響所有機率": {
-      "t": "Affects every chance roll",
+    "增加所有機率": {
+      "t": "Increases all chances",
       "r": "mt"
     }
   },
