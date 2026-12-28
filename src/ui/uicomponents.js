@@ -537,7 +537,7 @@ export function uStat(scene, key, value, {interactive=true, onover, onout}={})
 
     if(interactive)
     {
-        const bg = uBg.call(p, scene, {color:GM.COLOR.LIGHT})
+        const bg = uBg.call(p, scene, {color:GM.COLOR.LIGHTGRAY})
         bg.alpha=0;
         p.setInteractive()
         .on('pointerover',()=>{ bg.alpha=1; onover?.(); })
