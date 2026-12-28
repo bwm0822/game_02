@@ -131,6 +131,7 @@ git grep -nE "(sword|axe|hammer|dagger|bow|staff)-[1-5]|(helmet|armor|boots)-(cl
 - **種子**：照 [farming.md](farming.md) 和 `seed_wheat` 的格式。亞麻 4 天收 3 個、棉花 6 天收 3 個，施肥都 +1。
 - **採集物**：新 prefab `herbred-01`、`herbgreen-01`、`cocoon-01`，usage `harvest`，照 `mushtree` 寫（`yield`、`times:1`、`look:"full"`）。`respawn` 暫定 4320（3 天），不寫的話預設 60 分鐘，太快。採集物只能從左右兩側採，擺的時候兩邊不能都堵住。
 - 治療、再生藥水需要 `useable:true`，跟食物一樣。
+- 2026-12-28：治療藥水已經先做了，id 是 `small_heal_potion`（馬克宏賣），實作時沿用，不要再加 `potion-heal`。
 
 ### 4.1 現有道具改價格
 

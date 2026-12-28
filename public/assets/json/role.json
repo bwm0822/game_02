@@ -552,6 +552,10 @@
           {
             "id": "helmet_01",
             "count": 1
+          },
+          {
+            "id": "small_heal_potion",
+            "count": 5
           }
         ]
       }

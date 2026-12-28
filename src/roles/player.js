@@ -162,6 +162,17 @@ export class Player extends Role
 
     isInteractive() {return true;}
 
+    // 戰鬥中用道具花一回合，還沒輪到自己不能用
+    use(ent)
+    {
+        if(GS.mode!==GM.MODE.COMBAT) {super.use(ent); return;}
+        if(!this._resolve || this.sta===GM.ST.ACTION) {return;}
+        this.aimCancel?.();
+        super.use(ent);
+        this._refresh();
+        this._resume();
+    }
+
     async useAbility(target, id, pt)
     {
         if(await this.useAb?.(target, id, pt))

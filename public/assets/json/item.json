@@ -1920,6 +1920,25 @@
     "lab": "水壺",
     "des": "可以裝水"
   },
+  "small_heal_potion": {
+    "cat": "CAT_ITEM",
+    "icon": "icons:144",
+    "gold": 10,
+    "cps": 5,
+    "effects": [
+      {
+        "scope": "self",
+        "key": "hp",
+        "a": 20
+      }
+    ],
+    "useable": true,
+    "drop": {
+      "scale": 0.5
+    },
+    "lab": "小治療藥水",
+    "des": "喝下去馬上恢復生命"
+  },
   "key_0000": {
     "cat": "CAT_ITEM",
     "icon": "🔑",

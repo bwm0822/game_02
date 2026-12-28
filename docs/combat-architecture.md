@@ -76,6 +76,15 @@ if(Math.random() < luckRate(攻擊方.cri, 攻擊方.luk)) damage *= 攻擊方.c
 
 玩家造成的效果帶 `by:'player'`（跟著存檔）：被持續傷害弄死時，`ONDEAD` 的攻擊者＝最後讓牠中這個效果的人，討伐委託跟經驗才算得到。給自己的效果先放 `_tmp`，回合結束才加入；一招打多個目標時每次命中都會累加進去。
 
+## 2b. 飢渴與回血（2026-12-28，`com_stats.js`，只有 `role.json` 寫 `survival` 的角色＝玩家）
+
+- 每回合飢餓 +0.05%、口渴 +0.25%。兩個都低於 70%、不在戰鬥中：每 5 回合生命 +1（`_naturalRegen()`，常數在檔案開頭）
+- 到 100% 每回合各扣 1，會死（`_starve()`）。不走 `_takeDamage()`，不發 `DAMAGE`，所以不會每回合打斷持續動作；只有剛到 100% 那一下中斷。70%、100% 各顯示一次訊息，`root.starving`＝有一個到 100%
+- 這兩件事在 `_turnStart()` 的 `await` 之前做：一般模式不等 `TURNSTART`
+- 睡覺 `passTime()` 每分鐘算一次，飢渴 1/4、回血速度相同；到 100% 由 `Sleep` 叫醒，睡著時不扣血
+- 食物不回血；`small_heal_potion` 效果 `{key:"hp", a:20}`。戰鬥中 `Player.use()` 花一回合，還沒輪到自己時不能用；換裝備不算
+- 測試 `scripts/test/survival.mjs`
+
 ## 3. 攻擊流程
 
 ### 3.1 玩家點擊

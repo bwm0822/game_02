@@ -1,5 +1,5 @@
 import Com from './com.js'
-import {GM} from '../core/setting.js';
+import {GM,GS} from '../core/setting.js';
 import DB from '../data/db.js';
 import {T,dlog} from '../core/debug.js'
 import Utility from '../core/utility.js';
@@ -7,6 +7,9 @@ import {innate, luckRate} from '../core/level.js';
 const _tag = 'stats';
 
 const SLEEP_RATE = 0.25;    // 睡覺時飢餓口渴增加的速度(醒著＝1)
+const REGEN_TURNS = 5;      // 自然回血：每幾回合 +1
+const HUNGRY = 70;          // 飢餓、口渴都低於這個%才會自然回血
+const STARVE = 100;         // 到這個%每回合扣血(飢餓、口渴各 1)
 
 
 function _baseHPMAX(base) {return Math.round((base[GM.CON] || 0) * 10);}     // HPMAX = CON x 10
@@ -196,6 +199,7 @@ export class COM_Stats extends Com
         this._actives = [];     // 作用中的 effects
         this._tmp = [];         // 這回合給自己的效果，TURNEND 才加入(一招打多個目標會分好幾次加)
         this._dirty = true;     // 標記屬性需要重算
+        this._regen = 0;        // 自然回血累積的回合數
     }
 
     get tag() { return _tag; }
@@ -429,11 +433,44 @@ export class COM_Stats extends Com
     _updateStates(n=1)
     {
         const{bb}=this.ctx;
-        if(bb.meta.survival)
-        {
-            this._states[GM.HUNGER]=Math.min(this._states[GM.HUNGER]+0.05*n,100);
-            this._states[GM.THIRST]=Math.min(this._states[GM.THIRST]+0.25*n,100);
-        }
+        if(!bb.meta.survival || this._states[GM.HP]<=0) {return;}
+        this._addSurvival(GM.HUNGER, 0.05*n);
+        this._addSurvival(GM.THIRST, 0.25*n);
+        this._naturalRegen();
+    }
+
+    // 跨過 HUNGRY、STARVE 時各提醒一次；到 STARVE 那一下中斷持續動作
+    _addSurvival(key, n)
+    {
+        const {root,send} = this.ctx;
+        const old = this._states[key], now = Math.min(old+n, STARVE);
+        this._states[key] = now;
+        if(old<STARVE && now>=STARVE) {send('msg', `_${key}_full`.lab()); root.stopBusy?.('hurt');}
+        else if(old<HUNGRY && now>=HUNGRY) {send('msg', `_${key}_warn`.lab());}
+    }
+
+    // 每回合一次(睡覺＝每分鐘)：戰鬥外、不餓不渴才累積
+    _naturalRegen()
+    {
+        const s = this._states;
+        if(GS.mode===GM.MODE.COMBAT || s[GM.HUNGER]>=HUNGRY || s[GM.THIRST]>=HUNGRY || s[GM.HP]>=this._total[GM.HPMAX]) {this._regen = 0; return;}
+        if(++this._regen<REGEN_TURNS) {return;}
+        this._regen = 0;
+        s[GM.HP] = Math.min(this._total[GM.HPMAX], s[GM.HP]+1);
+    }
+
+    _starving() {return this._states[GM.HUNGER]>=STARVE || this._states[GM.THIRST]>=STARVE;}
+
+    // 不走 _takeDamage()：那會每回合打斷持續動作，餓的時候就不能煮東西吃了
+    _starve()
+    {
+        const {root,bb,emit} = this.ctx, s = this._states;
+        if(!bb.meta.survival || s[GM.HP]<=0) {return;}
+        const n = [GM.HUNGER,GM.THIRST].filter(k=>s[k]>=STARVE).length;
+        if(!n) {return;}
+        s[GM.HP] = Math.max(0, s[GM.HP]-n);
+        if(!root.isBusy) {root.popup?.(-n, '#f00', '#fff');}
+        if(s[GM.HP]<=0) {root.stopBusy?.('hurt'); emit(GM.EVT.ONDEAD);}
     }
 
     // 這一跳(DOT/HOT)的量
@@ -444,7 +481,7 @@ export class COM_Stats extends Com
         return amount * (1 - (this._total.resists?.[`${eff.elm}_res`] || 0));
     }
 
-    // 睡覺快轉 minutes 分鐘：狀態照回合數一次算完(扣血至少留 1)，飢餓口渴照 SLEEP_RATE；不跳數字、不播動畫
+    // 睡覺快轉 minutes 分鐘：狀態照回合數一次算完(扣血至少留 1)，飢餓口渴照 SLEEP_RATE、不餓不渴照常自然回血；不跳數字、不播動畫
     _passTime(minutes)
     {
         const {root,emit} = this.ctx;
@@ -462,7 +499,7 @@ export class COM_Stats extends Com
             return false;
         });
         this._setDirty();
-        this._updateStates(minutes * SLEEP_RATE);
+        for(let i=0; i<minutes; i++) {this._updateStates(SLEEP_RATE);}
         emit(GM.EVT.PASSTIME, minutes);
     }
 
@@ -470,8 +507,10 @@ export class COM_Stats extends Com
     {
         const{bb}=this.ctx;
         dlog(T.NORMAL,bb.id)('turnStart');
-        await this._processEffs_TurnStart();
-        this._updateStates();   
+        this._updateStates();       // 要在 await 之前：一般模式的回合不等 TURNSTART
+        this._starve();
+        if(this._states[GM.HP]<=0) {return;}
+        await this._processEffs_TurnStart();   
     }
 
     _turnEnd()
@@ -571,6 +610,7 @@ export class COM_Stats extends Com
         root.heal = this._heal.bind(this);
         root.clearEffs = this._clearEffs.bind(this);
         root.passTime = this._passTime.bind(this);
+        this.addRt('starving', {get:this._starving.bind(this)});
         root.setDirty = this._setDirty.bind(this);
         root.equippedWeaponSub = () => equippedWeaponSub(this.ctx.bb.equips);
 

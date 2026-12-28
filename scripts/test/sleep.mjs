@@ -57,7 +57,7 @@ run('sleep', async t => {
     // ── 睡 2 小時 ──
     const a = await t.eval(async d => {
         const p = d.GM.player, s = p.total.states, bed = d.objs().find(o => o.usage === 'bed');
-        s.hunger = 0; s.thirst = 0; s.hp = 50;
+        s.hunger = 0; s.thirst = 0; s.hp = 20;
         const ab = p.abilities; ab.__t = {remain: 30}; ab.__u = {remain: 200};
         p.actives.push({id: 'x1', type: 'dot', a: -2, remaining: 5}, {id: 'x2', type: 'buff', key: 'atk', a: 1, remaining: 500}, {id: 'x3', type: 'buff', key: 'atk', a: 1, remaining: 60});
         const t0 = d.TimeSystem.toTotalMinutes(d.TimeSystem.time);
@@ -81,15 +81,15 @@ run('sleep', async t => {
         return out;
     }, a.t0);
     t.eq('睡 2 小時＝剛好 120 分、自動下床', J([b.dt, b.sta, b.free]), J([120, 'idle', true]));
-    t.eq('飢餓口渴＝醒著的 1/4、不回血（只有中毒扣掉剩下 5 回合）', J([b.hunger, b.thirst, b.hp]), J([1.5, 7.5, 40]));
+    t.eq('飢餓口渴＝醒著的 1/4；中毒扣掉剩下 5 回合（10）、每 5 分鐘回 1（24）', J([b.hunger, b.thirst, b.hp]), J([1.5, 7.5, 34]));
     t.eq('冷卻、增益照分鐘扣', J([b.cd, b.eff]), J([[0, 80], 'x2:380']));
     t.check('醒來自動存檔（時間、床邊的位置）', b.saved, '');
 
     const dot = await t.eval(d => {
         const p = d.GM.player, s = p.total.states;
-        s.hp = 3; p.actives.push({id: 'x', type: 'dot', a: -2, remaining: 50});
+        s.hp = 3; s.hunger = 80; p.actives.push({id: 'x', type: 'dot', a: -2, remaining: 50});
         p.passTime(10); p.passTime(10);
-        const hp = s.hp; p.actives.length = 0; s.hp = p.total.hpMax;
+        const hp = s.hp; p.actives.length = 0; s.hp = p.total.hpMax; s.hunger = 0;
         return hp;
     });
     t.eq('中毒睡覺至少留 1 點生命', dot, 1);

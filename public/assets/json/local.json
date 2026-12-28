@@ -924,6 +924,26 @@
     "lab": "{#who} {#pct}% 口渴",
     "grp": "msg"
   },
+  "_hunger_warn": {
+    "lab": "肚子餓了，不吃東西就不會自然回血",
+    "grp": "msg"
+  },
+  "_thirst_warn": {
+    "lab": "口渴了，不喝水就不會自然回血",
+    "grp": "msg"
+  },
+  "_hunger_full": {
+    "lab": "餓到受不了，生命開始流失！",
+    "grp": "msg"
+  },
+  "_thirst_full": {
+    "lab": "渴到受不了，生命開始流失！",
+    "grp": "msg"
+  },
+  "_sleep_starving": {
+    "lab": "又餓又渴的時候睡不著，先吃點喝點",
+    "grp": "msg"
+  },
   "_steal_ok": {
     "lab": "{#who} 成功偷竊 {#item}",
     "grp": "msg"

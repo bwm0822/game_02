@@ -1982,6 +1982,16 @@
       "r": "mt"
     }
   },
+  "item.small_heal_potion": {
+    "小治療藥水": {
+      "t": "Small Healing Potion",
+      "r": "mt"
+    },
+    "喝下去馬上恢復生命": {
+      "t": "Restores health at once",
+      "r": "mt"
+    }
+  },
   "item.key_0000": {
     "鑰匙": {
       "t": "Key",
@@ -5319,6 +5329,36 @@
   "ui.sleep_wake": {
     "點一下畫面提早醒來": {
       "t": "Click to wake up early",
+      "r": "mt"
+    }
+  },
+  "ui._hunger_warn": {
+    "肚子餓了，不吃東西就不會自然回血": {
+      "t": "You're hungry. You won't recover health until you eat",
+      "r": "mt"
+    }
+  },
+  "ui._thirst_warn": {
+    "口渴了，不喝水就不會自然回血": {
+      "t": "You're thirsty. You won't recover health until you drink",
+      "r": "mt"
+    }
+  },
+  "ui._hunger_full": {
+    "餓到受不了，生命開始流失！": {
+      "t": "You're starving and losing health!",
+      "r": "mt"
+    }
+  },
+  "ui._thirst_full": {
+    "渴到受不了，生命開始流失！": {
+      "t": "You're parched and losing health!",
+      "r": "mt"
+    }
+  },
+  "ui._sleep_starving": {
+    "又餓又渴的時候睡不著，先吃點喝點": {
+      "t": "You can't sleep like this. Eat or drink something first",
       "r": "mt"
     }
   },

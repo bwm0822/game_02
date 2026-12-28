@@ -23,12 +23,12 @@ export default class Sleep
 
     static _msg(text) {Ui.get(UI.TAG.MESSAGE).push(text);}
 
-    // 戰鬥中、有敵人察覺＝不能睡
+    // 戰鬥中、有敵人察覺、餓到或渴到 100%＝不能睡
     static _blocked()
     {
-        if(!GM.player.threatened()) {return false;}
-        this._msg('_sleep_threat'.lab());
-        return true;
+        const why = GM.player.threatened() ? '_sleep_threat' : GM.player.starving ? '_sleep_starving' : null;
+        if(why) {this._msg(why.lab());}
+        return !!why;
     }
 
     static open(bed)
@@ -64,6 +64,7 @@ export default class Sleep
                 const dt = Math.min(STEP, until - _now());
                 await TimeSystem.inc(dt);
                 p.passTime(dt);
+                if(p.starving) {break;}     // 餓醒、渴醒，不會在睡夢中死掉
                 owner = key && ScheduleManager.restingAt(key);
                 await Utility.delay(ms);
             }

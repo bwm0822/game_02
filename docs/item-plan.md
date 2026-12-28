@@ -252,7 +252,7 @@ id：`small_heal_potion`。沒有 MP（技能用冷卻），所以沒有回魔�
 | 肉類 | 生肉 `raw_meat` → 烤肉 `roast_meat` | 熟食 STR +1（20 回合） |
 | | 生魚 `raw_fish` → 鹽烤魚 `salt_fish` | 熟食 DEX +1（20 回合） |
 | 採集 | 蘋果 `apple`、葡萄 `grapes`、蘑菇 `mushroom`、莓果 `berry` | 直接吃、不能煮，解飢餓少 |
-| 料理 | 蘑菇湯 `mushroom_soup`、燉肉 `stew`、麵包 `bread` | 解飢餓多，回 HP＋小增益，要鍋子 |
+| 料理 | 蘑菇湯 `mushroom_soup`、燉肉 `stew`、麵包 `bread` | 解飢餓多＋小增益，要鍋子（食物都不回血，見 [combat-plan.md](combat-plan.md) §2.4） |
 | 飲料 | 水 `water`、果汁 `juice`、麥酒 `ale` | 解口渴；麥酒 ATK +、ACC -（喝醉） |
 
 生食解飢餓少，**生肉有機率中毒**；熟食／料理有短暫增益，鼓勵烹飪。
