@@ -2,7 +2,7 @@ import Com from './com.js'
 import DB from '../data/db.js'
 import {GM} from '../core/setting.js'
 import Utility from '../core/utility.js'
-import {computeHealing} from '../core/combat.js'
+import {computeHealing, hitRate} from '../core/combat.js'
 import HazardZone from '../items/hazardzone.js'
 import {bodyTiles} from '../data/navgrid.js'
 const _tag = 'ability';
@@ -614,6 +614,16 @@ export class COM_Ability extends Com
         return null;
     }
 
+    // 選取中的單體技能對 ent 的命中率；範圍類技能、打不到＝null
+    _hitRateOf(ent)
+    {
+        const {root} = this.ctx, ability = this._ability;
+        if(ability?.tag!==GM.ATK || !ent?.isAlive || !ent.calcStats || ent===root) {return null;}
+        const scope = ability.scope ?? GM.SINGLE;
+        const ok = scope===GM.SINGLE ? this._bodyInRange(ent) : scope===GM.DASH && !!this._dashLanding(ent);
+        return ok ? hitRate(root, ent, ability) : null;
+    }
+
     _groupTargets()
     {
         const {w,h} = this._resolveSize(this._ability);
@@ -739,6 +749,7 @@ export class COM_Ability extends Com
         root.isInRange = this._isInRange.bind(this);
         root.previewArea = this._previewArea.bind(this);
         root.isSelAreaLike = () => this._ability && this._isAreaLike(this._ability);   // 目前選取的技能是不是 AREA/SUMMON 這種靠 previewArea 顯示範圍的技能
+        root.abHitRate = this._hitRateOf.bind(this);
         // 內部使用
         root.useAb = this._use.bind(this);
         root.queryAb = (tag)=>this._query(tag);

@@ -222,6 +222,28 @@ export class COM_Stats extends Com
     _setDirty() {this._dirty = true;}
 
 
+    // 只算不存：不動快取、目前生命(hover 顯示命中率用)
+    _calcStats({attacker, stage, skill}={})
+    {
+        const {bb} = this.ctx;
+
+        // 取得裝備基本屬性，如:攻擊、防禦、攻擊類型、距離...等
+        const meta = _metaOfEquips(bb.equips);
+
+        // 1) 淺層拷貝 [基礎屬性]
+        const base = {...this.baseStats};
+        for(const [k, v] of Object.entries(bb.alloc ?? {})) {base[k] += v;}     // 升級配的點(com_exp.js)
+
+        // 2) 計算 [裝備/技能] mods
+        const mods = _getMods(bb, attacker, skill, stage);
+
+        // 3) 取得 [裝備/技能] effs
+        const effs = _getEffs(bb, skill);
+
+        // 4) 取得 stats
+        return _getStats(base, mods, meta, effs, equippedWeaponSub(bb.equips));
+    }
+
     _getTotalStats({attacker, stage, skill}={})
     {
         // stage: attack/hit
@@ -234,32 +256,18 @@ export class COM_Stats extends Com
         this._dirty = false; 
 
         const {bb} = this.ctx;
-        
-        // 取得裝備基本屬性，如:攻擊、防禦、攻擊類型、距離...等
-        const meta = _metaOfEquips(bb.equips);
 
-        // 1) 淺層拷貝 [基礎屬性]
-        const base = {...this.baseStats};
-        for(const [k, v] of Object.entries(bb.alloc ?? {})) {base[k] += v;}     // 升級配的點(com_exp.js)
-
-        // 2) 計算 [裝備/技能] mods
         dlog(T.NORMAL,bb.id)('stage:', stage,'attacker:', attacker);
-        const mods = _getMods(bb, attacker, skill, stage);
+        const stats = this._calcStats({attacker, stage, skill});
 
-        // 3) 取得 [裝備/技能] effs
-        const effs = _getEffs(bb, skill, stage);
-
-        // 6) 取得 stats
-        const stats = _getStats(base, mods, meta, effs, equippedWeaponSub(bb.equips));
-
-        // 10) 最後合併狀態，並確保當前生命值不超過最大值
+        // 最後合併狀態，並確保當前生命值不超過最大值
         this._states[GM.HP] = Math.min(stats[GM.HPMAX], this._states[GM.HP]);
         stats.states = this._states;
         
-        // 11) 儲存 stats
+        // 儲存 stats
         this._total = stats;
 
-        dlog(T.NORMAL,bb.id)(mods, effs, stats);
+        dlog(T.NORMAL,bb.id)(stats);
         
         return stats;
     }
@@ -620,6 +628,7 @@ export class COM_Stats extends Com
         root.addEffs = this._addEffs.bind(this);
         root.takeDamage = this._takeDamage.bind(this);
         root.getTotalStats = this._getTotalStats.bind(this);
+        root.calcStats = this._calcStats.bind(this);
         root.eat = this._eat.bind(this);
         root.drink = this._drink.bind(this);
         root.heal = this._heal.bind(this);

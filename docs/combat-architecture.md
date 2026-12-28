@@ -7,7 +7,7 @@
 `computeDamage(attacker, defender, skill)` 是唯一的傷害計算入口（普攻時 `skill` 是 `undefined`，見 §6 武器攻擊 vs 施法）：
 
 ```js
-// 1. 命中/閃避判定（_checkHit）
+// 1. 命中/閃避判定（_hitChance 算、_checkHit 擲骰）
 acc = luckRate(攻擊方.acc + (skill.dat?.self?.hit ?? 0), 攻擊方.luk)     // 不封頂
 eva = luckRate(防禦方.eva + (skill.dat?.target?.dodge ?? 0), 防禦方.luk)
 rnd = Math.random()
@@ -37,6 +37,8 @@ if(Math.random() < luckRate(攻擊方.cri, 攻擊方.luk)) damage *= 攻擊方.c
 `computeHealing(caster, skill)` 是治療版本，簡單很多：`amount = caster[skill.src ?? 'int'] * (skill.pow ?? 1) + (skill.flat ?? 0)`，沒有隨機浮動、沒有抗性。
 
 檔案裡 91~178 行是一段舊版 `_calculateDamage` 的註解草稿，已經被取代，不用理它。
+
+**命中率顯示**（2026-12-28）：`hitRate(attacker, defender, skill)` 跟 `_checkHit` 共用 `_hitChance()`，只算不擲骰，屬性走 `root.calcStats()`（同 `getTotalStats` 但不動快取），UI 要預估數字一律用它。`GameScene._refreshHitRate()` 每幀更新游標上方的白字「85%」（無條件捨去）：攻擊游標＝普攻（射程外照樣顯示，木樁也有），選了單體技能（SINGLE／DASH）而且打得到＝那個技能（`root.abHitRate(ent)`），範圍類技能、左鍵不是攻擊的角色不顯示。測試 `scripts/test/hitrate.mjs`。
 
 ## 1b. 等級、五圍、經驗、幸運（`src/core/level.js`，純函式，2026-12-28）
 

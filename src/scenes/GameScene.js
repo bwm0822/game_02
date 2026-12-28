@@ -20,6 +20,7 @@ import Guild from '../systems/guild.js'
 import Inn from '../systems/inn.js'
 import Sleep from '../systems/sleep.js'
 import Battle from '../systems/battle.js'
+import {hitRate} from '../core/combat.js'
 import {Player} from '../roles/player.js'
 import Fixture from '../items/fixture.js'
 import Utility from '../core/utility.js'
@@ -56,6 +57,7 @@ export class GameScene extends Scene
     {
         this.cameraMove();
         this._refreshCursor();
+        this._refreshHitRate();
         this.occlusion?.update(delta);
     }
 
@@ -165,6 +167,17 @@ export class GameScene extends Scene
             this._lastAct = act;
             UiCursor.set(act);
         }
+    }
+
+    // 攻擊游標、單體技能的準星上方顯示命中率；其他游標(偷竊機率…)的字不碰
+    _refreshHitRate()
+    {
+        const key = UiCursor.key, ent = this._ent, p = GM.player;
+        if((key!==GM.ATTACK && key!=='aim') || Ui.mode!==UI.MODE.NORMAL) {return;}
+        let rate = null;
+        if(key==='aim') {if(p?.sta===GM.ST.ABILITY) {rate = p.abHitRate?.(ent) ?? null;}}
+        else if(!this._aiming() && p?.calcStats && ent?.calcStats && ent.act===GM.ATTACK) {rate = hitRate(p, ent);}
+        UiCursor.text(rate===null ? '' : `${Math.floor(rate*100 + 1e-6)}%`);    // 1e-6：0.29*100＝28.999…
     }
 
     // 選了技能或在拋竿瞄準：游標由瞄準自己管

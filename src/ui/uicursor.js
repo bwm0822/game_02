@@ -77,6 +77,7 @@ export default class UiCursor extends Phaser.GameObjects.Container
 
     setText(text)
     {
+        this._str = text;
         text=`[stroke=#000]${text}[/stroke]`;
         if(!this._text)
         {
@@ -117,15 +118,20 @@ export default class UiCursor extends Phaser.GameObjects.Container
     set(key='none',text='')
     {
         if(Ui.mode===UI.MODE.FILL||Ui.mode===UI.MODE.PLACE||Ui.mode===UI.MODE.SOW){return;}
+        this._key = key;
         this._pic?.setVisible(true);
         this.setIcon(key);
         this.setText(text);
     }
 
-    hide() {this._pic?.setVisible(false);}
+    hide() {this._key = null; this._pic?.setVisible(false); this._setStr('');}
+
+    // 只換字、不動圖示；一樣就不重畫(每幀會呼叫)
+    _setStr(text) {if(text!==this._str) {this.setText(text);}}
 
     show(key='none')
     {
+        this._key = key;
         this._pic?.setVisible(true);
         this.setIcon(key);
     }
@@ -139,6 +145,10 @@ export default class UiCursor extends Phaser.GameObjects.Container
     {
         if(this.instance) {this.instance.set(key,text);}
     }
+
+    static get key() {return this.instance?._key;}
+
+    static text(text) {this.instance?._setStr(text);}
 
     static hide() {this.instance?.hide();}
 

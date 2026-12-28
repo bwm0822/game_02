@@ -8,13 +8,28 @@ import {luckRate} from './level.js'
 // 傷害型別：'phys' | 'fire' | 'ice' | 'poison' ...
 // skill = { power:1.0, element:'phys', kind:'melee'|'ranged'|'magic', flat?:0, ignoreDef?:0 }
 
-function _checkHit(aStats, dStats, skill)
-{   
+function _hitChance(aStats, dStats, skill)
+{
     let acc = luckRate(aStats[GM.ACC] + (skill?.dat?.self?.hit??0), aStats[GM.LUK], Infinity); 
     let eva = luckRate(dStats[GM.EVA] + (skill?.dat?.target?.dodge??0), dStats[GM.LUK]);
-    let rnd = Math.random();
-    if(rnd >= Math.min(0.99, acc)) {return {amount:0, type:GM.MISS};} // acc封頂99%，永遠留1%失誤空間；acc-eva不封頂，命中加成仍能蓋過閃避
-    else if(rnd >= (acc-eva)) {return {amount:0, type:GM.EVA};}
+    return {miss:Math.min(0.99, acc), eva:acc-eva};   // acc封頂99%，永遠留1%失誤空間；acc-eva不封頂，命中加成仍能蓋過閃避
+}
+
+function _checkHit(aStats, dStats, skill)
+{
+    const {miss, eva} = _hitChance(aStats, dStats, skill);
+    const rnd = Math.random();
+    if(rnd >= miss) {return {amount:0, type:GM.MISS};}
+    else if(rnd >= eva) {return {amount:0, type:GM.EVA};}
+}
+
+// 命中率 0～0.99(游標顯示用)：只算不擲骰，用 calcStats 不動雙方的屬性快取
+export function hitRate(attacker, defender, skill)
+{
+    const aStats = attacker.calcStats({stage:'atk', skill});
+    const dStats = defender.calcStats({attacker:aStats});
+    const {miss, eva} = _hitChance(aStats, dStats, skill);
+    return Math.max(0, Math.min(miss, eva));
 }
 
 export function computeDamage(attacker, defender, skill)
