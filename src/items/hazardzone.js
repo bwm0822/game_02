@@ -56,7 +56,7 @@ export default class HazardZone extends GameObject
             if(!hit) {return;}
             const [ox,oy] = hit;
             role.emit(GM.EVT.UNDERATK, this._caster?.id);   // 觸發好感度下降/AI 仇恨判定，跟一般攻擊命中一致
-            role.addEffs?.(this._ability.effects, 'target', 'hit');
+            role.addEffs?.(this._ability.effects, 'target', 'hit', {by:this._caster});
             this.playTick(ox, oy);
         });
 

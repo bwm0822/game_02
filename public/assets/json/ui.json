@@ -244,6 +244,19 @@
           "bg": "BORDER"
         },
         {
+          "type": "panel",
+          "id": "growth",
+          "space": "LRTBI_5",
+          "expand": true,
+          "children": [
+            {"type": "text", "id": "pts", "color": "#ffff00"},
+            {"type": "spacer"},
+            {"type": "button", "id": "ptCancel", "icon": "❌", "click": "onPtCancel"},
+            {"type": "button", "id": "ptOk", "icon": "✔️", "click": "onPtOk"},
+            {"type": "button", "id": "respec", "lab": "respec", "click": "onRespec"}
+          ]
+        },
+        {
           "type": "tabs",
           "id": "tabs",
           "tabs": [{"text": "🎴", "name": "stats"}, {"text": "❤️", "name": "states"}],

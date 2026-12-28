@@ -93,6 +93,7 @@ function _run(cmd, ctx)
     {
         const [, name, val, sign, n] = m;
         if(name === 'gold') {GM.player.reward([{type:'gold', count:(sign==='-'?-1:1)*Number(n ?? val)}]); return;}
+        if(name === 'exp') {GM.player.gainExp?.(Number(n)); return;}
         if(sign) {Quality.add(Quality.resolve(name, ctx.npc), (sign==='-'?-1:1)*Number(n));}
         else {_set(name, _literal(val), ctx);}
         return;

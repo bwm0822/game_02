@@ -43,7 +43,9 @@ export const FIELDS = {
     survival: {label: '會餓會渴', type: 'bool'},
     animal: {label: '動物（不開門）', type: 'bool'},
     type: {label: '建成（Tiled）', type: 'enum', options: ['', 'dummy'], names: {'': 'NPC（預設）', dummy: '練習木樁'}},
-    attrs: {label: '天生屬性', type: 'obj', fields: Object.fromEntries(STATS.map(k => [k, {label: k, type: 'num'}]))},
+    level: {label: '等級', type: 'int'},
+    ratio: {label: '五圍比例', type: 'obj', fields: Object.fromEntries(STATS.slice(0, 5).map(k => [k, {label: k, type: 'num'}]))},
+    attrs: {label: '天生屬性（直接蓋掉公式）', type: 'obj', fields: Object.fromEntries(STATS.map(k => [k, {label: k, type: 'num'}]))},
     abilities: {label: '技能', type: 'tags'},
     meat: {label: '掉落肉', type: 'itemref'},
     skin: {label: '掉落皮', type: 'itemref'},
@@ -72,19 +74,19 @@ export const REQUIRED = [];
 
 export const SECTIONS = [
     {title: '基本', keys: ['kind', 'grp','lab', 'des', 'icon', 'job', 'gold', 'style', 'trade', 'unique', 'survival', 'animal', 'type']},
-    {title: '戰鬥', keys: ['attrs', 'abilities', 'meat', 'skin', 'fall']},
+    {title: '戰鬥', keys: ['level', 'ratio', 'attrs', 'abilities', 'meat', 'skin', 'fall']},
     {title: '外觀', keys: ['faceR', 'sex', 'grid', 'zone', 'body', 'head', 'hair', 'hat', 'handF', 'handB', 'cloth', 'shoes', 'corpse']},
     {title: '物品', keys: ['inv']},
     {title: '作息', keys: ['schedule']},
 ];
 
 const BASE = ['kind', 'grp', 'lab', 'des', 'icon', 'faceR', 'grid', 'zone', 'body'];
-const FIGHTER = ['job', 'gold', 'style', 'attrs', 'inv'];
+const FIGHTER = ['job', 'gold', 'style', 'level', 'ratio', 'inv'];
 export const KIND_FIELDS = {
     player: ['sex', 'job', 'gold', 'survival', 'inv', 'handF', 'handB', 'head', 'hair'],
     npc: ['sex', 'job', 'gold', 'style', 'trade', 'unique', 'inv', 'schedule'],
     rogue: ['sex', ...FIGHTER], monster: FIGHTER, boss: FIGHTER,
-    animal: ['style', 'animal', 'attrs', 'meat', 'skin', 'fall'],
+    animal: ['style', 'animal', 'level', 'ratio', 'meat', 'skin', 'fall'],
 };
 
 // 表單要顯示的欄位：基本＋這個 kind 建議的＋已經有值的已知欄位
@@ -136,8 +138,9 @@ export const depthOf = (k, equip) => (HANDHELD.includes(k) ? WEAPON_DEPTH[handOf
 export const CAT = {HELMET: 'CAT_HELMET', CHESTPLATE: 'CAT_CHESTPLATE', BOOTS: 'CAT_BOOTS', GLOVES: 'CAT_GLOVES', WEAPON: 'CAT_WEAPON', EQUIP: 'CAT_EQUIP', ITEM: 'CAT_ITEM'};
 
 // ---------- 總覽表 ----------
-// kind: null＝全部；欄位可以是 attrs.atk 這種路徑；# 開頭是唯讀摘要
-const FIGHT_COLS = ['lab', 'grp', 'icon', 'gold', 'style', 'attrs.hpMax', 'attrs.atk', 'attrs.def', '#equips'];
+// kind: null＝全部；欄位可以是 ratio.str 這種路徑；# 開頭是唯讀摘要
+const LEVEL_COLS = ['level', 'ratio.str', 'ratio.dex', 'ratio.con', 'ratio.int', 'ratio.luk'];
+const FIGHT_COLS = ['lab', 'grp', 'icon', 'gold', 'style', ...LEVEL_COLS, '#equips'];
 export const TABS = [
     {label: '全部', kind: null, cols: ['lab', 'icon', 'kind', 'job', 'gold', 'style']},
     {label: '玩家', kind: 'player', cols: ['lab', 'grp', 'icon', 'job', 'gold', 'survival', '#equips']},
@@ -145,7 +148,7 @@ export const TABS = [
     {label: '作息', kind: 'npc', gantt: true, cols: []},
     {label: '盜賊', kind: 'rogue', cols: FIGHT_COLS},
     {label: '怪物', kind: 'monster', cols: FIGHT_COLS},
-    {label: '動物', kind: 'animal', cols: ['lab', 'grp', 'icon', 'style', 'meat', 'skin', 'fall', 'attrs.hpMax', 'attrs.atk', 'attrs.def']},
+    {label: '動物', kind: 'animal', cols: ['lab', 'grp', 'icon', 'style', 'meat', 'skin', 'fall', ...LEVEL_COLS]},
     {label: '頭目', kind: 'boss', cols: FIGHT_COLS},
 ];
 
@@ -182,7 +185,7 @@ const HUMAN = (sex) => ({...(sex === 'f' && {sex}), faceR: true, grid: box(), zo
                          body: stdBody(sex), handF: 'handF', handB: 'handB'});
 const BEAST = () => ({faceR: false, grid: box(64), zone: box(64),
                       body: 'animals-42', fall: 180});
-const ATTRS = () => ({attrs: {atk: 5, def: 0}});
+const FIGHT = () => ({level: 1, ratio: {str: 5, dex: 5, con: 5, int: 5, luk: 5}});
 
 export function template(kind, sex)
 {
@@ -191,8 +194,8 @@ export function template(kind, sex)
     {
         case 'player': return {kind, lab, gold: 100, survival: true, ...HUMAN(sex), inv: {storage: {capacity: 20}}};
         case 'npc': return {kind, lab, gold: 200, unique: true, ...HUMAN(sex), inv: {storage: {capacity: -1, items: []}}, schedule: []};
-        case 'rogue': return {kind, lab, gold: 200, ...HUMAN(sex), inv: {equips: []}, ...ATTRS()};
-        case 'animal': return {kind, lab, style: 'skittish', animal: true, ...BEAST(), ...ATTRS()};
-        default: return {kind, lab, gold: 200, ...BEAST(), ...ATTRS()};
+        case 'rogue': return {kind, lab, gold: 200, ...HUMAN(sex), inv: {equips: []}, ...FIGHT()};
+        case 'animal': return {kind, lab, style: 'skittish', animal: true, ...BEAST(), ...FIGHT()};
+        default: return {kind, lab, gold: 200, ...BEAST(), ...FIGHT()};
     }
 }

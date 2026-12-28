@@ -22,6 +22,7 @@ import Role from './role.js'
 import Remains from '../items/remains.js'
 import Story from '../systems/story.js'
 import Guild from '../systems/guild.js'
+import {expKill} from '../core/level.js'
 import {T,dlog} from '../core/debug.js'
 
 export class Npc extends Role
@@ -73,6 +74,7 @@ export class Npc extends Role
         this._latency = 5;
         Story.onKill(this.id, this.qid);
         Guild.onKill(this.id, this.qid, attacker);
+        if(attacker && attacker===GM.player) {attacker.gainExp?.(expKill(this.bb.meta));}
         // option
         this._delAct(GM.OBSERVE);
         this._delAct(GM.ATTACK);

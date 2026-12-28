@@ -35,7 +35,7 @@ export default class UiMessage extends UiFrame
 
         this.addMsg(this.queue.at(0));
 
-        setTimeout(()=>{this.process(true);}, delay);
+        setTimeout(()=>{if(this.scene) {this.process(true);}}, delay);     // 打輸重新讀檔時面板已經銷毀
     }
 
     addMsg(msg, {duration=2000}={})

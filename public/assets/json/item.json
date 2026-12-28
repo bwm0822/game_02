@@ -3168,7 +3168,7 @@
     "gold": 30,
     "type": "ranged",
     "range": 5,
-    "atk": 18,
+    "atk": 6,
     "cat_sub": [
       "bow"
     ],
@@ -3196,7 +3196,7 @@
     "gold": 90,
     "type": "ranged",
     "range": 5,
-    "atk": 24,
+    "atk": 12,
     "cat_sub": [
       "bow"
     ],
@@ -3223,7 +3223,7 @@
     "gold": 270,
     "type": "ranged",
     "range": 5,
-    "atk": 30,
+    "atk": 18,
     "cat_sub": [
       "bow"
     ],
@@ -3250,7 +3250,7 @@
     "gold": 750,
     "type": "ranged",
     "range": 5,
-    "atk": 36,
+    "atk": 24,
     "cat_sub": [
       "bow"
     ],
@@ -3277,7 +3277,7 @@
     "gold": 2250,
     "type": "ranged",
     "range": 5,
-    "atk": 42,
+    "atk": 30,
     "cat_sub": [
       "bow"
     ],

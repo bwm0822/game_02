@@ -62,13 +62,13 @@
     "org": "guild", "who": "melanie", "rank": "F", "w": 3, "days": 3,
     "lab": "旅館要鯉魚", "des": "今晚的客人點了烤鯉魚，幫我釣幾條回來吧！",
     "need": {"item": {"fish_carp": 3}},
-    "reward": {"gold": 60, "pts": 10, "favor": 5}
+    "reward": {"gold": 60, "exp": 40, "pts": 10, "favor": 5}
   },
   "parcel_to_karen": {
     "org": "guild", "who": "trump", "rank": "F", "w": 2, "days": 2,
     "lab": "送貨給 karen", "des": "這包鹽是 karen 訂的，幫我送過去。",
     "need": {"deliver": {"to": "karen", "items": {"salt": 2}}},
-    "reward": {"gold": 30, "pts": 5, "favor": 5}
+    "reward": {"gold": 30, "exp": 40, "pts": 5, "favor": 5}
   }
 }
 ```
@@ -86,7 +86,7 @@
 | `need.item` | `{道具:數量}` 交貨（回報時扣） |
 | `need.kill` | `{角色 id 或 @群組:數量}` 接了之後玩家殺的才算 |
 | `need.deliver` | `{to:收件人, items:{道具:數量}}` 跑腿：接的時候給、跟 `to` 對話送達 |
-| `reward` | `gold`、`pts`、`items {id:n}`、`favor`（交貨／討伐給 `who`，跑腿給 `to`）、`do`（額外指令陣列，同劇情 `effects`） |
+| `reward` | `gold`、`exp`（經驗，F／E／D／C＝40／80／150／250）、`pts`、`items {id:n}`、`favor`（交貨／討伐給 `who`，跑腿給 `to`）、`do`（額外指令陣列，同劇情 `effects`） |
 
 檢查 `src/data/requestcheck.js`（org.json＋request.json）＝`node scripts/request.js`（run_all 跑）：組織／rank／道具／角色存在、`if` 能解析、quality 有宣告、需求只能一種。
 

@@ -1,6 +1,7 @@
 import Com from './com.js'
 import {GM} from '../core/setting.js'
 import Utility from '../core/utility.js'
+import {luckRate} from '../core/level.js'
 const _tag = 'stolen';
 
 //--------------------------------------------------
@@ -64,9 +65,8 @@ export class COM_Stolen extends Com
     _stolenRate(ent)
     {
         const dex1=this.root.total.dex;
-        const dex2=this.root.info.target.total.dex;
-        const p=Math.floor(dex2/dex1*50);
-        return p;
+        const {dex:dex2, luk}=this.root.info.target.total;
+        return Math.floor(luckRate(dex2/dex1*50, luk, 95));
     }
 
     _ondead() {this.root._delAct(GM.STEAL);}

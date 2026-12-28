@@ -1,6 +1,7 @@
 import DB from '../data/db.js'
 import {GM} from './setting.js'
 import {playParticle} from './particle.js'
+import {luckRate} from './level.js'
 import AudioManager from '../manager/audio.js'
 
 //--------------------------------------------------
@@ -232,7 +233,7 @@ export class FishWater
         }
         if(e.phase !== 'nibble') {return 'go';}
         if(e.nibbles > 0) {e.nibbles--; this._nibble(f); return 'go';}
-        if(this._roll() >= (DB.item(e.s.id)?.fish?.bite ?? 0.3)) {this._nibble(f); return 'go';}
+        if(this._roll() >= luckRate(DB.item(e.s.id)?.fish?.bite ?? 0.3, f.taker.total?.luk)) {this._nibble(f); return 'go';}
         await this._bite(f);
         return 'done';
     }

@@ -33,6 +33,7 @@ export function rewardText(id)
 {
     const r = DB.request(id), rw = r.reward ?? {}, out = [];
     if(rw.gold) {out.push(`${rw.gold} ${'gold'.lab()}`);}
+    if(rw.exp) {out.push(`${'exp'.lab()} ${rw.exp}`);}
     if(rw.pts) {out.push(`${'board_pts'.lab()} ${rw.pts}`);}
     if(rw.favor) {out.push(`${roleName(r.need.deliver?.to ?? r.who)} ${'board_favor'.lab()} +${rw.favor}`);}
     if(rw.items) {out.push(_items(rw.items));}

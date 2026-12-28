@@ -108,7 +108,7 @@ export default class Guild
 
     static canSubmit(id) {return !!this.progress(id)?.ok;}
 
-    // 回報(櫃台)：交貨型這時才扣東西；給金幣／道具／好感／點數＋do 指令；回傳 {ups:升到的等級[]}，做不到回傳原因(local key)
+    // 回報(櫃台)：交貨型這時才扣東西；給金幣／道具／好感／點數／經驗＋do 指令；回傳 {ups:升到的等級[]}，做不到回傳原因(local key)
     static submit(id)
     {
         const r = DB.request(id);
@@ -126,6 +126,7 @@ export default class Guild
             const who = r.need.deliver?.to ?? r.who;
             Quality.set(`${who}.favor`, Math.min(100, Number(Quality.get(`${who}.favor`)) + rw.favor));
         }
+        GM.player.gainExp?.(rw.exp);
         exec(rw.do);
         return {ups: rw.pts ? Org.addPts(r.org, rw.pts) : []};
     }

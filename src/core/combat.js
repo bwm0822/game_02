@@ -1,5 +1,6 @@
 import {GM, RESIST_MAP} from './setting.js'
 import {T,dlog} from '../core/debug.js'
+import {luckRate} from './level.js'
 
 // export { computeDamage };
 
@@ -9,8 +10,8 @@ import {T,dlog} from '../core/debug.js'
 
 function _checkHit(aStats, dStats, skill)
 {   
-    let acc = aStats[GM.ACC] + (skill?.dat?.self?.hit??0); 
-    let eva = dStats[GM.EVA] + (skill?.dat?.target?.dodge??0);
+    let acc = luckRate(aStats[GM.ACC] + (skill?.dat?.self?.hit??0), aStats[GM.LUK], Infinity); 
+    let eva = luckRate(dStats[GM.EVA] + (skill?.dat?.target?.dodge??0), dStats[GM.LUK]);
     let rnd = Math.random();
     if(rnd >= Math.min(0.99, acc)) {return {amount:0, type:GM.MISS};} // acc封頂99%，永遠留1%失誤空間；acc-eva不封頂，命中加成仍能蓋過閃避
     else if(rnd >= (acc-eva)) {return {amount:0, type:GM.EVA};}
@@ -29,7 +30,7 @@ export function computeDamage(attacker, defender, skill)
     if(ret) {return ret;}
 
     // 計算 effs
-    defender.addEffs(aStats.effs, 'target', 'hit');
+    defender.addEffs(aStats.effs, 'target', 'hit', {by:attacker});
 
     // 計算傷害：技能可能同時包含多種屬性的傷害成分(hits)，每個成分各自算基礎傷害/防禦/抗性後加總，
     // 再對「總傷害」套用一次暴擊/浮動談差(不分屬性各自判定，符合單一攻擊的直覺)
@@ -61,7 +62,7 @@ export function computeDamage(attacker, defender, skill)
     }
 
     // 5. 計算暴擊
-    if (Math.random() < aStats[GM.CRI])
+    if (Math.random() < luckRate(aStats[GM.CRI], aStats[GM.LUK]))
     {
         damage *= aStats[GM.CRD];
         dlog(T.COMBAT)(`💥 ${attacker.name} 暴擊！`);
@@ -72,7 +73,7 @@ export function computeDamage(attacker, defender, skill)
     damage *= 0.95 + Math.random() * 0.1;
     damage = Math.round(Math.max(1, damage))
 
-    attacker.addEffs(aStats.effs, 'self', 'hit', {dmg:damage});
+    attacker.addEffs(aStats.effs, 'self', 'hit', {by:attacker, dmg:damage});
 
     return {amount:-damage, type:type, attacker:attacker};
 
@@ -84,7 +85,7 @@ export function computeHealing(caster, skill)
     dlog(T.COMBAT)(stats);
 
     // 計算 effs
-    caster.addEffs(stats.effs, 'self', 'cast');
+    caster.addEffs(stats.effs, 'self', 'cast', {by:caster});
 
     // 計算治療量
     let base = stats[skill?.src??GM.INT] || 0;  // 基本治療

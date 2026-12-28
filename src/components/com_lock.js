@@ -1,6 +1,7 @@
 import Com from './com.js'
 import {GM} from '../core/setting.js'
 import Utility from '../core/utility.js'
+import {luckRate} from '../core/level.js'
 import UiConfirm from '../ui/uiconfirm.js'
 const _tag = 'lock';
 
@@ -76,12 +77,12 @@ export class COM_Lock extends Com
         send('msg', '_lock_unlocked'.lab({who:opener.label}));
     }
 
-    // 撬鎖成功率：dex 越高越好，diff 越高越難，上限 90%
+    // 撬鎖成功率：dex 越高越好，diff 越高越難，上限 90%；再照幸運修正
     _pickRate(ent)
     {
         const dex  = ent.total?.dex ?? 1;
         const diff = this._dat.diff;
-        return Math.min(Math.floor(dex * 50 / diff), 90);
+        return Math.floor(luckRate(Math.min(dex * 50 / diff, 90), ent.total?.luk, 95));
     }
 
     //------------------------------------------------------

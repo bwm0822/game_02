@@ -1,12 +1,16 @@
 import UiFrame from './uiframe.js'
 import * as ui from './uicomponents.js'
+import Ui from './uicommon.js'
+import UiConfirm from './uiconfirm.js'
 import {GM, UI} from '../core/setting.js'
+import {RESPEC_COST} from '../core/level.js'
 
+// 配點：五圍旁的 ＋ 先記在 _add，按 ✔️ 才真的分配(root.allotPts)、❌ 清掉，關面板也清掉
 // 版面在 ui.json 的 panels.profile；分頁按鈕的 click 呼叫 onTab(btn)，btn.name＝stats／states
 export default class UiProfile extends UiFrame
 {
     static instance = null;
-    static need = ['pic', 'des', 'stats', 'tabs'];
+    static need = ['pic', 'des', 'stats', 'tabs', 'growth', 'pts', 'ptCancel', 'ptOk', 'respec'];
 
     constructor(scene)
     {
@@ -15,6 +19,7 @@ export default class UiProfile extends UiFrame
 
         this._tabs = this.$('tabs');
         this._page = this._tabs.getElement('panel');
+        this._add = {};
         this.layout().hide();
     }
 
@@ -28,15 +33,62 @@ export default class UiProfile extends UiFrame
     {
         const owner = this.owner, stats = this.$('stats');
         this.$('pic').setIcon(owner.icon);
-        this.$('des').setText(`${owner.label}\n${owner.job?.lab()}`);
+        const next = owner.expNext?.();
+        this.$('des').setText([owner.label, `${'lv'.lab({n:owner.level ?? 1})}  ${owner.job?.lab() ?? ''}`,
+                               ...(Number.isFinite(next) ? [`[size=18]${'exp'.lab()} ${owner.exp}/${next}[/size]`] : [])].join('\n'));
 
+        const left = this._left;
         stats.removeAll(true);
         for(const key of GM.BASE)
         {
-            ui.uStat.call(stats, this.scene, key.lab(), this.total[key]);
+            const add = this._add[key] ?? 0;
+            const row = ui.uStat.call(stats, this.scene, key.lab(), add ? `[color=lime]${this.total[key] + add}[/color]` : this.total[key]);
+            if(left > 0) {ui.uButton.call(row, this.scene, {text:'＋', space:0, onclick:()=>this.onPlus(key)});}
         }
+        this._updateGrowth(left);
 
         return this;
+    }
+
+    get _pending() {return GM.BASE.reduce((n, k)=>n + (this._add[k] ?? 0), 0);}
+
+    get _left() {return (this.owner.freePts?.() ?? 0) - this._pending;}
+
+    // 剩餘點數那一排：沒有點數可配、也沒配過就整排不顯示
+    _updateGrowth(left)
+    {
+        const pending = this._pending > 0, used = this.owner.usedPts?.() > 0;
+        const vis = (id, on)=>{const o = this.$(id); on ? o.show() : o.hide();};
+        this.$('pts').setText('free_pts'.lab({n:left}));
+        vis('growth', left > 0 || pending || used);
+        vis('ptCancel', pending);
+        vis('ptOk', pending);
+        vis('respec', used && !pending);
+    }
+
+    onPlus(key)
+    {
+        if(this._left <= 0) {return;}
+        this._add[key] = (this._add[key] ?? 0) + 1;
+        this.refresh();
+    }
+
+    onPtCancel() {this._add = {}; this.refresh();}
+
+    onPtOk()
+    {
+        const add = this._add;
+        this._add = {};
+        this.owner.allotPts(add);
+        this.refresh();
+    }
+
+    async onRespec()
+    {
+        const {owner} = this, n = owner.usedPts(), gold = n * RESPEC_COST;
+        if(!await UiConfirm.msg('_respec_confirm'.lab({gold, n}))) {return;}
+        if(!owner.respec()) {Ui.get(UI.TAG.POPUP)?.push('_not_enough_gold'.lab());}
+        this.refresh();
     }
 
     updatePage()
@@ -104,6 +156,7 @@ export default class UiProfile extends UiFrame
     {
         super.show();
         this.owner = owner;
+        this._add = {};
         this.total = this.owner.total;
         this.updateInfo()
         this._tabs.init();

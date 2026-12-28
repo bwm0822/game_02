@@ -4,6 +4,7 @@ import UiConfirm from './uiconfirm.js'
 import {GM,UI} from '../core/setting.js'
 import DB from '../data/db.js'
 import Record from '../infra/record.js'
+import {innate} from '../core/level.js'
 
 //--------------------------------------------------
 // 新遊戲的選角面板（主選單用）：可選角色是 role.json 裡 kind:'player' 的角色
@@ -43,7 +44,8 @@ export default class UiSelect extends UiFrame
         this._des.setText(`${dat.lab}  ${dat.job?.lab() ?? ''}\n${dat.des ?? ''}`);
         this._stats.removeAll(true);
         const add = (key,val)=>{ui.uStat.call(this._stats, this.scene, key.lab(), val ?? 0, {interactive:false});};
-        GM.BASE.forEach(key=>add(key, dat.attrs?.[key] ?? GM.BASE_DEF[key]));
+        const base = innate(dat);
+        GM.BASE.forEach(key=>add(key, base[key]));
         add('gold', dat.gold);
         this.layout();
     }

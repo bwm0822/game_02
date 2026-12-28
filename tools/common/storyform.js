@@ -36,7 +36,7 @@ export function storyLists(refs, story, dialog)
     const allNodes = [...new Set(Object.values(nodes).flatMap(s => [...s]))];
     const lists = {
         q, cond,
-        eff: [...OPS.map(o => ['trade', 'close'].includes(o) ? o : `${o} `), 'gold+', ...cond, ...itemIds, ...allNodes, ...kills.map(id => `kill:${id}`), ...groups.map(g => `kill:@${g}`)],
+        eff: [...OPS.map(o => ['trade', 'close'].includes(o) ? o : `${o} `), 'gold+', 'exp+', ...cond, ...itemIds, ...allNodes, ...kills.map(id => `kill:${id}`), ...groups.map(g => `kill:@${g}`)],
         who: [...npcs, ...new Set(Object.values(refs.roles).map(r => r.job).filter(Boolean).map(j => `job:${j}`)), '*'],
         events: EVENTS,
         maps: refs.maps,

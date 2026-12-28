@@ -78,7 +78,7 @@
           "values": {
             "1": {
               "journal": "與 xi 對話了解情況",
-              "reward": "金幣 x100"
+              "reward": "金幣 x100、經驗 x100"
             },
             "2": {
               "journal": "前往黑森林，清光盜賊 ({bandit_hunt.kills}/3)",
@@ -190,7 +190,8 @@
                 "condition": "bandit_hunt==4",
                 "actions": [
                   "bandit_hunt=10",
-                  "gold+100"
+                  "gold+100",
+                  "exp+100"
                 ],
                 "next": "n_hunt_report"
               },
@@ -235,7 +236,7 @@
             "1": {
               "journal": "前往黑森林狩獵，擊殺野狼 ({wolf_hunt.kills}/3)",
               "pos": "m/m_03x05",
-              "reward": "金幣 x120、青銅斧 x1"
+              "reward": "金幣 x120、青銅斧 x1、經驗 x100"
             },
             "2": {
               "journal": "剝下狼皮"
@@ -312,7 +313,8 @@
           "effects": [
             "take plet 1",
             "wolf_hunt=9",
-            "gold+80"
+            "gold+80",
+            "exp+100"
           ]
         },
         {
@@ -407,6 +409,7 @@
                 "actions": [
                   "wolf_hunt=10",
                   "gold+120",
+                  "exp+100",
                   "give axe-1 1"
                 ],
                 "next": "n_wolf_report"
@@ -434,7 +437,7 @@
           "values": {
             "1": {
               "journal": "帶著提案去找商人 karen 談交涉條件",
-              "reward": "金幣 x100"
+              "reward": "金幣 x100、經驗 x50"
             },
             "2": {
               "journal": "任務完成，回去跟 xi 回報"
@@ -522,7 +525,8 @@
                 "condition": "pelt_trade==2",
                 "actions": [
                   "pelt_trade=10",
-                  "gold+100"
+                  "gold+100",
+                  "exp+50"
                 ],
                 "next": "n_trade_report"
               },

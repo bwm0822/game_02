@@ -291,7 +291,7 @@ export const GM =
 
     // 基礎屬性
     BASE : ["str", "dex", "con", "int", "luk"],
-    BASE_DEF : {str:5, dex:5, con:5, int:5, luk:5},     // role.json 的 attrs 會覆蓋
+    BASE_DEF : {str:5, dex:5, con:5, int:5, luk:5},     // 1 級的五圍；角色照 level.js 的 innate()
     STR: "str",
     DEX: "dex",
     CON: "con",

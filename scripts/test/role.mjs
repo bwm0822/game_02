@@ -65,7 +65,7 @@ run('role', async t => {
         out.foldAdd = [secs().find(s => s.textContent.includes('外觀')).textContent.startsWith('▼'), secs().find(s => s.textContent.includes('物品')).textContent.startsWith('▶')];
         re.undo();
         const add2 = [...document.querySelectorAll('#view .form > .fields > select')].at(-1);
-        const fk = [...add2.options].map(o => o.value).find(v => v && !['attrs', 'grid', 'zone', 'corpse', 'inv', 'schedule'].includes(v));
+        const fk = [...add2.options].map(o => o.value).find(v => v && !['attrs', 'ratio', 'grid', 'zone', 'corpse', 'inv', 'schedule'].includes(v));
         add2.value = fk; add2.dispatchEvent(new Event('change'));
         const drop = document.querySelector(`#view button[data-drop="${fk}"]`), before = JSON.stringify(S.data);
         drop?.click();
@@ -383,7 +383,7 @@ run('role', async t => {
     t.eq('新角色預設跟目前的子分類', r.newDefault, '土匪');
     t.eq('新角色放進子分類、排在同子分類最後、grp 在 kind 後面', JSON.stringify(r.newGrp), JSON.stringify(['土匪', true, JSON.stringify(['kind', 'grp', 'lab'])]));
     t.check('表單有子分類欄位', r.formGrp);
-    t.check('總覽動物頁的欄位', r.tableAnimal.includes('掉落肉') && r.tableAnimal.includes('hpMax'), r.tableAnimal);
+    t.check('總覽動物頁的欄位', r.tableAnimal.includes('掉落肉') && r.tableAnimal.includes('等級'), r.tableAnimal);
     t.eq('畫面沒有 [object …]', r.dom[0], false);
     t.eq('表單沒有多出來的文字（例如 0）', r.dom[1], false);
     t.check('清單每個角色一列', r.dom[2]);

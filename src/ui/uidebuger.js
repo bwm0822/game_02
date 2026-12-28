@@ -220,6 +220,15 @@ function cmd_heal()
     p.emit(GM.EVT.REFRESH);
 }
 
+function cmd_exp(args)
+{
+    // exp <n>：玩家得到 n 點經驗(會升級)
+    const n = Number(args[1]), p = GM.player;
+    if(!(n > 0)) {this.print('[color=yellow]用法: exp <經驗>[/color]\n'); return;}
+    p.gainExp(n);
+    this.print(`✓ ${p.level} 級，剩 ${p.freePts()} 點沒配\n`);
+}
+
 function cmd_q(args)
 {
     // q                 列出所有存著的 quality
@@ -356,6 +365,10 @@ const CMDS =
     heal:   {usage:'玩家補滿血、清掉狀態',
             fields:[],
             build:()=>`heal`},
+
+    exp:    {usage:'玩家得到經驗（會升級）',
+            fields:[{key:'n', lab:'經驗', def:'50'}],
+            build:(v)=>`exp ${v.n}`},
 
     guild:  {usage:'馬上重抽委託板的布告',
             fields:[],

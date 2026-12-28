@@ -87,7 +87,9 @@ export function checkStory({story, dialog, roles, items, maps})
     // npcs：這段動作可能發生在哪些 NPC 身上（goto 要檢查節點存在）；null = 不在對話中
     const checkActions = (actions, at, npcs) => (actions ?? []).forEach((a, i) => {
         const {names, op, args} = parseAction(a);
-        names.forEach(n => checkName(n, sub(at, i)));
+        const exp = /(?:^|\s)exp([+=-].*)$/.exec(a);
+        if (exp && !/^\+\d+$/.test(exp[1])) err(sub(at, i), `經驗只能加整數（exp+50）：${a}`);
+        names.filter(n => !(exp && n === 'exp')).forEach(n => checkName(n, sub(at, i)));
         if (op && !OPS.includes(op)) err(sub(at, i), `認不得的指令「${op}」`);
         if (op === 'give' || op === 'take') checkItem(args[0], sub(at, i));
         if (op === 'count') checkCounter(args[1], sub(at, i));

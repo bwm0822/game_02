@@ -63,7 +63,7 @@ export function checkRequests(requests, {orgs={}, items={}, roles={}, qualities=
     const out = [];
     const report = (level, where, msg)=>out.push({level, where, msg});
     const KEYS = new Set(['org', 'who', 'rank', 'w', 'days', 'if', 'repeat', 'lab', 'des', 'need', 'reward']);
-    const RWKEYS = new Set(['gold', 'pts', 'items', 'favor', 'do']);
+    const RWKEYS = new Set(['gold', 'pts', 'exp', 'items', 'favor', 'do']);
     const itemMap = (where, what, m)=>{
         const es = Object.entries(m ?? {});
         if(!es.length) {report('error', where, `${what} 是空的`);}
@@ -115,7 +115,7 @@ export function checkRequests(requests, {orgs={}, items={}, roles={}, qualities=
 
         const rw = r.reward ?? {};
         if(!r.reward) {report('warn', where, '沒寫 reward');}
-        for(const k of ['gold', 'pts', 'favor']) {if(rw[k] !== undefined && !posInt(rw[k])) {report('error', where, `reward.${k} 要是正整數（${rw[k]}）`);}}
+        for(const k of ['gold', 'pts', 'exp', 'favor']) {if(rw[k] !== undefined && !posInt(rw[k])) {report('error', where, `reward.${k} 要是正整數（${rw[k]}）`);}}
         if(rw.items) {itemMap(where, 'reward.items', rw.items);}
         if(rw.do !== undefined && !Array.isArray(rw.do)) {report('error', where, 'reward.do 要是指令陣列');}
         for(const k of Object.keys(rw)) {if(!RWKEYS.has(k)) {report('warn', where, `reward 不認識的欄位 ${k}`);}}

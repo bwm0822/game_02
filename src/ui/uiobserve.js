@@ -94,10 +94,11 @@ export default class UiObserve extends UiFrame
         }
 
         // name
-        ui.uBbc.call(content,scene,{text:this.owner.label})
+        const total = this.owner.total;
+        const lv = total ? `  [color=yellow]${'lv'.lab({n:this.owner.level ?? this.owner.bb?.meta?.level ?? 1})}[/color]` : '';
+        ui.uBbc.call(content,scene,{text:this.owner.label + lv})
 
         // 物件(prefab 的 lab/des)：只有名字＋說明
-        const total = this.owner.total;
         if(!total)
         {
             ui.uDiv.call(content,scene,{expand:true})

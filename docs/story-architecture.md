@@ -91,6 +91,7 @@ dialog、storylet、事件卡共用**同一個模組**（取代 `COM_Talk._exec`
 | `rent inn.trump` | 訂房（只在對話裡能用，付錢另外寫 `gold-10`，見 [sleep.md](sleep.md)） |
 | `give axe-1 1`、`take plet 3` | 給玩家／拿走玩家的道具（`take` 取代 `consume`，不檢查數量，搭配 `item:` 條件先擋） |
 | `gold+120`、`gold-50` | 金錢 |
+| `exp+50` | 經驗（只能加整數，會升級，見 [combat-architecture.md](combat-architecture.md) §1b） |
 | `count wolf_hunt.kills kill:wolf`、`stop wolf_hunt.kills` | 開／停專屬計數器；來源 `kill:<角色 id>` 照 id 數，`kill:@<群組>` 數那個 spawn 群組（地圖 `@群組` 圖層生的，`GameObject.qid`）裡死掉的、不管 id（如 `kill:@bandits`）；同一隻兩種都對得上就都 +1。只有 `kill:` 兩種，其他寫法檢查報錯；群組沒有總數 quality（`kill.<id>` 只照 id） |
 | `trade`、`close`、`goto n_xxx` | 對話控制（只在對話中有效） |
 | `approach n_xxx` | NPC 走到玩家身邊並打開對話（見 §8） |

@@ -3,13 +3,14 @@ import {GM} from '../core/setting.js';
 import DB from '../data/db.js';
 import {T,dlog} from '../core/debug.js'
 import Utility from '../core/utility.js';
+import {innate, luckRate} from '../core/level.js';
 const _tag = 'stats';
 
 const SLEEP_RATE = 0.25;    // 睡覺時飢餓口渴增加的速度(醒著＝1)
 
 
 function _baseHPMAX(base) {return Math.round((base[GM.CON] || 0) * 10);}     // HPMAX = CON x 10
-function _baseATK(base) {return (base[GM.STR] || 0) * 1.5;}                  // 攻擊 = STR x 1.5
+const _atkKey = (sub, type)=>sub.includes('staff') ? GM.INT : sub.includes('bow') || type!==GM.MELEE ? GM.DEX : GM.STR;    // 攻擊看哪個五圍：法杖＝智慧、弓＝敏捷、其他＝力量
 function _baseDEF(base) {return (base[GM.CON] || 0);}                        // 物防 = CON
 function _baseACC(base) {return 1;}                                          // 準確 = 1
 function _baseEVA(base) {return (base[GM.DEX] || 0) * 0.01;}                 // 閃避 = DEX x 0.01
@@ -18,7 +19,7 @@ function _baseCRD(base) {return 1.5;}                                       // �
 function _baseRES(base) {return { [GM.FIRE_RES]: 0, [GM.ICE_RES]: 0, [GM.POISON_RES]: 0, [GM.PHY_RES]: 0 };}
 
 
-function _derivedStats(base, meta) 
+function _derivedStats(base, meta, sub) 
 {
     const out = {};
 
@@ -28,11 +29,7 @@ function _derivedStats(base, meta)
     if (meta[GM.ANIM]) {out[GM.ANIM] = meta[GM.ANIM];}
 
     // 2) Combat basics
-    if (base[GM.ATK]===undefined)
-    {
-        if(out[GM.TYPE]!==GM.MELEE) {out[GM.ATK] = (meta[GM.ATK] || 0);}
-        else {out[GM.ATK] = _baseATK(base) + (meta[GM.ATK] || 0);}
-    } 
+    if (base[GM.ATK]===undefined) {out[GM.ATK] = (base[_atkKey(sub, base[GM.TYPE] ?? out[GM.TYPE])] || 0) * 1.5 + (meta[GM.ATK] || 0);}
     if (base[GM.DEF]===undefined) {out[GM.DEF] = (meta[GM.DEF] || 0) + _baseDEF(base);}
     if (base[GM.RANGE]===undefined) {out[GM.RANGE] = (meta[GM.RANGE] || 1);}
     if (base[GM.ACC]===undefined) {out[GM.ACC] = _baseACC(base);}                                           
@@ -157,14 +154,14 @@ function _getEffs(bb, skill)
     return effs;
 }
 
-function _getStats(base, mods, meta, effs)
+function _getStats(base, mods, meta, effs, sub)
 {
     // 1. adjust Base
     for (const [k, v] of Object.entries(mods.basA)) {base[k] = (base[k] || 0) + v;}
     for (const [k, v] of Object.entries(mods.basM)) {base[k] = (base[k] || 0) * (1 + v);}
 
     // 2. get Derived from adjusted Base
-    const derived = _derivedStats(base,meta);
+    const derived = _derivedStats(base, meta, sub);
 
     // 3. adjust Derived（抗性放在 derived.resists 底下）
     const slot = (k) => GM.RESIST.includes(k) ? derived.resists : derived;
@@ -197,6 +194,7 @@ export class COM_Stats extends Com
             [GM.CTRL]: false,
         };
         this._actives = [];     // 作用中的 effects
+        this._tmp = [];         // 這回合給自己的效果，TURNEND 才加入(一招打多個目標會分好幾次加)
         this._dirty = true;     // 標記屬性需要重算
     }
 
@@ -227,6 +225,7 @@ export class COM_Stats extends Com
 
         // 1) 淺層拷貝 [基礎屬性]
         const base = {...this.baseStats};
+        for(const [k, v] of Object.entries(bb.alloc ?? {})) {base[k] += v;}     // 升級配的點(com_exp.js)
 
         // 2) 計算 [裝備/技能] mods
         dlog(T.NORMAL,bb.id)('stage:', stage,'attacker:', attacker);
@@ -236,7 +235,7 @@ export class COM_Stats extends Com
         const effs = _getEffs(bb, skill, stage);
 
         // 6) 取得 stats
-        const stats = _getStats(base, mods, meta, effs);
+        const stats = _getStats(base, mods, meta, effs, equippedWeaponSub(bb.equips));
 
         // 10) 最後合併狀態，並確保當前生命值不超過最大值
         this._states[GM.HP] = Math.min(stats[GM.HPMAX], this._states[GM.HP]);
@@ -278,29 +277,29 @@ export class COM_Stats extends Com
         }
 
         emit(GM.EVT.DAMAGE);
-        alive && this._states[GM.HP]<=0 && emit(GM.EVT.ONDEAD, attacker);
+        alive && this._states[GM.HP]<=0 && emit(GM.EVT.ONDEAD, attacker ?? dmg.by);
     }
 
-    _addEffs(effs,scope,stage,ctx)
+    // ctx＝{by 施加的角色(中招機率看牠的幸運), dmg 這一下的傷害(吸血)}
+    _addEffs(effs,scope,stage,{by,dmg}={})
     {
-        this._tmp=[];
         effs.forEach(eff=>{
             if(eff.type==='mod') {return;}                  // mod，跳過
             if(eff.scope && eff.scope!==scope) {return;}    // scope 條件不符，跳過
             if(eff.stage && eff.stage!==stage) {return;}    // stage 條件不符，跳過
-            if(eff.chance!==undefined && Math.random()>=eff.chance) {return;}
+            if(eff.chance!==undefined && Math.random()>=luckRate(eff.chance, by?.total?.luk)) {return;}
             if(eff.type === 'action')
             {
                 if(eff.id==='lifesteal')
                 {
-                    const heal = Math.floor(ctx.dmg * (eff.m ?? 0))  ;
+                    const heal = Math.floor(dmg * (eff.m ?? 0));
                     this._heal(heal);
                 }
             }
             else
             {
                 const { stage, scope, ...rest} = eff;
-                const newEff = {...rest, remaining:eff.dur};
+                const newEff = {...rest, remaining:eff.dur, ...(by?.isPlayer && {by:'player'})};     // by：被這個效果弄死時算誰殺的，會存檔所以不放物件
 
                 // 先暫存，等到 TurnEnd() 再處理，避免剛加入就被處理
                 if(scope==='self') {this._tmp.push(newEff);}
@@ -358,7 +357,8 @@ export class COM_Stats extends Com
             {
                 case GM.DOT:
                 {
-                    this._takeDamage({amount:this._tickAmount(eff)});
+                    const last = this._actives.findLast(e=>e.id === eff.id);
+                    this._takeDamage({amount:this._tickAmount(eff), by:last.by==='player' ? GM.player : null});
                     eff.remaining -= 1;
                     break;
                 }
@@ -422,7 +422,7 @@ export class COM_Stats extends Com
             return true;
         });
 
-        this._tmp?.forEach(eff=>this._addToActives(eff));
+        this._tmp.forEach(eff=>this._addToActives(eff));
         this._tmp=[];
     }
 
@@ -549,9 +549,9 @@ export class COM_Stats extends Com
     {
         super.bind(root);
 
-        // 角色天生自帶屬性(role.json 的 attrs 欄位)，有定義的欄位直接覆蓋 baseStats，略過對應公式算出來的預設值
+        // 五圍照 role.json 的 level＋ratio 分配；attrs 有寫的欄位直接覆蓋，略過對應公式算出來的值
         const {bb} = this.ctx;
-        for(const [k, v] of Object.entries(bb.meta?.attrs ?? {})) {this.baseStats[k] = v;}
+        Object.assign(this.baseStats, innate(bb.meta));
 
         // 1.提供 [外部操作的指令]
 

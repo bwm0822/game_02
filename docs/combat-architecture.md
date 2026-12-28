@@ -8,10 +8,10 @@
 
 ```js
 // 1. 命中/閃避判定（_checkHit）
-acc = 攻擊方.acc + (skill.dat?.self?.hit ?? 0)
-eva = 防禦方.eva + (skill.dat?.target?.dodge ?? 0)
+acc = luckRate(攻擊方.acc + (skill.dat?.self?.hit ?? 0), 攻擊方.luk)     // 不封頂
+eva = luckRate(防禦方.eva + (skill.dat?.target?.dodge ?? 0), 防禦方.luk)
 rnd = Math.random()
-rnd >= acc        → MISS
+rnd >= min(99%, acc) → MISS
 rnd >= (acc-eva)  → EVA(閃避)
 
 // 2. 基礎傷害
@@ -27,7 +27,7 @@ damage = baseDamage * defFactor
 damage *= 1 - 防禦方.resists[RESIST_MAP[skill.elm ?? 'phy']]
 
 // 5. 暴擊
-if(Math.random() < 攻擊方.cri) damage *= 攻擊方.crd
+if(Math.random() < luckRate(攻擊方.cri, 攻擊方.luk)) damage *= 攻擊方.crd
 
 // 6. 隨機浮動 0.95~1.05，最後取整、下限 1
 ```
@@ -38,17 +38,26 @@ if(Math.random() < 攻擊方.cri) damage *= 攻擊方.crd
 
 檔案裡 91~178 行是一段舊版 `_calculateDamage` 的註解草稿，已經被取代，不用理它。
 
+## 1b. 等級、五圍、經驗、幸運（`src/core/level.js`，純函式，2026-12-28）
+
+- **角色共用一套**：五圍總點數＝25＋2×(等級−1)，1 級各 5。`role.json` 寫 `level`＋`ratio {str,dex,con,int,luk}`，`allot()` 照比例分配、總和一定剛好；沒寫＝1 級、平均。`attrs` 是「直接蓋掉公式」，只剩木樁、`resists` 這種特例在用，敵人不要再寫 `atk`／`def`／`hpMax`
+- `innate(meta)`＝level＋ratio＋attrs 算出來的天生屬性（`COM_Stats`、選角面板共用）
+- **玩家**（`com_exp.js` 的 `COM_Exp`，存 `{exp:{level, exp, alloc}}`，舊存檔沒有＝1 級）：每級 2 點、10 級封頂、升下一級要 目前等級×50；配的點在 `bb.alloc`，`COM_Stats` 加進五圍。`root.gainExp(n)`、`root.freePts()`、`root.allotPts({str:1})`、`root.respec()`（每點 50 金幣）；點體質時目前生命一起加，重置時一起扣（不能拿來補血），升級不補血
+- **經驗來源**：打死 `kind` 是 rogue／monster／animal／boss 的（等級×10，要是玩家打死的，見 `npc._ondead`）、委託 `reward.exp`、劇情指令 `exp+50`
+- **幸運** `luckRate(p, luk, max=0.95)`＝p×(1＋3%×(幸運−5))，用擲骰那一方的幸運。套在命中、閃避、暴擊、效果的 `chance`（`addEffs` 第 4 個參數 `{by}`＝施加的人）、偷竊、撬鎖、魚咬鉤；傷害 ±5%、外觀和台詞的隨機不套。畫面上的閃避、暴率是還沒套幸運的
+- 面板：`UiProfile` 五圍旁的 ＋ 先記著，按 ✔️ 才分配；`UiObserve` 名字旁顯示等級；除錯指令 `exp <n>`；測試 `scripts/test/level.mjs`
+
 ## 2. 屬性計算管線（`src/components/com_stats.js`）
 
 `getTotalStats({attacker, stage, skill})`（綁在 `root.getTotalStats`，[com_stats.js:637](../src/components/com_stats.js#L637)）是屬性彙總的唯一入口：
 
 ```
-五圍基礎值(str/dex/con/int/luk)
+五圍基礎值(str/dex/con/int/luk，§1b)＋玩家配的點
   → 裝備 meta(_metaOfEquips：atk/def/range/type，來自 item.json 的欄位)
   → buff/debuff/裝備 mods(_getMods：basA/basM 疊加在基礎五圍上、derA/derM 疊加在衍生屬性上)
   → 衍生屬性(_derivedStats)：
       HPMAX = CON x 10
-      ATK   = STR x 1.5 + 裝備atk(近戰) / 裝備atk(遠程，不疊五圍)
+      ATK   = 五圍 x 1.5 + 裝備atk；法杖看 INT、弓看 DEX、其他(空手也是)看 STR
       DEF   = CON + 裝備def
       EVA   = DEX x 0.01
       CRI   = min(50%, DEX x 0.01)
@@ -64,6 +73,8 @@ if(Math.random() < 攻擊方.cri) damage *= 攻擊方.crd
 ### 2.2 扣血與死亡
 
 `_takeDamage(dmg)`（[com_stats.js:337](../src/components/com_stats.js#L337)）：套用 HP 變化、依 `dmg.type`（`GM.CRIT`/`GM.MISS`/`GM.EVA`/`GM.HIT`）噴對應的傷害數字彈窗、`emit(GM.EVT.DAMAGE)`；HP 第一次歸零時（`alive && hp<=0`）額外 `emit(GM.EVT.ONDEAD)`，之後不會重複觸發。
+
+玩家造成的效果帶 `by:'player'`（跟著存檔）：被持續傷害弄死時，`ONDEAD` 的攻擊者＝最後讓牠中這個效果的人，討伐委託跟經驗才算得到。給自己的效果先放 `_tmp`，回合結束才加入；一招打多個目標時每次命中都會累加進去。
 
 ## 3. 攻擊流程
 
@@ -194,7 +205,7 @@ else if(target && this._isInRange(target.pos))
   - `Battle.cornered()`：盯著玩家的敵人貼在旁邊（含斜角）＝不能換地圖（`GameScene._changeScene()` 擋）
   - 戰鬥中不能手動存檔；選單「離開」先問，不存檔就回主選單
 - **打輸**：`GameScene.restart()` 讀取上次存檔（`Game` 場景），不再刪檔。上次存檔＝進地圖、睡醒、手動存檔、離開到主選單時寫的那份；進地圖那次要等場上物件都建好才存（`create()` 最後），因為 `createRuntime()` 會先清空 `runtime`
-- 除錯指令：`spawn <角色> [數量]`（盜匪、怪物、動物，離開地圖就消失）、`heal`
+- 除錯指令：`spawn <角色> [數量]`（盜匪、怪物、動物，離開地圖就消失）、`heal`、`exp <n>`
 - ⚠️ `GM.P`（177~235 行附近）是一整組跟頂層 `GM.*`（238~316 行附近）重複的戰鬥常數（`BASE`/`COMBAT`/`RESIST` 等），命名還不一致（`GM.P` 用 `CRID`，頂層用 `CRD`）。目前 `combat.js`/`com_stats.js` 全部都用**頂層**那組，`GM.P` 沒人在用，疑似是沒清掉的舊草稿，不要照著 `GM.P` 的命名去改東西。
 
 ## 8. 已知缺口總結（依影響排序）

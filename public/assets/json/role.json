@@ -1349,9 +1349,13 @@
         "dagger-1"
       ]
     },
-    "attrs": {
-      "atk": 5,
-      "def": 0
+    "level": 1,
+    "ratio": {
+      "str": 5,
+      "dex": 6,
+      "con": 4,
+      "int": 5,
+      "luk": 5
     },
     "states": {
       "life": {
@@ -1399,9 +1403,15 @@
         "bow-1"
       ]
     },
+    "level": 1,
+    "ratio": {
+      "str": 5,
+      "dex": 6,
+      "con": 4,
+      "int": 5,
+      "luk": 5
+    },
     "attrs": {
-      "atk": 5,
-      "def": 0,
       "resists": {
         "fire_res": 0.5
       }
@@ -1454,9 +1464,13 @@
     "hair": "hair-bandit-1",
     "cloth": "cloth-outfit-bandit-1",
     "shoes": "shoes-outfit-bandit-1",
-    "attrs": {
-      "atk": 5,
-      "def": 0
+    "level": 1,
+    "ratio": {
+      "str": 5,
+      "dex": 6,
+      "con": 4,
+      "int": 5,
+      "luk": 5
     },
     "states": {
       "life": {
@@ -1515,9 +1529,13 @@
     "hair": "hair-bandit-2",
     "cloth": "cloth-outfit-bandit-2",
     "shoes": "shoes-outfit-bandit-2",
-    "attrs": {
-      "atk": 5,
-      "def": 0
+    "level": 1,
+    "ratio": {
+      "str": 5,
+      "dex": 6,
+      "con": 4,
+      "int": 5,
+      "luk": 5
     },
     "states": {
       "life": {
@@ -1576,9 +1594,13 @@
     "hair": "hair-bandit-3",
     "cloth": "cloth-outfit-bandit-3",
     "shoes": "shoes-outfit-bandit-3",
-    "attrs": {
-      "atk": 5,
-      "def": 0
+    "level": 1,
+    "ratio": {
+      "str": 5,
+      "dex": 6,
+      "con": 4,
+      "int": 5,
+      "luk": 5
     },
     "states": {
       "life": {
@@ -1637,9 +1659,13 @@
     "hair": "hair-bandit-4",
     "cloth": "cloth-outfit-bandit-4",
     "shoes": "shoes-outfit-bandit-4",
-    "attrs": {
-      "atk": 5,
-      "def": 0
+    "level": 1,
+    "ratio": {
+      "str": 5,
+      "dex": 6,
+      "con": 4,
+      "int": 5,
+      "luk": 5
     },
     "states": {
       "life": {
@@ -1698,9 +1724,13 @@
     "hair": "hair-bandit-5",
     "cloth": "cloth-outfit-bandit-5",
     "shoes": "shoes-outfit-bandit-5",
-    "attrs": {
-      "atk": 5,
-      "def": 0
+    "level": 1,
+    "ratio": {
+      "str": 5,
+      "dex": 6,
+      "con": 4,
+      "int": 5,
+      "luk": 5
     },
     "states": {
       "life": {
@@ -1751,10 +1781,13 @@
       "h": 32
     },
     "body": "monsters-12",
-    "attrs": {
-      "atk": 5,
-      "def": 0,
-      "hpMax": 200
+    "level": 5,
+    "ratio": {
+      "str": 12,
+      "dex": 5,
+      "con": 8,
+      "int": 3,
+      "luk": 5
     },
     "states": {
       "life": {
@@ -1800,9 +1833,13 @@
     },
     "body": "animals-42",
     "fall": 180,
-    "attrs": {
-      "atk": 5,
-      "def": 0
+    "level": 1,
+    "ratio": {
+      "str": 8,
+      "dex": 8,
+      "con": 4,
+      "int": 2,
+      "luk": 3
     },
     "states": {
       "life": {
@@ -1847,9 +1884,13 @@
     },
     "body": "animals-82",
     "fall": 180,
-    "attrs": {
-      "atk": 5,
-      "def": 0
+    "level": 1,
+    "ratio": {
+      "str": 5,
+      "dex": 5,
+      "con": 5,
+      "int": 5,
+      "luk": 5
     },
     "states": {
       "life": {

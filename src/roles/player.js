@@ -18,6 +18,7 @@ import {COM_Craft} from '../components/com_craft.js'
 import {COM_Till} from '../components/com_till.js'
 import {COM_Dig} from '../components/com_dig.js'
 import {COM_Sail} from '../components/com_sail.js'
+import {COM_Exp} from '../components/com_exp.js'
 
 import DB from '../data/db.js'
 import {GM,GS} from '../core/setting.js'
@@ -126,6 +127,7 @@ export class Player extends Role
             .addCom(new COM_Action())
             .addCom(new COM_Nav())
             .addCom(new COM_Sense())
+            .addCom(new COM_Exp())      // 要排在 COM_Stats 前面：讀檔時先有配點，生命才不會被 1 級的上限壓掉
             .addCom(new COM_Stats())
             .addCom(new COM_Disp())
             .addCom(new COM_Ability())

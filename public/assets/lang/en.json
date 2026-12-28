@@ -703,8 +703,8 @@
       "t": "STR",
       "r": "mt"
     },
-    "影響近戰攻擊": {
-      "t": "Affects melee attack",
+    "影響劍、斧、槌、匕首的攻擊": {
+      "t": "Affects sword, axe, hammer and dagger attack",
       "r": "mt"
     }
   },
@@ -713,8 +713,8 @@
       "t": "DEX",
       "r": "mt"
     },
-    "影響閃避": {
-      "t": "Affects evasion",
+    "影響閃避、暴擊和弓的攻擊": {
+      "t": "Affects evasion, critical hits and bow attack",
       "r": "mt"
     }
   },
@@ -723,8 +723,8 @@
       "t": "CON",
       "r": "mt"
     },
-    "影響生命": {
-      "t": "Affects health",
+    "影響生命和防禦": {
+      "t": "Affects health and defense",
       "r": "mt"
     }
   },
@@ -733,8 +733,8 @@
       "t": "INT",
       "r": "mt"
     },
-    "影響法術效力": {
-      "t": "Affects spell power",
+    "影響治療、法術和法杖的攻擊": {
+      "t": "Affects healing, spells and staff attack",
       "r": "mt"
     }
   },
@@ -743,8 +743,8 @@
       "t": "LUK",
       "r": "mt"
     },
-    "影響判定": {
-      "t": "Affects checks",
+    "影響所有機率": {
+      "t": "Affects every chance roll",
       "r": "mt"
     }
   },
@@ -3147,8 +3147,8 @@
       "t": "Talk to Xi to learn more",
       "r": "mt"
     },
-    "金幣 x100": {
-      "t": "Gold x100",
+    "金幣 x100、經驗 x100": {
+      "t": "Gold x100, EXP x100",
       "r": "mt"
     },
     "前往黑森林，清光盜賊 ({bandit_hunt.kills}/3)": {
@@ -3181,8 +3181,8 @@
       "t": "Hunt wolves in the Black Forest ({wolf_hunt.kills}/3)",
       "r": "mt"
     },
-    "金幣 x120、青銅斧 x1": {
-      "t": "Gold x120, Bronze Axe x1",
+    "金幣 x120、青銅斧 x1、經驗 x100": {
+      "t": "Gold x120, Bronze Axe x1, EXP x100",
       "r": "mt"
     },
     "剝下狼皮": {
@@ -3219,8 +3219,8 @@
       "t": "Take the offer to Gilly and negotiate terms",
       "r": "mt"
     },
-    "金幣 x100": {
-      "t": "Gold x100",
+    "金幣 x100、經驗 x50": {
+      "t": "Gold x100, EXP x50",
       "r": "mt"
     },
     "任務完成，回去跟 xi 回報": {
@@ -3776,15 +3776,64 @@
       "r": "mt"
     }
   },
-  "ui.craft_output": {"成品": {"t": "Output", "r": "mt"}},
-  "ui.craft_fuel": {"燃料": {"t": "Fuel", "r": "mt"}},
-  "ui.craft_wait_fuel": {"等燃料": {"t": "Needs fuel", "r": "mt"}},
-  "ui.craft_return_mats": {"請先領回剩餘材料": {"t": "Collect remaining materials first", "r": "mt"}},
-  "ui.craft_clear_output": {"請先領完其他成品": {"t": "Collect existing output first", "r": "mt"}},
-  "ui.craft_burn": {"🔥 {#n} 分": {"t": "🔥 {#n} min", "r": "mt"}},
-  "ui.craft_fuel_types": {"可用燃料": {"t": "Usable fuel", "r": "mt"}},
-  "ui.craft_fuel_time": {"{#item} {#n} 分鐘": {"t": "{#item} {#n} min", "r": "mt"}},
-  "item.charcoal": {"木炭": {"t": "Charcoal", "r": "mt"}, "由木材燒製而成的燃料。": {"t": "Fuel made by burning wood.", "r": "mt"}},
+  "ui.craft_output": {
+    "成品": {
+      "t": "Output",
+      "r": "mt"
+    }
+  },
+  "ui.craft_fuel": {
+    "燃料": {
+      "t": "Fuel",
+      "r": "mt"
+    }
+  },
+  "ui.craft_wait_fuel": {
+    "等燃料": {
+      "t": "Needs fuel",
+      "r": "mt"
+    }
+  },
+  "ui.craft_return_mats": {
+    "請先領回剩餘材料": {
+      "t": "Collect remaining materials first",
+      "r": "mt"
+    }
+  },
+  "ui.craft_clear_output": {
+    "請先領完其他成品": {
+      "t": "Collect existing output first",
+      "r": "mt"
+    }
+  },
+  "ui.craft_burn": {
+    "🔥 {#n} 分": {
+      "t": "🔥 {#n} min",
+      "r": "mt"
+    }
+  },
+  "ui.craft_fuel_types": {
+    "可用燃料": {
+      "t": "Usable fuel",
+      "r": "mt"
+    }
+  },
+  "ui.craft_fuel_time": {
+    "{#item} {#n} 分鐘": {
+      "t": "{#item} {#n} min",
+      "r": "mt"
+    }
+  },
+  "item.charcoal": {
+    "木炭": {
+      "t": "Charcoal",
+      "r": "mt"
+    },
+    "由木材燒製而成的燃料。": {
+      "t": "Fuel made by burning wood.",
+      "r": "mt"
+    }
+  },
   "ui.craft_tool": {
     "工具": {
       "t": "Tool",
@@ -3803,7 +3852,12 @@
       "r": "mt"
     }
   },
-  "ui.craft_can": {"材料夠做 {#n} 個": {"t": "Enough for {#n}", "r": "mt"}},
+  "ui.craft_can": {
+    "材料夠做 {#n} 個": {
+      "t": "Enough for {#n}",
+      "r": "mt"
+    }
+  },
   "ui._craft_return": {
     "之前放在這裡的東西拿回來了": {
       "t": "You took back what you had left here",
@@ -5313,6 +5367,48 @@
     },
     "二樓左邊那間，中午 12 點退房。": {
       "t": "The room on the left, second floor. Checkout is at noon.",
+      "r": "mt"
+    }
+  },
+  "ui.lv": {
+    "Lv {#n}": {
+      "t": "Lv {#n}",
+      "r": "mt"
+    }
+  },
+  "ui.exp": {
+    "經驗": {
+      "t": "EXP",
+      "r": "mt"
+    }
+  },
+  "ui.free_pts": {
+    "可分配 {#n} 點": {
+      "t": "{#n} points to spend",
+      "r": "mt"
+    }
+  },
+  "ui.respec": {
+    "重置": {
+      "t": "Reset",
+      "r": "mt"
+    }
+  },
+  "ui._respec_confirm": {
+    "花 {#gold} 金幣收回已分配的 {#n} 點？": {
+      "t": "Pay {#gold} gold to take back the {#n} points you spent?",
+      "r": "mt"
+    }
+  },
+  "ui._exp_gain": {
+    "獲得 {#n} 點經驗": {
+      "t": "Gained {#n} EXP",
+      "r": "mt"
+    }
+  },
+  "ui._level_up": {
+    "升到 {#level} 級！可以分配 {#n} 點屬性": {
+      "t": "Reached level {#level}! {#n} attribute points to spend",
       "r": "mt"
     }
   }
