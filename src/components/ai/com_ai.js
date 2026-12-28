@@ -10,6 +10,7 @@ import {BehInvestigate} from './behinvestigate.js'
 import {BehRespond} from './behrespond.js'
 import {BehApproach} from './behapproach.js'
 import {BehRetreat} from './behretreat.js'
+import {BehReturn} from './behreturn.js'
 import Story from '../../systems/story.js'
 import {GM} from '../../core/setting.js'
 import {T,dlog,dtable} from '../../core/debug.js'
@@ -131,6 +132,7 @@ export class COM_AI extends Com
             new BehInvestigate({weight:1.5}),
             new BehRespond({weight:1.4}),
             new BehApproach({weight:1.3}),
+            new BehReturn({weight:1.2}),
             new BehIdle({weight:w.idle}),
             // new BehChase({minInterval:2}),
             // new BehPatrol({ weight: 0.6 }),
@@ -160,6 +162,13 @@ export class COM_AI extends Com
         bb.sensePlayer = root.sensePlayer?.();
         bb.seePlayer = bb.sensePlayer ? root.canSee?.(bb.sensePlayer) : false;
         if(bb.seePlayer && !saw) {Story.onSee(root);}
+    }
+
+    // 看到玩家就會打：主動攻擊的，或被討厭而且會還手的
+    _isHostile()
+    {
+        const {bb, fav} = this.ctx;
+        return this._getBehWeight(bb).attack > 0 && (bb.meta.style==='aggressive' || fav() <= GM.FAV.HATE);
     }
 
     // 回合主流程
@@ -211,6 +220,7 @@ export class COM_AI extends Com
 
         // 2.在上層(root)綁定API/Property，提供給其他元件或外部使用
         root.think = this._think.bind(this);
+        root.isHostile = this._isHostile.bind(this);
         root.approach = (node)=>{this.ctx.bb.approach = node;};
 
         // 3.註冊(event)給其他元件或外部呼叫

@@ -1499,6 +1499,26 @@
     "lab": "把橋拆掉了一格",
     "grp": "msg"
   },
+  "_combat_end": {
+    "lab": "戰鬥結束",
+    "grp": "msg"
+  },
+  "_exit_threat": {
+    "lab": "敵人就在旁邊，走不開！",
+    "grp": "msg"
+  },
+  "_save_combat": {
+    "lab": "戰鬥中不能存檔",
+    "grp": "msg"
+  },
+  "_leave_combat": {
+    "lab": "戰鬥中離開不會存檔，確定嗎？",
+    "grp": "msg"
+  },
+  "_load_last": {
+    "lab": "點一下讀取上次存檔",
+    "grp": "msg"
+  },
   "_no_waterway": {
     "lab": "前面沒有水路",
     "grp": "msg"

@@ -1,7 +1,7 @@
 ﻿import UiFrame from './uiframe.js'
 import {UI} from '../core/setting.js'
 
-// 版面在 ui.json 的 panels.gameover；點底＝重新開始
+// 版面在 ui.json 的 panels.gameover；點底＝讀取上次存檔
 export default class UiGameOver extends UiFrame
 {
     static instance = null;

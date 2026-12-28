@@ -5148,6 +5148,36 @@
       "r": "mt"
     }
   },
+  "ui._combat_end": {
+    "戰鬥結束": {
+      "t": "The fight is over",
+      "r": "mt"
+    }
+  },
+  "ui._exit_threat": {
+    "敵人就在旁邊，走不開！": {
+      "t": "An enemy is right next to you. You can't leave!",
+      "r": "mt"
+    }
+  },
+  "ui._save_combat": {
+    "戰鬥中不能存檔": {
+      "t": "You can't save during combat",
+      "r": "mt"
+    }
+  },
+  "ui._leave_combat": {
+    "戰鬥中離開不會存檔，確定嗎？": {
+      "t": "Leaving during combat won't save your progress. Are you sure?",
+      "r": "mt"
+    }
+  },
+  "ui._load_last": {
+    "點一下讀取上次存檔": {
+      "t": "Click to load your last save",
+      "r": "mt"
+    }
+  },
   "ui._no_waterway": {
     "前面沒有水路": {
       "t": "There is no waterway ahead",

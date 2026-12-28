@@ -29,6 +29,7 @@ Npc.process()                       src/roles/npc.js
 | `BehInvestigate` | 1.5 | 沒感知到玩家，但有 `lastKnownPos` | 走到最後看到玩家的位置 |
 | `BehRespond` | 1.4 | 有 `alarmPos`（看到玩家也繼續） | 走到呼救地點；抵達或走不到 → 清掉 `alarmPos`，`idleCnt=3` |
 | `BehApproach` | 1.3 | 有 `approach`（storylet 的 `approach` 指令），且好感 > `HATE`、NORMAL 模式、沒睡覺、玩家沒在對話／交易 | 走到玩家旁邊 → `root.talkAt(node)`，打斷玩家移動，`idleCnt=2`；見 [story-architecture.md §8](story-architecture.md) |
+| `BehReturn` | 1.2 | 沒有作息、敵對（`root.isHostile()`）、沒感知到玩家，而且不在原位（`bb.home`＝地圖上原本的位置）或沒滿血 | 走回 `bb.home`，每回合回 5% 最大生命 |
 | `BehIdle` | `w.idle` | `idleCnt > 0` | 站著 |
 | `BehSchedule` | 1 | 一定成立 | `root.updateSch()`（沒有作息的 NPC 是 no-op） |
 
@@ -63,6 +64,9 @@ Npc.process()                       src/roles/npc.js
 ## 4. 跟作息的交接
 
 戰鬥結束 → 追到最後已知位置 → 發呆 5 回合 → 回去做作息：
+沒有作息的敵人：追到最後已知位置 → 直接走回 `bb.home`、邊走邊回血（`BehReturn`）。
+
+有作息的：
 - Attack 在 `score()` 裡發現失去目標，就清掉 `bb.go` 和路徑
 - `COM_Schedule._update()` 看到 `!bb.go`，就重新找目前的作息目的地
 

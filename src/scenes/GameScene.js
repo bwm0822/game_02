@@ -19,6 +19,7 @@ import Story from '../systems/story.js'
 import Guild from '../systems/guild.js'
 import Inn from '../systems/inn.js'
 import Sleep from '../systems/sleep.js'
+import Battle from '../systems/battle.js'
 import {Player} from '../roles/player.js'
 import Fixture from '../items/fixture.js'
 import Utility from '../core/utility.js'
@@ -132,6 +133,7 @@ export class GameScene extends Scene
     async _changeScene(config)
     {
         if(this._transitioning) {return;}
+        if(Battle.cornered(this)) {this.events.emit('msg', '_exit_threat'.lab()); return;}
         this._transitioning = true;
         GM.player.stop();
         if(config.water && !await this._waterAt(config))
@@ -226,6 +228,7 @@ export class GameScene extends Scene
         AudioManager.bgmStart();
 
         this.log();
+        this.save();    // createRuntime() 已經清空 runtime，要等場上的物件都建好才存，不然讀檔會少掉地上的東西
 
         this.process();
     }
@@ -253,6 +256,7 @@ export class GameScene extends Scene
                 await GM.player.process();
             }
             await TimeSystem.inc();
+            Battle.tick(this);
         }
     }
 
@@ -431,7 +435,6 @@ export class GameScene extends Scene
         Record.game.pos = GM.player.pos;   
         Record.game.map = this._data.map;
         delete Record.game.ambient;
-        Record.saveGame();
     }
 
     initUI()
@@ -654,19 +657,19 @@ export class GameScene extends Scene
     mainMenu()
     {
         dlog(T.SCENE)('------------------------ mainMenu')
-        this.save();
+        if(!Battle.on) {this.save();}
         this.scene.stop('UI');
         this.scene.start('MainMenu');
         AudioManager.bgmPause();
         Ui.reset();
     }
 
+    // 打輸：讀取上次存檔
     restart()
     {
         dlog(T.SCENE)('------------------------ restart')
-        Record.delete();
         this.scene.stop('UI');
-        this.scene.start('MainMenu');
+        this.scene.start(Record.hasGame() ? 'Game' : 'MainMenu');
         AudioManager.bgmPause();
         Ui.reset();
     }
@@ -889,7 +892,7 @@ export class GameScene extends Scene
         const ui = this.scene.get('UI');
         ui.events
             .off('menu').on('menu', ()=>{this.mainMenu();})
-            .off('save').on('save', ()=>{this.save();})
+            .off('save').on('save', ()=>{if(Battle.on) {this.events.emit('msg', '_save_combat'.lab());} else {this.save();}})
             .off('restart').on('restart', ()=>{this.restart();})
             .off('goto').on('goto',(pos,act)=>{this.setDes(pos,act);})
             .off('camera').on('camera',(mode)=>{this.setCameraFollow(mode)})

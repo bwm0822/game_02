@@ -7,6 +7,7 @@ import UiAbility from '../ui/uiability.js'
 import UiDebuger from '../ui/uidebuger.js'
 import UiMisc from '../ui/uimisc.js'
 import UiCraft from '../ui/uicraft.js'
+import UiConfirm from '../ui/uiconfirm.js'
 import Ui from './uicommon.js'
 
 // 版面在 ui.json 的 panels.main；按鈕的 click 呼叫下面的 _xxx()，技能格是 abslot
@@ -45,7 +46,12 @@ export default class UiMain extends UiFrame
     _craft() {UiCraft.toggle(null);}
     _next() {this.player.next();}
     _step() {this.player.dbgStep();}
-    _menu() {this.close(); this.send('menu');} 
+    async _menu()
+    {
+        if(GS.mode===GM.MODE.COMBAT && !await UiConfirm.msg('_leave_combat'.lab())) {return;}
+        this.close();
+        this.send('menu');
+    }
     _mode() {GS.mode = GS.mode===GM.MODE.NORMAL? GM.MODE.COMBAT : GM.MODE.NORMAL;}
     _option(btn) 
     {

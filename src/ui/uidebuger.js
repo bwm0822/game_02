@@ -13,9 +13,11 @@ import Line from '../systems/line.js'
 import DB from '../data/db.js'
 import {WaterSurf} from '../core/watersurf.js'
 import {LOOKS} from '../data/waterdata.js'
+import {bodyOf} from '../data/navgrid.js'
 import Guild from '../systems/guild.js'
 import Org from '../systems/org.js'
 import ScheduleManager from '../manager/schedule.js'
+import {Npc} from '../roles/npc.js'
 
 
 function cmd_get(args)
@@ -180,6 +182,44 @@ function cmd_org(args)
     this.print(`${Org.title(org)}　${Org.pts(org)} 點${ups.length ? `（升級 ${ups.map(r=>r.id).join('、')}）` : ''}\n`);
 }
 
+// 能用 spawn 叫出來的：有名字的 NPC 存檔跟作息綁 id，不能多一個
+const SPAWN_KINDS = ['rogue', 'monster', 'animal', 'boss'];
+const spawnIds = ()=>DB.roleIds().filter((id)=>SPAWN_KINDS.includes(DB.role(id).kind));
+
+function cmd_spawn(args)
+{
+    // spawn <角色> [數量]：在玩家附近 3 格左右叫出敵人(離開地圖就消失)
+    const [, id, n='1'] = args;
+    if(!spawnIds().includes(id) || !(Number(n) > 0)) {this.print('[color=yellow]用法: spawn <角色> [數量][/color]\n'); return;}
+    const p = GM.player, scene = p.scene, map = scene.map;
+    const [px, py] = map.worldToTile(p.pos.x, p.pos.y);
+    const body = bodyOf(DB.role(id).grid, GM.TILE_W, GM.TILE_H);
+    const cells = [];
+    for(let dy=-5; dy<=5; dy++) {for(let dx=-5; dx<=5; dx++) {cells.push([dx, dy, Math.abs(Math.max(Math.abs(dx), Math.abs(dy)) - 3)]);}}
+    cells.sort((a,b)=>a[2]-b[2]);
+    let made = 0;
+    for(const [dx, dy] of cells)
+    {
+        if(made >= Number(n)) {break;}
+        const at = map.tileToWorld(px+dx, py+dy);
+        if(!map.isStandable(at, body) || !map.los(p.pos, at, {roles:false})) {continue;}
+        delete Record.game.roles?.[id];     // 沒有 uid 的角色存檔共用 id，不清掉會讀到上一隻的血量
+        new Npc(scene, at.x, at.y).init_runtime(id);
+        made++;
+    }
+    this.print(`叫出 ${made} 個 ${id}\n`);
+}
+
+function cmd_heal()
+{
+    // heal：玩家補滿血、清掉狀態
+    const p = GM.player;
+    if(!p.isAlive) {return;}
+    p.clearEffs();
+    p.heal({m:1});
+    p.emit(GM.EVT.REFRESH);
+}
+
 function cmd_q(args)
 {
     // q                 列出所有存著的 quality
@@ -307,6 +347,15 @@ const CMDS =
             fields:[{key:'k', def:'?', dd:()=>opts([{text:'查詢',value:'?'}, ...LOOKS.map(k=>({text:LOOK_LAB[k],value:k})), {text:'還原',value:'reset'}]), w:90},
                     {key:'n', lab:'數字', fresh:true, def:(v)=>String(waterNow(v.k) ?? ''), if:(v)=>LOOKS.includes(v.k)}],
             build:(v)=>v.k==='?' ? 'water' : v.k==='reset' ? 'water reset' : `water ${v.k} ${v.n}`},
+
+    spawn:  {usage:'在附近叫出敵人（離開地圖就消失）',
+            fields:[{key:'id', dd:()=>spawnIds().map((id)=>({text:`${DB.role(id).lab ?? id}（${id}）`,value:id})), w:180},
+                    {key:'n', lab:'數量', def:'1'}],
+            build:(v)=>`spawn ${v.id} ${v.n}`},
+
+    heal:   {usage:'玩家補滿血、清掉狀態',
+            fields:[],
+            build:()=>`heal`},
 
     guild:  {usage:'馬上重抽委託板的布告',
             fields:[],

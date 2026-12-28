@@ -187,7 +187,14 @@ else if(target && this._isInRange(target.pos))
 
 - `GM.ATTACK='attack'`（互動指令名）跟 `GM.ST.ABILITY='ability'`（`bb.sta`，代表「已選技能待點擊目標」）是兩個不同用途、字串恰好相關的常數，改的時候別搞混。
 - `GM.EVT`（403 行附近）：`ONDEAD`/`UNDERATK`/`DAMAGE`/`TURNSTART`/`TURNEND`，戰鬥事件都掛在這裡。
-- `GM.MODE = {NORMAL, COMBAT}`（397 行附近）：`GS.mode` 預設是 `NORMAL`，目前只在 `GameScene.process()` 影響「玩家/NPC 是否同時並行處理回合」（見 [record-save-architecture.md](record-save-architecture.md) 以外——這塊在 `GameScene.js`），沒找到其他地方切換到 `COMBAT` 模式，看起來是尚未完全用上的模式切換設計。
+- **戰鬥開始與結束**（`src/systems/battle.js` 的 `Battle`，2026-12-28）：`GS.mode` 是 `GM.MODE.NORMAL`／`COMBAT`，影響 `GameScene.process()` 是同時還是依序處理回合。
+  - 開始：`com_action.js` 的 `_onDamage()` 有人出手（木樁除外）→ `Battle.start()`
+  - 結束：每回合 `Battle.tick(scene)`，連續 3 回合沒有敵人盯著（`watchers()`）→ 回 `NORMAL`＋訊息「戰鬥結束」；有人出手的那回合不算。盯著＝活著、`root.isHostile()`、而且 `bb.sensePlayer`；昏迷的不會更新感知，8 格內一律算盯著
+  - `root.isHostile()`（`COM_AI`）＝會還手（權重 `attack > 0`）而且（`aggressive` 或好感 ≤ `HATE`）；`COM_Busy` 的威脅判斷也用它
+  - `Battle.cornered()`：盯著玩家的敵人貼在旁邊（含斜角）＝不能換地圖（`GameScene._changeScene()` 擋）
+  - 戰鬥中不能手動存檔；選單「離開」先問，不存檔就回主選單
+- **打輸**：`GameScene.restart()` 讀取上次存檔（`Game` 場景），不再刪檔。上次存檔＝進地圖、睡醒、手動存檔、離開到主選單時寫的那份；進地圖那次要等場上物件都建好才存（`create()` 最後），因為 `createRuntime()` 會先清空 `runtime`
+- 除錯指令：`spawn <角色> [數量]`（盜匪、怪物、動物，離開地圖就消失）、`heal`
 - ⚠️ `GM.P`（177~235 行附近）是一整組跟頂層 `GM.*`（238~316 行附近）重複的戰鬥常數（`BASE`/`COMBAT`/`RESIST` 等），命名還不一致（`GM.P` 用 `CRID`，頂層用 `CRD`）。目前 `combat.js`/`com_stats.js` 全部都用**頂層**那組，`GM.P` 沒人在用，疑似是沒清掉的舊草稿，不要照著 `GM.P` 的命名去改東西。
 
 ## 8. 已知缺口總結（依影響排序）

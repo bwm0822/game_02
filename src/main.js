@@ -23,11 +23,12 @@ import Org from './systems/org.js';
 import Guild from './systems/guild.js';
 import Inn from './systems/inn.js';
 import Sleep from './systems/sleep.js';
+import Battle from './systems/battle.js';
 import DB from './data/db.js';
 import Lang from './infra/lang.js';
 import Local from './infra/local.js';
 import Ui from './ui/uicommon.js';
-import {GM, UI as UI_DEF} from './core/setting.js';
+import {GM, GS, UI as UI_DEF} from './core/setting.js';
 import { Sandbox } from './scenes/Sandbox';
 import { UiLab } from './scenes/UiLab';
 import {installSpotLight} from './core/spotlight.js';
@@ -126,6 +127,6 @@ if(SANDBOX || UILAB) {document.getElementById('game-container').style.cssText = 
 const game = new Phaser.Game(config);
 
 // 開發版才掛到 window，給 scripts/test/ 的無頭瀏覽器測試讀寫遊戲狀態
-if(import.meta.env.DEV) {window.__dbg = {game, Record, Quality, Story, Line, TimeSystem, Org, Guild, Inn, Sleep, DB, Lang, Local, Ui, GM, UI:UI_DEF};}
+if(import.meta.env.DEV) {window.__dbg = {game, Record, Quality, Story, Line, TimeSystem, Org, Guild, Inn, Sleep, Battle, DB, Lang, Local, Ui, GM, GS, UI:UI_DEF};}
 
 export default game;

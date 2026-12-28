@@ -62,8 +62,7 @@ export class COM_Busy extends Com
     {
         const {root} = this.ctx;
         if(GS.mode === GM.MODE.COMBAT) {return true;}
-        return (root.scene?.roles ?? []).some(r=>r !== root && r.isAlive && r.bb?.sensePlayer === root
-                                                && (r.ctx?.fav?.() ?? 0) <= GM.FAV.HATE);
+        return (root.scene?.roles ?? []).some(r=>r !== root && r.isAlive && r.bb?.sensePlayer === root && r.isHostile?.());
     }
 
     // 原地等 minutes 分鐘(遊戲時間)，每回合 1 分鐘

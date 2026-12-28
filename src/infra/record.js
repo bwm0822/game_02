@@ -24,11 +24,6 @@ export default class Record
     static setting;
     static debug;
 
-    static delete()
-    {
-        Utility.delete();
-    }
-
     // static save()
     // {
     //     Utility.save(Record.data);

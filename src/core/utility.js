@@ -121,11 +121,6 @@ export default class Utility
         localStorage.setItem(key,JSON.stringify(data));
     }
 
-    static delete(key='game')
-    {
-        localStorage.removeItem(key);
-    }
-
     static load(key='game')
     {
         return JSON.parse(localStorage.getItem(key));

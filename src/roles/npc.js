@@ -126,6 +126,7 @@ export class Npc extends Role
         this.on(GM.EVT.ONDEAD, this._ondead.bind(this));
 
         // 載入
+        bb.home = {x:this.x, y:this.y};     // 地圖上原本的位置(存檔會換成上次離開時的)，敵人跟丟玩家後走回來
         this.load();
         this.equip?.();
 

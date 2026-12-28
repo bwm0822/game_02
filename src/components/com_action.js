@@ -3,7 +3,8 @@ import {Projectile} from '../misc/effs.js'
 import {Pic} from '../ui/uicomponents.js'
 import Utility from '../core/utility.js'
 import {computeDamage} from '../core/combat.js'
-import {GM, GS} from '../core/setting.js'
+import {GM} from '../core/setting.js'
+import Battle from '../systems/battle.js'
 import {DEBUG} from '../core/debug.js'
 import {DEFAULT_ANIM, weaponAnim} from '../core/pose.js'
 import {playParticle} from '../core/particle.js'
@@ -236,7 +237,7 @@ export class COM_Action extends Com
 
     async _onDamage(target, ability)
     {
-        if(!target.bb?.noCombat) {GS.mode = GM.MODE.COMBAT;}   // 任何一方發動攻擊，強制進入戰鬥模式(練習木樁除外)
+        if(!target.bb?.noCombat) {Battle.start();}   // 任何一方發動攻擊，強制進入戰鬥模式(練習木樁除外)
         const dmg = computeDamage(this._root, target, ability);
         const canKnock = ability?.knock && dmg.type!==GM.MISS && dmg.type!==GM.EVA;
         const lethal = target.total.states[GM.HP]+dmg.amount<=0;
