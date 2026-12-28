@@ -11,6 +11,10 @@ const CHROME = [
 
 const OUT = './scripts/test/out';
 
+// 頁面卡住時 puppeteer 每個指令預設等 180 秒；收尾一律限時，超過就砍 Chrome、process.exit，保證會結束
+const PROTOCOL_MS = 60000, TEARDOWN_MS = 10000;
+const within = (p, ms) => Promise.race([p, new Promise((_, rej) => setTimeout(() => rej(new Error(`逾時 ${ms}ms`)), ms).unref())]);
+
 export async function run(name, scenario)
 {
     const server = await createServer({configFile:'vite/config.dev.mjs', server:{port:5190}, logLevel:'error'});
@@ -19,6 +23,7 @@ export async function run(name, scenario)
     const browser = await puppeteer.launch({
         executablePath: CHROME,
         headless: true,
+        protocolTimeout: PROTOCOL_MS,
         // GPU=1＝用真的顯示卡(量幀率)
         args: [...(process.env.GPU ? ['--use-angle=d3d11', '--enable-gpu', '--ignore-gpu-blocklist'] : ['--use-angle=swiftshader', '--enable-unsafe-swiftshader']), '--autoplay-policy=no-user-gesture-required', '--mute-audio'],
     });
@@ -47,13 +52,13 @@ export async function run(name, scenario)
     {
         fs.mkdirSync(OUT, {recursive:true});
         const shot = `${OUT}/${name}.png`;
-        await page.screenshot({path:shot}).catch(() => {});
-        console.log(`  畫面存到 ${shot}`);
+        await within(page.screenshot({path:shot}), TEARDOWN_MS)
+            .then(() => console.log(`  畫面存到 ${shot}`), e => console.log(`  截圖失敗（${e.message}）`));
     }
     console.log(t.failed ? `✘ ${name}：${t.failed} 個失敗` : `✔ ${name}：全部通過`);
-    await browser.close();
-    await server.close();
-    process.exitCode = t.failed ? 1 : 0;
+    await within(browser.close(), TEARDOWN_MS).catch(() => browser.process()?.kill('SIGKILL'));
+    await within(server.close(), TEARDOWN_MS).catch(() => {});
+    process.exit(t.failed ? 1 : 0);
 }
 
 class Tester
@@ -139,7 +144,7 @@ class Tester
         const end = Date.now() + timeout;
         while (Date.now() < end)
         {
-            if (await this.eval(fn, ...args).catch(() => false)) return;
+            if (await within(this.eval(fn, ...args), Math.max(1, end - Date.now())).catch(() => false)) return;
             await new Promise(r => setTimeout(r, 200));
         }
         throw new Error(`等待逾時：${what}`);
