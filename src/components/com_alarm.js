@@ -30,11 +30,14 @@ export class COM_Alarm extends Com
     //------------------------------------------------------
     //  Local
     //------------------------------------------------------
+    // 本來就跟玩家敵對(主動攻擊的、被討厭的)
+    _foe() {return this.ctx.fav() <= GM.FAV.HATE || !!this.ctx.root.isHostile?.();}
+
     _underAtk(attackerId)
     {
-        const {root,bb,fav} = this.ctx;
+        const {root,bb} = this.ctx;
         if(attackerId !== GM.player?.id) {return;}
-        if(fav() <= GM.FAV.HATE) {return;}     // 正當防衛
+        if(this._foe()) {return;}     // 正當防衛
 
         const others = this.scene.roles.filter(r=>r!==root);
         others.forEach(r=>r.witness?.());
@@ -57,7 +60,7 @@ export class COM_Alarm extends Com
     _hearAlarm(src)
     {
         const {root,bb} = this.ctx;
-        if(!root.isAlive || BUSY.includes(bb.beh)) {return;}
+        if(!root.isAlive || BUSY.includes(bb.beh) || bb.meta.style==='aggressive') {return;}     // 盜匪、怪物不管村民呼救
         if(!inRange(root, src)) {return;}
         if(bb.sta===GM.ST.SLEEP) {root.wake?.();}
         bb.alarmPos = {x:src.x, y:src.y};

@@ -57,6 +57,7 @@ export class COM_Sense extends Com
     {
         const {bb,root,fav} = this.ctx;
         const player = GM.player;
+        const foe = ()=>fav()<=GM.FAV.HATE || root.isHostile?.();
 
         this._senseRange = maxTiles;
         this._hearRange = hearTiles;
@@ -84,12 +85,12 @@ export class COM_Sense extends Com
         if(bb.sensePlayer && !sensed)
         {
             bb.sensePlayer = null;
-            if(fav()<=GM.FAV.HATE) {root.pop?.('❓');}
+            if(foe()) {root.pop?.('❓');}
         }
         else if(!bb.sensePlayer && sensed)
         {
             bb.sensePlayer = player;
-            if(fav()<=GM.FAV.HATE) {root.pop?.(see ? '👁️‍🗨️' : '‼️');}
+            if(foe()) {root.pop?.(see ? '👁️‍🗨️' : '‼️');}
         }
 
         dlog(T.AI,bb.id)("see=",see,"hear=",hear)

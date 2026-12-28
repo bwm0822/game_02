@@ -42,10 +42,17 @@ run('戰鬥', async t => {
     t.check('heal：補滿血', await t.eval(d => d.GM.player.total.states.hp === d.GM.player.total.hpMax));
 
     // ---- 敵對判斷 ----
-    const hostile = () => t.eval(d => d.objs().find(g => g.id === 'bandit-4' && g.uid === -1).isHostile());
-    t.eq('盜匪沒被打＝還不敵對', await hostile(), false);
-    await t.eval(d => {const b = d.objs().find(g => g.id === 'bandit-4' && g.uid === -1); b.setFavor(d.GM.player.id, 0);});
-    t.eq('好感 0＝敵對', await hostile(), true);
+    t.check('盜匪沒被打也敵對（主動攻擊）', await t.eval(d => d.objs().find(g => g.id === 'bandit-4' && g.uid === -1).isHostile()));
+    const guard1 = await t.eval(async d => {
+        const {Npc} = await import('/src/roles/npc.js'), p = d.GM.player, n = new Npc(p.scene, p.x + 64, p.y);
+        n.init_runtime('guard-1');
+        const out = [n.isHostile()];
+        n.setFavor(p.id, 0);
+        out.push(n.isHostile());
+        n._remove();
+        return out.join();
+    });
+    t.eq('守衛：平常不敵對、好感 0＝敵對', guard1, 'false,true');
 
     // ---- 戰鬥結束 ----
     // 換成聽話的盜匪：感知由測試決定，不走不打

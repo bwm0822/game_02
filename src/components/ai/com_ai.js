@@ -162,6 +162,7 @@ export class COM_AI extends Com
         bb.sensePlayer = root.sensePlayer?.();
         bb.seePlayer = bb.sensePlayer ? root.canSee?.(bb.sensePlayer) : false;
         if(bb.seePlayer && !saw) {Story.onSee(root);}
+        if(bb.sensePlayer && root.rally) {bb.alarmPos = null; root.rally();}
     }
 
     // 看到玩家就會打：主動攻擊的，或被討厭而且會還手的

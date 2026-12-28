@@ -39,6 +39,7 @@ export const FIELDS = {
     goldMax: {label: '金錢上限（有寫＝每隻隨機）', type: 'int'},
     style: {label: '性格', type: 'enum', options: ['', ...Object.keys(STYLES)],
             names: Object.fromEntries(Object.entries(STYLES).map(([k, v]) => [k, v || k]))},
+    clan: {label: '同夥（主動攻擊的互相通報，沒寫＝同 id）', type: 'list'},
     trade: {label: '可交易', type: 'bool'},
     unique: {label: '唯一（好感）', type: 'bool'},
     survival: {label: '會餓會渴', type: 'bool'},
@@ -75,7 +76,7 @@ export const FIELDS = {
 export const REQUIRED = [];
 
 export const SECTIONS = [
-    {title: '基本', keys: ['kind', 'grp','lab', 'des', 'icon', 'job', 'gold', 'goldMax', 'style', 'trade', 'unique', 'survival', 'animal', 'type']},
+    {title: '基本', keys: ['kind', 'grp','lab', 'des', 'icon', 'job', 'gold', 'goldMax', 'style', 'clan', 'trade', 'unique', 'survival', 'animal', 'type']},
     {title: '戰鬥', keys: ['level', 'ratio', 'attrs', 'abilities', 'meat', 'skin', 'loot', 'fall']},
     {title: '外觀', keys: ['faceR', 'sex', 'grid', 'zone', 'body', 'head', 'hair', 'hat', 'handF', 'handB', 'cloth', 'shoes', 'corpse']},
     {title: '物品', keys: ['inv']},
@@ -83,7 +84,7 @@ export const SECTIONS = [
 ];
 
 const BASE = ['kind', 'grp', 'lab', 'des', 'icon', 'faceR', 'grid', 'zone', 'body'];
-const FIGHTER = ['job', 'gold', 'goldMax', 'style', 'level', 'ratio', 'loot', 'inv'];
+const FIGHTER = ['job', 'gold', 'goldMax', 'style', 'clan', 'level', 'ratio', 'loot', 'inv'];
 export const KIND_FIELDS = {
     player: ['sex', 'job', 'gold', 'survival', 'inv', 'handF', 'handB', 'head', 'hair'],
     npc: ['sex', 'job', 'gold', 'style', 'trade', 'unique', 'inv', 'schedule'],

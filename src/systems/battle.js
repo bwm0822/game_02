@@ -25,12 +25,12 @@ export default class Battle
         this._acted = true;
     }
 
-    // 盯著玩家的敵人
+    // 盯著玩家的敵人：感知到的、被同伴叫來正趕過去的、被控制的
     static watchers(scene)
     {
         const p = GM.player;
         return scene.roles.filter(r=>r !== p && r.isAlive && r.isHostile?.()
-                                    && (r.bb.sensePlayer || (r.total?.states.ctrl && inTiles(r, p, NEAR))));
+                                    && (r.bb.sensePlayer || r.bb.alarmPos || (r.total?.states.ctrl && inTiles(r, p, NEAR))));
     }
 
     // 有敵人盯著而且貼在旁邊(含斜角)：不能換地圖
