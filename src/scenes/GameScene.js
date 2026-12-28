@@ -233,12 +233,17 @@ export class GameScene extends Scene
         this.process();
     }
 
+    // 換地圖後 await 可能才醒來：不停掉的話，角色都銷毀了、每個 await 立刻完成，會空轉卡死頁面(或跟新地圖的迴圈一起跑)
     async process()
     {
+        let on = true;
+        this.events.once('shutdown', ()=>{on = false;});
+
         await GM.player.process({skipTurnStart:true});
+        if(!on) {return;}
         await TimeSystem.inc();
 
-        while(true)
+        while(on)
         {
             if(GS.mode===GM.MODE.NORMAL)
             {
@@ -252,10 +257,13 @@ export class GameScene extends Scene
                 {
                     if(this.roles[i].isPlayer) {continue;}
                     await this.roles[i].process();
+                    if(!on) {return;}
                 }
                 await GM.player.process();
             }
+            if(!on) {return;}
             await TimeSystem.inc();
+            if(!on) {return;}
             Battle.tick(this);
         }
     }

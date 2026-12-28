@@ -267,6 +267,10 @@ run('製作', async t => {
     t.eq('隨手做：關面板＝取消', JSON.stringify(await t.eval(d => [d.GM.player.sta, d.GM.player.craftJob()])), '["idle",null]');
     await t.eval(d => {d.GM.CRAFT_SPEED = 30;});
 
+    // 持續動作剛取消、那一回合還在等就換到沒載過的地圖：舊地圖的回合迴圈要停掉（以前會空轉卡死頁面）
+    await t.eval(d => {d.GM.player.busy({speed:40, step:() => 'go'});});
+    await new Promise(r => setTimeout(r, 400));
+    await t.eval(d => {d.GM.player.stopBusy();});
     await t.gotoMap('m_04x05/trump-inn-f1');
     const st = await t.eval(d => {
         const s = d.objs().find(g => g.usage === 'stove' || g.usage === 'pot');
