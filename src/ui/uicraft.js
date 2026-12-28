@@ -199,6 +199,8 @@ export default class UiCraft extends UiFrame
                 const btn = ui.uLabel(this.scene, {space:10, bg:{radius:{tl:20, tr:20}}, text:{text, wrap:{mode:'mix', width:TAB_TEXT}}});
                 btn.name = g;
                 this._tabs.addButton('top', btn);
+                // 分頁鈕的 sizer 不在 layer 裡，rexUI 不會同步：不手動放進面板的 layer 會跑到場景最上層、蓋過 Info
+                if(this.displayList) {btn.addToLayer(this.displayList);}
             }
         }
         const i = grps.indexOf(this._tab);

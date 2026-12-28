@@ -288,6 +288,10 @@ run('製作', async t => {
             const p = d.Ui.get(d.UI.TAG.CRAFT), b = o => o.getBounds(), f = b(p._fuel), o = b(p._output), m = b(p._materials[2]);
             return [p._tabs.getButtonsSizer('top').buttons.map(b => b.name).join(), Math.abs(f.top - o.top) < 1 && f.right < o.left, m.right < f.left, b(p._burn).top >= f.bottom, Math.abs(o.right - b(p._list).right) < 1, [f.left - m.right, o.left - f.right]];
         });
+        t.eq('分頁鈕在面板的 layer 裡（不會蓋過 Info）', await t.eval(d => {
+            const p = d.Ui.get(d.UI.TAG.CRAFT);
+            return p._tabs.getButtonsSizer('top').buttons.every(b => b.displayList === p.displayList && b.getAllChildren().every(c => c.displayList === p.displayList));
+        }), true);
         const [g1, g2] = sf.pop();
         t.check('灶：材料｜燃料｜成品等距', Math.abs(g1 - g2) < 1 && g1 > 0, `${g1} ${g2}`);
         t.eq('灶：分頁 food,material；燃料｜成品左右並排在材料右邊、燃燒字在燃料底下、成品格貼齊清單右邊', JSON.stringify(sf), '["food,material",true,true,true,true]');
