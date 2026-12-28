@@ -126,5 +126,46 @@
       "duration": 350,
       "ease": "Quad.In"
     }
+  },
+  "windup": {
+    "img": "💢",
+    "cell": {
+      "size": 20,
+      "align": "top"
+    },
+    "spawn": {
+      "scale": {
+        "from": 0,
+        "to": 1
+      },
+      "duration": 200,
+      "ease": "Back.Out"
+    },
+    "idle": {
+      "scale": {
+        "from": 0.9,
+        "to": 1.25
+      },
+      "duration": 300,
+      "yoyo": true,
+      "repeat": -1,
+      "ease": "Sine.InOut"
+    },
+    "end": {
+      "alpha": 0,
+      "scale": 0.3,
+      "duration": 200,
+      "ease": "Quad.In"
+    },
+    "body": {
+      "angle": {
+        "from": -1.5,
+        "to": 1.5
+      },
+      "duration": 70,
+      "yoyo": true,
+      "repeat": -1,
+      "ease": "Sine.InOut"
+    }
   }
 }

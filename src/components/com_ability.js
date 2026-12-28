@@ -479,20 +479,22 @@ export class COM_Ability extends Com
         return cells;
     }
 
-    _query(tag)
+    // heavy＝要蓄力的重招(com_windup.js)，跟一般技能分開查
+    _query(tag, heavy=false)
     {
         return Object.keys(this._abilities).filter(id => 
-            DB.ability(id).tag===tag &&
+            DB.ability(id)?.tag===tag &&
+            !!DB.ability(id).windup===heavy &&
             this._abilities[id].remain===0 &&
             this._canUse(id));
     }
 
     _find(id) {return this._abilities[id];}
 
-    // 攻擊最遠打得到幾格：武器跟攻擊技能(含冷卻中的)取最大；衝刺要走得過去，不算
+    // 攻擊最遠打得到幾格：武器跟攻擊技能(含冷卻中的)取最大；衝刺、撲擊要走得過去，不算
     _atkReach()
     {
-        const abs = Object.keys(this._abilities).filter(id=>this._canUse(id)).map(id=>DB.ability(id)).filter(a=>a?.tag===GM.ATK && a.scope!==GM.DASH);
+        const abs = Object.keys(this._abilities).filter(id=>this._canUse(id)).map(id=>DB.ability(id)).filter(a=>a?.tag===GM.ATK && a.scope!==GM.DASH && a.scope!==GM.LEAP && !a.rush);
         return Math.max(this.root.total.range ?? 1, ...abs.map(a=>a.range ?? 1));
     }
 
@@ -739,7 +741,8 @@ export class COM_Ability extends Com
         root.isSelAreaLike = () => this._ability && this._isAreaLike(this._ability);   // 目前選取的技能是不是 AREA/SUMMON 這種靠 previewArea 顯示範圍的技能
         // 內部使用
         root.useAb = this._use.bind(this);
-        root.queryAb = this._query.bind(this);
+        root.queryAb = (tag)=>this._query(tag);
+        root.queryHeavy = ()=>this._query(GM.ATK, true);
         root.findAb = this._find.bind(this);
         root.canUseAb = this._canUse.bind(this);
         root.atkReach = this._atkReach.bind(this);

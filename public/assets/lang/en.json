@@ -5461,5 +5461,83 @@
       "t": "Reached level {#level}! {#n} attribute points to spend",
       "r": "mt"
     }
+  },
+  "ui._windup_break": {
+    "打斷！": {
+      "t": "Interrupted!",
+      "r": "mt"
+    }
+  },
+  "ui.line": {
+    "直線": {
+      "t": "Line",
+      "r": "mt"
+    }
+  },
+  "ui.leap": {
+    "撲擊": {
+      "t": "Leap",
+      "r": "mt"
+    }
+  },
+  "ability.e_smash": {
+    "重砸": {
+      "t": "Crushing Blow",
+      "r": "mt"
+    },
+    "舉起大槌，下一回合砸向面前三格，造成 {#fmt} 點{#elm}傷害並昏迷 1 回合。{#formula}": {
+      "t": "Raises a great hammer, then next turn smashes the three tiles ahead for {#fmt} {#elm} damage and stuns for 1 turn.{#formula}",
+      "r": "mt"
+    }
+  },
+  "ability.e_snipe": {
+    "蓄力狙擊": {
+      "t": "Charged Shot",
+      "r": "mt"
+    },
+    "拉滿弓，下一回合射穿直線 {#range} 格，造成 {#fmt} 點{#elm}傷害。{#formula}": {
+      "t": "Draws the bow fully, then next turn shoots through a line of {#range} tiles for {#fmt} {#elm} damage.{#formula}",
+      "r": "mt"
+    }
+  },
+  "ability.e_rush": {
+    "蓄力衝刺": {
+      "t": "Charged Dash",
+      "r": "mt"
+    },
+    "壓低身子，下一回合直線衝出 {#range} 格，造成 {#fmt} 點{#elm}傷害並擊退 {#knock} 格。{#formula}": {
+      "t": "Crouches low, then next turn dashes {#range} tiles in a line for {#fmt} {#elm} damage and knocks back {#knock} tile.{#formula}",
+      "r": "mt"
+    }
+  },
+  "ability.e_fireblast": {
+    "爆裂火球": {
+      "t": "Fire Blast",
+      "r": "mt"
+    },
+    "唸咒一回合，火球落在{#wh}方格，造成 {#fmt} 點{#elm}傷害並燃燒。{#formula}": {
+      "t": "Chants for a turn, then drops a fireball on {#wh} tiles for {#fmt} {#elm} damage and burning.{#formula}",
+      "r": "mt"
+    }
+  },
+  "ability.e_pounce": {
+    "撲咬": {
+      "t": "Pounce",
+      "r": "mt"
+    },
+    "伏低身子，下一回合撲過 {#range} 格咬住目標，造成 {#fmt} 點{#elm}傷害並流血。{#formula}": {
+      "t": "Crouches low, then next turn leaps {#range} tiles to bite for {#fmt} {#elm} damage and bleeding.{#formula}",
+      "r": "mt"
+    }
+  },
+  "ability.e_quake": {
+    "震地": {
+      "t": "Ground Slam",
+      "r": "mt"
+    },
+    "高舉雙拳，兩回合後重擊地面，震傷周圍兩格內的所有人，造成 {#fmt} 點{#elm}傷害。{#formula}": {
+      "t": "Raises both fists, then two turns later slams the ground, hitting everyone within two tiles for {#fmt} {#elm} damage.{#formula}",
+      "r": "mt"
+    }
   }
 }

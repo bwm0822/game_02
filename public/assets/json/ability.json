@@ -611,5 +611,166 @@
     "tag": "buff",
     "lab": "智力增強",
     "des": "增加智力，可提升法術效果。"
+  },
+  "e_smash": {
+    "icon": "🔨",
+    "mode": "active",
+    "tag": "atk",
+    "windup": 1,
+    "weapon": true,
+    "hits": [
+      {
+        "pow": 2.1
+      }
+    ],
+    "range": 1,
+    "cd": 4,
+    "scope": "arc",
+    "anim": "chop",
+    "effects": [
+      {
+        "type": "debuff",
+        "scope": "target",
+        "stage": "hit",
+        "ctrl": true,
+        "dur": 1,
+        "id": "stun",
+        "icon": "💫"
+      }
+    ],
+    "lab": "重砸",
+    "des": "舉起大槌，下一回合砸向面前三格，造成 {#fmt} 點{#elm}傷害並昏迷 1 回合。{#formula}"
+  },
+  "e_snipe": {
+    "icon": "🎯",
+    "mode": "active",
+    "tag": "atk",
+    "windup": 1,
+    "weapon": true,
+    "hits": [
+      {
+        "pow": 2.1
+      }
+    ],
+    "range": 5,
+    "minRange": 2,
+    "cd": 4,
+    "scope": "line",
+    "anim": "aim",
+    "lab": "蓄力狙擊",
+    "des": "拉滿弓，下一回合射穿直線 {#range} 格，造成 {#fmt} 點{#elm}傷害。{#formula}"
+  },
+  "e_rush": {
+    "icon": "📍",
+    "mode": "active",
+    "tag": "atk",
+    "windup": 1,
+    "weapon": true,
+    "hits": [
+      {
+        "pow": 2.1
+      }
+    ],
+    "range": 3,
+    "minRange": 2,
+    "cd": 4,
+    "scope": "line",
+    "rush": true,
+    "knock": 1,
+    "anim": "chop",
+    "lab": "蓄力衝刺",
+    "des": "壓低身子，下一回合直線衝出 {#range} 格，造成 {#fmt} 點{#elm}傷害並擊退 {#knock} 格。{#formula}"
+  },
+  "e_fireblast": {
+    "icon": "🔥",
+    "mode": "active",
+    "tag": "atk",
+    "windup": 1,
+    "hits": [
+      {
+        "elm": "fire",
+        "pow": 2.1
+      }
+    ],
+    "range": 5,
+    "minRange": 2,
+    "cd": 4,
+    "scope": "area",
+    "w": 3,
+    "h": 3,
+    "anim": "chop",
+    "travel": {
+      "type": "spell",
+      "img": "🔥",
+      "size": 35,
+      "deg": -90,
+      "particle": "ember"
+    },
+    "fx": {
+      "particle": "fire-burst",
+      "img": ""
+    },
+    "effects": [
+      {
+        "type": "dot",
+        "scope": "target",
+        "stage": "hit",
+        "elm": "fire",
+        "a": -2,
+        "dur": 3,
+        "icon": "🔥",
+        "id": "burn",
+        "stack": 3
+      }
+    ],
+    "lab": "爆裂火球",
+    "des": "唸咒一回合，火球落在{#wh}方格，造成 {#fmt} 點{#elm}傷害並燃燒。{#formula}"
+  },
+  "e_pounce": {
+    "icon": "🐺",
+    "mode": "active",
+    "tag": "atk",
+    "windup": 1,
+    "hits": [
+      {
+        "pow": 2.1
+      }
+    ],
+    "range": 2,
+    "minRange": 2,
+    "cd": 4,
+    "scope": "leap",
+    "effects": [
+      {
+        "type": "dot",
+        "scope": "target",
+        "stage": "hit",
+        "elm": "phy",
+        "a": -2,
+        "dur": 3,
+        "icon": "🩸",
+        "id": "bleed"
+      }
+    ],
+    "lab": "撲咬",
+    "des": "伏低身子，下一回合撲過 {#range} 格咬住目標，造成 {#fmt} 點{#elm}傷害並流血。{#formula}"
+  },
+  "e_quake": {
+    "icon": "💥",
+    "mode": "active",
+    "tag": "atk",
+    "windup": 2,
+    "hits": [
+      {
+        "pow": 2.1
+      }
+    ],
+    "range": 1,
+    "cd": 5,
+    "scope": "group",
+    "w": 5,
+    "h": 5,
+    "lab": "震地",
+    "des": "高舉雙拳，兩回合後重擊地面，震傷周圍兩格內的所有人，造成 {#fmt} 點{#elm}傷害。{#formula}"
   }
 }

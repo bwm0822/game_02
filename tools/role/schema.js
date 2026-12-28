@@ -11,6 +11,9 @@ const wTBL = AI.match(/const wTBL\s*=\s*\{([\s\S]*?)\n\}/)?.[1] ?? '';
 export const STYLES = Object.fromEntries([...wTBL.matchAll(/^\s*(\w+)\s*:\s*\{[^}]*\}[^\n]*?(?:\/\/\s*(.*))?$/gm)].map(([, k, note]) => [k, note?.trim() ?? '']));
 export const STYLE_DEFAULT = 'passive_fighter';
 
+// 走位（src/components/ai/tactic.js）
+export const TACTICS = {charge: '直走', flank: '繞側面背後', kite: '保持距離', back: '躲最後面', guard: '擋在遠程同伴前面', pack: '分散包圍', slow: '兩回合走 1 格'};
+
 export const JOBS = ['ranger', 'innkeeper', 'smith', 'trader', 'butcher', 'merchant', 'guard', 'rogue'];
 
 export const STATS = ['str', 'dex', 'con', 'int', 'luk', 'hpMax', 'atk', 'def', 'range', 'acc', 'eva', 'cri', 'crd', 'pen',
@@ -40,6 +43,7 @@ export const FIELDS = {
     style: {label: '性格', type: 'enum', options: ['', ...Object.keys(STYLES)],
             names: Object.fromEntries(Object.entries(STYLES).map(([k, v]) => [k, v || k]))},
     clan: {label: '同夥（主動攻擊的互相通報，沒寫＝同 id）', type: 'list'},
+    tactic: {label: '走位', type: 'enum', options: ['', ...Object.keys(TACTICS)], names: {'': '直走（預設）', ...TACTICS}},
     trade: {label: '可交易', type: 'bool'},
     unique: {label: '唯一（好感）', type: 'bool'},
     survival: {label: '會餓會渴', type: 'bool'},
@@ -76,7 +80,7 @@ export const FIELDS = {
 export const REQUIRED = [];
 
 export const SECTIONS = [
-    {title: '基本', keys: ['kind', 'grp','lab', 'des', 'icon', 'job', 'gold', 'goldMax', 'style', 'clan', 'trade', 'unique', 'survival', 'animal', 'type']},
+    {title: '基本', keys: ['kind', 'grp','lab', 'des', 'icon', 'job', 'gold', 'goldMax', 'style', 'clan', 'tactic', 'trade', 'unique', 'survival', 'animal', 'type']},
     {title: '戰鬥', keys: ['level', 'ratio', 'attrs', 'abilities', 'meat', 'skin', 'loot', 'fall']},
     {title: '外觀', keys: ['faceR', 'sex', 'grid', 'zone', 'body', 'head', 'hair', 'hat', 'handF', 'handB', 'cloth', 'shoes', 'corpse']},
     {title: '物品', keys: ['inv']},
@@ -84,12 +88,12 @@ export const SECTIONS = [
 ];
 
 const BASE = ['kind', 'grp', 'lab', 'des', 'icon', 'faceR', 'grid', 'zone', 'body'];
-const FIGHTER = ['job', 'gold', 'goldMax', 'style', 'clan', 'level', 'ratio', 'loot', 'inv'];
+const FIGHTER = ['job', 'gold', 'goldMax', 'style', 'clan', 'tactic', 'level', 'ratio', 'abilities', 'loot', 'inv'];
 export const KIND_FIELDS = {
     player: ['sex', 'job', 'gold', 'survival', 'inv', 'handF', 'handB', 'head', 'hair'],
     npc: ['sex', 'job', 'gold', 'style', 'trade', 'unique', 'inv', 'schedule'],
     rogue: ['sex', ...FIGHTER], monster: FIGHTER, boss: FIGHTER,
-    animal: ['style', 'animal', 'level', 'ratio', 'meat', 'skin', 'fall'],
+    animal: ['style', 'tactic', 'animal', 'level', 'ratio', 'meat', 'skin', 'fall'],
 };
 
 // 表單要顯示的欄位：基本＋這個 kind 建議的＋已經有值的已知欄位

@@ -253,6 +253,14 @@ export class COM_Anim extends Com
         this._run.release();
     }
 
+    // 收掉目前的動畫，手馬上回原位(蓄力被打斷)
+    _cancel()
+    {
+        const sp = this._run?.sp;
+        this._stop();
+        if(sp?.active) {this._place(sp, this._wristRest(sp));}
+    }
+
     // hold 動畫停在最後一格時，手腕多轉 deg 度(每次都從最後一格算，不累加)
     _tilt(deg)
     {
@@ -321,6 +329,7 @@ export class COM_Anim extends Com
         root.anim_hit = this._hit.bind(this);
         root.anim_play = this._play.bind(this);
         root.anim_end = this._end.bind(this);
+        root.anim_cancel = this._cancel.bind(this);
         root.anim_tilt = this._tilt.bind(this);
         root.anim_done = this._done.bind(this);
         root.anim_use = this._use.bind(this);

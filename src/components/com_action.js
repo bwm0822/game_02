@@ -158,6 +158,7 @@ export class COM_Action extends Com
         }
         if(!pt) {target.addWeight?.(); return;}
         target.addWeight?.(pt);
+        target.breakWindup?.();
         await new Promise((resolve)=>{
             this.scene.tweens.add({targets:target, x:pt.x, y:pt.y, duration:120, ease:'quad.out', onComplete:resolve});
         });
@@ -208,6 +209,56 @@ export class COM_Action extends Com
                             {onComplete:()=>{onHit?.();resolve();}, bias:0}
                         );
             })
+    }
+
+    // 重招打出去(com_windup.js)：victims＝紅格裡所有人，aim＝範圍的中心／線尾，landing＝衝刺、撲擊的落點，swing()＝放開蓄力姿勢，揮到打中那一刻才 resolve
+    async _heavyAttack(victims, ability, {aim, landing, swing})
+    {
+        const {root} = this.ctx;
+        const hit = (list=victims)=>Promise.all(list.map(t=>this._onDamage(t, ability)));
+        root.face?.(aim);
+        if(landing) {await this._leap(landing, ability.scope===GM.LEAP ? 24 : 0);}
+        await swing();
+        root.setDepth(root.y+FRONT);
+
+        if(ability.scope===GM.LINE && !ability.rush)      // 箭飛到線尾，飛過誰就打到誰
+        {
+            const from = root.pos, speed = 350;
+            const fly = new Promise(resolve=>new Projectile(this.scene, from.x, from.y, {img:'arrow', deg:0}).shoot(aim.x, aim.y, {onComplete:resolve, bias:0, speed}));
+            const hits = victims.map(async t=>{
+                const p = this._aim(t);
+                await Utility.delay(Math.hypot(p.x-from.x, p.y-from.y)/speed*1000);
+                return hit([t]);
+            });
+            root.anim_end?.();
+            await Promise.all([fly, ...hits]);
+        }
+        else if(ability.scope===GM.AREA)
+        {
+            const travel = this._travel(ability);
+            if(travel) {await this._attack_Spell({pos:aim}, null, travel);}
+            await Promise.all([ability.fx && this._hitFx({...ability, fx:{...ability.fx, img:''}}, null, aim), hit()]);
+        }
+        else
+        {
+            if(ability.scope!==GM.LEAP) {this.scene.cameras.main.shake(150, ability.scope===GM.GROUP ? 0.008 : 0.003);}
+            await hit();
+        }
+        root.updateDepth();
+    }
+
+    // 整個人移到 pt(邏輯格子出發時就換)，up＝跳多高
+    async _leap(pt, up=0)
+    {
+        const {root} = this.ctx, shape = root.view?.shape, y = shape?.y, len = Math.hypot(pt.x-root.pos.x, pt.y-root.pos.y);
+        if(!len) {return;}
+        root.clearPath?.();
+        root.removeWeight?.();
+        root.addWeight?.(pt);
+        root.anim_idle?.(false);
+        const duration = Math.max(120, 60*len/GM.TILE_W);
+        if(up && shape) {this.scene.tweens.add({targets:shape, y:y-up, duration:duration/2, yoyo:true, ease:'quad.out', onComplete:()=>{shape.y = y;}});}
+        await this._step(pt, duration, 'quad.in', {onUpdate:()=>root.setDepth(root.y+FRONT)});
     }
 
     _castImg(ability) {return ability.cast.img ?? ability.icon;}
@@ -473,6 +524,7 @@ export class COM_Action extends Com
         root.attackDecor = this._attackDecor.bind(this);
         root.dashAttack = this._dashAttack.bind(this);
         root.sweepAttack = this._sweepAttack.bind(this);
+        root.heavyAttack = this._heavyAttack.bind(this);
         root.castFx = this._castFx.bind(this);
         root.anim_melee = (target, onHit) => this._attack_Melee(target, onHit, root.total?.anim);
         root.checkBlock = this._checkBlock.bind(this);

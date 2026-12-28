@@ -11,6 +11,7 @@ import {BehRespond} from './behrespond.js'
 import {BehApproach} from './behapproach.js'
 import {BehRetreat} from './behretreat.js'
 import {BehReturn} from './behreturn.js'
+import {BehWindup} from './behwindup.js'
 import Story from '../../systems/story.js'
 import {GM} from '../../core/setting.js'
 import {T,dlog,dtable} from '../../core/debug.js'
@@ -126,6 +127,7 @@ export class COM_AI extends Com
         this.behaviors =
         [
             // new BehDrinkPotion({ weight: 1.0 }),
+            new BehWindup({weight:5}),
             new BehRetreat({weight:3.5}),
             new BehFlee({weight:w.flee}),
             new BehAttack({weight:w.attack}),

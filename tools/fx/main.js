@@ -26,7 +26,7 @@ const V = createViews(D, {icon: id => S.data[id]?.img, lab: id => labOf(id), war
 
 const refsOf = (id) => S.refs[id] ?? [];
 const isZone = (id) => refsOf(id).some(r => r.type === 'zone');
-const TYPE_NAMES = {zone: '區域'};
+const TYPE_NAMES = {zone: '區域', windup: '蓄力'};
 const missing = () => Object.keys(S.refs).filter(id => !S.data[id]);
 const isUnused = (id) => !refsOf(id).length;
 const labOf = (id) => S.data[id] ? [...new Set(refsOf(id).map(r => TYPE_NAMES[r.type] ?? r.type))].join(' ') : '缺特效';
@@ -240,7 +240,7 @@ function refsEl(id)
     const refs = refsOf(id);
     return h('div', {class: 'refs'}, h('span', null, '用到的：'),
         refs.length ? refs.map(r => {
-            const tab = {ability: '能力', item: '道具', scene: '場景'}[r.tab], kind = r.type === 'zone' ? '技能的 zoneFx' : r.type === 'prefab' ? 'prefab 的 png 零件' : `effects 的 type: ${r.type}`;
+            const tab = {ability: '能力', item: '道具', role: '角色', scene: '場景'}[r.tab], kind = r.type === 'zone' ? '技能的 zoneFx' : r.type === 'prefab' ? 'prefab 的 png 零件' : r.type === 'windup' ? '重招蓄力中' : `effects 的 type: ${r.type}`;
             return h('a', {class: 'go', title: `跳到${tab}分頁（${kind}）`, onclick: () => SH.gotoTab(r.tab, [r.id])}, `${r.type === 'prefab' ? 'prefab' : tab} ${r.id} ↗`);
         })
                     : h('span', {class: 'dim'}, '（沒有效果用這個 id，遊戲不會播）'));
@@ -350,6 +350,7 @@ function collectRefs(data, tab, out)
     {
         walk(v, id);
         if (tab === 'ability' && typeof v?.zoneFx === 'string') (out[v.zoneFx] ??= []).push({tab, id, type: 'zone'});
+        if (tab === 'ability' && v?.windup) (out.windup ??= []).push({tab, id, type: 'windup'});      // com_windup.js 的 FX
     }
 }
 
@@ -360,6 +361,7 @@ async function loadRefs()
     const refs = {};
     collectRefs(abilities, 'ability', refs);
     collectRefs(items, 'item', refs);
+    collectRefs(roles, 'role', refs);
     // prefab 的 png 零件掛的 fx（docs/prefab.md）：跳到場景分頁
     for (const [id, pf] of Object.entries(prefabs))
         for (const p of pf?.parts ?? [])

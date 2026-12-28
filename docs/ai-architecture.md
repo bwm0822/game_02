@@ -23,9 +23,10 @@ Npc.process()                       src/roles/npc.js
 
 | 行為 | 分數 | 條件 | act |
 |---|---|---|---|
+| `BehWindup` | 5 | `bb.windup`：重招蓄力中 | `root.stepWindup()`，倒數到就出招（[combat-architecture.md §4b](combat-architecture.md)） |
 | `BehRetreat` | 3.5 | 剛被玩家打（`hurtByPlayer`）或還在退，而且走不到玩家旁邊、也沒有射程打得到的站位、玩家還看得到牠；本來就會逃的 style 不用 | 走到最近一個玩家看不到的格子（視線被擋或離 9 格以上），沒地方躲就 `root.flee()`；躲好、走得到玩家或打得到了就停，清掉 `lastKnownPos`。見「隔著水、牆打不到」 |
 | `BehFlee` | `w.flee` | 感知到玩家，且（`skittish` 或 `fav() ≤ HATE`） | `root.flee()`，`idleCnt=5` |
-| `BehAttack` | `w.attack` | 感知到玩家，且（`aggressive` 或 `fav() ≤ HATE`） | 血量低於 50% 先補血 → `useAb('atk')` → 在攻擊範圍就 `attack`，不然追擊；記錄 `lastKnownPos`，`idleCnt=5` |
+| `BehAttack` | `w.attack` | 感知到玩家，且（`aggressive` 或 `fav() ≤ HATE`） | 血量低於 50% 先補血 → 走位 `before()` → 重招 `root.windup()` → `useAb('atk')` → 在攻擊範圍就 `attack`，不然照走位 `chase()` 追擊；有射程的武器不隔牆射；記錄 `lastKnownPos`，`idleCnt=5` |
 | `BehInvestigate` | 1.5 | 沒感知到玩家，但有 `lastKnownPos` | 走到最後看到玩家的位置 |
 | `BehRespond` | 1.4 | 有 `alarmPos`（看到玩家也繼續） | 走到呼救地點；抵達或走不到 → 清掉 `alarmPos`，`idleCnt=3` |
 | `BehApproach` | 1.3 | 有 `approach`（storylet 的 `approach` 指令），且好感 > `HATE`、NORMAL 模式、沒睡覺、玩家沒在對話／交易 | 走到玩家旁邊 → `root.talkAt(node)`，打斷玩家移動，`idleCnt=2`；見 [story-architecture.md §8](story-architecture.md) |
@@ -103,6 +104,25 @@ Npc.process()                       src/roles/npc.js
 
 - `COM_Alarm` 必須在 `COM_Favor` **前面** `addCom`：兩者都聽 `UNDERATK`，正當防衛要讀 `COM_Favor` 扣 50 之前的好感度
 - `alarmPos`、`beh` 不存檔
+
+主動攻擊的敵人不走這套：玩家打牠們算正當防衛（`_foe()`），牠們也不理村民呼救。
+
+## 6b. 叫同伴與走位（第 2 批，2026-12-28）
+
+**叫同伴**（`COM_Rally`，只掛 `style:"aggressive"`）：發現玩家或挨打時喊 📢，8 格內同 `clan`（role.json，沒寫＝同 id；盜匪和盜賊都是 `bandit`）的人冒 ❗，`bb.alarmPos`＝玩家當時的位置，由 `BehRespond` 跑過去，看到才開打。每場只喊一次，被叫來的不再往外叫；一擊打死的來不及喊（在 `DAMAGE` 才喊，死了就不喊）。
+
+**走位**（`ai/tactic.js`，role.json 的 `tactic`，沒寫＝直走）：只決定打架時站哪裡，要不要打還是看 `style`。
+
+| tactic | 走法 |
+|---|---|
+| `charge` | 直走 |
+| `flank` | 背後 → 側面 → 哪裡都行，多繞 4 步以內才繞 |
+| `kite`／`back` | 離玩家少於 3／4 格就退一步，退完下一回合一定出手；5 格內看得到就站著等冷卻 |
+| `guard` | 有 `kite`／`back` 的同伴時站在牠前面 2 格，玩家進到 3 格內才上 |
+| `pack` | 挑離同伴最遠的貼身位（整個身體站得下） |
+| `slow` | 兩回合走 1 格 |
+
+`flank`、`pack` 貼到玩家時若站在正面或跟同伴擠在一起，最多再繞 4 回合（`bb.roam`，離開 2 格外才重新算）。
 
 ## 7. 已知問題（還沒處理）
 

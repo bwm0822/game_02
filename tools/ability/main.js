@@ -221,7 +221,7 @@ function validate(id)
         else if (t && !linkOk(t, r, id)) out.push(`前置 ${r} 沒有在上面，遊戲的連線會畫歪`);
     }
     if (inCycle(id)) out.push('前置繞成一圈，永遠解不開');
-    if (!t) out.push('不在任何一棵樹上');
+    if (!t && !ab.windup) out.push('不在任何一棵樹上');      // 敵人的重招本來就不上樹
     return out;
 }
 

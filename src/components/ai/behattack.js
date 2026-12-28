@@ -1,6 +1,7 @@
 import Behavior from './behavior.js'
 import {GM} from '../../core/setting.js'
 import {T,dlog} from '../../core/debug.js'
+import {before, chase} from './tactic.js'
 
 // --- 具體行為：攻擊（近戰/遠程） ---
 
@@ -44,7 +45,7 @@ export class BehAttack extends Behavior
 
     async act(ctx) 
     {
-        const {bb,root} = ctx;
+        const {bb,root,scene} = ctx;
         bb.idleCnt = 5; // 重設進入IDLE狀態的回合數
 
         this._onAttack=true;
@@ -68,6 +69,15 @@ export class BehAttack extends Behavior
         }
         
         
+        // 走位(role.json 的 tactic)：被貼近的先退一步
+        if(await before(ctx, t)) {this._commitUse(ctx); return { ok:true, note:'back off' };}
+
+        // 重招：這回合擺姿勢，之後由 BehWindup 接手
+        for(const id of root.queryHeavy?.() ?? [])
+        {
+            if(await root.windup?.(t, id)) {this._commitUse(ctx); return { ok:true, note:'windup' };}
+        }
+
         const ab = root.queryAb?.('atk')?.[0];
         if(ab)
         {
@@ -76,7 +86,9 @@ export class BehAttack extends Behavior
             // else {return { ok:false, note:'attack failed' };}
         }
 
-        if (root.inAttackRange?.(t)) 
+        // 有射程的不能隔著牆射
+        const clear = ()=>root.total.range<=1 || scene.map.los(root.pos, t.aimAt(root.pos), {roles:false});
+        if (root.inAttackRange?.(t) && clear()) 
         {
             const ok = await root.attack?.([t]);
             if (ok) { this._commitUse(ctx); return { ok:true, note:'attack' }; }
@@ -84,7 +96,10 @@ export class BehAttack extends Behavior
         } 
         else
         {
-            root.findPath?.({ent:t})
+            const go = chase(ctx, t);
+            if(go?.wait) {root.clearPath?.(); root.face?.(t.pos); return { ok:true, note:'hold' };}
+            if(go?.path) {root.setPath?.(go.path);}
+            else {root.findPath?.({ent:t});}
             // 找不到路就原地盯著，下回合再判斷；路徑要清掉，不然 Schedule 會拿這個沒有 pts 的 path 去 move
             if(!(bb.path?.state>GM.PATH.NONE))
             {

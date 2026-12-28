@@ -1335,6 +1335,7 @@
     "job": "rogue",
     "style": "aggressive",
     "clan": "bandit",
+    "tactic": "flank",
     "gold": 5,
     "goldMax": 15,
     "faceR": true,
@@ -1364,6 +1365,20 @@
       "int": 5,
       "luk": 5
     },
+    "effects": [
+      {
+        "type": "dot",
+        "scope": "target",
+        "stage": "hit",
+        "chance": 0.2,
+        "elm": "poison",
+        "a": -2,
+        "dur": 3,
+        "stack": 3,
+        "id": "poison",
+        "icon": "☠️"
+      }
+    ],
     "states": {
       "life": {
         "cur": 50,
@@ -1392,6 +1407,7 @@
     "job": "rogue",
     "style": "aggressive",
     "clan": "bandit",
+    "tactic": "kite",
     "gold": 5,
     "goldMax": 15,
     "faceR": true,
@@ -1421,6 +1437,9 @@
       "int": 5,
       "luk": 5
     },
+    "abilities": [
+      "e_snipe"
+    ],
     "attrs": {
       "resists": {
         "fire_res": 0.5
@@ -1455,6 +1474,7 @@
     "job": "rogue",
     "style": "aggressive",
     "clan": "bandit",
+    "tactic": "charge",
     "gold": 5,
     "goldMax": 15,
     "faceR": true,
@@ -1485,6 +1505,9 @@
       "int": 5,
       "luk": 5
     },
+    "abilities": [
+      "e_smash"
+    ],
     "states": {
       "life": {
         "cur": 50,
@@ -1523,6 +1546,7 @@
     "job": "rogue",
     "style": "aggressive",
     "clan": "bandit",
+    "tactic": "flank",
     "gold": 5,
     "goldMax": 15,
     "faceR": true,
@@ -1553,6 +1577,20 @@
       "int": 5,
       "luk": 5
     },
+    "effects": [
+      {
+        "type": "dot",
+        "scope": "target",
+        "stage": "hit",
+        "chance": 0.2,
+        "elm": "poison",
+        "a": -2,
+        "dur": 3,
+        "stack": 3,
+        "id": "poison",
+        "icon": "☠️"
+      }
+    ],
     "loot": [
       "dagger-1"
     ],
@@ -1594,6 +1632,7 @@
     "job": "rogue",
     "style": "aggressive",
     "clan": "bandit",
+    "tactic": "kite",
     "gold": 5,
     "goldMax": 15,
     "faceR": true,
@@ -1624,6 +1663,9 @@
       "int": 5,
       "luk": 5
     },
+    "abilities": [
+      "e_snipe"
+    ],
     "states": {
       "life": {
         "cur": 50,
@@ -1662,6 +1704,7 @@
     "job": "rogue",
     "style": "aggressive",
     "clan": "bandit",
+    "tactic": "guard",
     "gold": 5,
     "goldMax": 15,
     "faceR": true,
@@ -1692,6 +1735,9 @@
       "int": 5,
       "luk": 5
     },
+    "abilities": [
+      "e_rush"
+    ],
     "states": {
       "life": {
         "cur": 50,
@@ -1730,6 +1776,7 @@
     "job": "rogue",
     "style": "aggressive",
     "clan": "bandit",
+    "tactic": "back",
     "gold": 5,
     "goldMax": 15,
     "faceR": true,
@@ -1760,6 +1807,9 @@
       "int": 5,
       "luk": 5
     },
+    "abilities": [
+      "e_fireblast"
+    ],
     "states": {
       "life": {
         "cur": 50,
@@ -1796,6 +1846,7 @@
     "icon": "monsters:12",
     "job": "rogue",
     "style": "aggressive",
+    "tactic": "slow",
     "grid": {
       "x": -16,
       "y": -16,
@@ -1817,6 +1868,9 @@
       "int": 3,
       "luk": 5
     },
+    "abilities": [
+      "e_quake"
+    ],
     "loot": [
       "orc_tusk"
     ],
@@ -1848,6 +1902,7 @@
     "meat": "raw_meat",
     "skin": "plet",
     "style": "aggressive",
+    "tactic": "pack",
     "animal": true,
     "faceR": false,
     "grid": {
@@ -1872,6 +1927,9 @@
       "int": 2,
       "luk": 3
     },
+    "abilities": [
+      "e_pounce"
+    ],
     "states": {
       "life": {
         "cur": 50,

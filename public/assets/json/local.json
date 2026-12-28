@@ -1675,5 +1675,17 @@
   "_level_up": {
     "lab": "升到 {#level} 級！可以分配 {#n} 點屬性",
     "grp": "msg"
+  },
+  "_windup_break": {
+    "lab": "打斷！",
+    "grp": "msg"
+  },
+  "line": {
+    "lab": "直線",
+    "grp": "stat"
+  },
+  "leap": {
+    "lab": "撲擊",
+    "grp": "stat"
   }
 }

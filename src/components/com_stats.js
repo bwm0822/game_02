@@ -151,6 +151,9 @@ function _getEffs(bb, skill)
         _equipEffects(dat, skill).forEach(eff=>effs.push(eff));
     });
 
+    // 角色自己的(role.json 的 effects)：只有普攻
+    if(!skill) {bb.meta?.effects?.forEach(eff=>effs.push(eff));}
+
     // from skill
     skill?.effects?.forEach(eff=>effs.push(eff));
 
@@ -319,6 +322,7 @@ export class COM_Stats extends Com
         // 處理新加入的效果
         if(eff.ctrl)    // 控制效果同 id 不疊加，只刷新剩餘回合
         {
+            root.breakWindup?.();
             const cur = this._actives.find(e=>e.id === eff.id);
             if(cur)
             {

@@ -149,6 +149,23 @@ Utility AI（不是狀態機/行為樹）：`com_ai.js` 的 `UtilityDecider.deci
 
 `ai_tmp.js`、`com_ai.js` 裡被註解掉的 `BehChase`/`BehTest` 是實驗性/未接線的行為，不在目前跑的行為清單裡。
 
+## 4b. 重招預告（第 2 批，2026-12-28）
+
+`ability.json` 有 `windup`（蓄力幾回合）的技能＝敵人的重招，id 用 `e_` 開頭、不上能力樹。`root.queryAb()` 查不到它，要用 `root.queryHeavy()`；玩家不能用（`com_ability` 不認識 `line`／`leap`）。
+
+| 檔案 | 做什麼 |
+|---|---|
+| `src/core/heavy.js` | 純計算：`heavyPlan()` 打哪些格子（用不了＝null）、`heavyVictims()`、衝刺／撲擊落點 |
+| `src/components/com_windup.js` | `root.windup(target, id)` 開始、`root.stepWindup()` 倒數到就出招、`root.breakWindup()` 打斷；狀態 `bb.windup={id,left,cells,aim}`，不存檔 |
+| `com_action.js` `_heavyAttack()` | 出招的動畫跟傷害（箭、火球、衝刺、撲擊、震地），傷害走 `_onDamage()` |
+
+- 範圍在開始那一刻鎖定成格子，之後不跟玩家；出招時站在紅格裡的都打，**包含其他敵人**
+- `scope`：`line` 直線 `range` 格（遇牆停；`rush`＝自己衝過去）、`arc` 面前 3 格、`area` 射程內 `w×h`、`group` 身體往外擴到 `w×h`、`leap` 跳 `range` 格咬目標那格。`minRange`＝比這近就不用
+- 開始時就進冷卻，所以被打斷也算用過。打斷：控制效果（`com_stats._addToActives`）、真的被推動（`com_action._knock`）；死掉紅格立刻收掉
+- 姿勢：武器動畫停在 `ready`（`hold` 的拉弓停在最後一格），出招才放開；身上的樣子是 fx.json 的 `windup`
+- 紅格最後一回合較濃，還要再等的較淡；玩家在範圍裡又正在走路或忙，會先停下來
+- 角色自己的 `effects`（role.json）＝只有普攻附加的效果，匕首盜匪的中毒寫在這裡
+
 ## 5. 技能資料（`public/assets/json/ability.json`）
 
 `DB.ability(id)` 讀取。目前約 24 個技能，**只有 `fireball`/`firewall` 有完整的戰鬥數值**：
@@ -210,7 +227,7 @@ else if(target && this._isInRange(target.pos))
 - `GM.EVT`（403 行附近）：`ONDEAD`/`UNDERATK`/`DAMAGE`/`TURNSTART`/`TURNEND`，戰鬥事件都掛在這裡。
 - **戰鬥開始與結束**（`src/systems/battle.js` 的 `Battle`，2026-12-28）：`GS.mode` 是 `GM.MODE.NORMAL`／`COMBAT`，影響 `GameScene.process()` 是同時還是依序處理回合。
   - 開始：`com_action.js` 的 `_onDamage()` 有人出手（木樁除外）→ `Battle.start()`
-  - 結束：每回合 `Battle.tick(scene)`，連續 3 回合沒有敵人盯著（`watchers()`）→ 回 `NORMAL`＋訊息「戰鬥結束」；有人出手的那回合不算。盯著＝活著、`root.isHostile()`、而且 `bb.sensePlayer`；昏迷的不會更新感知，8 格內一律算盯著
+  - 結束：每回合 `Battle.tick(scene)`，連續 3 回合沒有敵人盯著（`watchers()`）→ 回 `NORMAL`＋訊息「戰鬥結束」；有人出手的那回合不算。盯著＝活著、`root.isHostile()`、而且有 `bb.sensePlayer`、`bb.alarmPos`（被同伴叫來正趕路）或 `bb.windup`（蓄力中）；昏迷的不會更新感知，8 格內一律算盯著
   - `root.isHostile()`（`COM_AI`）＝會還手（權重 `attack > 0`）而且（`aggressive` 或好感 ≤ `HATE`）；`COM_Busy` 的威脅判斷也用它
   - `Battle.cornered()`：盯著玩家的敵人貼在旁邊（含斜角）＝不能換地圖（`GameScene._changeScene()` 擋）
   - 戰鬥中不能手動存檔；選單「離開」先問，不存檔就回主選單
@@ -224,7 +241,7 @@ else if(target && this._isInRange(target.pos))
 2. `ability.json` 24 個技能只有 2 個（`fireball`/`firewall`）填了 `pow`/`flat`/`elm`/`src` 等戰鬥數值，其餘都是圖示+文案佔位
 3. `com_cmd.js` 呼叫 `root.useAbility(ent)`，但沒有任何元件綁定這個方法名（只有 `selectAbility`/`unselectAbility`/`useAb`），選技能點擊目標這條路徑疑似會直接噴錯，需要實測確認
 4. AI 的 `queryAb('atk')`/`queryAb('heal')` 依賴 `tag` 欄位，資料裡幾乎沒填，AI 實質上只能用 fireball 施法
-5. AI 只鎖定玩家，沒有 NPC 對 NPC 的戰鬥
+5. AI 只鎖定玩家，沒有 NPC 對 NPC 的戰鬥（重招會誤傷同伴，但不會因此打起來）
 6. `role.json` 的 `style:"weak"` 在 AI 權重表裡沒有對應項目，會靜默 fallback
 
 這份筆記本身沒有動任何程式碼——上面列的都是現況記錄，要修哪一項再個別討論怎麼改。

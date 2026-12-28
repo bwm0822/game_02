@@ -13,6 +13,7 @@ import {COM_Sleep} from '../components/com_sleep.js'
 import {COM_Schedule} from '../components/com_schedule.js'
 import {COM_Alarm} from '../components/com_alarm.js'
 import {COM_Rally} from '../components/com_rally.js'
+import {COM_Windup} from '../components/com_windup.js'
 import {COM_Favor} from '../components/com_favor.js'
 import {COM_Ability} from '../components/com_ability.js'
 import {COM_Stolen} from '../components/com_stolen.js'
@@ -119,6 +120,7 @@ export class Npc extends Role
             .addCom(new COM_Rally(),{enable:bb.meta.style==='aggressive'})
             .addCom(new COM_Favor())
             .addCom(new COM_Ability())
+            .addCom(new COM_Windup())
             .addCom(new COM_Stolen(),{enable:bb.meta.inv!==undefined})
             .addCom(new COM_Loot())
         

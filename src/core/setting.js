@@ -445,6 +445,8 @@ export const GM =
     CONE : 'cone',
     DASH : 'dash',
     ARC : 'arc',
+    LINE : 'line',     // 直線、撲擊：只有敵人的重招用(core/heavy.js)
+    LEAP : 'leap',
 
     // path
     PATH_NONE : -1, // 找不到路徑

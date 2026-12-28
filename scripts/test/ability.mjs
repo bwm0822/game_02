@@ -471,14 +471,14 @@ run('ability', async t => {
     });
 
     t.eq('動畫下拉帶中文名', await t.page.evaluate(() => document.querySelector('#dl-anim option[value=pour]')?.label), '澆水');
-    t.eq('讀入技能數', r.load[0], 32);
+    t.eq('讀入技能數', r.load[0], 38);
     t.eq('讀入樹數', r.load[1], 8);
     t.check('給專案根目錄', r.load[2]);
     t.eq('現有資料沒有警告', r.warns.length, 0);
     if (r.warns.length) console.log('    ' + r.warns.join('\n    '));
     t.eq('預設選第一棵樹', r.firstTree, 'General');
     t.eq('左欄列出 8 棵樹', r.listTrees, 8);
-    t.eq('沒有未分類也顯示未分類列', r.uncatRow, '未分類0');
+    t.eq('未分類列＝敵人的重招', r.uncatRow, '未分類6');
     t.eq('左欄沒有多餘文字（沒有不在樹上的技能時不印 0）', JSON.stringify(r.listText), '[]');
     t.eq('Fire 樹 5 個節點', r.nodes, 5);
     t.eq('Fire 樹連線 4＋短線 3', r.links, 7);
@@ -509,7 +509,7 @@ run('ability', async t => {
     t.check('不存在的技能警告', r.treeWarns.some(w => w.includes('nope 不在 ability.json')));
     t.check('兩棵樹警告', r.treeWarns.some(w => w.includes('fireball 也在 Ice')));
     t.eq('heal 沒警告', r.orphanWarn, 0);
-    t.eq('不在樹上的技能列在左欄', r.orphan.join(), 'heal');
+    t.eq('不在樹上的技能列在左欄', r.orphan.filter(k => !k.startsWith('e_')).join(), 'heal');
     t.check('不在樹上有警告', r.orphanAbWarn);
     t.check('搜尋名稱', r.search.includes('fireball') && r.search.includes('firewall') && !r.search.includes('heal'), r.search.join());
 
