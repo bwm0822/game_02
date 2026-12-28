@@ -10,7 +10,7 @@ import {RESPEC_COST} from '../core/level.js'
 export default class UiProfile extends UiFrame
 {
     static instance = null;
-    static need = ['pic', 'des', 'stats', 'tabs', 'growth', 'pts', 'ptCancel', 'ptOk', 'respec'];
+    static need = ['pic', 'des', 'expRow', 'exp', 'stats', 'tabs', 'growth', 'pts', 'ptCancel', 'ptOk', 'respec'];
 
     constructor(scene)
     {
@@ -33,9 +33,8 @@ export default class UiProfile extends UiFrame
     {
         const owner = this.owner, stats = this.$('stats');
         this.$('pic').setIcon(owner.icon);
-        const next = owner.expNext?.();
-        this.$('des').setText([owner.label, `${'lv'.lab({n:owner.level ?? 1})}  ${owner.job?.lab() ?? ''}`,
-                               ...(Number.isFinite(next) ? [`[size=18]${'exp'.lab()} ${owner.exp}/${next}[/size]`] : [])].join('\n'));
+        this.$('des').setText(`${owner.label}\n${'lv'.lab({n:owner.level ?? 1})}  ${owner.job?.lab() ?? ''}`);
+        this._updateExp();
 
         const left = this._left;
         stats.removeAll(true);
@@ -43,7 +42,8 @@ export default class UiProfile extends UiFrame
         {
             const add = this._add[key] ?? 0;
             const row = ui.uStat.call(stats, this.scene, key.lab(), add ? `[color=lime]${this.total[key] + add}[/color]` : this.total[key]);
-            if(left > 0) {ui.uButton.call(row, this.scene, {text:'＋', space:0, onclick:()=>this.onPlus(key)});}
+            const plus = ui.uButton.call(row, this.scene, {text:'＋', space:0, onclick:()=>this.onPlus(key)});
+            row.setChildVisible(plus, left > 0);    // 沒點數只是看不見，位置留著
         }
         this._updateGrowth(left);
 
@@ -54,16 +54,27 @@ export default class UiProfile extends UiFrame
 
     get _left() {return (this.owner.freePts?.() ?? 0) - this._pending;}
 
-    // 剩餘點數那一排：沒有點數可配、也沒配過就整排不顯示
+    _vis(id, on) {const o = this.$(id); on ? o.show() : o.hide();}
+
+    // 沒有下一級(滿級)＝滿條＋MAX
+    _updateExp()
+    {
+        const next = this.owner.expNext?.();
+        this._vis('expRow', next !== undefined);
+        if(next === undefined) {return;}
+        if(Number.isFinite(next)) {this.$('exp').setValue(this.owner.exp, next);}
+        else {this.$('exp').setValue(1, 1, 'MAX');}
+    }
+
+    // 剩餘點數那一排：玩家一直顯示，重置跟 ❌ ✔️ 用同一個位置
     _updateGrowth(left)
     {
         const pending = this._pending > 0, used = this.owner.usedPts?.() > 0;
-        const vis = (id, on)=>{const o = this.$(id); on ? o.show() : o.hide();};
         this.$('pts').setText('free_pts'.lab({n:left}));
-        vis('growth', left > 0 || pending || used);
-        vis('ptCancel', pending);
-        vis('ptOk', pending);
-        vis('respec', used && !pending);
+        this._vis('growth', !!this.owner.freePts);
+        this._vis('ptCancel', pending);
+        this._vis('ptOk', pending);
+        this._vis('respec', used && !pending);
     }
 
     onPlus(key)

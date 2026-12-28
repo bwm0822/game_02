@@ -224,37 +224,49 @@
           "children": [
             {
               "type": "panel",
+              "orientation": "y",
               "space": "LRTBI_5",
               "expand": true,
               "proportion": 1,
               "children": [
-                {"type": "pic", "id": "pic", "align": "top", "bg": "SLOT_NB"},
-                {"type": "text", "id": "des", "align": "top"}
+                {
+                  "type": "panel",
+                  "space": {"item": 5},
+                  "expand": true,
+                  "children": [
+                    {"type": "pic", "id": "pic", "align": "top", "bg": "SLOT_NB"},
+                    {"type": "text", "id": "des", "align": "top"}
+                  ]
+                },
+                {
+                  "type": "panel",
+                  "id": "expRow",
+                  "space": {"item": 5},
+                  "expand": true,
+                  "children": [
+                    {"type": "text", "lab": "exp"},
+                    {"type": "progress", "id": "exp", "color": "GREEN", "proportion": 1}
+                  ]
+                },
+                {
+                  "type": "panel",
+                  "id": "growth",
+                  "height": 36,
+                  "space": {"item": 5},
+                  "expand": true,
+                  "children": [
+                    {"type": "text", "id": "pts", "color": "#ffff00"},
+                    {"type": "spacer"},
+                    {"type": "button", "id": "ptCancel", "icon": "❌", "click": "onPtCancel"},
+                    {"type": "button", "id": "ptOk", "icon": "✔️", "click": "onPtOk"},
+                    {"type": "button", "id": "respec", "lab": "respec", "click": "onRespec"}
+                  ]
+                }
               ]
             },
-            {
-              "type": "panel",
-              "id": "stats",
-              "orientation": "y",
-              "space": "LRTBI_5",
-              "expand": true,
-              "proportion": 1
-            }
+            {"type": "panel", "id": "stats", "orientation": "y", "width": 130, "space": "LRTBI_5", "expand": true}
           ],
           "bg": "BORDER"
-        },
-        {
-          "type": "panel",
-          "id": "growth",
-          "space": "LRTBI_5",
-          "expand": true,
-          "children": [
-            {"type": "text", "id": "pts", "color": "#ffff00"},
-            {"type": "spacer"},
-            {"type": "button", "id": "ptCancel", "icon": "❌", "click": "onPtCancel"},
-            {"type": "button", "id": "ptOk", "icon": "✔️", "click": "onPtOk"},
-            {"type": "button", "id": "respec", "lab": "respec", "click": "onRespec"}
-          ]
         },
         {
           "type": "tabs",

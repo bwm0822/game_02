@@ -54,7 +54,7 @@ UI 面板的**版面**寫在 `public/assets/json/ui.json`（手寫來源檔，�
 | `spacer` | rexUI `addSpace()` 的彈性空白，預設 `proportion:1` | — |
 | `slider` | `uSlider`（數值滑桿，程式 `setRange()`／`value`），預設 `expand` | width |
 | `tabs` | `uTabs`＋捲動頁 `uScroll`（`getElement('panel')`；**children＝頁**（2026-12-13）：一個 child 一頁，child 的 `id` 對分頁鈕的 `name`，建好只顯示第一頁＋第一顆鈕選中，點分頁鈕＝先只顯示那一頁再呼叫 `click`，程式切頁用 `tabs.pickPage(name)`（`pickPage(name, false)`＝只換顯示＋鈕畫成選中、不呼叫 click），頁裡的節點照樣 `$()` 拿；沒有 children＝照舊由程式放內容；`page:"sizer"`＝改成空的直排 Sizer、程式自己放頁面，`fill:"yes"`＝頁面跟著 tabs 撐開，tabs 自己要寫 `proportion`）；`tabs`＝分頁按鈕 `[{text|lab, name}]`（`text` 原樣、不進翻譯，`lab`＝local.json key）、`side`＝按鈕在哪邊、`click`＝按分頁呼叫面板方法（帶 btn）、width／height／bg／space＝頁面（`page:"sizer"` 的 space 預設 0、捲動頁預設四邊 5；選中的分頁鈕照抄 bg 的填色／透明度／框線、圓角維持分頁形狀，沒寫 bg＝透明；沒選中的透明；tabs 本身沒有底）、`slider:"auto"`＝不能捲時藏捲軸；`tabSpace`＝tabs 外框（2026-12-13）`{left,right,top,bottom,item,gap,offset}`，沒寫的 key 照預設 10／10／10／10／10／0／0：四邊照傳、`item`＝鈕跟鈕之間（`<side>Button`）、`gap`＝鈕那排跟內容頁之間（左／右側＝`column`、上／下側＝`row`，只加在鈕那一邊）、`offset`＝第一顆鈕往後推（`<side>ButtonsOffset`）；分頁鈕自己的 padding 10／圓角 20 寫死；`tabs.init()` 預設點 `side` 那排第一個 | tabs／side／click／width／height／bg／space／tabSpace／slider |
-| `progress` | `uProgress` 進度條（`setValue(cur, max)`）；`color`＝`GM.COLOR` 名字 | width／height／color |
+| `progress` | `uProgress` 進度條（`setValue(cur, max, 條上的字?)`）；`color`＝`GM.COLOR` 名字 | width／height／color |
 | `abslot` | `AbilitySlot` 技能快捷格 | slot（技能欄索引）／size（預設 50） |
 | `scroll` | `uScroll` 捲動框（項目程式 `addItem()`／`clearAll()`、`mouseWheel()`），預設 `expand`；bg 沒寫＝`BORDER` | width／height／bg／space／slider／scrollMode（`y`｜`x`｜`both`）／content（`sizer`＝一排項目｜`container`＝自由擺放，程式自己 `setContentSize`） |
 | `matgrid` | `uGrid`＋`CraftSlot` 材料格（column×row 格），內容由面板 `slot.display()` 給 | column／row／size（80）／bg／space |

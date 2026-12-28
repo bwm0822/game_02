@@ -146,12 +146,23 @@ run('等級', async t => {
 
     // ---- 角色面板 ----
     const u = await t.eval(d => {
-        const p = d.GM.player, f = d.Ui.get('profile'), out = {};
+        const p = d.GM.player, f = d.Ui.get('profile'), out = {}, J2 = JSON.stringify;
         const vis = () => ['growth', 'ptCancel', 'ptOk', 'respec'].map(id => f.$(id).visible);
         p.gainExp(200);
         const free = p.freePts();
         f.show(p);
+        const bar = () => f.$('exp').p;
         out.des = f.$('des').text;
+        out.exp = [bar().bbc.text === `${p.exp} / ${p.expNext()}`, Math.abs(bar().bar.value - p.exp / p.expNext()) < 0.001];
+        const wid = () => [f.width, f.$('stats').width, f.$('stats').getElement('items')[0].getElement('items')[1].x].map(Math.round);
+        const plus = () => f.$('stats').getElement('items')[0].getElement('items')[2].visible;
+        const w0 = wid(), {freePts, usedPts, expNext} = p;
+        p.freePts = p.usedPts = () => 0; p.expNext = () => Infinity;
+        f.refresh();
+        out.none = [vis(), plus(), J2(wid()) === J2(w0), w0[1], bar().bbc.text, bar().bar.value];
+        Object.assign(p, {freePts, usedPts, expNext});
+        f.refresh();
+        out.plus = plus();
         out.open = [vis(), f.$('stats').getElement('items')[0].getElement('items').length];
         f.onPlus('str'); f.onPlus('str'); f.onPlus('dex');
         out.pend = [vis(), p.total.str, f._left - (free - Math.min(3, free))];
@@ -166,7 +177,10 @@ run('等級', async t => {
     });
     await new Promise(r => setTimeout(r, 300));
     if (process.env.SHOT) await t.page.screenshot({path: process.env.SHOT});
-    t.check('面板顯示名字、等級、經驗', /Lv \d/.test(u.des) && u.des.includes('經驗'), u.des);
+    t.check('面板顯示名字、等級', /Lv \d/.test(u.des), u.des);
+    t.eq('經驗條：數字疊在條上、長度照比例', J(u.exp), '[true,true]');
+    t.eq('沒點數沒配過：點數那排還在、＋ 藏起來但版面不動、五圍寬 130；滿級＝滿條 MAX', J(u.none), '[[true,false,false,false],false,true,130,"MAX",1]');
+    t.eq('有點數：＋ 看得到', u.plus, true);
     t.eq('有點數：顯示整排＋重置、五圍旁有 ＋', J(u.open), '[[true,false,false,true],3]');
     t.eq('按 ＋ 還沒生效、出現 ❌ ✔️', J(u.pend), '[[true,true,true,false],5,0]');
     t.eq('❌ 清掉、✔️ 才生效', J([u.cancel, u.ok]), '[[0,5],[1,1]]');

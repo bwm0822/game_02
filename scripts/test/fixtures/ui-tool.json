@@ -200,6 +200,13 @@
         },
         {
           "type": "panel",
+          "id": "expRow",
+          "space": {"item": 5},
+          "expand": true,
+          "children": [{"type": "text", "lab": "exp"}, {"type": "progress", "id": "exp", "color": "GREEN", "proportion": 1}]
+        },
+        {
+          "type": "panel",
           "id": "growth",
           "space": "LRTBI_5",
           "expand": true,

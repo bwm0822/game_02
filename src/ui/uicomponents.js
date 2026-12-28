@@ -554,18 +554,19 @@ export function uProgressBase(scene, config={})
     if(style===UI.PROGRESS.BGV || style===UI.PROGRESS.NBV) {p.bbc = uBbc.call(p,scene,{text:p.bar.value,ext:{expand:false}})}
 
     // 操作介面
-    p.setValue = function(current,max) 
+    // label＝條上的字（沒給＝current / max 或 %）
+    p.setValue = function(current,max,label) 
     {
         if(max)
         {
             const percent = Phaser.Math.Clamp(current / max, 0, 1);
             p.bar.setValue(percent);
-            p.bbc?.setText(`${current} / ${max}`);
+            p.bbc?.setText(label ?? `${current} / ${max}`);
         }
         else
         {
             p.bar.setValue(current);
-            p.bbc?.setText(`${Math.round(current*100)}%`);
+            p.bbc?.setText(label ?? `${Math.round(current*100)}%`);
         }
         p.layout();
 
