@@ -33,6 +33,10 @@ export const GM =
     // 程式直接放的音效(不在 anim.json 裡)：audios/sfx/ 的檔名，Preloader 一起載
     SFX: {FISH_PLOP:'fish-plop', FISH_TUG:'fish-tug'},
 
+    // 敵人(LOOT_KINDS 的 kind)死掉時，每件裝備留在屍體上的機率，再乘玩家的幸運；role.json 的 loot 一定留
+    LOOT_EQUIP: 0.2,
+    LOOT_KINDS: ['rogue', 'monster', 'boss'],
+
     // 水面的漣漪(core/watersurf.js)，都是暫定值
     RIPPLE: {
         MAX: 16,            // 同時最多幾圈，超過蓋掉最舊的

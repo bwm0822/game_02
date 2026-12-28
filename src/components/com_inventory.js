@@ -3,6 +3,7 @@ import Utility from '../core/utility.js'
 import DB from '../data/db.js'
 import AudioManager from '../manager/audio.js'
 import {GM} from '../core/setting.js'
+import {luckRate} from '../core/level.js'
 import {T,dlog} from '../core/debug.js'
 import Story from '../systems/story.js'
 const _tag = 'inv';
@@ -285,19 +286,26 @@ export class COM_Inventory extends COM_Storage
         this._equip();
     }
 
-    // 死後把裝備、金錢倒進 storage 讓人搜刮；讀檔時已倒過(_worn 有值)就只重畫外觀
+    // 死後把裝備、金錢、loot 倒進 storage 讓人搜刮(敵人的裝備照機率，沒中的就沒了)；讀檔時已倒過(_worn 有值)就只重畫外觀
     _strip()
     {
         if(!this._worn)
         {
+            const {meta} = this.ctx.bb;
+            const loot = [...(meta.loot ?? [])];
+            const rate = GM.LOOT_KINDS.includes(meta.kind) ? luckRate(GM.LOOT_EQUIP, GM.player?.total?.luk) : 1;
             this._storage.capacity = -1;
             this._worn = [];
             this._equips.forEach((eq)=>{
                 if(!eq) {return;}
+                const k = loot.indexOf(eq.id ?? eq);
+                if(k>=0) {loot.splice(k, 1);}       // loot 寫的就是身上這件：一定留，不多給
+                else if(Math.random()>=rate) {return;}
                 const i = this._findEmpty();
                 this._storage.items[i] = typeof eq === 'object' ? eq : {id:eq,count:1};
                 this._worn.push({i, id:this._storage.items[i].id});
             });
+            loot.forEach(id=>this._put({id,count:1}));
             if(this._gold>0) {this._put({id:'gold',count:this._gold});}
             this._gold = 0;
         }
@@ -348,7 +356,8 @@ export class COM_Inventory extends COM_Storage
         // 要複製一份，bb.meta 是 DB 共用的資料，同種角色會共用同一個陣列
         Object.assign(this._storage,Utility.toStorage(structuredClone(bb.meta?.inv?.storage)));
         this._equips = structuredClone(bb.meta?.inv?.equips??[]);
-        this._gold = bb.meta?.gold??0;
+        const {gold=0, goldMax=gold} = bb.meta ?? {};       // 有 goldMax＝每隻在 gold～goldMax 之間隨機
+        this._gold = gold + Math.floor(Math.random() * (Math.max(gold, goldMax) - gold + 1));
 
         // 共享資料 (有共享的資料，load()時，要用 Object.assign)
         this.addBB('gold');

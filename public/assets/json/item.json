@@ -2472,6 +2472,20 @@
     "lab": "毛皮",
     "des": "從動物身上剝下來、帶有毛髮的完整皮毛。"
   },
+  "orc_tusk": {
+    "cat": "CAT_ITEM",
+    "cat_sub": [
+      "material"
+    ],
+    "icon": "icons:281",
+    "gold": 30,
+    "cps": 20,
+    "drop": {
+      "scale": 0.5
+    },
+    "lab": "獸牙",
+    "des": "獸人的獠牙，又粗又硬。"
+  },
   "sword-1": {
     "cat": "CAT_WEAPON",
     "gold": 30,

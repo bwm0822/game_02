@@ -53,7 +53,7 @@
 
 ## 檢查
 
-`lab`、數字／布林型別、kind、style、sprite／icon 在 textures.json、部位 id 在 part.json 而且 kind 對、`meat`/`skin`/物品欄／裝備的道具存在（裝備還要有 `equip`）、物品數超過容量、技能存在、作息（上面）。只警告不擋存檔。
+`lab`、數字／布林型別、kind、style、sprite／icon 在 textures.json、部位 id 在 part.json 而且 kind 對、`meat`/`skin`/`loot`/物品欄／裝備的道具存在（裝備還要有 `equip`）、物品數超過容量、技能存在、作息（上面）。只警告不擋存檔。
 
 ## 程式結構
 

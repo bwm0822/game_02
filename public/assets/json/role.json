@@ -1333,7 +1333,8 @@
     "lab": "盜賊",
     "icon": "head-trump",
     "job": "rogue",
-    "gold": 200,
+    "gold": 5,
+    "goldMax": 15,
     "faceR": true,
     "grid": {
       "x": -16,
@@ -1387,7 +1388,8 @@
     "lab": "盜賊",
     "icon": "head-trump",
     "job": "rogue",
-    "gold": 200,
+    "gold": 5,
+    "goldMax": 15,
     "faceR": true,
     "grid": {
       "x": -16,
@@ -1447,7 +1449,8 @@
     "des": "左臉一道刀疤的平頭漢子，穿著破皮背心，是落草為寇的尋常強盜。",
     "icon": "portrait-bandit-1",
     "job": "rogue",
-    "gold": 200,
+    "gold": 5,
+    "goldMax": 15,
     "faceR": true,
     "grid": {
       "x": -16,
@@ -1512,7 +1515,8 @@
     "des": "戴眼罩的紅鬍子，披著狼皮、掛著骨飾，長年躲在森林裡。",
     "icon": "portrait-bandit-2",
     "job": "rogue",
-    "gold": 200,
+    "gold": 5,
+    "goldMax": 15,
     "faceR": true,
     "grid": {
       "x": -16,
@@ -1541,6 +1545,9 @@
       "int": 5,
       "luk": 5
     },
+    "loot": [
+      "dagger-1"
+    ],
     "states": {
       "life": {
         "cur": 50,
@@ -1577,7 +1584,8 @@
     "des": "留八字鬍、笑得狡猾的瘦子，披灰綠短披肩，專在林間放冷箭。",
     "icon": "portrait-bandit-3",
     "job": "rogue",
-    "gold": 200,
+    "gold": 5,
+    "goldMax": 15,
     "faceR": true,
     "grid": {
       "x": -16,
@@ -1642,7 +1650,8 @@
     "des": "滿臉不服氣的年輕人，穿著釘滿鐵釘的厚皮胸片，總是衝在最前面。",
     "icon": "portrait-bandit-4",
     "job": "rogue",
-    "gold": 200,
+    "gold": 5,
+    "goldMax": 15,
     "faceR": true,
     "grid": {
       "x": -16,
@@ -1707,7 +1716,8 @@
     "des": "眼神冷硬的灰髮老賊，穿著缺扣的酒紅華服，腰間的錢袋鼓鼓的。",
     "icon": "portrait-bandit-5",
     "job": "rogue",
-    "gold": 200,
+    "gold": 5,
+    "goldMax": 15,
     "faceR": true,
     "grid": {
       "x": -16,
@@ -1771,7 +1781,6 @@
     "lab": "獸人",
     "icon": "monsters:12",
     "job": "rogue",
-    "gold": 200,
     "grid": {
       "x": -16,
       "y": -16,
@@ -1793,6 +1802,9 @@
       "int": 3,
       "luk": 5
     },
+    "loot": [
+      "orc_tusk"
+    ],
     "states": {
       "life": {
         "cur": 50,

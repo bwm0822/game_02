@@ -36,6 +36,7 @@ export const FIELDS = {
     icon: {label: '頭像', type: 'icon'},
     job: {label: '職業', type: 'list'},
     gold: {label: '金錢', type: 'int'},
+    goldMax: {label: '金錢上限（有寫＝每隻隨機）', type: 'int'},
     style: {label: '性格', type: 'enum', options: ['', ...Object.keys(STYLES)],
             names: Object.fromEntries(Object.entries(STYLES).map(([k, v]) => [k, v || k]))},
     trade: {label: '可交易', type: 'bool'},
@@ -49,6 +50,7 @@ export const FIELDS = {
     abilities: {label: '技能', type: 'tags'},
     meat: {label: '掉落肉', type: 'itemref'},
     skin: {label: '掉落皮', type: 'itemref'},
+    loot: {label: '一定掉（道具 id）', type: 'tags'},
     fall: {label: '倒地角度', type: 'int'},
     faceR: {label: '圖朝右', type: 'bool'},
     sex: {label: '性別', type: 'enum', options: ['', 'm', 'f'], names: {'': '男（預設）', m: '男', f: '女'}},
@@ -73,15 +75,15 @@ export const FIELDS = {
 export const REQUIRED = [];
 
 export const SECTIONS = [
-    {title: '基本', keys: ['kind', 'grp','lab', 'des', 'icon', 'job', 'gold', 'style', 'trade', 'unique', 'survival', 'animal', 'type']},
-    {title: '戰鬥', keys: ['level', 'ratio', 'attrs', 'abilities', 'meat', 'skin', 'fall']},
+    {title: '基本', keys: ['kind', 'grp','lab', 'des', 'icon', 'job', 'gold', 'goldMax', 'style', 'trade', 'unique', 'survival', 'animal', 'type']},
+    {title: '戰鬥', keys: ['level', 'ratio', 'attrs', 'abilities', 'meat', 'skin', 'loot', 'fall']},
     {title: '外觀', keys: ['faceR', 'sex', 'grid', 'zone', 'body', 'head', 'hair', 'hat', 'handF', 'handB', 'cloth', 'shoes', 'corpse']},
     {title: '物品', keys: ['inv']},
     {title: '作息', keys: ['schedule']},
 ];
 
 const BASE = ['kind', 'grp', 'lab', 'des', 'icon', 'faceR', 'grid', 'zone', 'body'];
-const FIGHTER = ['job', 'gold', 'style', 'level', 'ratio', 'inv'];
+const FIGHTER = ['job', 'gold', 'goldMax', 'style', 'level', 'ratio', 'loot', 'inv'];
 export const KIND_FIELDS = {
     player: ['sex', 'job', 'gold', 'survival', 'inv', 'handF', 'handB', 'head', 'hair'],
     npc: ['sex', 'job', 'gold', 'style', 'trade', 'unique', 'inv', 'schedule'],
@@ -140,7 +142,7 @@ export const CAT = {HELMET: 'CAT_HELMET', CHESTPLATE: 'CAT_CHESTPLATE', BOOTS: '
 // ---------- 總覽表 ----------
 // kind: null＝全部；欄位可以是 ratio.str 這種路徑；# 開頭是唯讀摘要
 const LEVEL_COLS = ['level', 'ratio.str', 'ratio.dex', 'ratio.con', 'ratio.int', 'ratio.luk'];
-const FIGHT_COLS = ['lab', 'grp', 'icon', 'gold', 'style', ...LEVEL_COLS, '#equips'];
+const FIGHT_COLS = ['lab', 'grp', 'icon', 'gold', 'goldMax', 'style', ...LEVEL_COLS, '#equips'];
 export const TABS = [
     {label: '全部', kind: null, cols: ['lab', 'icon', 'kind', 'job', 'gold', 'style']},
     {label: '玩家', kind: 'player', cols: ['lab', 'grp', 'icon', 'job', 'gold', 'survival', '#equips']},
@@ -194,8 +196,8 @@ export function template(kind, sex)
     {
         case 'player': return {kind, lab, gold: 100, survival: true, ...HUMAN(sex), inv: {storage: {capacity: 20}}};
         case 'npc': return {kind, lab, gold: 200, unique: true, ...HUMAN(sex), inv: {storage: {capacity: -1, items: []}}, schedule: []};
-        case 'rogue': return {kind, lab, gold: 200, ...HUMAN(sex), inv: {equips: []}, ...FIGHT()};
+        case 'rogue': return {kind, lab, gold: 5, goldMax: 15, ...HUMAN(sex), inv: {equips: []}, ...FIGHT()};
         case 'animal': return {kind, lab, style: 'skittish', animal: true, ...BEAST(), ...FIGHT()};
-        default: return {kind, lab, gold: 200, ...BEAST(), ...FIGHT()};
+        default: return {kind, lab, ...BEAST(), ...FIGHT()};
     }
 }

@@ -10,8 +10,12 @@ run('盜賊討伐', async t => {
     const members = (d, g) => d.objs().filter(o => o.qid === g && o.isAlive !== false);
     const count = () => t.eval((d, g, src) => new Function('return ' + src)()(d, g).length, GROUP, members.toString());
     const killAll = () => t.eval((d, g, src) => {
-        const l = new Function('return ' + src)()(d, g);
-        l.forEach(o => o.takeDamage({amount: -99999}, d.GM.player));
+        const l = new Function('return ' + src)()(d, g), real = Math.random;
+        l.forEach(o => {
+            const strip = o.strip;
+            o.strip = () => {Math.random = () => 0.999; strip(); Math.random = real;};      // 裝備機率全沒中，任務的匕首還是要在（role.json 的 loot）
+            o.takeDamage({amount: -99999}, d.GM.player);
+        });
         return l.length;
     }, GROUP, members.toString());
 

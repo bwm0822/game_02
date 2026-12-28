@@ -1,4 +1,4 @@
-// 戰鬥（docs/combat-plan.md）：開始／結束、貼身不能換地圖、戰鬥中不能存檔、敵人走回原位回血、打輸讀檔、除錯指令 spawn／heal；node scripts/test/combat.mjs
+// 戰鬥（docs/combat-plan.md）：開始／結束、貼身不能換地圖、戰鬥中不能存檔、敵人走回原位回血、打輸讀檔、戰利品、除錯指令 spawn／heal；node scripts/test/combat.mjs
 import {run} from './harness.mjs'
 
 const MODE = d => d.GS.mode === d.GM.MODE.COMBAT ? 'combat' : 'normal';
@@ -133,6 +133,43 @@ run('戰鬥', async t => {
     t.check('回滿血就停', await t.eval(() => window.__b.total.states.hp === window.__b.total.hpMax));
     t.check('回滿血、在原位：不再 RETURN', await t.eval(() => window.__b.bb.beh !== 'RETURN'));
     await t.eval(() => window.__b._remove());
+
+    // ---- 戰利品 ----
+    // 叫一隻出來打死，roll＝算戰利品時 Math.random() 的值；回傳屍體裡的東西
+    const loot = async (id, roll) => {
+        await cmd(`spawn ${id}`);
+        return t.eval(async (d, id, roll) => {
+            const b = d.objs().find(g => g.id === id && g.uid === -1 && g.isAlive), real = Math.random, strip = b.strip;
+            b.strip = () => {if (roll !== null) Math.random = () => roll; strip(); Math.random = real;};     // 只釘住這一下，Phaser 的貼圖 id 也用 Math.random
+            b.takeDamage({amount:-9999}, d.GM.player);
+            const items = b.storage.items.filter(Boolean).map(i => `${i.id}:${i.count}`);
+            await new Promise(r => setTimeout(r, 1500));      // 等倒地、受傷動畫播完再收掉
+            b._remove();
+            return {gold: items.filter(i => i.startsWith('gold:')).map(i => +i.slice(5))[0] ?? 0, rest: items.filter(i => !i.startsWith('gold:')).join()};
+        }, id, roll);
+    };
+    t.eq('盜匪裝備：擲中（0.19）才留下', (await loot('bandit-4', 0.19)).rest, 'sword-1:1');
+    t.eq('盜匪裝備：沒中（0.2）就沒了', (await loot('bandit-4', 0.2)).rest, '');
+    await t.eval(d => {d.GM.player.bb.alloc = {luk: 10}; d.GM.player.setDirty();});
+    t.eq('幸運 15：機率 ×1.3，0.25 也中', (await loot('bandit-4', 0.25)).rest, 'sword-1:1');
+    await t.eval(d => {d.GM.player.bb.alloc = {}; d.GM.player.setDirty();});
+    t.eq('任務匕首（loot）一定在、只有一把', JSON.stringify([(await loot('bandit-2', 0.99)).rest, (await loot('bandit-2', 0)).rest]), JSON.stringify(['dagger-1:1', 'dagger-1:1']));
+    const golds = [];
+    for (let i = 0; i < 6; i++) golds.push((await loot('bandit-4', null)).gold);
+    t.check('盜匪帶 5～15 金幣、每隻不同', golds.every(g => g >= 5 && g <= 15) && new Set(golds).size > 1, golds.join());
+    t.eq('獸人一定掉獸牙、沒有錢', JSON.stringify(await loot('orc', 0.99)), JSON.stringify({gold: 0, rest: 'orc_tusk:1'}));
+    const guard = await t.eval(async d => {
+        const {Npc} = await import('/src/roles/npc.js'), p = d.GM.player, g = new Npc(p.scene, p.x + 64, p.y);
+        g.init_runtime('guard-1');
+        const real = Math.random, n = g.equips.filter(Boolean).length;
+        Math.random = () => 0.999;
+        g.strip();
+        Math.random = real;
+        const kept = g.storage.items.filter(i => i && i.id !== 'gold').length;
+        g._remove();
+        return [n, kept];
+    });
+    t.check('守衛（一般 NPC）裝備照舊全留', guard[0] > 0 && guard[0] === guard[1], guard.join('/'));
 
     // ---- 打輸＝讀上次存檔 ----
     await t.eval(d => {

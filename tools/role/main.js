@@ -100,6 +100,7 @@ function checkVal(def, v, where, out)
     {
         if (!Array.isArray(v)) out.push(`${where} 應該是陣列`);
         else if (where === 'abilities') for (const a of v) if (!S.ext.abilities[a]) out.push(`abilities 沒有這個技能：${a}`);
+        if (Array.isArray(v) && where === 'loot') for (const i of v) if (!S.ext.items[i]) out.push(`loot 指到不存在的道具：${i}`);
     }
 }
 
@@ -1612,6 +1613,7 @@ function draw()
     const sex = S.data[S.sel]?.sex;
     renderDatalists({
         items: Object.keys(S.ext.items),
+        loot: Object.keys(S.ext.items),
         equips: Object.keys(S.ext.items).filter(i => S.ext.items[i].equip && sexOk(S.ext.items[i], sex)),
         abilities: Object.keys(S.ext.abilities),
         job: [...SC.JOBS, ...rs.map(r => r.job)],

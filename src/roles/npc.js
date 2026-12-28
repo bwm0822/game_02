@@ -102,7 +102,7 @@ export class Npc extends Role
 
         // 加入元件
         this.addCom(new RoleView(this.scene),{modify:modify})
-            .addCom(new COM_Inventory(),{enable:bb.meta.inv!==undefined})
+            .addCom(new COM_Inventory(),{enable:bb.meta.inv!==undefined || bb.meta.loot!==undefined})
             .addCom(new COM_Anim())
             .addCom(new COM_Action())
             .addCom(new COM_Nav())

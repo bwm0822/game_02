@@ -2108,6 +2108,16 @@
       "r": "mt"
     }
   },
+  "item.orc_tusk": {
+    "獸牙": {
+      "t": "Orc Tusk",
+      "r": "mt"
+    },
+    "獸人的獠牙，又粗又硬。": {
+      "t": "An orc's tusk, thick and hard.",
+      "r": "mt"
+    }
+  },
   "item.plet": {
     "毛皮": {
       "t": "Pelt",
