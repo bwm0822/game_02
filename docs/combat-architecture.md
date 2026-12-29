@@ -93,6 +93,7 @@ if(Math.random() < luckRate(攻擊方.cri, 攻擊方.luk)) damage *= 攻擊方.c
 
 `com_cmd.js` 的 `_cmd({pt, ent, act})`：
 - `bb.sta===GM.ST.ABILITY`（已經用 `selectAbility` 選好技能待點擊目標)→ 呼叫 `root.useAbility(ent)`
+- **取消選取**（2026-12-29）：點同一個技能格、Esc、右鍵點空地（含沒有選單的物件，這一下不跳開墾／挖的選單）。右鍵點有選單的角色／物件＝照樣開選單、技能留著，「觀察」也不取消；點選單其他動作＝先取消再做。都走 `UiMain.cancelAbility()`（角色狀態跟技能格紅框一起清），場景端是 `GameScene.cancelAbility()`（多還原游標、重算路徑）。測試 `scripts/test/abcancel.mjs`
 - 一般攻擊（`act===GM.ATTACK`）→ 有射程就 `root.attack(bb.ent)`，沒射程先移動靠近
 
 ⚠️ **`root.useAbility` 疑似沒有接線**：全專案 grep `root.useAbility\s*=` 找不到任何綁定，`com_ability.js` 只綁了 `root.selectAbility`/`root.unselectAbility`/`root.useAb`（[com_ability.js:272-276](../src/components/com_ability.js#L272-L276)），沒有 `useAbility`。照現在的程式碼，選完技能點擊目標會直接噴 `TypeError: root.useAbility is not a function`，還沒實測確認，但這條路徑看起來是斷的。

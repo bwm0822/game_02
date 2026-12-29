@@ -484,6 +484,7 @@ export class GameScene extends Scene
             if(Sleep.busy) {Sleep.stop();}
             else if(GM.player?.sta===GM.ST.BUSY) {GM.player.stopBusy('cancel');}
             else if(GM.player?.sta===GM.ST.AIM) {GM.player.aimCancel(); UiCursor.set();}
+            else {this.cancelAbility();}
         });
 
         // C＝隨手做的製作面板（打字中不算）
@@ -521,6 +522,10 @@ export class GameScene extends Scene
         {
             dlog(T.SCENE)('right');
             if(Ui.mode===UI.MODE.PLACE) {this.exitPlaceMode();}
+            else if(GM.player.sta===GM.ST.ABILITY)
+            {
+                if(!Object.keys(this._ent?.acts ?? {}).length) {this.cancelAbility();}   // 有選單的物件＝看選單，技能留著
+            }
             else {this.groundOption(pointer);}
         }
         else if (pointer.middleButtonDown())
@@ -550,6 +555,15 @@ export class GameScene extends Scene
                 // this._path=null;
             }
         }
+    }
+
+    // 取消選取中的技能；選技能時路徑沒更新，照游標現在的位置重算，免得下一次左鍵走到舊的地方
+    cancelAbility()
+    {
+        if(!Ui.get(UI.TAG.MAIN)?.cancelAbility()) {return;}
+        UiCursor.set(this._ent ? this._cursorAct(this._ent) : undefined);
+        const p = this.input.activePointer;
+        this.showPath(this.cameras.main.getWorldPoint(p.x, p.y), this._goEnt);
     }
 
     onPointerMove(pointer)

@@ -29,6 +29,15 @@ export default class UiMain extends UiFrame
     resetAbility() {this.$type('abslot').forEach(slot => slot.reset());}
     updateAbility() {this.$type('abslot').forEach(slot => slot.update());}
 
+    // 取消選取中的技能(Esc、右鍵、選單點了別的動作)；沒在選技能回傳 false
+    cancelAbility()
+    {
+        if(this.player?.sta!==GM.ST.ABILITY) {return false;}
+        this.player.unselectAbility();
+        this.resetAbility();
+        return true;
+    }
+
     _enable(en)
     {
         if(en){this._enCtrl.disableInteractive();}

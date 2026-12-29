@@ -87,15 +87,20 @@ export default class UiOption extends UiFrame
         this._items[k].show().setEnable(v===GM.EN);
     }
 
+    // 觀察以外的動作：先取消選取中的技能，不然 cmd() 會變成對目標放技能
+    _cancelAbility() {Ui.get(UI.TAG.MAIN)?.cancelAbility();}
+
     act(btn)
     {
         this.close();
+        this._cancelAbility();
         this.player.cmd({ent:this.ent,act:btn._key});
     }
 
     wake()
     {
         this.close();
+        this._cancelAbility();
         this.ent.wake();
     }
 
@@ -108,12 +113,14 @@ export default class UiOption extends UiFrame
     inv()
     {
         this.close();
+        this._cancelAbility();
         this.on(UI.TAG.INV,this.player);
     }
 
     profile()
     {
         this.close();
+        this._cancelAbility();
         this.on(UI.TAG.PROFILE,this.player);
     }
 
