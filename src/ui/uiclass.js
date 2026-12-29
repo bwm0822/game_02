@@ -847,10 +847,11 @@ export class Effect extends Pic
         this.setInteractive({draggable:true,dropZone:true})
         .on('pointerover', ()=>{this.over();})
         .on('pointerout', ()=>{this.out();})
+        .once('destroy', ()=>{this._hover && this.out();})      // 滑鼠停在上面時被重建，收不到 pointerout
     }
 
-    over() {Ui.delayCall(() => {UiInfo.show(this._style,this);});} // 使用 delacyCall 延遲執行 UiInfo.show()}
-    out() {Ui.cancelDelayCall();UiInfo.close();}
+    over() {this._hover = true; Ui.delayCall(() => {UiInfo.show(this._style,this);});} // 使用 delacyCall 延遲執行 UiInfo.show()}
+    out() {this._hover = false; Ui.cancelDelayCall();UiInfo.close();}
 
     set(eff)
     {

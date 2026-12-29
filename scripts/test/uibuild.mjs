@@ -423,4 +423,25 @@ run('uibuild', async t => {
     t.eq('舊存檔已知效果圖示轉 PNG，保留新效果 emoji 與剩餘回合', JSON.stringify(icons.migrated), JSON.stringify([['st-burn',2],['🔥',3]]));
     t.eq('角色頁籤使用 PNG', JSON.stringify(icons.tabIcons), JSON.stringify(['ui-stats','ui-heart']));
     t.eq('火球術使用獨立技能、狀態及場景圖', JSON.stringify(icons.actual), JSON.stringify(['ab-fireball','st-burn','fx-fireball']));
+
+    const tip = await t.eval(async d => {
+        const p = d.GM.player, f = d.Ui.get('effect'), info = d.Ui.get(d.UI.TAG.INFO);
+        const wait = () => new Promise(r => setTimeout(r, d.GM.OVER_DELAY + 300));
+        const icon = () => f._main.getElement('items')[0];
+        const add = () => {p.addEffs([{scope: 'target', id: 'burn', type: 'dot', a: -1, dur: 3, icon: 'st-burn'}], 'target', 'hit'); f.refresh();};
+        p.clearEffs(); add();
+        icon().emit('pointerover');
+        await wait();
+        const open = info.isOpen;
+        p.clearEffs(); f.refresh();
+        const gone = info.isOpen;
+        add();
+        icon().emit('pointerover');
+        p.clearEffs(); f.refresh();
+        await wait();
+        const late = info.isOpen;
+        info.close();
+        return [open, gone, late];
+    });
+    t.eq('狀態圖示：滑到出說明；圖示消失時說明跟著收、還沒跳出的也取消', tip.join(), 'true,false,false');
 });
