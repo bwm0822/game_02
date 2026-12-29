@@ -121,7 +121,8 @@ run('粒子特效', async t => {
     const g = await t.eval(async (d) => {
         const sleep = (ms) => new Promise(res => setTimeout(res, ms));
         const p = d.GM.player, scene = p.scene, out = {};
-        const target = d.objs().find(o => o !== p && o.takeDamage && o.isAlive !== false);
+        const target = d.objs().find(o => o !== p && o.takeDamage && o.fx && o.isAlive !== false &&
+            !scene.map.projectileImpact(p.pos, o.aimAt?.(p.pos) ?? o.pos));
         out.hasTarget = !!target;
         if (!target) return out;
         const made = [], icons = [];

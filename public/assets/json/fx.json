@@ -167,5 +167,171 @@
       "repeat": -1,
       "ease": "Sine.InOut"
     }
+  },
+  "chill": {
+    "img": "fx-chill",
+    "cell": {
+      "size": 28,
+      "align": "bottom",
+      "alpha": 0.9
+    },
+    "spawn": {
+      "scale": {
+        "from": 0,
+        "to": 1
+      },
+      "duration": 250,
+      "ease": "Back.Out"
+    },
+    "end": {
+      "alpha": 0,
+      "scale": 0.3,
+      "duration": 300,
+      "ease": "Quad.In"
+    }
+  },
+  "frozen": {
+    "img": "fx-frozen",
+    "cell": {
+      "size": 50,
+      "align": "center",
+      "alpha": 0.8
+    },
+    "spawn": {
+      "scale": {
+        "from": 0,
+        "to": 1
+      },
+      "duration": 250,
+      "ease": "Back.Out"
+    },
+    "tick": {
+      "scale": {
+        "from": 1,
+        "to": 1.3
+      },
+      "duration": 150,
+      "yoyo": true,
+      "ease": "Quad.Out"
+    },
+    "end": {
+      "alpha": 0,
+      "scale": 0.3,
+      "duration": 300,
+      "ease": "Quad.In"
+    }
+  },
+  "icewall": {
+    "img": "fx-icewall",
+    "cell": {
+      "size": 56
+    },
+    "spawn": {
+      "scale": {
+        "from": 0,
+        "to": 1
+      },
+      "duration": 250,
+      "ease": "Back.Out",
+      "stagger": 60,
+      "from": "center"
+    },
+    "end": {
+      "alpha": 0,
+      "scale": 0.3,
+      "duration": 300,
+      "ease": "Quad.In"
+    }
+  },
+  "blizzard": {
+    "img": "fx-blizzard",
+    "particle": "snow",
+    "tickParticle": "ice-burst",
+    "cell": {
+      "size": 35,
+      "jitter": 3,
+      "alpha": 0.7,
+      "flipX": "random"
+    },
+    "spawn": {
+      "scale": {
+        "from": 0,
+        "to": 1
+      },
+      "duration": 250,
+      "ease": "Back.Out",
+      "stagger": 30,
+      "from": "random"
+    },
+    "idle": {
+      "angle": {
+        "from": -12,
+        "to": 12
+      },
+      "duration": 700,
+      "yoyo": true,
+      "repeat": -1,
+      "randDelay": 500
+    },
+    "tick": {
+      "scale": {
+        "from": 1,
+        "to": 1.3
+      },
+      "duration": 150,
+      "yoyo": true,
+      "ease": "Quad.Out"
+    },
+    "end": {
+      "alpha": 0,
+      "scale": 0.3,
+      "duration": 300,
+      "ease": "Quad.In"
+    }
+  },
+  "poisonmist": {
+    "img": "fx-poisonmist",
+    "particle": "poison-cloud",
+    "cell": {
+      "size": 40,
+      "jitter": 3,
+      "alpha": 0.75,
+      "flipX": "random"
+    },
+    "spawn": {
+      "scale": {
+        "from": 0,
+        "to": 1
+      },
+      "duration": 250,
+      "ease": "Back.Out",
+      "stagger": 40,
+      "from": "center"
+    },
+    "idle": {
+      "scale": {
+        "from": 0.8,
+        "to": 1.15
+      },
+      "duration": 800,
+      "yoyo": true,
+      "repeat": -1,
+      "randDelay": 500
+    },
+    "tick": {
+      "scale": {
+        "from": 1,
+        "to": 1.3
+      },
+      "duration": 150,
+      "yoyo": true,
+      "ease": "Quad.Out"
+    },
+    "end": {
+      "alpha": 0,
+      "scale": 0.3,
+      "duration": 300,
+      "ease": "Quad.In"
+    }
   }
 }

@@ -32,7 +32,7 @@ export function hitRate(attacker, defender, skill)
     return Math.max(0, Math.min(miss, eva));
 }
 
-export function computeDamage(attacker, defender, skill)
+export function computeDamage(attacker, defender, skill, {alwaysHit=false}={})
 {
     const cond = skill?.type??'attack';
     const aStats = attacker.getTotalStats({stage:'atk', skill:skill});
@@ -41,8 +41,15 @@ export function computeDamage(attacker, defender, skill)
 
     // 計算是否命中
     defender.emit(GM.EVT.UNDERATK, attacker.id)
-    const ret = _checkHit(aStats, dStats, skill);
+    const ret = !alwaysHit && _checkHit(aStats, dStats, skill);
     if(ret) {return ret;}
+
+    if(skill?.detonate)
+    {
+        const {id, bonus} = skill.detonate;
+        const amount = defender.detonateDot?.(id, bonus ?? 0);
+        return amount==null ? {amount:0, type:GM.MISS} : {amount, type:GM.HIT, detonated:true};
+    }
 
     // 計算 effs
     defender.addEffs(aStats.effs, 'target', 'hit', {by:attacker});

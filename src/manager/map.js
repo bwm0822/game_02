@@ -758,6 +758,11 @@ class Map
         return this.getWeightByTile(tx,ty)>0 && !this.isBlocked(tx,ty);
     }
 
+    canPlaceZoneCell(p, block=false)
+    {
+        return block ? this.isStandable(p) : this.isOpenGround(...this.worldToTile(p.x,p.y));
+    }
+
     // 可以開墾(docs/farming.md「開墾」)：最上層 tile 有 till、沒被物件／角色佔(weight 跟空地一樣)、不擋、左右站得了人
     canTill(p)
     {
@@ -816,7 +821,7 @@ class Map
     // 視線判定：supercover 走過 from→to 經過的格子(起終點不檢查)，isBlocked(地圖外/牆/isBlock 物件) 就擋；
     // 剛好穿過角點時，兩側都擋才算擋；roles:true 時活著的角色也會擋；walk:true 時站不上去的格子(桌子等)也會擋(tile＝誰要走)；
     // corner:true＝身體真的要走這條線(衝刺)：穿過角點時同斜走，一側擋就不行
-    los(from, to, {roles=true, walk=false, corner=false, tile}={})
+    los(from, to, {roles=true, walk=false, corner=false, tile, onBlock}={})
     {
         const [x0,y0] = this.worldToTile(from.x, from.y);
         const [x1,y1] = this.worldToTile(to.x, to.y);
@@ -843,15 +848,23 @@ class Map
             const d = (1+2*ix)*dy - (1+2*iy)*dx;
             if(d===0)
             {
-                if(blocked(x+sx,y) && blocked(x,y+sy)) {return false;}
+                if(blocked(x+sx,y) && blocked(x,y+sy)) {onBlock?.(this.tileToWorld(x+sx,y)); return false;}
                 if(corner && !this.canStep(this.tileToWorld(x,y), this.tileToWorld(x+sx,y+sy), tile)) {return false;}
                 x+=sx; y+=sy; ix++; iy++;
             }
             else if(d<0) {x+=sx; ix++;}
             else {y+=sy; iy++;}
-            if((x!==x1 || y!==y1) && blocked(x,y)) {return false;}
+            if((x!==x1 || y!==y1) && blocked(x,y)) {onBlock?.(this.tileToWorld(x,y)); return false;}
         }
         return true;
+    }
+
+    projectileImpact(from, to)
+    {
+        let impact;
+        this.los(from, to, {roles:false, onBlock:p=>{impact=p;}});
+        if(impact) {return impact;}
+        return this.isBlocked(...this.worldToTile(to.x,to.y)) ? to : null;
     }
 
     // isNearby(a,b)

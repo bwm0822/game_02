@@ -173,11 +173,13 @@ export class COM_Action extends Com
         await root.anim_play?.(anim, aim);
         root.anim_lunge?.(aim, -4, {duration:60, ease:'quad.out'})
             ?.then(ok=>ok && root.anim_rest?.({duration:120, ease:'quad.inOut'}));
+        const impact = this.scene.map.projectileImpact(root.pos, aim);
+        const dest = impact ?? aim;
         const sprite = {img:'arrow', deg:0, trail};
         await new Promise((resolve)=>{
                 new Projectile(this.scene, this.root.pos.x, this.root.pos.y, sprite)
-                    .shoot( aim.x, aim.y,
-                            {onComplete:()=>{onHit?.();resolve();}}
+                    .shoot( dest.x, dest.y,
+                            {onComplete:()=>{if(!impact) {onHit?.();} resolve();}}
                         );
             });
         root.anim_end?.();
@@ -188,10 +190,12 @@ export class COM_Action extends Com
         const {root}=this.ctx
         const aim = this._aim(target);
         root.face?.(aim);
+        const impact = this.scene.map.projectileImpact(root.pos, aim);
+        const dest = impact ?? aim;
         return new Promise((resolve)=>{
                 new Projectile(this.scene, this.root.pos.x, this.root.pos.y, {...sprite, trail:DB.particle(sprite.particle)})
-                    .shoot( aim.x, aim.y,
-                            {onComplete:()=>{onHit?.();resolve();}, bias:0}
+                    .shoot( dest.x, dest.y,
+                            {onComplete:()=>{if(!impact) {onHit?.();} resolve(!impact);}, bias:0}
                         );
             })
     }
@@ -224,8 +228,9 @@ export class COM_Action extends Com
         if(ability.scope===GM.LINE && !ability.rush)      // 箭飛到線尾，飛過誰就打到誰
         {
             const from = root.pos, speed = 350;
-            const fly = new Promise(resolve=>new Projectile(this.scene, from.x, from.y, {img:'arrow', deg:0}).shoot(aim.x, aim.y, {onComplete:resolve, bias:0, speed}));
-            const hits = victims.map(async t=>{
+            const map = this.scene.map, dest = map.projectileImpact(from, aim) ?? aim;
+            const fly = new Promise(resolve=>new Projectile(this.scene, from.x, from.y, {img:'arrow', deg:0}).shoot(dest.x, dest.y, {onComplete:resolve, bias:0, speed}));
+            const hits = victims.filter(t=>!map.projectileImpact(from, this._aim(t))).map(async t=>{
                 const p = this._aim(t);
                 await Utility.delay(Math.hypot(p.x-from.x, p.y-from.y)/speed*1000);
                 return hit([t]);
@@ -236,7 +241,7 @@ export class COM_Action extends Com
         else if(ability.scope===GM.AREA)
         {
             const travel = this._travel(ability);
-            if(travel) {await this._attack_Spell({pos:aim}, null, travel);}
+            if(travel && !await this._attack_Spell({pos:aim}, null, travel)) {root.updateDepth(); return;}
             await Promise.all([ability.fx && this._hitFx({...ability, fx:{...ability.fx, img:''}}, null, aim), hit()]);
         }
         else
@@ -291,14 +296,38 @@ export class COM_Action extends Com
         const lethal = target.total.states[GM.HP]+dmg.amount<=0;
         if(canKnock && lethal) {await this._knock(target, ability.knock);}   // 致命一擊先擊退再扣血，讓目標在被推到的位置死亡、換屍體
         target.takeDamage(dmg, this._root);
+        if(dmg.detonated) {this._spreadDot(target, ability);}
         const knock = canKnock && !lethal ? this._knock(target, ability.knock) : null;
         if(ability?.fx) {await this._hitFx(ability, target, this._aim(target));}   // stage3: 命中特效，需明確設定 fx 才會顯示
         await knock;
     }
 
+    _spreadDot(target, ability)
+    {
+        const {root} = this.ctx, map = this.scene.map;
+        const {w=1, h=1} = ability.detonate;
+        const [cx,cy] = map.worldToTile(target.pos.x, target.pos.y);
+        const left = cx-Math.floor(w/2), top = cy-Math.floor(h/2);
+        for(const role of this.scene.roles)
+        {
+            if(role===target || !role.isAlive) {continue;}
+            const tiles = role.tiles?.() ?? [map.worldToTile(role.pos.x, role.pos.y)];
+            if(!tiles.some(([x,y])=>x>=left && x<left+w && y>=top && y<top+h)) {continue;}
+            role.emit(GM.EVT.UNDERATK, root.id);
+            role.addEffs?.(ability.effects ?? [], 'target', 'hit', {by:root});
+        }
+    }
+
+    _isMoveBlocked()
+    {
+        return this.root.actives?.some(eff=>eff.moveEvery>0 && eff.remaining>0 && (eff.remaining-1)%eff.moveEvery===0);
+    }
+
     async _moveToward(target, {maxSteps=1}={})
     {
         const {bb,root} = this.ctx;
+
+        if(this._isMoveBlocked()) {return false;}
 
         // root.findPath?.(target.pos); // 搜尋路徑，結果會存於 bb.path
         root.findPath?.({ent:target}); // 搜尋路徑，結果會存於 bb.path
@@ -336,6 +365,7 @@ export class COM_Action extends Com
         }
 
         bb.cACT.st='moving';
+        if(bb.path.pts.length && this._isMoveBlocked()) {return;}
         if(bb.path.walk) {root.leaveHelm?.();}      // 離開舵，用走的
 
         if(bb.path.pts.length===0)

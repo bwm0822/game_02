@@ -22,7 +22,13 @@ export function hitSummary(hit, tag)
 }
 
 // 技能的 effects 跟道具一樣，多一個 reqClass（拿對的武器才生效）
-export const EFF_FIELDS = {...ITEM_EFF, reqClass: {label: '需要武器', type: 'list', suggest: ['sword', 'bow']}};
+export const EFF_FIELDS = {
+    ...ITEM_EFF,
+    reqClass: {label: '需要武器', type: 'list', suggest: ['sword', 'bow']},
+    moveEvery: {label: '每隔幾回合不能移動', type: 'int'},
+    consume: {label: '消耗狀態', type: 'list', suggest: ['chill']},
+    bonusDur: {label: '消耗後增加回合', type: 'int'},
+};
 
 export function effFields(eff)
 {
@@ -61,6 +67,8 @@ export const FIELDS = {
     zoneW: {label: '區域寬', type: 'int'},
     zoneH: {label: '區域高', type: 'int'},
     zoneDur: {label: '區域回合', type: 'int'},
+    zoneBlock: {label: '區域阻擋移動與攻擊', type: 'bool'},
+    detonate: {label:'引爆狀態（id／每層加成／擴散寬高）', type:'nums', keys:['id','bonus','w','h'], types:{id:'text'}},
     hits: {label: '傷害', type: 'cards'},
     effects: {label: '效果', type: 'cards'},
 };

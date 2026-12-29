@@ -1687,5 +1687,13 @@
   "leap": {
     "lab": "撲擊",
     "grp": "stat"
+  },
+  "chill": {
+    "lab": "冰冷",
+    "grp": "stat"
+  },
+  "frozen": {
+    "lab": "凍結",
+    "grp": "stat"
   }
 }

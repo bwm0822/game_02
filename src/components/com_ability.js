@@ -347,7 +347,7 @@ export class COM_Ability extends Com
             {
                 const px = cx + (xs+xi)*w;
                 const py = cy + (ys+yi)*h;
-                if(summon && !map.isOpenGround(...map.worldToTile(px,py))) {continue;}
+                if(summon && !map.canPlaceZoneCell({x:px,y:py}, this._ability.zoneBlock)) {continue;}
                 Utility.drawBlock(this._previewGraphics, {x:px-w_2, y:py-h_2, width:w, height:h});
             }
         }
@@ -473,7 +473,7 @@ export class COM_Ability extends Com
             for(let yi=0; yi<ch; yi++)
             {
                 const x = cx+(xs+xi)*GM.TILE_W, y = cy+(ys+yi)*GM.TILE_H;
-                if(map.isOpenGround(...map.worldToTile(x,y))) {cells.push({x,y});}
+                if(map.canPlaceZoneCell({x,y}, this._ability.zoneBlock)) {cells.push({x,y});}
             }
         }
         return cells;
@@ -571,7 +571,7 @@ export class COM_Ability extends Com
 
         if(scope===GM.SINGLE)
         {
-            return (target?.isAlive && this._bodyInRange(target)) ? [target] : null;
+            return (target?.isAlive && this._canTarget(target) && this._bodyInRange(target)) ? [target] : null;
         }
         if(scope===GM.DASH)    // 衝向目標揮砍後回到落點(_use 交給 root.dashAttack)
         {
@@ -618,10 +618,16 @@ export class COM_Ability extends Com
     _hitRateOf(ent)
     {
         const {root} = this.ctx, ability = this._ability;
-        if(ability?.tag!==GM.ATK || !ent?.isAlive || !ent.calcStats || ent===root) {return null;}
+        if(ability?.tag!==GM.ATK || !ent?.isAlive || !ent.calcStats || ent===root || !this._canTarget(ent)) {return null;}
         const scope = ability.scope ?? GM.SINGLE;
         const ok = scope===GM.SINGLE ? this._bodyInRange(ent) : scope===GM.DASH && !!this._dashLanding(ent);
         return ok ? hitRate(root, ent, ability) : null;
+    }
+
+    _canTarget(target)
+    {
+        const detonate = this._ability?.detonate;
+        return !detonate || target.actives?.some(eff=>eff.id===detonate.id && eff.type===GM.DOT && eff.remaining>0);
     }
 
     _groupTargets()

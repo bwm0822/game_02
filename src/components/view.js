@@ -1174,7 +1174,7 @@ export class ZoneView extends View
             for(let y=ys; y<=ye; y++)
             {
                 const px = cen.x+x*w, py = cen.y+y*h;
-                if(!map.isOpenGround(...map.worldToTile(px,py))) {continue;}
+                if(!map.canPlaceZoneCell({x:px,y:py}, this.isBlock)) {continue;}
                 const jx = Phaser.Math.FloatBetween(-jitter, jitter);
                 const jy = Phaser.Math.FloatBetween(-jitter, jitter);
                 const fx = this.zoneImg ? new FxCell(this.scene, null, this.zoneImg, this.zoneAnim, {x:px+jx, y:py+jy, size:w}) : null;   // 沒有 img＝只有粒子
@@ -1216,7 +1216,9 @@ export class ZoneView extends View
         const cen = this.anchor;
         const size = {w:GM.TILE_W, h:GM.TILE_H};
         this._cells.forEach(c=>{
-            this.scene.map.updateGrid({x:cen.x+c.gx*GM.TILE_W, y:cen.y+c.gy*GM.TILE_H}, wei, size);
+            const p = {x:cen.x+c.gx*GM.TILE_W, y:cen.y+c.gy*GM.TILE_H};
+            this.scene.map.updateGrid(p, wei, size);
+            if(this.isBlock) {this.scene.map.updateBlock(p, Math.sign(wei), size);}
         });
     }
 
@@ -1255,6 +1257,12 @@ export class ZoneView extends View
 
     _playEnd()
     {
+        if(this.isBlock)
+        {
+            this._removeWeight();
+            this.weight = 0;
+            this.isBlock = false;
+        }
         this._part?.stop();
         return Promise.all(this._cells.map(c=>c.fx?.end()));
     }

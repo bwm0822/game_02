@@ -2659,8 +2659,8 @@
       "t": "Ice Bolt",
       "r": "mt"
     },
-    "單體冰錐。造成傷害並減速 30%。": {
-      "t": "A single ice shard that deals damage and slows by 30%.",
+    "發射冰箭，造成 {#fmt} 點{#elm}傷害，冰冷持續 3 回合，每 3 回合有 1 回合不能移動。{#formula}": {
+      "t": "Fire an ice bolt for {#fmt} {#elm} damage and chill the target for 3 turns, preventing movement on one of those turns.{#formula}",
       "r": "mt"
     }
   },
@@ -2669,8 +2669,8 @@
       "t": "Ice Wall",
       "r": "mt"
     },
-    "召喚可抵擋飛行道具的冰塊物理障礙物。": {
-      "t": "Summon a wall of ice that blocks projectiles.",
+    "召喚 {#wh} 方格的實體冰牆，持續 4 回合，阻擋移動與飛行攻擊。": {
+      "t": "Summon a {#wh} solid ice wall for 4 turns, blocking movement and projectile attacks.",
       "r": "mt"
     }
   },
@@ -2679,8 +2679,8 @@
       "t": "Deep Freeze",
       "r": "mt"
     },
-    "將減速狀態轉為凍結，使敵方完全無法行動 3 秒。": {
-      "t": "Turn Slow into Freeze, leaving the enemy unable to act for 3 seconds.",
+    "造成 {#fmt} 點{#elm}傷害並凍結目標 1 回合。若目標處於冰冷狀態，消耗冰冷並凍結 3 回合。{#formula}": {
+      "t": "Deal {#fmt} {#elm} damage and freeze the target for 1 turn. If chilled, consume Chill and freeze for 3 turns instead.{#formula}",
       "r": "mt"
     }
   },
@@ -2689,8 +2689,8 @@
       "t": "Blizzard",
       "r": "mt"
     },
-    "大範圍持續性傷害，並有 10% 機率直接凍結敵人。": {
-      "t": "Deals damage over time in a wide area with a 10% chance to freeze enemies outright.",
+    "召喚 {#wh} 方格暴風雪，持續 3 回合，每回合造成 {#fmt} 點{#elm}傷害，有 10% 機率凍結 1 回合。{#formula}": {
+      "t": "Summon a {#wh} blizzard for 3 turns, dealing {#fmt} {#elm} damage each turn with a 10% chance to freeze for 1 turn.{#formula}",
       "r": "mt"
     }
   },
@@ -2699,8 +2699,8 @@
       "t": "Poison Dart",
       "r": "mt"
     },
-    "遠程發射毒針，使目標進入每秒扣血的中毒狀態。": {
-      "t": "Fire a poison needle from range, poisoning the target so it loses health every second.",
+    "射出毒箭，造成 {#fmt} 點{#elm}傷害並施加中毒，每回合扣 5 點生命，持續 5 回合，最多 3 層。{#formula}": {
+      "t": "Fire a poison dart for {#fmt} {#elm} damage and apply Poison, dealing 5 HP per turn for 5 turns, up to 3 stacks.{#formula}",
       "r": "mt"
     }
   },
@@ -2709,8 +2709,8 @@
       "t": "Poison Mist",
       "r": "mt"
     },
-    "在指定區域散佈致命毒氣。": {
-      "t": "Spread deadly poison gas over an area.",
+    "散佈 {#wh} 方格毒霧，持續 3 回合，每回合新增 1 層中毒。每層每回合扣 5 點生命，持續 5 回合，最多 3 層。": {
+      "t": "Spread poison mist over {#wh} for 3 turns, adding 1 stack of Poison each turn. Each stack deals 5 HP per turn for 5 turns, up to 3 stacks.",
       "r": "mt"
     }
   },
@@ -2719,8 +2719,8 @@
       "t": "Venom Burst",
       "r": "mt"
     },
-    "使受毒者爆炸，將毒素噴濺至周圍目標。": {
-      "t": "Make a poisoned target burst, spraying venom onto those nearby.",
+    "引爆中毒目標，消耗全部毒層，立即結算剩餘毒傷，1／2／3 層分別乘以 1.25／1.5／1.75。向周圍 3×3 格的其他角色施加 1 層中毒。": {
+      "t": "Detonate a poisoned target, consuming all stacks and dealing their remaining poison damage multiplied by 1.25/1.5/1.75 for 1/2/3 stacks. Apply 1 stack to other characters in a surrounding 3×3 area.",
       "r": "mt"
     }
   },
@@ -5537,6 +5537,18 @@
     },
     "高舉雙拳，兩回合後重擊地面，震傷周圍兩格內的所有人，造成 {#fmt} 點{#elm}傷害。{#formula}": {
       "t": "Raises both fists, then two turns later slams the ground, hitting everyone within two tiles for {#fmt} {#elm} damage.{#formula}",
+      "r": "mt"
+    }
+  },
+  "ui.chill": {
+    "冰冷": {
+      "t": "Chill",
+      "r": "mt"
+    }
+  },
+  "ui.frozen": {
+    "凍結": {
+      "t": "Frozen",
       "r": "mt"
     }
   }

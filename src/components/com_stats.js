@@ -323,6 +323,11 @@ export class COM_Stats extends Com
             {
                 const { stage, scope, ...rest} = eff;
                 const newEff = {...rest, remaining:eff.dur, ...(by?.isPlayer && {by:'player'})};     // by：被這個效果弄死時算誰殺的，會存檔所以不放物件
+                if(eff.consume && this._removeEffs(eff.consume).length)
+                {
+                    newEff.remaining += eff.bonusDur ?? 0;
+                    newEff.dur = newEff.remaining;
+                }
 
                 // 先暫存，等到 TurnEnd() 再處理，避免剛加入就被處理
                 if(scope==='self') {this._tmp.push(newEff);}
@@ -501,6 +506,25 @@ export class COM_Stats extends Com
         return amount * (1 - (this._total.resists?.[`${eff.elm}_res`] || 0));
     }
 
+    _removeEffs(id, type)
+    {
+        const {root} = this.ctx;
+        const removed = this._actives.filter(eff=>eff.id===id && (!type || eff.type===type));
+        this._actives = this._actives.filter(eff=>!removed.includes(eff));
+        removed.forEach(eff=>root.fxOff?.(eff.id));
+        if(removed.length) {this._setDirty();}
+        return removed;
+    }
+
+    _detonateDot(id, bonus)
+    {
+        this._getTotalStats();
+        const effects = this._removeEffs(id, GM.DOT);
+        if(!effects.length) {return null;}
+        const total = effects.reduce((sum, eff)=>sum + this._tickAmount(eff)*Math.max(0, eff.remaining), 0);
+        return Math.round(total * (1 + effects.length * bonus));
+    }
+
     // 睡覺快轉 minutes 分鐘：狀態照回合數一次算完(扣血至少留 1)，飢餓口渴照 SLEEP_RATE、不餓不渴照常自然回血；不跳數字、不播動畫
     _passTime(minutes)
     {
@@ -626,6 +650,7 @@ export class COM_Stats extends Com
         this.addBB('actives');
         this.addRt('isAlive', {get:()=>this._states[GM.HP]>0});
         root.addEffs = this._addEffs.bind(this);
+        root.detonateDot = this._detonateDot.bind(this);
         root.takeDamage = this._takeDamage.bind(this);
         root.getTotalStats = this._getTotalStats.bind(this);
         root.calcStats = this._calcStats.bind(this);

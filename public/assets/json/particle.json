@@ -546,5 +546,312 @@
       "min": 250,
       "max": 450
     }
+  },
+  "ice-trail": {
+    "img": "p-soft",
+    "speedY": {
+      "min": -40,
+      "max": -15
+    },
+    "speedX": {
+      "min": -10,
+      "max": 10
+    },
+    "lifespan": {
+      "min": 400,
+      "max": 800
+    },
+    "scale": {
+      "start": 0.7,
+      "end": 0
+    },
+    "alpha": {
+      "start": 1,
+      "end": 0
+    },
+    "tint": [
+      "#e7faff",
+      "#89dfff",
+      "#5acbff"
+    ],
+    "blendMode": "ADD",
+    "frequency": 60,
+    "quantity": 1
+  },
+  "ice-burst": {
+    "img": "p-square",
+    "mode": "burst",
+    "count": 24,
+    "speed": {
+      "min": 40,
+      "max": 140
+    },
+    "angle": {
+      "min": 0,
+      "max": 360
+    },
+    "lifespan": {
+      "min": 250,
+      "max": 500
+    },
+    "scale": {
+      "start": 1,
+      "end": 0.5
+    },
+    "alpha": {
+      "start": 1,
+      "end": 0
+    },
+    "tint": {
+      "start": "#eaffff",
+      "end": "#48bfff"
+    },
+    "gravityY": -60,
+    "blendMode": "ADD"
+  },
+  "icebolt-burst": {
+    "img": "p-square",
+    "mode": "burst",
+    "count": 36,
+    "speed": {
+      "min": 40,
+      "max": 110
+    },
+    "angle": {
+      "min": 0,
+      "max": 360
+    },
+    "lifespan": {
+      "min": 250,
+      "max": 500
+    },
+    "scale": {
+      "start": 1.8,
+      "end": 0.7
+    },
+    "alpha": {
+      "start": 0.75,
+      "end": 0
+    },
+    "tint": [
+      "#eaffff",
+      "#a4eaff",
+      "#48bfff"
+    ],
+    "gravityY": -60,
+    "blendMode": "ADD",
+    "emitZone": {
+      "type": "random",
+      "source": {
+        "x": 0,
+        "y": 0,
+        "r": 16
+      }
+    }
+  },
+  "ice-charge": {
+    "img": "p-dot",
+    "duration": 500,
+    "emitZone": {
+      "type": "edge",
+      "source": {
+        "x": 0,
+        "y": -16,
+        "r": 18
+      },
+      "quantity": 12
+    },
+    "moveToX": 0,
+    "moveToY": -16,
+    "lifespan": 300,
+    "scale": {
+      "start": 0.6,
+      "end": 0.1
+    },
+    "tint": "#89dfff",
+    "blendMode": "ADD",
+    "frequency": 40,
+    "quantity": 2
+  },
+  "poison-trail": {
+    "img": "p-soft",
+    "speedY": {
+      "min": -40,
+      "max": -15
+    },
+    "speedX": {
+      "min": -10,
+      "max": 10
+    },
+    "lifespan": {
+      "min": 400,
+      "max": 800
+    },
+    "scale": {
+      "start": 0.7,
+      "end": 0
+    },
+    "alpha": {
+      "start": 1,
+      "end": 0
+    },
+    "tint": [
+      "#c6f95c",
+      "#82c83a",
+      "#45901b"
+    ],
+    "blendMode": "NORMAL",
+    "frequency": 60,
+    "quantity": 1
+  },
+  "poison-burst": {
+    "img": "p-square",
+    "mode": "burst",
+    "count": 24,
+    "speed": {
+      "min": 40,
+      "max": 140
+    },
+    "angle": {
+      "min": 0,
+      "max": 360
+    },
+    "lifespan": {
+      "min": 250,
+      "max": 500
+    },
+    "scale": {
+      "start": 1,
+      "end": 0.5
+    },
+    "alpha": {
+      "start": 1,
+      "end": 0
+    },
+    "tint": {
+      "start": "#d5f86b",
+      "end": "#347c2a"
+    },
+    "gravityY": -60,
+    "blendMode": "NORMAL"
+  },
+  "poisondart-burst": {
+    "img": "p-square",
+    "mode": "burst",
+    "count": 36,
+    "speed": {
+      "min": 40,
+      "max": 110
+    },
+    "angle": {
+      "min": 0,
+      "max": 360
+    },
+    "lifespan": {
+      "min": 250,
+      "max": 500
+    },
+    "scale": {
+      "start": 1.8,
+      "end": 0.7
+    },
+    "alpha": {
+      "start": 0.75,
+      "end": 0
+    },
+    "tint": [
+      "#d5f86b",
+      "#8bdc37",
+      "#347c2a"
+    ],
+    "gravityY": -60,
+    "blendMode": "NORMAL",
+    "emitZone": {
+      "type": "random",
+      "source": {
+        "x": 0,
+        "y": 0,
+        "r": 16
+      }
+    }
+  },
+  "poison-charge": {
+    "img": "p-dot",
+    "duration": 500,
+    "emitZone": {
+      "type": "edge",
+      "source": {
+        "x": 0,
+        "y": -16,
+        "r": 18
+      },
+      "quantity": 12
+    },
+    "moveToX": 0,
+    "moveToY": -16,
+    "lifespan": 300,
+    "scale": {
+      "start": 0.6,
+      "end": 0.1
+    },
+    "tint": "#a4de40",
+    "blendMode": "ADD",
+    "frequency": 40,
+    "quantity": 2
+  },
+  "snow": {
+    "img": "p-square",
+    "speedY": {
+      "min": 18,
+      "max": 42
+    },
+    "speedX": {
+      "min": -55,
+      "max": -15
+    },
+    "lifespan": {
+      "min": 400,
+      "max": 800
+    },
+    "scale": {
+      "start": 0.6,
+      "end": 0.2
+    },
+    "alpha": {
+      "start": 0.9,
+      "end": 0
+    },
+    "tint": "#c9f6ff",
+    "frequency": 150,
+    "quantity": 1
+  },
+  "poison-cloud": {
+    "img": "p-soft",
+    "speedY": {
+      "min": -25,
+      "max": -12
+    },
+    "speedX": {
+      "min": -6,
+      "max": 6
+    },
+    "lifespan": {
+      "min": 1500,
+      "max": 2500
+    },
+    "scale": {
+      "start": 0.4,
+      "end": 1.4
+    },
+    "alpha": {
+      "start": 0.35,
+      "end": 0
+    },
+    "tint": {
+      "start": "#b4ed4e",
+      "end": "#507c25"
+    },
+    "frequency": 240,
+    "quantity": 1
   }
 }

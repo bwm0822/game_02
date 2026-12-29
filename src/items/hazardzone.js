@@ -2,6 +2,7 @@ import {GameObject} from '../core/gameobject.js'
 import {ZoneView} from '../components/view.js'
 import {GM} from '../core/setting.js'
 import DB from '../data/db.js'
+import {computeDamage} from '../core/combat.js'
 
 //--------------------------------------------------
 // 類別 : 地面危險區域(如火焰地帶)
@@ -13,7 +14,7 @@ import DB from '../data/db.js'
 
 export default class HazardZone extends GameObject
 {
-    get stepOn() {return true;}
+    get stepOn() {return !this._ability?.zoneBlock;}
 
     init_runtime(ability, caster)
     {
@@ -25,7 +26,8 @@ export default class HazardZone extends GameObject
         this._h = ability.zoneH ?? 1;   // 縱向總格數
         this._remaining = ability.zoneDur ?? 1;
 
-        this.bb.weight = 100;               // 路徑權重，讓 AI 盡量繞開但不是完全擋死
+        this.bb.weight = ability.zoneBlock ? GM.W.BLOCK : 100;
+        this.bb.isBlock = !!ability.zoneBlock;
         this.bb.wid = this._w*GM.TILE_W;    // 範圍的整體寬高，_addGrid() 靠這個算出 grid 範圍
         this.bb.hei = this._h*GM.TILE_H;
         this.bb.zoneW = this._w;            // 給 ZoneView._addShape() 畫每一格用
@@ -49,14 +51,22 @@ export default class HazardZone extends GameObject
         // 身體任一格在區域裡就算(一隻只算一次)，tick 特效播在第一個碰到的格子
         const map = this.scene.map;
         const [cx,cy] = map.worldToTile(this.x, this.y);
-        this.scene.roles.forEach(role=>{
+        [...this.scene.roles].forEach(role=>{
             if(!role.isAlive) {return;}
             const ts = role.tiles?.() ?? [map.worldToTile(role.pos.x, role.pos.y)];
             const hit = ts.map(([tx,ty])=>[tx-cx, ty-cy]).find(([ox,oy])=>this.hasCell(ox,oy));
             if(!hit) {return;}
             const [ox,oy] = hit;
-            role.emit(GM.EVT.UNDERATK, this._caster?.id);   // 觸發好感度下降/AI 仇恨判定，跟一般攻擊命中一致
-            role.addEffs?.(this._ability.effects, 'target', 'hit', {by:this._caster});
+            if(this._ability.zoneBlock) {return;}
+            if(this._ability.hits?.length && this._caster)
+            {
+                role.takeDamage(computeDamage(this._caster, role, this._ability, {alwaysHit:true}), this._caster);
+            }
+            else
+            {
+                role.emit(GM.EVT.UNDERATK, this._caster?.id);
+                role.addEffs?.(this._ability.effects ?? [], 'target', 'hit', {by:this._caster});
+            }
             this.playTick(ox, oy);
         });
 

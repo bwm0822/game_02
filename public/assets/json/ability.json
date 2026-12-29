@@ -440,24 +440,50 @@
     "range": 5,
     "cd": 3,
     "lab": "冰箭術",
-    "des": "單體冰錐。造成傷害並減速 30%。"
+    "des": "發射冰箭，造成 {#fmt} 點{#elm}傷害，冰冷持續 3 回合，每 3 回合有 1 回合不能移動。{#formula}",
+    "scope": "single",
+    "cast": {
+      "particle": "ice-charge"
+    },
+    "travel": {
+      "type": "spell",
+      "img": "fx-icebolt",
+      "size": 64,
+      "deg": -90,
+      "particle": "ice-trail"
+    },
+    "fx": {
+      "particle": "icebolt-burst"
+    },
+    "effects": [
+      {
+        "type": "debuff",
+        "scope": "target",
+        "stage": "hit",
+        "id": "chill",
+        "icon": "st-ice",
+        "dur": 3,
+        "moveEvery": 3,
+        "stack": 1
+      }
+    ]
   },
   "icewall": {
     "icon": "ab-icewall",
     "mode": "active",
-    "tag": "atk",
-    "hits": [
-      {
-        "elm": "ice",
-        "pow": 1.5,
-        "flat": 10,
-        "src": "int"
-      }
-    ],
+    "tag": "summon",
     "range": 5,
     "cd": 3,
     "lab": "冰牆術",
-    "des": "召喚可抵擋飛行道具的冰塊物理障礙物。"
+    "des": "召喚 {#wh} 方格的實體冰牆，持續 4 回合，阻擋移動與飛行攻擊。",
+    "cast": {
+      "particle": "ice-charge"
+    },
+    "zoneW": 5,
+    "zoneH": 1,
+    "zoneDur": 4,
+    "zoneBlock": true,
+    "zoneFx": "icewall"
   },
   "deepfreeze": {
     "icon": "ab-deepfreeze",
@@ -478,27 +504,66 @@
     "range": 5,
     "cd": 4,
     "lab": "冰封術",
-    "des": "將減速狀態轉為凍結，使敵方完全無法行動 3 秒。"
+    "des": "造成 {#fmt} 點{#elm}傷害並凍結目標 1 回合。若目標處於冰冷狀態，消耗冰冷並凍結 3 回合。{#formula}",
+    "scope": "single",
+    "cast": {
+      "particle": "ice-charge"
+    },
+    "fx": {
+      "particle": "ice-burst"
+    },
+    "effects": [
+      {
+        "type": "debuff",
+        "scope": "target",
+        "stage": "hit",
+        "id": "frozen",
+        "icon": "st-frozen",
+        "ctrl": true,
+        "dur": 1,
+        "consume": "chill",
+        "bonusDur": 2
+      }
+    ]
   },
   "blizzard": {
     "icon": "ab-blizzard",
     "mode": "active",
-    "tag": "atk",
+    "tag": "summon",
     "refs": [
       "deepfreeze"
     ],
     "hits": [
       {
         "elm": "ice",
-        "pow": 2.5,
-        "flat": 20,
+        "pow": 1,
+        "flat": 5,
         "src": "int"
       }
     ],
     "range": 5,
     "cd": 6,
     "lab": "暴風雪",
-    "des": "大範圍持續性傷害，並有 10% 機率直接凍結敵人。"
+    "des": "召喚 {#wh} 方格暴風雪，持續 3 回合，每回合造成 {#fmt} 點{#elm}傷害，有 10% 機率凍結 1 回合。{#formula}",
+    "cast": {
+      "particle": "ice-charge"
+    },
+    "zoneW": 5,
+    "zoneH": 5,
+    "zoneDur": 3,
+    "zoneFx": "blizzard",
+    "effects": [
+      {
+        "type": "debuff",
+        "scope": "target",
+        "stage": "hit",
+        "id": "frozen",
+        "icon": "st-frozen",
+        "ctrl": true,
+        "dur": 1,
+        "chance": 0.1
+      }
+    ]
   },
   "poisondart": {
     "icon": "ab-poisondart",
@@ -507,32 +572,71 @@
     "hits": [
       {
         "elm": "poison",
-        "pow": 1.5,
-        "flat": 10,
+        "pow": 1,
+        "flat": 5,
         "src": "int"
       }
     ],
     "range": 5,
     "cd": 3,
     "lab": "毒箭術",
-    "des": "遠程發射毒針，使目標進入每秒扣血的中毒狀態。"
+    "des": "射出毒箭，造成 {#fmt} 點{#elm}傷害並施加中毒，每回合扣 5 點生命，持續 5 回合，最多 3 層。{#formula}",
+    "scope": "single",
+    "cast": {
+      "particle": "poison-charge"
+    },
+    "travel": {
+      "type": "spell",
+      "img": "fx-poisondart",
+      "size": 64,
+      "deg": -90,
+      "particle": "poison-trail"
+    },
+    "fx": {
+      "particle": "poisondart-burst"
+    },
+    "effects": [
+      {
+        "type": "dot",
+        "scope": "target",
+        "stage": "hit",
+        "elm": "poison",
+        "a": -5,
+        "dur": 5,
+        "icon": "st-poison",
+        "id": "poison",
+        "stack": 3
+      }
+    ]
   },
   "poisonmist": {
     "icon": "ab-poisonmist",
     "mode": "active",
-    "tag": "atk",
-    "hits": [
-      {
-        "elm": "poison",
-        "pow": 1.5,
-        "flat": 10,
-        "src": "int"
-      }
-    ],
+    "tag": "summon",
     "range": 5,
     "cd": 3,
     "lab": "毒霧術",
-    "des": "在指定區域散佈致命毒氣。"
+    "des": "散佈 {#wh} 方格毒霧，持續 3 回合，每回合新增 1 層中毒。每層每回合扣 5 點生命，持續 5 回合，最多 3 層。",
+    "cast": {
+      "particle": "poison-charge"
+    },
+    "zoneW": 5,
+    "zoneH": 5,
+    "zoneDur": 3,
+    "zoneFx": "poisonmist",
+    "effects": [
+      {
+        "type": "dot",
+        "scope": "target",
+        "stage": "hit",
+        "elm": "poison",
+        "a": -5,
+        "dur": 5,
+        "icon": "st-poison",
+        "id": "poison",
+        "stack": 3
+      }
+    ]
   },
   "venomburst": {
     "icon": "ab-venomburst",
@@ -542,18 +646,37 @@
       "poisondart",
       "poisonmist"
     ],
-    "hits": [
-      {
-        "elm": "poison",
-        "pow": 2,
-        "flat": 15,
-        "src": "int"
-      }
-    ],
     "range": 5,
     "cd": 4,
     "lab": "毒素引爆",
-    "des": "使受毒者爆炸，將毒素噴濺至周圍目標。"
+    "des": "引爆中毒目標，消耗全部毒層，立即結算剩餘毒傷，1／2／3 層分別乘以 1.25／1.5／1.75。向周圍 3×3 格的其他角色施加 1 層中毒。",
+    "scope": "single",
+    "cast": {
+      "particle": "poison-charge"
+    },
+    "fx": {
+      "img": "fx-venomburst",
+      "particle": "poison-burst"
+    },
+    "detonate": {
+      "id": "poison",
+      "bonus": 0.25,
+      "w": 3,
+      "h": 3
+    },
+    "effects": [
+      {
+        "type": "dot",
+        "scope": "target",
+        "stage": "hit",
+        "elm": "poison",
+        "a": -5,
+        "dur": 5,
+        "icon": "st-poison",
+        "id": "poison",
+        "stack": 3
+      }
+    ]
   },
   "heal": {
     "icon": "ab-heal",
