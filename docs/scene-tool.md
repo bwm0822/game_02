@@ -98,9 +98,11 @@
 - 走真的 com_action 編排與**真的傷害路徑**（數字、MISS／閃避、擊退換格子）：`Puppet` 包住 `takeDamage`，扣血前把 HP 墊到「滿血＋這次傷害」，打完剛好滿血、不會死（致命一擊照樣不死）；`bb.noCombat` 不切戰鬥模式。
 - 被打（`anim_hit`，只閃白）、倒地（HP 歸 0、`ONDEAD`）／復活（補滿、`ONREVIVE`，有 `corpse` 的角色不支援）。
 - 空白鍵重播上一個動作（sandbox 記著，分頁或 sandbox 有焦點都行）；工具列「重置」＝`reset`：所有角色照場景檔重建（回原位、站起來）、表演生出來的 `uid===-1` 物件（火牆區域、屍體…）清掉。
+- 工具列「⏭ 下一回合」＝`turn`（sandbox `_turn()`）：sandbox 沒有回合迴圈，打出來的狀態要按這顆才會倒數。順序同 `GameScene.process()`：先所有活著的木偶 `turn()`＝`TURNSTART`→`TURNEND`（DOT 跳傷害、狀態剩餘回合 −1、到期 `fxOff`、技能冷卻 −1），再 `TimeSystem.aEmit(1)`（火牆等區域結算、倒數；時鐘不動）。給自己的增益跟遊戲一樣回合結束才掛上，所以按一次才看得到；控制效果（冰凍、昏迷）跳過 `dur` 回合後的下一回合開始才消失。DOT 也殺不死木偶（墊高血量包在 `COM_Stats._takeDamage`，`Puppet._immortalStats()`）。有人還在動＝提示不跑；右欄手動加的狀態特效沒有回合數，不會到期。
 
 ## 特效
 
+- 目前狀態（2026-12-29）：點角色（例如被打的那個），右欄「目前狀態」列技能／武器打出來的狀態（icon、名稱、層數、最久的剩餘回合），被打到、「下一回合」、「重置」馬上更新；只看、不存檔。sandbox 每幀 `_sendEffs()` 比對木偶的 `actives`，有變才送 `effs`（`{角色 key: [{id, icon, n, remaining}]}`），分頁記在 `S.effs`、只重畫 `#effs`。跟下面手動加的「狀態特效」是兩回事。
 - 狀態特效：角色右欄「狀態特效」下拉加 fx.json 的 id（存在角色的 `fx` 陣列），常駐到「解除」（從陣列拿掉）；「tick」播一次 tick（表演，`fxTick`）。sandbox 走 `com_disp` 的 `fxOn`／`fxOff`／`fxTick`（同遊戲）；角色資料比對不含 `fx`（`Sandbox._sig()`），加減狀態不重建角色，新的 `fxOn`、拿掉的 `fxOff`（播 end）。倒著的角色不動它的狀態。
 - 粒子發射點：`particles: [{key:'e<n>', id, x, y, follow?, every?, def?}]`（particle.json 的 id；stream 持續噴、burst 每 `every` ms（預設 1000）重噴一次）；`follow`＝角色或擺設 key（見「跟隨」），x/y 變成相對它（`playParticle` 的 `target`＋`ox/oy`）；角色／擺設重建（換裝、移格子、改擺設）後發射點跟著重建。
 - 發射點自己那份粒子 `def`（整筆 particle.json 條目）：沒有＝照 particle.json 的 `id` 播（sandbox `e.def ?? DB.particle(e.id)`）；**不寫 particle.json**。右欄「粒子內容」是粒子分頁同一份表單（`tools/particle/pform.js` 的 `createPForm()`，假 doc `PS`：`data` 只放選中那個發射點，`pCommit()` 改完 `setEmitter(key, {def})` 立刻寫 scenes.json＋場景 undo；樣式 `tools/particle/pform.css` 的 `.pform`），含四框、其他 Phaser 欄位、整筆 JSON、檢查警告。表單第一次改、拖 zone、或按「複製」才把那筆整筆拷成 `def`，之後跟 particle.json 脫鉤（右欄標「自訂（從 X 複製）」、物件樹 id 後面 ✎）；「丟掉自訂」拿掉 `def`；「粒子」下拉換別筆＝丟掉 `def`，`def` 跟來源不一樣時先問（取消不換）。數值欄連按 ↑↓ 併成一步 undo（`commit()` 看 `hist.js` 的 `take()`、而且上一步的 after＝這次的 before 才併），右欄重畫後焦點還給同一個 `data-k`。

@@ -43,7 +43,7 @@ export class Sandbox extends GameScene
         super.init({...data, map:data?.map ?? 'sandbox'});
     }
 
-    update() {this._syncLights(); this._drawSel();}
+    update() {this._syncLights(); this._drawSel(); this._sendEffs();}
 
     async create()
     {
@@ -59,6 +59,7 @@ export class Sandbox extends GameScene
         this.named = {};
         GameObject.gid = 0;
         TimeSystem.load();
+        this._effSig = null;
         TimeSystem.register(()=>this._ambient());   // 排第一個：燈（com_lamp）照環境光算亮度，要先換好
         this.lights.enable();
         this._sceneTime = null;
@@ -608,6 +609,27 @@ export class Sandbox extends GameScene
     // 角色資料的比對不含 fx（狀態特效另外加減，不用重建角色）
     static _sig({fx, ...r}) {return JSON.stringify(r);}
 
+    // 木偶身上打出來的狀態（actives，同 id 併一筆）：有變才回報給分頁的右欄
+    _sendEffs()
+    {
+        const effs = {};
+        for(const p of this.roles)
+        {
+            const by = {};
+            for(const e of p.actives ?? [])
+            {
+                const o = by[e.id] ??= {id:e.id, icon:e.icon, n:0, remaining:0};
+                o.n++;
+                o.remaining = Math.max(o.remaining, e.remaining);
+            }
+            if(Object.keys(by).length) {effs[p.key] = Object.values(by);}
+        }
+        const sig = JSON.stringify(effs);
+        if(sig===this._effSig) {return;}
+        this._effSig = sig;
+        this._send({sb:'effs', effs});
+    }
+
     // 狀態特效（fx.json 的 id）：新的 fxOn、拿掉的 fxOff（播 end）；走 com_disp，同遊戲
     _syncFx(p, ids)
     {
@@ -1085,6 +1107,21 @@ export class Sandbox extends GameScene
         }
     }
 
+    // 「下一回合」：順序同 GameScene.process()：活著的木偶各走一回合（DOT 跳傷害、狀態倒數、冷卻），再結算區域（火牆…）；時鐘不動
+    async _turn()
+    {
+        const busy = this.roles.find(p=>p._busy);
+        if(busy) {this._send({sb:'error', msg:`${busy.id} 還在動`}); return;}
+        const list = this.roles.filter(p=>p.active && p.isAlive);
+        list.forEach(p=>{p._busy = true;});
+        try
+        {
+            await Promise.all(list.map(p=>p.turn()));
+            await TimeSystem.aEmit(1);
+        }
+        finally {list.forEach(p=>{p._busy = false;});}
+    }
+
     // 只播 anim.json 的動畫（粒子 fx、音效 sfx 跟遊戲同一條路 COM_Anim），不碰田；hold 動畫（拉弓）停一下再放
     async _playAnim(p, {id, hold}, pt)
     {
@@ -1484,6 +1521,7 @@ export class Sandbox extends GameScene
             case 'arm': this._arm = m.act ?? null; this._drawSel(); this._cursor(); break;
             case 'do': this._do(m.act); break;
             case 'replay': if(this._last) {this._do(this._last);} break;
+            case 'turn': this._turn(); break;
             case 'reset': this._apply(this._scene, {force:true}); break;
             case 'textures': this._texQ = (this._texQ ?? Promise.resolve()).then(()=>this._reloadTex()).catch(e=>this._send({sb:'error', msg:`圖片清單補載失敗：${e.message}`})); break;
             case 'hit': this._puppet(m.key)?.anim_hit?.(null); break;

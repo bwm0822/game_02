@@ -70,6 +70,20 @@ class Tester
     check(msg, cond, detail='') {cond ? this.ok(msg) : this.fail(`${msg}${detail ? `（${detail}）` : ''}`);}
     eq(msg, actual, expect) {this.check(msg, actual === expect, `實際 ${JSON.stringify(actual)}，預期 ${JSON.stringify(expect)}`);}
 
+    // 超過 PROTOCOL_MS 的長 evaluate：在頁面背景跑、這邊輪詢結果（頁面真的卡死時輪詢那一下照樣會逾時）
+    async long(fn, ms = 180000)
+    {
+        await this.page.evaluate(`window.__long = null; (${fn})().then(r => {window.__long = {r};}, e => {window.__long = {e: e.stack ?? String(e)};}); 0`);
+        for (const end = Date.now() + ms; Date.now() < end;)
+        {
+            const v = await this.page.evaluate(() => window.__long);
+            if (v?.e) throw new Error(v.e);
+            if (v) return v.r;
+            await new Promise(res => setTimeout(res, 200));
+        }
+        throw new Error(`逾時 ${ms}ms`);
+    }
+
     // 預覽欄（.split > .pv）左邊的把手：往左拖 200 變寬、畫布照 W:H 跟著變大、記 localStorage、雙擊回預設
     async rightResize(glob, tool, W, H)
     {

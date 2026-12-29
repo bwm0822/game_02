@@ -33,7 +33,7 @@ run('scene-tool', async t => {
     // ---------- 場景分頁 ----------
     await t.page.goto(new URL('/tools/#scene', t.page.url()).href);
     await t.page.waitForFunction(() => window.__tools && document.querySelector('iframe')?.contentWindow.__sc);
-    const r = await t.page.evaluate(async () => {
+    const r = await t.long(async () => {
         const T = window.__tools, out = {};
         const sleep = (ms) => new Promise(res => setTimeout(res, ms));
         const until = async (f, n = 500) => {for (let i = 0; i < n && !await f(); i++) await sleep(20); return f();};
@@ -254,6 +254,52 @@ run('scene-tool', async t => {
         out.fireball = [hits.length > 0, hp('r2')[2], doc.getElementById('status').textContent.includes('放不出來')];
         await sb()._do({key: 'r1', kind: 'ability', id: 'firewall', tx: 3, ty: 10});
         out.firewall = Object.values(sb().gos).some(g => g.constructor.name === 'HazardZone');
+
+        // 下一回合：DOT 跳傷害（不會死）、倒數到 0 特效收掉；控制效果多一回合；火牆到期消失
+        {
+            const p = pup('r2'), zones = () => Object.values(sb().gos).filter(g => g.constructor.name === 'HazardZone' && g.active).length;
+            const turn = async () => {
+                const g = sb();
+                let done = null;
+                g._turn = () => {delete g._turn; return done = g._turn();};     // 沒狀態時一回合瞬間就過，等 _busy 會漏掉
+                doc.getElementById('btnTurn').click();
+                await until(() => done);
+                await done;
+            };
+            const left = () => ['burn', 'frozen'].map(id => p.actives.find(e => e.id === id)?.remaining ?? '-').join();
+            sb().tweens.timeScale = sb().time.timeScale = 8;     // 無頭的場景時鐘很慢，一回合要 5～10 秒
+            p.clearEffs();
+            p.addEffs([{type: 'dot', id: 'burn', dur: 2, a: -99999}, {type: 'debuff', id: 'frozen', ctrl: true, dur: 1}], 'target', 'hit');
+            // 點被打的角色：右欄「目前狀態」列打出來的狀態，下一回合跟著倒數
+            const pick0 = sc.S.pick;
+            sb()._send({sb: 'select', key: 'r2'});
+            const effs = () => [...doc.querySelectorAll('#effs [data-eff]')].map(e => `${e.dataset.eff}:${e.textContent}`).join('|');
+            const effSeq = [];
+            const snapEffs = async () => {const g = sb(); await until(() => JSON.stringify(sc.S.effs) === g._effSig && (g._sendEffs(), JSON.stringify(sc.S.effs) === g._effSig)); effSeq.push(effs());};
+            await until(() => sc.S.pick === 'r2');
+            p.addEffs([{type: 'dot', id: 'poison', dur: 3, a: -1, icon: 'st-poison'}, {type: 'dot', id: 'poison', dur: 1, a: -1, icon: 'st-poison'}], 'target', 'hit');
+            await until(() => effs().includes('poison'));
+            const row = doc.querySelector('#effs [data-eff="poison"]');
+            out.effIcon = row?.children.length === 5;
+            const seq = [left()];
+            await snapEffs();
+            const off = [], fxOff = p.fxOff;
+            p.fxOff = (id, f) => {off.push(id); fxOff(id, f);};
+            for (let i = 0; i < 2; i++) {await turn(); seq.push(left()); await snapEffs();}
+            p.fxOff = fxOff;
+            p.clearEffs();
+            await until(() => !effs());
+            out.effs = [effSeq, doc.getElementById('effs')?.textContent];
+            sb()._send({sb: 'select', key: pick0});
+            await until(() => sc.S.pick === pick0);
+            sc.arm(true);     // 換角色會取消指定，還原給後面的步驟
+            out.turn = [seq.join(' '), off.sort().join(), hp('r2')[2]];
+            const z0 = zones();
+            for (let i = 0; i < 4 && zones(); i++) await turn();
+            out.turnZone = [z0, await until(() => !zones())];
+            await sb()._do({key: 'r1', kind: 'ability', id: 'firewall', tx: 3, ty: 10});     // 後面測重置清火牆
+            sb().tweens.timeScale = sb().time.timeScale = 1;
+        }
 
         // 動畫（anim.json）：下拉全列、▶ 朝目前面向播、自動帶預設道具、噴粒子＋音效、做完放下、空白鍵重播、換道具／空手、不寫檔
         {
@@ -1163,6 +1209,11 @@ run('scene-tool', async t => {
     t.check('空白鍵重播上一個動作', r.replay);
     t.eq('技能（忽略射程）：fireball 命中、目標沒死、沒報錯', JSON.stringify(r.fireball), JSON.stringify([true, true, false]));
     t.check('技能：firewall 在空格生出區域', r.firewall);
+    t.eq('下一回合：灼燒 2→1→消失、冰凍跳過 1 回合後消失、特效收掉、沒死', JSON.stringify(r.turn), JSON.stringify(['2,1 1,0 -,-', 'burn,frozen,poison', true]));
+    t.eq('右欄「目前狀態」：打出來的狀態併層、跟著回合倒數、清掉變（沒有）', JSON.stringify(r.effs), JSON.stringify([[
+        'burn:burn剩 2 回合|frozen:frozen剩 1 回合|poison:poison×2剩 3 回合', 'burn:burn剩 1 回合|frozen:frozen下回合解除|poison:poison剩 2 回合', 'poison:poison剩 1 回合'], '（沒有）']));
+    t.check('右欄「目前狀態」：有 icon', r.effIcon);
+    t.eq('下一回合：火牆倒數完消失', JSON.stringify(r.turnZone), JSON.stringify([1, true]));
     t.eq('動畫：下拉全列、普攻沒有 ▶、澆水帶澆水器、有音效有粒子、面向不變', JSON.stringify(r.anim), JSON.stringify([true, false, 'watering-can,down', 'pour', 1, true]));
     t.eq('動畫：空白鍵重播', JSON.stringify(r.animReplay), JSON.stringify(['watering-can,down,watering-can,down', 2]));
     t.eq('動畫：播種預設種子、換成玉米、收成空手、指定目標轉身、不寫檔', JSON.stringify(r.animHold), JSON.stringify(['seed_carrot', 'seed_corn,down,null,down', '-', true, true]));

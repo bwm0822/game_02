@@ -60,6 +60,7 @@ const S = {
     anchorEdit: null,               // 「✥ 編輯錨點」開著的實例 key（anchorEditing()）
     act: 'attack',                  // 動作下拉：attack／walk／ab:<技能 id>／an:<動畫 id>
     hold: {},                       // 動畫拿著什麼 {動畫 id: 道具 id／''＝身上的／'-'＝空手}，沒有＝預設道具（只在記憶體）
+    effs: {},                       // 角色身上打出來的狀態 {角色 key: [{id, icon, n 層數, remaining}]}（sandbox 回報，只在記憶體）
     arm: null,                      // 指定目標中 {key, kind, id}
     maps: ['sandbox'],              // 底圖下拉
     playing: false,                 // ▶ 時間在走
@@ -2072,6 +2073,20 @@ function emPanel(e)
     ];
 }
 
+// 技能、武器打出來的狀態（中毒、凍結…）：sandbox 有變就回報，只重畫這一區
+function effRows(key)
+{
+    const list = S.effs[key] ?? [];
+    if (!list.length) return [h('div', {class: 'dim'}, '（沒有）')];
+    return list.map(e => h('div', {class: 'row2', dataset: {eff: e.id}},
+        e.icon && IC.iconEl(e.icon, 28), h('span', null, S.refs.local[e.id]?.lab ?? e.id), e.n > 1 && h('b', null, `×${e.n}`),
+        h('span', {class: 'grow'}), h('span', {class: 'dim'}, e.remaining > 0 ? `剩 ${e.remaining} 回合` : '下回合解除')));
+}
+
+const effPanel = (r) => h('div', null,
+    h('div', {class: 'sec'}, '目前狀態', h('span', {class: 'dim'}, '（打出來的，不存檔；「⏭ 下一回合」倒數）')),
+    h('div', {id: 'effs'}, effRows(r.key)));
+
 // 角色身上的狀態特效（fx.json），存在角色的 fx 陣列；tick 是表演
 function fxPanel(r)
 {
@@ -3088,6 +3103,7 @@ function drawRight()
         h('div', {class: 'sec'}, '裝備', h('span', {class: 'dim'}, '（只改這個場景，不寫回 role.json）')),
         h('table', {class: 'props'}, SLOTS.map(([cat, name]) => h('tr', null, h('td', {class: 'k'}, name), h('td', null, equipSelect(r, cat))))),
         h('div', {class: 'acts'}, h('button', {onclick: () => deleteRole(r.key)}, '刪除（Del）')),
+        effPanel(r),
         fxPanel(r),
         actPanel(r),
     );
@@ -3138,7 +3154,7 @@ function actPanel(r)
     const sel = h('select', {dataset: {k: 'act'}, onchange: () => {S.act = sel.value; if (S.arm) arm(true); else renderRight();}},
         h('option', {value: 'attack'}, '普攻（照武器）'), h('option', {value: 'walk'}, '走路'),
         h('optgroup', {label: '動畫（anim.json，含粒子、音效；田不會變）'}, Object.entries(S.refs.anims).map(([id, a]) => h('option', {value: `an:${id}`}, a.name ? `${id}　${a.name}` : id))),
-        h('optgroup', {label: '技能（不管學沒學、忽略 MP／冷卻／射程）'}, Object.keys(S.refs.abilities).map(id => h('option', {value: `ab:${id}`}, id))));
+        h('optgroup', {label: '技能（不管學沒學、忽略 MP／冷卻／射程）'}, Object.entries(S.refs.abilities).map(([id, a]) => h('option', {value: `ab:${id}`}, a.lab ? `${id}　${a.lab}` : id))));
     sel.value = S.act;
     const an = S.act.startsWith('an:') ? S.act.slice(3) : null;
     const armed = S.arm?.key === r.key;
@@ -3276,6 +3292,7 @@ addEventListener('message', (e) => {
     if (m.sb === 'ready') {S.ready = true; syncGame();}
     else if (m.sb === 'loaded') S.center = [Math.floor(m.w / 2), Math.floor(m.h / 2)];
     else if (m.sb === 'error') showWarn(m.msg);
+    else if (m.sb === 'effs') {S.effs = m.effs; $('effs')?.replaceChildren(...effRows(S.pick));}
     else if (m.sb === 'select') pickRole(m.key);
     else if (m.sb === 'disarm') {S.arm = null; renderRight();}
     else if (m.sb === 'time' && S.playing) {S.liveTime = m.t; renderBar();}
@@ -3375,6 +3392,7 @@ for (const k of ['lightIcon', 'particleIcon'])
 $('chkTest').onchange = () => {S.test = $('chkTest').checked; toGame({sb: 'test', on: S.test});};
 $('btnHome').onclick = () => toGame({sb: 'home'});
 $('btnReload').onclick = reloadGame;
+$('btnTurn').onclick = (e) => {e.currentTarget.blur(); toGame({sb: 'turn'});};
 $('btnReset').onclick = () => toGame({sb: 'reset'});
 $('selMap').onchange = () => setField('map', $('selMap').value);
 $('rngTime').oninput = () => {
