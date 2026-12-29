@@ -555,9 +555,9 @@ run('ability', async t => {
     t.check('particle 存在有 ↗', r.ptGo);
     t.eq('particle 不存在標紅、沒 ↗', r.ptBad.join(), 'true,false');
     t.eq('粒子清單最上面（無）＝拿掉 particle', JSON.stringify(r.ptNone), JSON.stringify(['（無）', '{"img":""}']));
-    t.eq('travel ranged 只列 particle／randomDelay／parallel、舊欄位留著、標存檔清掉', JSON.stringify(r.trRanged), JSON.stringify(['fx.travel.particle,fx.travel.randomDelay,fx.travel.parallel', 25, true]));
-    t.eq('切回 spell 數字還在', r.trBack, 25);
-    t.eq('存檔清掉這型用不到的', r.trSaved, '{"type":"ranged","particle":"ember"}');
+    t.eq('travel ranged 只列 particle／randomDelay／parallel、舊欄位留著、標存檔清掉', JSON.stringify(r.trRanged), JSON.stringify(['fx.travel.particle,fx.travel.randomDelay,fx.travel.parallel', 64, true]));
+    t.eq('切回 spell 數字還在', r.trBack, 64);
+    t.eq('存檔清掉這型用不到的', r.trSaved, '{"type":"ranged","particle":"fire-trail"}');
     t.check('travel undo 回原樣', r.trUndo);
     t.eq('type 選無＝拿掉 travel', r.trNone, false);
     t.check('fall 多 angle／dist／scale', r.fall);

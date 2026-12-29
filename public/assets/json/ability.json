@@ -223,9 +223,9 @@
     "travel": {
       "type": "spell",
       "img": "fx-fireball",
-      "size": 25,
+      "size": 64,
       "deg": -90,
-      "particle": "ember"
+      "particle": "fire-trail"
     },
     "fx": {
       "particle": "fire-burst",
@@ -303,9 +303,9 @@
     "travel": {
       "type": "spell",
       "img": "fx-fireball",
-      "size": 25,
+      "size": 64,
       "deg": -90,
-      "particle": "ember"
+      "particle": "fire-trail"
     },
     "fx": {
       "particle": "fire-burst",
@@ -825,9 +825,9 @@
     "travel": {
       "type": "spell",
       "img": "fx-fireball",
-      "size": 35,
+      "size": 80,
       "deg": -90,
-      "particle": "ember"
+      "particle": "fire-trail"
     },
     "fx": {
       "particle": "fire-burst",

@@ -29,6 +29,37 @@
     "frequency": 60,
     "quantity": 1
   },
+  "fire-trail": {
+    "img": "p-soft",
+    "speedY": {
+      "min": -40,
+      "max": -15
+    },
+    "speedX": {
+      "min": -10,
+      "max": 10
+    },
+    "lifespan": {
+      "min": 400,
+      "max": 800
+    },
+    "scale": {
+      "start": 0.7,
+      "end": 0
+    },
+    "alpha": {
+      "start": 1,
+      "end": 0
+    },
+    "tint": [
+      "#ffd36b",
+      "#ff9a3c",
+      "#ff4a1a"
+    ],
+    "blendMode": "ADD",
+    "frequency": 60,
+    "quantity": 1
+  },
   "water-pour": {
     "img": "p-dot",
     "scale": {
@@ -55,10 +86,10 @@
   "fire-burst": {
     "img": "p-square",
     "mode": "burst",
-    "count": 24,
+    "count": 36,
     "speed": {
       "min": 40,
-      "max": 140
+      "max": 110
     },
     "angle": {
       "min": 0,
@@ -69,19 +100,28 @@
       "max": 500
     },
     "scale": {
-      "start": 1,
-      "end": 0.5
+      "start": 1.8,
+      "end": 0.7
     },
     "alpha": {
-      "start": 1,
+      "start": 0.75,
       "end": 0
     },
-    "tint": {
-      "start": "#fff1a8",
-      "end": "#ff3a10"
-    },
+    "tint": [
+      "#ffe37a",
+      "#ff9a32",
+      "#ff4d15"
+    ],
     "gravityY": -60,
-    "blendMode": "ADD"
+    "blendMode": "ADD",
+    "emitZone": {
+      "type": "random",
+      "source": {
+        "x": 0,
+        "y": 0,
+        "r": 16
+      }
+    }
   },
   "burning": {
     "img": "p-soft",
