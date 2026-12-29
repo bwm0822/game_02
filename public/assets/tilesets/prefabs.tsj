@@ -8,9 +8,9 @@
  "margin":0,
  "name":"prefabs",
  "spacing":0,
- "tilecount":40,
+ "tilecount":41,
  "tiledversion":"1.11.0",
- "tileheight":245,
+ "tileheight":296,
  "tiles":[
         {
          "id":0,
@@ -251,6 +251,12 @@
          "image":"..\/textures\/prefabs\/prefab-forge.png",
          "imagewidth":64,
          "imageheight":48
+        }, 
+        {
+         "id":41,
+         "image":"..\/textures\/prefabs\/prefab-inn-02.png",
+         "imagewidth":256,
+         "imageheight":296
         }],
  "tilewidth":256,
  "type":"tileset",

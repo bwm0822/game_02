@@ -1875,5 +1875,36 @@
     ],
     "isBlock": true,
     "saveLook": false
+  },
+  "inn-02": {
+    "parts": [
+      {
+        "light": {
+          "r": 49,
+          "color": "#ffa200",
+          "i": 1
+        },
+        "x": -63,
+        "y": -57
+      },
+      {
+        "light": {
+          "r": 49,
+          "color": "#ffa200",
+          "i": 1
+        },
+        "x": 64,
+        "y": -56
+      },
+      {
+        "img": "inn-02-inn-03-normal"
+      }
+    ],
+    "thumb": {
+      "x": -128,
+      "y": -296,
+      "w": 256,
+      "h": 296
+    }
   }
 }

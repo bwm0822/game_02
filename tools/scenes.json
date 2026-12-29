@@ -1,62 +1,30 @@
 {
   "場景": {
     "map": "sandbox",
-    "time": "05:14",
+    "time": "17:14",
     "roles": [
       {
         "key": "r1",
         "id": "wick",
-        "tx": 12,
+        "tx": 14,
         "ty": 3,
         "equip": {
           "CAT_EQUIP": ""
         }
+      },
+      {
+        "key": "r2",
+        "id": "dummy",
+        "tx": 20,
+        "ty": 3
       }
     ],
     "prefabs": [
       {
-        "key": "f2",
-        "prefab": "chair-01",
-        "x": 486,
-        "y": 150
-      },
-      {
-        "key": "f3",
-        "prefab": "bench-01",
-        "x": 304,
-        "y": 208
-      },
-      {
-        "key": "f1",
-        "prefab": "forge-01",
-        "x": 272,
-        "y": 304,
-        "look": "on"
-      },
-      {
-        "key": "f4",
-        "prefab": "stove-01",
-        "x": 400,
-        "y": 304,
-        "look": "on"
-      },
-      {
-        "key": "f5",
-        "prefab": "tailor-01",
-        "x": 400,
-        "y": 208
-      },
-      {
-        "key": "f6",
-        "prefab": "tailor-01",
-        "x": 176,
-        "y": 208
-      },
-      {
-        "key": "f7",
-        "prefab": "kitchen-01",
-        "x": 176,
-        "y": 304
+        "key": "f8",
+        "prefab": "inn-02",
+        "x": 252,
+        "y": 230
       }
     ]
   }
