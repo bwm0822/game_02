@@ -408,6 +408,12 @@
     "fx": {
       "img": "fx-fire-impact"
     },
+    "mark": {
+      "img": "fx-crater",
+      "glow": "fx-crater-glow",
+      "dur": 5,
+      "scale": 0.6
+    },
     "minCount": 10,
     "effects": [
       {

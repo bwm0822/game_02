@@ -1,5 +1,5 @@
 import Com from './com.js'
-import {Projectile} from '../misc/effs.js'
+import {Projectile, GroundMark} from '../misc/effs.js'
 import {Pic} from '../ui/uicomponents.js'
 import Utility from '../core/utility.js'
 import {computeDamage} from '../core/combat.js'
@@ -210,9 +210,26 @@ export class COM_Action extends Com
         return new Promise((resolve)=>{
                 new Projectile(this.scene, startX, startY, pic)
                     .shoot( aim.x, aim.y,
-                            {onComplete:()=>{onHit?.();resolve();}, bias:0}
+                            {onComplete:()=>{onHit?.();resolve(pic.size);}, bias:0}
                         );
             })
+    }
+
+    // 法術／落下的投射物飛到 target，打到了就在落點留痕跡
+    async _fly(target, onHit, ability)
+    {
+        const travel = this._travel(ability), aim = this._aim(target);
+        const fall = travel.type==='fall';
+        const hit = await (fall ? this._attack_Fall(target, onHit, travel) : this._attack_Spell(target, onHit, travel));
+        if(ability.mark && hit!==false) {this._leaveMark(ability.mark, aim, (fall && hit) || travel.size);}
+    }
+
+    // 地面痕跡(隕石坑)：只留在空地，寬＝投射物大小×scale
+    _leaveMark(mark, pos, size=25)
+    {
+        const {map} = this.scene;
+        if(!mark.img || !map.isBareGround(...map.worldToTile(pos.x, pos.y))) {return;}
+        new GroundMark(this.scene, pos.x, pos.y, mark, size*(mark.scale ?? 1));
     }
 
     // 重招打出去(com_windup.js)：victims＝紅格裡所有人，aim＝範圍的中心／線尾，landing＝衝刺、撲擊的落點，swing()＝放開蓄力姿勢，揮到打中那一刻才 resolve
@@ -437,8 +454,7 @@ export class COM_Action extends Com
             if(travel?.randomDelay) {await Utility.delay(Math.random()*travel.randomDelay);}   // 隨機延遲起始時間，避免整批同時/固定順序落下
             const onHit = ()=>this._onDamage(target, ability);
             if(!travel)                     {return onHit();}                            // 無 stage2，直接命中
-            if(travel.type==='spell')       {return this._attack_Spell(target, onHit, travel);}
-            if(travel.type==='fall')        {return this._attack_Fall(target, onHit, travel);}
+            if(travel.type==='spell' || travel.type==='fall') {return this._fly(target, onHit, ability);}
             if(travel.type==='ranged')      {return this._attack_Ranged(target, onHit, ability.anim ?? root.total.anim, DB.particle(travel.particle));}
             if(travel.type==='melee')       {return this._attack_Melee(target, onHit, ability.anim ?? root.total.anim);}
         };
@@ -463,8 +479,7 @@ export class COM_Action extends Com
         const doOne = async (tile)=>
         {
             if(travel.randomDelay) {await Utility.delay(Math.random()*travel.randomDelay);}
-            if(travel.type==='spell')      {await this._attack_Spell(tile, null, travel);}
-            else if(travel.type==='fall')  {await this._attack_Fall(tile, null, travel);}
+            if(travel.type==='spell' || travel.type==='fall') {await this._fly(tile, null, ability);}
             if(ability.fx) {await this._hitFx(ability, null, tile.pos);}
         };
 

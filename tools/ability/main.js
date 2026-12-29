@@ -234,8 +234,12 @@ function fxWarns(ab)
         const v = ab[k];
         if (v === undefined || def.type === 'list') continue;
         if (!isObj(v)) {out.push(`${k} 應該是物件 { }`); continue;}
-        if (typeof v.img === 'string' && v.img) {const e = IC.check(v.img); if (e) out.push(`${k}.img：${e}`);}
-        if (def.type !== 'travel') continue;
+        for (const f of ['img', 'glow']) if (typeof v[f] === 'string' && v[f]) {const e = IC.check(v[f]); if (e) out.push(`${k}.${f}：${e}`);}
+        if (def.type !== 'travel')
+        {
+            for (const [f, d] of Object.entries(def.fields)) checkVal(d, v[f], `${k}.${f}`, out);
+            continue;
+        }
         if (!SC.TRAVEL_TYPES.includes(v.type)) out.push(`travel.type 不認識：${v.type ?? '（沒寫）'}（遊戲不會命中）`);
         for (const f of SC.travelFields(v)) checkVal(SC.TRAVEL_FIELDS[f], v[f], `travel.${f}`, out);
         if (v.scale !== undefined && SC.travelFields(v).includes('scale') && !(Array.isArray(v.scale) && v.scale.length === 2 && v.scale.every(n => typeof n === 'number')))

@@ -6,7 +6,7 @@ import * as FS from '../common/fs.js';
 
 const IMG = /\.(png|jpe?g)$/i;
 const SKIP_JSON = ['textures.json', 'navgraph.json'];
-const FIELDS = new Set(['icon', 'sprite', 'back', 'img']);
+const FIELDS = new Set(['icon', 'sprite', 'back', 'img', 'glow']);
 const TILED = new Set(['value']);
 // Tiled 自訂屬性裡放 id 不放圖的（值剛好跟圖同名會誤判，如 prefab 的 template 屬性 prefab=forge）
 const NOT_IMG = new Set(['prefab', 'id', 'nid', 'map', 'entry']);

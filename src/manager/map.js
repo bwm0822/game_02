@@ -758,6 +758,12 @@ class Map
         return this.getWeightByTile(tx,ty)>0 && !this.isBlocked(tx,ty);
     }
 
+    // 看得到地面的格子(隕石坑)：走得過去、沒有固定物件擋著、不是水(蓋了橋的也不算)；站著角色沒關係
+    isBareGround(tx,ty)
+    {
+        return !this._solid(tx,ty) && !this.isBlocked(tx,ty) && !this.wasWater(tx,ty);
+    }
+
     canPlaceZoneCell(p, block=false)
     {
         return block ? this.isStandable(p) : this.isOpenGround(...this.worldToTile(p.x,p.y));

@@ -216,6 +216,17 @@ else if(target && this._isInRange(target.pos))
 - ARC scope（斬擊 `slash`）：操作同 CONE（點哪都只決定方向、不畫施法範圍網格），方向吸附到 8 方向，打「那格＋周圍 8 格環上的左右鄰格」共 3 格（排除 `isBlocked`，不看 LOS/牆角），沒目標不發動；`_use()` 改走 `root.sweepAttack(targets, center, ability)`：手臂+劍以角色中心為軸、轉到方向 -90° 起手，前衝 12px 到位才順時針掃 180°，掃完所有目標同時命中
 - 火牆（`ZoneView`）：`map.isOpenGround()`（可走且不擋）以外的格子不生成、不登記 weight、不燒人，施放預覽也不畫；每格火焰直接放在 scene 上，depth = 該格中心 y+1（蓋過同格角色）
 
+### 5.2 地面痕跡 `mark`（隕石坑，2026-12-29）
+
+技能寫 `mark:{img, glow?, dur?, scale?}`＝投射物打到地上那一刻，在落點留一個坑（目前只有流星雨 `meteorshower`）。**純視覺**：不佔格、不影響尋路和傷害、不存檔，換地圖或讀檔就沒了。
+
+- 只有 `travel.type` 是 `spell`／`fall` 的會留（`com_action.js` 的 `_fly()` → `_leaveMark()`），砸中角色的跟 `minCount` 補位的空格都算；飛到一半被牆擋下的不留。敵人的重招（`_heavyAttack()`）不走這裡。
+- `map.isBareGround()` 的格子才留：走得過去的地形、沒有固定物件擋著、不是水（蓋了橋的水格也不算）；角色站著沒關係。跟火牆的 `isOpenGround()` 不同，那個連樹、桌子的格子都算。
+- 大小：寬＝投射物大小（`travel.size` × 這顆隨機到的 `travel.scale`）× `mark.scale`（沒寫＝1），高照圖的比例，左右隨機翻面。`glow` 跟 `img` 要畫在同樣大小、同中心的畫布上。
+- 時間：`GroundMark`（`src/misc/effs.js`）聽 `TimeSystem`，留 `dur` 回合（沒寫＝5）。施放那回合的結算不算，所以是接下來 `dur` 個回合看得到：第 1 回合疊 `glow`（不吃光照，晚上也亮）、最後 1 回合變淡、然後消失。流星雨 `cd` 是 6，下次放之前舊坑剛好清完。
+- depth 0.3：地面圖層上面，角色、物件下面。
+- 測試 `scripts/test/crater.mjs`。
+
 ## 6. 裝備數值（`public/assets/json/item.json`）
 
 武器（`cat:"CAT_WEAPON"`）的 `type`（`melee`/`ranged`）、`range`、`atk`、`effects`（`{type:"mod", key:"str", a:1}` 這種修正值陣列，餵給 `com_stats.js` 的 `_metaOfEquips`/`_getMods`）目前是實際在跑的部分——現階段角色的戰鬥力主要由裝備決定，技能系統（除了 fireball/firewall）幾乎不影響數值。

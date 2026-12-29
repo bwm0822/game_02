@@ -1,5 +1,6 @@
 import {Pic} from '../ui/uicomponents.js'
 import {playParticle} from '../core/particle.js'
+import TimeSystem from '../systems/time.js'
 
 //--------------------------------------------------
 // 類別 : 特效元件
@@ -52,6 +53,53 @@ export class Projectile extends Pic
             onComplete:()=>{this.trail?.stop();onComplete?.();this.destroy();}
         });
     }
+}
+
+//--------------------------------------------------
+// 類別 : 地面痕跡(隕石坑)
+// 功能 : 技能 mark 欄位的外觀，純視覺：不佔格、不存檔，換地圖就沒了
+//  size＝寬度 px，留 dur 回合：第 1 回合疊 glow(餘燼)、最後 1 回合變淡
+//--------------------------------------------------
+const MARK_DEPTH = 0.3;     // 地面圖層(0)上面，角色、物件下面
+
+export class GroundMark extends Phaser.GameObjects.Container
+{
+    constructor(scene, x, y, {img, glow, dur=5}, size)
+    {
+        super(scene, x, y);
+        this.dur = dur;
+        this.age = -1;          // 施放那一回合的結算不算，從下一回合開始數
+        const flip = Math.random()<0.5;
+        const pic = (key)=>{
+            const sp = scene.add.image(0, 0, ...key.split(':')).setFlipX(flip);
+            this.add(sp.setScale(size/sp.width));
+            return sp;
+        };
+        pic(img).setPipeline('Light2D');
+        this.glow = glow ? pic(glow) : null;
+        this.setDepth(MARK_DEPTH);
+        scene.add.existing(this);
+
+        const tick = (dt)=>this._tick(dt);
+        TimeSystem.register(tick);
+        this.once('destroy', ()=>TimeSystem.unregister(tick));
+    }
+
+    _tick(dt)
+    {
+        if(!dt || this.age>=this.dur) {return;}
+        this.age += dt;
+        if(this.age>=this.dur) {this._fade(this, 0, ()=>this.destroy());}      // 播完才銷毀：TimeSystem 正在跑清單，不能當場 unregister
+        else if(this.age===this.dur-1) {this._fade(this, 0.4);}
+        if(this.age>=1 && this.glow)
+        {
+            const {glow} = this;
+            this.glow = null;
+            this._fade(glow, 0, ()=>glow.destroy());
+        }
+    }
+
+    _fade(targets, alpha, onComplete) {this.scene.tweens.add({targets, alpha, duration:400, onComplete});}
 }
 
 // export class Projectile extends Phaser.GameObjects.Sprite

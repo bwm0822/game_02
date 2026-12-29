@@ -283,6 +283,12 @@ run('ability', async t => {
         ab.commit(() => {A().meteorshower.travel.type = 'zz';});
         out.trBadType = ab.validate('meteorshower').some(w => w.includes('travel.type 不認識：zz'));
         ab.undo();
+        // 痕跡：四個欄位都列出來、壞值警告
+        const mk = A().meteorshower.mark;
+        out.mark = ['fx.mark.img', 'fx.mark.glow', 'fx.mark.dur', 'fx.mark.scale'].every(k => !!q(k)) && [mk.img, mk.glow, mk.dur, mk.scale].join();
+        ab.commit(() => {Object.assign(A().meteorshower.mark, {glow: 'no-such-img', dur: 1.5});});
+        out.markBad = ['mark.glow', 'mark.dur'].every(k => ab.validate('meteorshower').some(w => w.startsWith(k)));
+        ab.undo();
         // 加階段：cast／fx 加 {}、travel 加 spell、anim 叫出空列
         ab.select('heal');
         const addFx = () => q('fx.#add');
@@ -564,7 +570,9 @@ run('ability', async t => {
     t.eq('依序勾＝parallel:false', r.seq, false);
     t.eq('scale 填一邊另一邊補 1', r.scale, '[1,4]');
     t.check('不認識的 travel.type 警告', r.trBadType);
-    t.eq('加階段選項', r.addOpts, 'anim,cast,travel,fx,zoneFx');
+    t.eq('加階段選項', r.addOpts, 'anim,cast,travel,fx,mark,zoneFx');
+    t.eq('痕跡欄位', r.mark, 'fx-crater,fx-crater-glow,5,0.6');
+    t.check('痕跡的壞圖／壞數字警告', r.markBad);
     t.eq('加施法＝{}', r.addCast, '{}');
     t.eq('加飛行＝spell', r.addTravel, '{"type":"spell"}');
     t.eq('加動畫叫出空列、不改資料', r.addAnim.join(), 'true,false');

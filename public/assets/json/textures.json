@@ -156,6 +156,8 @@
     "鎖子甲-helmet": "textures/equips/鎖子甲-helmet.png",
     "fx-blizzard": "textures/fx/fx-blizzard.png",
     "fx-chill": "textures/fx/fx-chill.png",
+    "fx-crater-glow": "textures/fx/fx-crater-glow.png",
+    "fx-crater": "textures/fx/fx-crater.png",
     "fx-fire-impact": "textures/fx/fx-fire-impact.png",
     "fx-fireball": "textures/fx/fx-fireball.png",
     "fx-firewall": "textures/fx/fx-firewall.png",

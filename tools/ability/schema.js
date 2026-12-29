@@ -73,7 +73,7 @@ export const FIELDS = {
     effects: {label: '效果', type: 'cards'},
 };
 
-// ---------- 特效框：照播放順序 動畫 → 施法 → 飛行 → 命中 → 區域 ----------
+// ---------- 特效框：照播放順序 動畫 → 施法 → 飛行 → 命中 → 痕跡 → 區域 ----------
 const STAGE_ICON = {label: 'icon', type: 'stageIcon'};
 const PARTICLE = {label: '粒子', type: 'particle'};
 
@@ -105,6 +105,8 @@ export const FX = {
     cast: {label: '施法', type: 'obj', fields: {particle: PARTICLE, img: STAGE_ICON}, blank: () => ({}), des: '施法者身上噴粒子、icon 跳一下'},
     travel: {label: '飛行', type: 'travel', blank: () => ({type: 'spell'}), des: '從施法者飛到目標'},
     fx: {label: '命中', type: 'obj', fields: {particle: PARTICLE, img: STAGE_ICON}, blank: () => ({}), des: '命中點噴粒子、icon 跳一下'},
+    mark: {label: '痕跡', type: 'obj', blank: () => ({}), des: '法術飛行／從天落下打到空地留下的坑（純視覺）',
+           fields: {img: STAGE_ICON, glow: {label: '餘燼（第 1 回合）', type: 'stageIcon'}, dur: {label: '留幾回合', type: 'int', ph: 5}, scale: {label: '寬＝飛行大小的幾倍', type: 'num', ph: 1}}},
     zoneFx: {label: '區域特效', type: 'list', des: '地面區域的外觀（fx.json）'},
 };
 
