@@ -9,7 +9,7 @@ import {GM} from './setting.js'
 //  fx＝fx.json 的一筆；每格一個 FxCell(沒 img 就只有粒子)＋整片粒子
 //  fx.zone(選填)：
 //   ground   : true＝格子圖貼地(角色腳下)，沒寫＝該格 y+1(蓋過站在同一格的角色)
-//   rows     : true＝粒子一排一個 emitter、各排各的 depth(人泡在裡面)，只從有效的格子冒、跟著 spawn 的先後漫開；
+//   rows     : true＝粒子一排一個 emitter、各排各的 depth(人泡在裡面)、跟著 spawn 的先後漫開；
 //              沒寫＝spawn 完才開整片一個 emitter、畫在最上層
 //   lit      : true＝格子圖跟粒子吃 Light2D(場景沒開光照就照原色)
 //   particle : 出場時在中心噴一次
@@ -63,7 +63,18 @@ export default class ZoneFx
         await Promise.all(grow);
         if(this.dead || this.ended || this.zone.rows || !particle || !this.cells.length) {return;}
         const r = this.rect;
-        this.parts.push(playParticle(this.scene, particle, {x:r.x, y:r.y, area:{w:r.w, h:r.h, cells:this.cells.length}}));
+        this.parts.push(playParticle(this.scene, particle, {x:r.x, y:r.y, area:{source:this._source(()=>this.cells, r), cells:this.cells.length}}));
+    }
+
+    // 發射範圍：從 cells() 隨機挑一格、格子內隨機一點(相對發射點 o)，沒生成的格子(牆、桌子)不冒
+    _source(cells, o)
+    {
+        return {getRandomPoint:(p)=>{
+            const c = Phaser.Utils.Array.GetRandom(cells());
+            p.x = c.x - o.x + (Math.random()-0.5)*GM.TILE_W;
+            p.y = c.y - o.y + (Math.random()-0.5)*GM.TILE_H;
+            return p;
+        }};
     }
 
     _burst()
@@ -79,15 +90,8 @@ export default class ZoneFx
         let row = rows.get(c.gy);
         if(!row)
         {
-            const [w, h] = [GM.TILE_W, GM.TILE_H];
-            row = {cells:[], only:null};
-            const source = {getRandomPoint:(p)=>{
-                const t = row.only ?? Phaser.Utils.Array.GetRandom(row.cells);
-                p.x = t.x - this.rect.x + (Math.random()-0.5)*w;
-                p.y = (Math.random()-0.5)*h;
-                return p;
-            }};
-            row.part = playParticle(this.scene, def, {x:this.rect.x, y:c.y, area:{source}, depth:c.y+1, lit:this.lit});
+            const o = {x:this.rect.x, y:c.y}, r = row = {cells:[], only:null};
+            row.part = playParticle(this.scene, def, {...o, area:{source:this._source(()=>r.only ? [r.only] : r.cells, o)}, depth:c.y+1, lit:this.lit});
             this.parts.push(row.part);
             rows.set(c.gy, row);
         }

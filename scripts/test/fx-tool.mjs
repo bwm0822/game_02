@@ -162,7 +162,7 @@ run('fx-tool', async t => {
         out.zoneCells = [st.zfx?.cells.length, PV.st.sel.disabled];
         await until(() => st.zfx?.parts.length);
         const zp = st.zfx?.parts[0], zq = zp?.emitter?.quantity;
-        out.zonePart = [typeof zq === 'number' ? zq : zq?.propertyValue, zp?.emitter?.emitZones[0]?.source.width];
+        out.zonePart = [typeof zq === 'number' ? zq : zq?.propertyValue, (() => {const xs = Array.from({length: 400}, () => zp.emitter.emitZones[0].source.getRandomPoint({}).x); return xs.every(x => Math.abs(x) <= 80) && Math.max(...xs) - Math.min(...xs) > 128;})()];
         out.zoneFire = 'zone' in S.data.firewall;
         PV.off();
         out.zoneOff = st.zfx;
@@ -243,7 +243,7 @@ run('fx-tool', async t => {
     t.eq('firewall 是技能 zoneFx 的引用', r.zoneRef, 'ability:firewall:zone');
     t.eq('區域表單：有抖動／逐格間隔／從哪開始，沒有閃一下／body', JSON.stringify(r.zoneForm), JSON.stringify([true, false, true, true, 0]));
     t.eq('區域預覽排 5×1 格、角色下拉停用', JSON.stringify(r.zoneCells), JSON.stringify([5, true]));
-    t.eq('區域粒子：spawn 完整片一個 emitter，quantity×5、寬 5 格', JSON.stringify(r.zonePart), JSON.stringify([5, 5 * 32]));
+    t.eq('區域粒子：spawn 完整片一個 emitter，quantity×5、鋪滿 5 格寬', JSON.stringify(r.zonePart), JSON.stringify([5, true]));
     t.eq('區域解除', r.zoneOff, null);
     t.eq('火牆沒有 zone', r.zoneFire, false);
     t.eq('毒霧沒有警告', JSON.stringify(r.mistWarns), '[]');

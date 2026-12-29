@@ -17,7 +17,7 @@
 - `spawn`／`idle`／`tick`／`end`：Phaser tween 設定，套在格子的 holder 上。`idle.randDelay` 是隨機延遲上限；區域的 `spawn.stagger`（逐格間隔 ms）、`spawn.from`（`center` 中心往外／`near` 離施法者近的先／`random`）。
 - `body`：效果特效才有，套在角色身體 `view.shape` 上，只支援 `angle`，以腳底為支點轉（圖示跟著繞），解除時轉回 0。
 - `zone`（選填，區域特效才有，2026-12-29，目前只有毒霧 `poisonmist` 用；沒寫＝照舊）：
-  - `rows`：粒子一排一個 emitter、depth＝那排格子中心 y+1，人泡在霧裡；只從有效的格子冒（牆、桌子不冒），格子輪到出現時才開始冒。沒寫＝spawn 播完才開整片一個 emitter、畫在最上層，而且範圍是整個外框（牆壁格也會冒）。
+  - `rows`：粒子一排一個 emitter、depth＝那排格子中心 y+1，人泡在霧裡；格子輪到出現時才開始冒。沒寫＝spawn 播完才開整片一個 emitter、畫在最上層。兩種都只從有效的格子冒（牆、桌子不冒）。
   - `ground`：格子圖貼地（depth 0.3，同隕石坑），沒寫＝該格 y+1。
   - `lit`：格子圖和粒子吃 Light2D（tick 粒子跟 fx.json 其他特效不吃）；場景沒開光照（工具預覽）就照原色。
   - `particle`：出場時在中心噴一次。`light`：`{r, color, i, flicker}` 整片一盞燈，淡入淡出。

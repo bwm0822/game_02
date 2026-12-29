@@ -65,7 +65,7 @@ export const PARTICLES = {
 // 區域的整片設定 fx.zone（src/core/zonefx.js）；light 是 {r, color, i, flicker}
 export const ZONE = {
     ground: {type: 'bool', label: '圖貼地', hint: '格子圖畫在角色腳下（沒勾＝蓋過站在同一格的角色）'},
-    rows:   {type: 'bool', label: '粒子分排', hint: '一排一排排前後，人泡在裡面；只從有效的格子冒、跟著出現的先後漫開'},
+    rows:   {type: 'bool', label: '粒子分排', hint: '一排一排排前後，人泡在裡面；跟著出現的先後漫開'},
     lit:    {type: 'bool', label: '吃光照', hint: '跟著場景變暗（這裡的預覽沒有光照，看不出來）'},
     fade:   {type: 'num', label: '快結束', hint: '剩最後 1 回合時淡到幾成（0～1）'},
 };

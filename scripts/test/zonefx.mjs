@@ -72,6 +72,25 @@ run('zonefx', async t => {
         const we = fw.parts[0].emitter;
         out.fire = [fw.parts.length, we.depth === Infinity, we.pipeline.name === 'Light2D', fw.light, fw.cells[0].fx.holder.depth - fw.cells[0].y];
         w._remove();
+
+        // 火牆、暴風雪：中心右邊那格是牆，粒子不從那格冒、其他每格都有
+        out.wallPart = {};
+        for (const id of ['firewall', 'blizzard'])
+        {
+            const wx = c.x + GM.TILE_W;
+            map.canPlaceZoneCell = function (pt, ...a) {return pt.x === wx && pt.y === c.y ? false : can.call(this, pt, ...a);};
+            const g = make(id), gx = Object.values(g.coms).map(x => x._fx).find(Boolean);
+            map.canPlaceZoneCell = can;
+            await g.playSpawn();
+            const em = gx.parts[0].emitter, seen = new Set();
+            for (let i = 0; i < 1500; i++)
+            {
+                const q = em.emitZones[0].source.getRandomPoint({});
+                seen.add([Math.round((q.x + em.x - c.x) / GM.TILE_W), Math.round((q.y + em.y - c.y) / GM.TILE_H)].map(v => v + 0).join());
+            }
+            out.wallPart[id] = [seen.has('1,0'), seen.size === gx.cells.length, em.depth === Infinity];
+            g._remove();
+        }
         return out;
     });
     t.eq('牆壁格不生成', JSON.stringify(r.cells), '[23,false]');
@@ -89,5 +108,6 @@ run('zonefx', async t => {
     t.eq('漫開途中移除也清乾淨', JSON.stringify(r.early), '[0,0]');
     t.eq('火牆：中心出現時最外側還沒亮', JSON.stringify(r.fireOrder), '[true,false]');
     t.check('火牆：長完全部看得到', r.fireShown);
+    for (const [id, v] of Object.entries(r.wallPart)) t.eq(`${id}：牆壁格不冒粒子、其他格都有、照舊在最上層`, JSON.stringify(v), '[false,true,true]');
     t.eq('火牆照舊', JSON.stringify(r.fire), JSON.stringify([1, true, false, null, 1]));
 });
