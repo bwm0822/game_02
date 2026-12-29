@@ -290,48 +290,43 @@
     }
   },
   "poisonmist": {
-    "img": "fx-poisonmist",
-    "particle": "poison-cloud",
+    "img": "fx-poison-ground",
+    "particle": "poison-mist",
+    "tickParticle": "poison-bubble",
     "cell": {
-      "size": 40,
-      "jitter": 3,
-      "alpha": 0.75,
-      "flipX": "random"
+      "size": 48,
+      "alpha": 0.55
     },
     "spawn": {
       "scale": {
+        "from": 0.3,
+        "to": 1
+      },
+      "alpha": {
         "from": 0,
         "to": 1
       },
       "duration": 250,
-      "ease": "Back.Out",
-      "stagger": 40,
+      "ease": "Sine.Out",
+      "stagger": 90,
       "from": "center"
-    },
-    "idle": {
-      "scale": {
-        "from": 0.8,
-        "to": 1.15
-      },
-      "duration": 800,
-      "yoyo": true,
-      "repeat": -1,
-      "randDelay": 500
-    },
-    "tick": {
-      "scale": {
-        "from": 1,
-        "to": 1.3
-      },
-      "duration": 150,
-      "yoyo": true,
-      "ease": "Quad.Out"
     },
     "end": {
       "alpha": 0,
-      "scale": 0.3,
-      "duration": 300,
+      "duration": 900,
       "ease": "Quad.In"
+    },
+    "zone": {
+      "ground": true,
+      "rows": true,
+      "lit": true,
+      "fade": 0.6,
+      "particle": "poison-puff",
+      "light": {
+        "r": 130,
+        "color": "#8fe03a",
+        "i": 0.35
+      }
     }
   }
 }

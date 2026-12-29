@@ -173,7 +173,9 @@ const worldOf = (t)=>({target:t, get x() {return t.parentContainer ? t.pos?.x ??
 //  opts.duration  : 蓋掉 def.duration
 //  opts.count     : 蓋掉 def.count
 //  opts.area      : {w, h, cells}：發射範圍改成以發射點為中心的 w×h 矩形，quantity/count 乘 cells(區域特效用)
+//                   source：自訂發射範圍 {getRandomPoint(p)}(相對發射點)，取代 w×h
 //  opts.depth     : 數字，蓋掉預設深度
+//  opts.lit       : true＝吃 Light2D(場景要有開光照)
 //  opts.followDepth : true＝world 模式「最上層」＝target.depth+0.5 跟著更新(prefab 零件)，沒給＝Infinity
 //  opts.screen    : true＝跟著鏡頭(環境粒子：下雨…)，發射點在畫面上緣中間＋def.x/y，scrollFactor 0
 //  opts.flipX     : true＝左右鏡像(mirrorDef)
@@ -200,7 +202,7 @@ export class ParticleFx
         const cfg = emitterConfig(def, tex);
         if(tex.frame !== undefined) {cfg.frame = tex.frame;}
         const cells = area?.cells ?? 1;
-        if(area) {cfg.emitZone = {type:'random', source:new Phaser.Geom.Rectangle(-area.w/2, -area.h/2, area.w, area.h)};}
+        if(area) {cfg.emitZone = {type:'random', source:area.source ?? new Phaser.Geom.Rectangle(-area.w/2, -area.h/2, area.w, area.h)};}
         if(mode==='burst') {cfg.emitting = false;}
         else
         {
@@ -219,6 +221,7 @@ export class ParticleFx
         this.dx = dx; this.dy = dy;
         const em = this.emitter = scene.add.particles(x, y, tex.key, cfg);
         if(opts.screen) {em.setScrollFactor(0);}
+        if(opts.lit) {em.setPipeline('Light2D');}
         this.target = target;
         this.under = def.depth==='under';
         // followDepth：world 模式的「最上層」改成目標 depth+0.5(跟目標同層排序)，不是蓋過整個場景

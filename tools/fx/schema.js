@@ -62,7 +62,20 @@ export const PARTICLES = {
     tickParticle: {label: 'tick 粒子', hint: '每次 tick（扣血那一下）噴一次'},
 };
 
-export const TOP = new Set(['img', 'cell', ...Object.keys(PARTICLES), ...STAGES.map(s => s.k)]);
+// 區域的整片設定 fx.zone（src/core/zonefx.js）；light 是 {r, color, i, flicker}
+export const ZONE = {
+    ground: {type: 'bool', label: '圖貼地', hint: '格子圖畫在角色腳下（沒勾＝蓋過站在同一格的角色）'},
+    rows:   {type: 'bool', label: '粒子分排', hint: '一排一排排前後，人泡在裡面；只從有效的格子冒、跟著出現的先後漫開'},
+    lit:    {type: 'bool', label: '吃光照', hint: '跟著場景變暗（這裡的預覽沒有光照，看不出來）'},
+    fade:   {type: 'num', label: '快結束', hint: '剩最後 1 回合時淡到幾成（0～1）'},
+};
+export const ZLIGHT = {
+    r:     {type: 'num', label: '光半徑', hint: 'px，沒填是 120'},
+    i:     {type: 'num', label: '光強度', hint: '沒填是 1'},
+    color: {type: 'text', label: '光顏色', hint: '#rrggbb'},
+};
+
+export const TOP = new Set(['img', 'cell', 'zone', ...Object.keys(PARTICLES), ...STAGES.map(s => s.k)]);
 
 export const TABS = [{label: '全部', cols: ['img', '#kind', 'cell.size', 'cell.align', 'cell.flash', '#stages', '#refs']}];
 

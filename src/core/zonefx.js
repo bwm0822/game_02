@@ -1,0 +1,160 @@
+import FxCell from './fxcell.js'
+import {playParticle} from './particle.js'
+import {setSpot, setFlicker} from './spotlight.js'
+import {GM} from './setting.js'
+
+//--------------------------------------------------
+// 類別 : 區域特效的外觀(ZoneView 跟特效工具的預覽共用)
+// 功能 :
+//  fx＝fx.json 的一筆；每格一個 FxCell(沒 img 就只有粒子)＋整片粒子
+//  fx.zone(選填)：
+//   ground   : true＝格子圖貼地(角色腳下)，沒寫＝該格 y+1(蓋過站在同一格的角色)
+//   rows     : true＝粒子一排一個 emitter、各排各的 depth(人泡在裡面)，只從有效的格子冒、跟著 spawn 的先後漫開；
+//              沒寫＝spawn 完才開整片一個 emitter、畫在最上層
+//   lit      : true＝格子圖跟粒子吃 Light2D(場景沒開光照就照原色)
+//   particle : 出場時在中心噴一次
+//   light    : {r, color, i, flicker}＝整片一盞燈
+//   fade     : 0～1，fade()(剩最後 1 回合)時整片淡到幾成
+//  defs＝{particle, burst, tick}：particle.json 的一筆，呼叫端查好(這裡不 import DB)
+//--------------------------------------------------
+
+const GROUND_DEPTH = 0.3;   // 同 misc/effs.js 的 GroundMark：地面圖層上面、角色下面
+const GROW_MS = 600, FADE_MS = 600, END_MS = 1000;
+const mean = (v, def)=>typeof v==='number' ? v : v && 'min' in v ? (v.min+v.max)/2 : def;
+
+export default class ZoneFx
+{
+    // cells＝[{gx, gy, x, y}](x、y 是格子中心的世界座標)；rect＝整片的 {x, y, w, h}(x、y 是中心)
+    constructor(scene, fx, {cells, rect, defs={}})
+    {
+        this.scene = scene;
+        this.zone = fx?.zone ?? {};
+        this.lit = !!this.zone.lit && !!scene.lights?.active;
+        this.cells = cells;
+        this.rect = rect;
+        this.defs = defs;
+        this.parts = [];        // 持續噴的(整片一個，或一排一個)
+        this.light = null;
+        this.dead = false;
+        const {jitter=0} = fx?.cell ?? {};
+        const jit = ()=>Phaser.Math.FloatBetween(-jitter, jitter);
+        cells.forEach(c=>{
+            c.fx = fx?.img ? new FxCell(scene, null, fx.img, fx, {x:c.x+jit(), y:c.y+jit(), size:GM.TILE_W, lit:this.lit}) : null;
+            c.fx?.holder.setDepth(this.zone.ground ? GROUND_DEPTH : c.y+1);
+        });
+    }
+
+    _after(ms) {return new Promise(res=>{this.scene.tweens.addCounter({from:0, to:1, duration:Math.max(1, ms), onComplete:res});});}
+
+    _to(targets, props, duration) {return new Promise(res=>{this.scene.tweens.add({targets, ...props, duration, onComplete:res});});}
+
+    // delays＝每格的先後(zoneDelays)
+    async spawn(delays)
+    {
+        const {particle} = this.defs;
+        this._addLight();
+        this._burst();
+        const rows = new Map();
+        const grow = this.cells.map((c,i)=>c.fx?.spawn(delays[i]));
+        if(this.zone.rows && particle)
+        {
+            grow.push(...this.cells.map((c,i)=>this._after(delays[i]).then(()=>{if(!this.dead && !this.ended) {this._open(rows, c);}})));
+        }
+        await Promise.all(grow);
+        if(this.dead || this.ended || this.zone.rows || !particle || !this.cells.length) {return;}
+        const r = this.rect;
+        this.parts.push(playParticle(this.scene, particle, {x:r.x, y:r.y, area:{w:r.w, h:r.h, cells:this.cells.length}}));
+    }
+
+    _burst()
+    {
+        const c = this.cells.find(c=>c.gx===0 && c.gy===0) ?? this.cells[0];
+        if(c) {playParticle(this.scene, this.defs.burst, {x:c.x, y:c.y, depth:c.y+1.5, lit:this.lit});}
+    }
+
+    // 這一格開始冒：所屬那排沒有 emitter 就建一個，quantity＝已經開的格數；先補半數，不用等一輪 lifespan 才變濃
+    _open(rows, c)
+    {
+        const def = this.defs.particle, per = mean(def.quantity, 1);
+        let row = rows.get(c.gy);
+        if(!row)
+        {
+            const [w, h] = [GM.TILE_W, GM.TILE_H];
+            row = {cells:[], only:null};
+            const source = {getRandomPoint:(p)=>{
+                const t = row.only ?? Phaser.Utils.Array.GetRandom(row.cells);
+                p.x = t.x - this.rect.x + (Math.random()-0.5)*w;
+                p.y = (Math.random()-0.5)*h;
+                return p;
+            }};
+            row.part = playParticle(this.scene, def, {x:this.rect.x, y:c.y, area:{source}, depth:c.y+1, lit:this.lit});
+            this.parts.push(row.part);
+            rows.set(c.gy, row);
+        }
+        row.cells.push(c);
+        const em = row.part.emitter;
+        if(!em) {return;}
+        em.setQuantity(per*row.cells.length);
+        row.only = c;
+        em.emitParticle(Math.ceil(per*mean(def.lifespan, 1000)/Math.max(1, mean(def.frequency, 100))/2));
+        row.only = null;
+    }
+
+    _addLight()
+    {
+        const l = this.zone.light;
+        if(!l || !this.scene.lights?.active) {return;}
+        const color = Phaser.Display.Color.HexStringToColor(l.color ?? '#ffffff').color;
+        this.light = setFlicker(setSpot(this.scene.lights.addLight(this.rect.x, this.rect.y, l.r ?? 120, color, 0)), l.flicker);
+        this._to(this.light, {intensity:l.i ?? GM.LIGHT}, GROW_MS);
+    }
+
+    // 那一格跳一下；分排時粒子排在那一格的角色前面，不分排照舊在最上層
+    tick(c)
+    {
+        c.fx?.tick();
+        return playParticle(this.scene, this.defs.tick, {x:c.x, y:c.y, depth:this.zone.rows ? c.y+1.5 : undefined});
+    }
+
+    _emitters() {return this.parts.map(p=>p.emitter).filter(Boolean);}
+
+    // 快結束了
+    fade()
+    {
+        const k = this.zone.fade;
+        if(k===undefined || this.dead || this.ended) {return;}
+        const pics = this.cells.map(c=>c.fx?.pic).filter(Boolean);   // 動 pic 不動 holder：holder 的 alpha 是 end 的
+        for(const o of [...this._emitters(), ...pics]) {this._to(o, {alpha:o.alpha*k}, FADE_MS);}
+        if(this.light)
+        {
+            this.scene.tweens.killTweensOf(this.light);
+            this._to(this.light, {intensity:(this.zone.light.i ?? GM.LIGHT)*k}, FADE_MS);
+        }
+    }
+
+    // 停止冒；分排的殘霧淡掉才算完，不分排的照舊只等格子
+    end()
+    {
+        this.ended = true;
+        const {tweens} = this.scene;
+        const wait = this.cells.map(c=>c.fx?.end());
+        this.parts.forEach(p=>p.stop());
+        if(this.zone.rows)
+        {
+            for(const em of this._emitters()) {tweens.killTweensOf(em); wait.push(this._to(em, {alpha:0}, END_MS));}
+        }
+        if(this.light) {tweens.killTweensOf(this.light); wait.push(this._to(this.light, {intensity:0}, END_MS));}
+        return Promise.all(wait);
+    }
+
+    destroy()
+    {
+        if(this.dead) {return;}
+        this.dead = true;
+        const {tweens, lights} = this.scene;
+        this.cells.forEach(c=>c.fx?.destroy());
+        this._emitters().forEach(em=>tweens?.killTweensOf(em));
+        this.parts.forEach(p=>p.stop(true));
+        if(this.light) {tweens?.killTweensOf(this.light); lights?.removeLight(this.light); this.light = null;}
+    }
+}

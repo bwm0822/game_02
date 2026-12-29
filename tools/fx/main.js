@@ -68,6 +68,22 @@ function validate(id)
     if (zone && refsOf(id).some(r => r.type !== 'zone')) out.push('同時被當成區域特效（zoneFx）跟效果特效（effects 的 id），兩邊會長得一樣');
     if (zone && cell?.flash) out.push('區域特效不支援閃一下');
     if (zone && fx.body) out.push('區域特效沒有身體可以套 body');
+    if (fx.zone !== undefined && !isObj(fx.zone)) out.push('zone 應該是物件');
+    else if (fx.zone)
+    {
+        const z = fx.zone;
+        if (!zone && refsOf(id).length) out.push('zone 只有區域特效會用');
+        for (const [k, d] of Object.entries(SC.ZONE))
+            if (z[k] !== undefined && typeof z[k] !== (d.type === 'bool' ? 'boolean' : 'number')) out.push(`zone.${k} 型別不對：${str(z[k])}`);
+        if (typeof z.fade === 'number' && (z.fade < 0 || z.fade > 1)) out.push(`zone.fade 要在 0～1：${z.fade}`);
+        if (z.particle !== undefined && !S.ext.particles[z.particle]) out.push(`zone.particle 在 particle.json 沒有：${z.particle}（到粒子分頁建立）`);
+        if (z.light !== undefined && !isObj(z.light)) out.push('zone.light 應該是物件');
+        else if (z.light)
+        {
+            for (const k of ['r', 'i']) if (z.light[k] !== undefined && typeof z.light[k] !== 'number') out.push(`zone.light.${k} 不是數字：${str(z.light[k])}`);
+            if (z.light.color !== undefined && !/^#[0-9a-f]{6}$/i.test(z.light.color)) out.push(`zone.light.color 要是 #rrggbb：${str(z.light.color)}`);
+        }
+    }
     if (cell?.flash && fx.idle) out.push('閃一下的特效不會播 idle');
     if (cell?.flash && fx.body) out.push('閃一下的特效不會套 body');
     if (isObj(fx.body))
@@ -131,6 +147,37 @@ function cellBox(id, fx)
             ]),
             h('span', {class: 'k unset'}, '其他'),
             F.rawArea(c, known, raw => commit(() => {S.data[id].cell ??= {}; replaceRaw(S.data[id].cell, known, raw); if (!Object.keys(S.data[id].cell).length) delete S.data[id].cell;}), 'cell.#raw')));
+}
+
+// 整片設定（zone）；清空的 key 刪掉，light／zone 變空也刪
+function zoneBox(id, fx)
+{
+    const z = isObj(fx.zone) ? fx.zone : {}, l = isObj(z.light) ? z.light : {};
+    const known = (k) => k in SC.ZONE || k === 'particle' || k === 'light';
+    const open = S.open.zone ??= true;
+    const put = (path, v) => commit(() => {
+        const f = S.data[id], t = f.zone ??= {}, o = path.length > 1 ? t.light ??= {} : t, k = path.at(-1);
+        if (v === undefined || v === '' || v === false) delete o[k]; else o[k] = v;
+        if (t.light && !Object.keys(t.light).length) delete t.light;
+        if (!Object.keys(t).length) delete f.zone;
+    });
+    const row = (path, d, v) => [
+        h('span', {class: 'k' + (v === undefined ? ' unset' : ''), title: `zone.${path.join('.')}`}, d.label),
+        h('span', {class: 'iconField'}, fieldInput(d, v, x => put(path, x), `zone.${path.join('.')}`), h('span', {class: 'dim'}, d.hint)),
+    ];
+    return h('div', {class: 'box'},
+        F.boxBar('zone', open, true, h('span', {title: 'zone'}, '整片'),
+            h('span', {class: 'dim'}, Object.entries(z).map(([a, x]) => `${a}:${str(x)}`).join('  '))),
+        open && h('div', {class: 'fields'},
+            Object.entries(SC.ZONE).map(([k, d]) => row([k], d, z[k])),
+            h('span', {class: 'k' + (z.particle === undefined ? ' unset' : ''), title: 'zone.particle'}, '出場粒子'),
+            h('span', {class: 'iconField'},
+                h('input', {size: 16, dataset: {k: 'zone.particle', combo: 'dl-particles'}, value: z.particle ?? '', onchange: e => put(['particle'], e.target.value.trim())}),
+                z.particle && h('a', {class: 'go', title: '跳到粒子分頁', onclick: () => SH.gotoTab('particle', [z.particle])}, '↗'),
+                h('span', {class: 'dim'}, '出場時在中心噴一次')),
+            Object.entries(SC.ZLIGHT).map(([k, d]) => row(['light', k], d, l[k])),
+            h('span', {class: 'k unset'}, '其他'),
+            F.rawArea(z, known, raw => commit(() => {S.data[id].zone ??= {}; replaceRaw(S.data[id].zone, known, raw); if (!Object.keys(S.data[id].zone).length) delete S.data[id].zone;}), 'zone.#raw')));
 }
 
 // ---------- 表單：tween ----------
@@ -278,6 +325,7 @@ function renderForm()
                         h('span', {class: 'dim'}, d.hint)),
                 ]),
                 cellBox(id, fx),
+                (isZone(id) || fx.zone !== undefined) && zoneBox(id, fx),
                 SC.STAGES.filter(st => SC.forKind(st, isZone(id)) || fx[st.k] !== undefined).map(st => stageBox(id, fx, st)),
                 otherBox(id, fx))),
         previewEl(id, fx, S.ext, zoneSize(id))));

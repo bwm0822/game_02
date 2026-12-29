@@ -5,6 +5,7 @@ import {T,dlog} from '../core/debug.js'
 import {uPic,uBbc,uImage} from '../ui/uicomponents.js'
 import Utility from '../core/utility.js'
 import FxCell, {zoneDelays} from '../core/fxcell.js'
+import ZoneFx from '../core/zonefx.js'
 import {playParticle} from '../core/particle.js'
 import {setSpot, setFlicker} from '../core/spotlight.js'
 import {thumbOf} from '../core/prefab.js'
@@ -1157,8 +1158,7 @@ export class ZoneView extends View
     }
 
     // 格數為偶數時，中心點偏向負向那格(跟 com_ability.js 的 _axisRange 邏輯一致)
-    // 單格的外觀/動畫交給 FxCell，這裡只負責多格排列(jitter)跟 spawn 的先後順序(stagger/from)
-    // 每格直接放在 scene 上各自設 depth(該格中心 y+1，蓋過站在同一格的角色、被下一排的物件蓋住)
+    // 外觀/動畫(格子圖、粒子、燈)交給 ZoneFx，這裡只負責哪些格子有效跟 spawn 的先後順序(stagger/from)
     _addShape()
     {
         const cw = this.zoneW ?? 1;
@@ -1166,7 +1166,6 @@ export class ZoneView extends View
         const xs = -Math.floor(cw/2), xe = xs+cw-1;
         const ys = -Math.floor(ch/2), ye = ys+ch-1;
         const [w,h] = [GM.TILE_W, GM.TILE_H];
-        const {jitter=0} = this.zoneAnim?.cell ?? {};
         const map = this.scene.map;
         const cen = this.anchor;
         for(let x=xs; x<=xe; x++)
@@ -1175,31 +1174,22 @@ export class ZoneView extends View
             {
                 const px = cen.x+x*w, py = cen.y+y*h;
                 if(!map.canPlaceZoneCell({x:px,y:py}, this.isBlock)) {continue;}
-                const jx = Phaser.Math.FloatBetween(-jitter, jitter);
-                const jy = Phaser.Math.FloatBetween(-jitter, jitter);
-                const fx = this.zoneImg ? new FxCell(this.scene, null, this.zoneImg, this.zoneAnim, {x:px+jx, y:py+jy, size:w}) : null;   // 沒有 img＝只有粒子
-                fx?.holder.setDepth(py+1);
-                this._cells.push({gx:x, gy:y, fx});
+                this._cells.push({gx:x, gy:y, x:px, y:py});
             }
         }
-        this._rect = {x:cen.x+(xs+xe)/2*w, y:cen.y+(ys+ye)/2*h, w:cw*w, h:ch*h};
+        const fx = this.zoneAnim;
+        this._fx = new ZoneFx(this.scene, fx, {
+            cells:this._cells,
+            rect:{x:cen.x+(xs+xe)/2*w, y:cen.y+(ys+ye)/2*h, w:cw*w, h:ch*h},
+            defs:{particle:DB.particle(fx?.particle), burst:DB.particle(fx?.zone?.particle), tick:DB.particle(fx?.tickParticle)},
+        });
         return this;
     }
 
     _remove()
     {
         super._remove();
-        this._cells.forEach(c=>c.fx?.destroy());
-        this._part?.stop(true);
-    }
-
-    // fx 的 particle：整片區域一個 emitter(條目寫的是每格的量，乘有生成的格數)
-    _startParticle()
-    {
-        const def = DB.particle(this.zoneAnim?.particle);
-        if(!def || this._part || !this._cells.length) {return;}
-        const r = this._rect;
-        this._part = playParticle(this.scene, def, {x:r.x, y:r.y, area:{w:r.w, h:r.h, cells:this._cells.length}});
+        this._fx.destroy();
     }
 
     _spawnDelays(stagger, from)
@@ -1242,17 +1232,14 @@ export class ZoneView extends View
     _playSpawn()
     {
         const {stagger=0, from='center'} = this.zoneAnim?.spawn ?? {};
-        const delays = this._spawnDelays(stagger, from);
-        return Promise.all(this._cells.map((c,i)=>c.fx?.spawn(delays[i]))).then(()=>this._startParticle());
+        return this._fx.spawn(this._spawnDelays(stagger, from));
     }
 
     // tickParticle：那一格噴一次
     _playTick(gx, gy)
     {
         const c = this._cells.find(c=>c.gx===gx && c.gy===gy);
-        if(!c) {return;}
-        c.fx?.tick();
-        playParticle(this.scene, DB.particle(this.zoneAnim?.tickParticle), {x:this.anchor.x+gx*GM.TILE_W, y:this.anchor.y+gy*GM.TILE_H});
+        if(c) {this._fx.tick(c);}
     }
 
     _playEnd()
@@ -1263,8 +1250,7 @@ export class ZoneView extends View
             this.weight = 0;
             this.isBlock = false;
         }
-        this._part?.stop();
-        return Promise.all(this._cells.map(c=>c.fx?.end()));
+        return this._fx.end();
     }
 
     bind(root, config)
@@ -1272,6 +1258,7 @@ export class ZoneView extends View
         super.bind(root, config);
         root.playSpawn = this._playSpawn.bind(this);
         root.playTick = this._playTick.bind(this);
+        root.playFade = ()=>this._fx.fade();
         root.playEnd = this._playEnd.bind(this);
         root.hasCell = this._hasCell.bind(this);
     }

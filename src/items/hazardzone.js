@@ -71,6 +71,7 @@ export default class HazardZone extends GameObject
         });
 
         this._remaining -= 1;
+        if(this._remaining===1) {this.playFade();}
         if(this._remaining<=0) {this._expire();}
     }
 

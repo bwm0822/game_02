@@ -1,9 +1,10 @@
 // Phaser 預覽：直接跑遊戲的 FxCell／attachCell／bodyTween（src/core/fxcell.js），角色照角色編輯器的合成規則（partsOf）畫成一張貼圖當 view.shape
 // root(角色位置＝錨點) → view(在錨點) → shape(在支點)，跟 RoleView 一樣，cell.align／body 的支點才會跟遊戲一致
-// 區域特效（技能 zoneFx 引用的）不放角色，照 ZoneView 排 w×h 格，spawn 先後用 zoneDelays，tick 隨機挑一格（遊戲是角色站的那格）
+// 區域特效（技能 zoneFx 引用的）不放角色，外觀跑遊戲的 ZoneFx（src/core/zonefx.js），照 ZoneView 排 w×h 格，spawn 先後用 zoneDelays，tick 隨機挑一格（遊戲是角色站的那格）
 import Phaser from 'phaser';
 import BBCodeTextPlugin from 'phaser3-rex-plugins/plugins/bbcodetext-plugin.js';
-import FxCell, {attachCell, bodyTween, zoneDelays, cellPos} from '../../src/core/fxcell.js';
+import {attachCell, bodyTween, zoneDelays, cellPos} from '../../src/core/fxcell.js';
+import ZoneFx from '../../src/core/zonefx.js';
 import {playParticle, BUILTIN} from '../../src/core/particle.js';
 import {GM} from '../../src/core/setting.js';
 import * as IC from '../common/icons.js';
@@ -20,14 +21,14 @@ const st = {
     root: null, view: null, base: null,
     fx: null, key: null, roleKey: null, run: 0,
     zone: null,             // 區域特效的格數 {w, h, by}；null 是效果特效
-    zcells: null,           // 區域：生成中的 [{gx, gy, fx}]
+    zfx: null,              // 區域：上身中的 ZoneFx
+    zfxs: new Set(),        // 還沒收掉的 ZoneFx（解除後 end 還在播的也算）
     sel: null,              // 角色下拉
     cur: null,              // 常駐中的 {cell, body, part}（沒 img 的 cell 是 null）
     flashes: new Set(),     // flash 型、正在播的 cell
     imgs: new Map(),        // fx.img → 載進 Phaser 的貼圖 key（emoji 不用）
-    pdefs: {},              // particle／tickParticle → particle.json 那筆（img 換成貼圖 key）
-    zpart: null,            // 區域：整片的粒子
-    bursts: new Set(),      // 播出去還沒銷毀的粒子（常駐、區域、tick 都算）
+    pdefs: {},              // particle／tickParticle／burst（zone.particle） → particle.json 那筆（img 換成貼圖 key）
+    bursts: new Set(),      // 播出去還沒銷毀的粒子（常駐、tick 都算，區域的在 ZoneFx）
     ext: null,
 };
 
@@ -110,40 +111,32 @@ function flash()
 
 function zoneOn()
 {
-    if (st.zcells) return;
+    if (st.zfx) return;
     const {w: cw, h: ch} = st.zone, [tw, th] = [GM.TILE_W, GM.TILE_H];
     const xs = -Math.floor(cw / 2), ys = -Math.floor(ch / 2);
-    const {jitter = 0} = st.fx.cell ?? {};
     const cells = [];
     for (let x = xs; x < xs + cw; x++)
-        for (let y = ys; y < ys + ch; y++)
-        {
-            const px = W / 2 + x * tw, py = H / 2 + y * th;
-            const fx = st.fx.img ? new FxCell(st.scene, null, st.fx.img, st.fx,
-                {x: px + Phaser.Math.FloatBetween(-jitter, jitter), y: py + Phaser.Math.FloatBetween(-jitter, jitter), size: tw}) : null;
-            fx?.holder.setDepth(py + 1);
-            cells.push({gx: x, gy: y, fx});
-        }
+        for (let y = ys; y < ys + ch; y++) cells.push({gx: x, gy: y, x: W / 2 + x * tw, y: H / 2 + y * th});
     // near：施法者當作站在區域左邊兩格
     const src = {x: W / 2 + (xs - 2) * tw, y: H / 2};
     const {stagger = 0, from = 'center'} = st.fx.spawn ?? {};
-    const delays = zoneDelays(cells, stagger, from, c => Phaser.Math.Distance.Between(src.x, src.y, W / 2 + c.gx * tw, H / 2 + c.gy * th));
-    const run = st.run;
-    Promise.all(cells.map((c, i) => c.fx?.spawn(delays[i]))).then(() => {
-        if (run !== st.run || st.zcells !== cells || !st.pdefs.particle) return;
-        st.zpart = burst(st.pdefs.particle,
-            {x: W / 2 + (2 * xs + cw - 1) / 2 * tw, y: H / 2 + (2 * ys + ch - 1) / 2 * th, area: {w: cw * tw, h: ch * th, cells: cells.length}});
+    const delays = zoneDelays(cells, stagger, from, c => Phaser.Math.Distance.Between(src.x, src.y, c.x, c.y));
+    st.zfx = new ZoneFx(st.scene, st.fx, {
+        cells, rect: {x: W / 2 + (2 * xs + cw - 1) / 2 * tw, y: H / 2 + (2 * ys + ch - 1) / 2 * th, w: cw * tw, h: ch * th},
+        defs: {particle: st.pdefs.particle, burst: st.pdefs.burst},
     });
-    st.zcells = cells;
+    st.zfxs.add(st.zfx);
+    st.zfx.spawn(delays);
 }
 
 function zoneOff()
 {
-    const cells = st.zcells;
-    st.zcells = null;
-    st.zpart?.stop();
-    st.zpart = null;
-    Promise.all(cells.map(c => c.fx?.end())).then(() => cells.forEach(c => c.fx?.destroy()));
+    const z = st.zfx;
+    st.zfx = null;
+    z.end().then(() => {
+        // 不分排的粒子留著自己飄完
+        if (st.zfxs.delete(z)) {z.parts.filter(() => !z.zone.rows).forEach(track); z.parts = z.zone.rows ? z.parts : []; z.destroy();}
+    });
 }
 
 // 區域不放角色，鏡頭縮到整片放得下
@@ -174,11 +167,10 @@ function on()
 
 function tick()
 {
-    if (st.zcells)
+    if (st.zfx)
     {
-        const c = Phaser.Utils.Array.GetRandom(st.zcells);
-        c.fx?.tick();
-        burst(st.pdefs.tickParticle, {x: W / 2 + c.gx * GM.TILE_W, y: H / 2 + c.gy * GM.TILE_H});
+        st.zfx.defs.tick = st.pdefs.tickParticle;
+        track(st.zfx.tick(Phaser.Utils.Array.GetRandom(st.zfx.cells)));
         return;
     }
     if (!st.root || !st.fx) return;
@@ -197,7 +189,7 @@ function resetBody(body)
 
 function off()
 {
-    if (st.zcells) return zoneOff();
+    if (st.zfx) return zoneOff();
     const c = st.cur;
     if (!c) return;
     st.cur = null;
@@ -213,10 +205,9 @@ function stop()
     if (st.cur) {st.cur.cell?.destroy(); st.cur.part?.stop(true); resetBody(st.cur.body); st.cur = null;}
     for (const c of st.flashes) c.destroy();
     st.flashes.clear();
-    st.zcells?.forEach(c => c.fx?.destroy());
-    st.zcells = null;
-    st.zpart?.stop(true);
-    st.zpart = null;
+    st.zfxs.forEach(z => z.destroy());
+    st.zfxs.clear();
+    st.zfx = null;
     for (const p of st.bursts) p.stop(true);
     st.bursts.clear();
 }
@@ -232,6 +223,7 @@ async function loop(run)
             await sleep(1000);
             if (run !== st.run) return;
             tick();
+            if (i === 1) st.zfx?.fade();
         }
         await sleep(1000);
         if (run !== st.run) return;
@@ -272,6 +264,7 @@ function controls(roles)
         h('span', {class: 'grow'}),
         h('button', {type: 'button', title: 'spawn → idle（閃一下的特效：spawn → tick → end）', onclick: manual(on)}, '上身'),
         h('button', {type: 'button', title: 'tick（DOT/HOT 扣血那一下）', onclick: manual(tick)}, 'tick'),
+        h('button', {type: 'button', title: '區域：剩最後 1 回合（zone.fade）', onclick: manual(() => st.zfx?.fade())}, '快結束'),
         h('button', {type: 'button', title: 'end', onclick: manual(off)}, '解除'),
         h('button', {type: 'button', onclick: replay}, '重播'),
         h('label', null, h('input', {type: 'checkbox', checked: P.auto, dataset: {auto: ''}, onchange: e => {P.auto = e.target.checked; replay();}}), '自動循環'),
@@ -292,16 +285,16 @@ export function previewEl(id, fx, ext, zone = null)
     }
     requestAnimationFrame(fit);
     st.el.querySelector('.zinfo').textContent = zone ? `區域 ${zone.w}×${zone.h}（照 ${zone.by} 的 zoneW×zoneH）` : '';
-    const key = JSON.stringify([id, fx, zone, fx && [ext.particles?.[fx.particle], ext.particles?.[fx.tickParticle]]]);
+    const key = JSON.stringify([id, fx, zone, fx && [ext.particles?.[fx.particle], ext.particles?.[fx.tickParticle], ext.particles?.[fx.zone?.particle]]]);
     if (key !== st.key)
     {
         st.key = key;
         st.ready.then(async () => {
             if (st.roleKey !== P.role) await buildRole();
             const img = fx?.img && await imgKey(fx.img);
-            const [particle, tickParticle] = fx ? await Promise.all([particleDef(fx.particle), particleDef(fx.tickParticle)]) : [null, null];
+            const [particle, tickParticle, zoneBurst] = fx ? await Promise.all([fx.particle, fx.tickParticle, fx.zone?.particle].map(particleDef)) : [];
             if (key !== st.key) return;
-            st.pdefs = {particle, tickParticle};
+            st.pdefs = {particle, tickParticle, burst: zoneBurst};
             st.fx = fx && {...structuredClone(fx), img};
             st.zone = zone;
             replay();

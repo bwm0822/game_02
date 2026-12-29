@@ -13,7 +13,7 @@ const rand = (v)=>Array.isArray(v) ? Phaser.Math.FloatBetween(v[0],v[1]) : v;
 
 export default class FxCell
 {
-    constructor(scene, parent, img, anim={}, {x=0, y=0, size:defSize=32, originY=0.5}={})
+    constructor(scene, parent, img, anim={}, {x=0, y=0, size:defSize=32, originY=0.5, lit=false}={})
     {
         this.scene = scene;
         this.anim = anim ?? {};
@@ -21,7 +21,8 @@ export default class FxCell
         this.ticking = false;
 
         const {size=defSize, scale=1, alpha=1, flipX=false} = this.anim.cell ?? {};
-        const pic = new Pic(scene, size, size, {icon:img});
+        const pic = this.pic = new Pic(scene, size, size, {icon:img});
+        if(lit) {pic._img?.setPipeline('Light2D');}
         pic.setOrigin(0.5, originY).layout();
         const s = rand(scale);
         const flip = (flipX==='random' ? Math.random()<0.5 : flipX) ? -1 : 1;
@@ -53,7 +54,8 @@ export default class FxCell
         const cfg = this.anim.spawn;
         if(!cfg) {this.startIdle(); return Promise.resolve();}
         const {stagger, from, ...tw} = cfg;
-        return this._tween(tw, {delay, onStart:()=>this.holder.setVisible(true)})
+        // 不能用 onStart：它在 delay 期間就觸發，還沒輪到的格子會先整格亮出來
+        return this._tween(tw, {delay, onUpdate:()=>this.holder.setVisible(true)})
                     .then(()=>this.startIdle());
     }
 
