@@ -66,6 +66,8 @@ export const FIELDS = {
     roles: {label: '被角色擋', type: 'bool'},
     zoneW: {label: '區域寬', type: 'int'},
     zoneH: {label: '區域高', type: 'int'},
+    zoneRound: {label: '區域圓形', type: 'bool'},
+    outdoor: {label: '只能在室外用', type: 'bool'},
     zoneDur: {label: '區域回合', type: 'int'},
     zoneBlock: {label: '區域阻擋移動與攻擊', type: 'bool'},
     detonate: {label:'引爆狀態（id／每層加成／擴散寬高）', type:'nums', keys:['id','bonus','w','h'], types:{id:'text'}},

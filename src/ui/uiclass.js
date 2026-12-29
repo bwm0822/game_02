@@ -622,6 +622,7 @@ export class AbilitySlot extends Pic
         {
             AbilitySlot.selected?.unselect();
             if(this.ready) {this.select();}
+            else if(this.owner.isIndoorBan(this.id)) {UiMessage.push('_no_indoor'.lab());}
         }
     }
 

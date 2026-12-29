@@ -177,6 +177,17 @@ export default class UiInfo extends UiFrame
         return this;
     }
 
+    // 只能在室外用的技能：現在在室內＝紅字
+    addOutdoor(elm)
+    {
+        if(elm.dat.outdoor)
+        {
+            const text = '_outdoor_only'.lab();
+            ui.uDes.call(this,this.scene,{text:GM.player.scene.map.indoor ? `[color=red]${text}[/color]` : text, color:GM.COLOR.LIGHTGRAY},300);
+        }
+        return this;
+    }
+
     addHint(elm, div=false)
     {
         if(elm.hint)
@@ -200,6 +211,7 @@ export default class UiInfo extends UiFrame
             .addMods(elm)
             .addReqClass(elm)
             .addDes(elm)
+            .addOutdoor(elm)
             .addEffs(elm,false)
             .setW(WIDTH)
     }

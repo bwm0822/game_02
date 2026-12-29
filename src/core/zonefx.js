@@ -2,6 +2,7 @@ import FxCell from './fxcell.js'
 import {playParticle} from './particle.js'
 import {setSpot, setFlicker} from './spotlight.js'
 import {GM} from './setting.js'
+import Vortex from './vortex.js'
 
 //--------------------------------------------------
 // 類別 : 區域特效的外觀(ZoneView 跟特效工具的預覽共用)
@@ -14,11 +15,13 @@ import {GM} from './setting.js'
 //   lit      : true＝格子圖跟粒子吃 Light2D(場景沒開光照就照原色)
 //   particle : 出場時在中心噴一次
 //   light    : {r, color, i, flicker}＝整片一盞燈
+//   vortex   : {img, n, period, flat, h, gust}＝繞著中心轉的雪暴(core/vortex.js)，蓋滿整片、經過牆和樹也照轉；tick 時揚一下
 //   fade     : 0～1，fade()(剩最後 1 回合)時整片淡到幾成
 //  defs＝{particle, burst, tick}：particle.json 的一筆，呼叫端查好(這裡不 import DB)
 //--------------------------------------------------
 
 const GROUND_DEPTH = 0.3;   // 同 misc/effs.js 的 GroundMark：地面圖層上面、角色下面
+const BODY_UP = 16;         // 身體中心離站的那格中心多高
 const GROW_MS = 600, FADE_MS = 600, END_MS = 1000;
 const mean = (v, def)=>typeof v==='number' ? v : v && 'min' in v ? (v.min+v.max)/2 : def;
 
@@ -35,6 +38,7 @@ export default class ZoneFx
         this.defs = defs;
         this.parts = [];        // 持續噴的(整片一個，或一排一個)
         this.light = null;
+        this.vortex = null;
         this.dead = false;
         const {jitter=0} = fx?.cell ?? {};
         const jit = ()=>Phaser.Math.FloatBetween(-jitter, jitter);
@@ -54,6 +58,12 @@ export default class ZoneFx
         const {particle} = this.defs;
         this._addLight();
         this._burst();
+        const v = this.zone.vortex;
+        if(v && this.cells.length)
+        {
+            this.vortex = new Vortex(this.scene, v, {rect:this.rect, tex:v.img, rowH:GM.TILE_H, lit:this.lit});
+            this.vortex.start();
+        }
         const rows = new Map();
         const grow = this.cells.map((c,i)=>c.fx?.spawn(delays[i]));
         if(this.zone.rows && particle)
@@ -113,11 +123,12 @@ export default class ZoneFx
         this._to(this.light, {intensity:l.i ?? GM.LIGHT}, GROW_MS);
     }
 
-    // 那一格跳一下；分排時粒子排在那一格的角色前面，不分排照舊在最上層
+    // 那一格跳一下；分排、漩渦的粒子排在那一格的角色前面，其他照舊在最上層；漩渦的噴在角色身上(不是腳下)
     tick(c)
     {
         c.fx?.tick();
-        return playParticle(this.scene, this.defs.tick, {x:c.x, y:c.y, depth:this.zone.rows ? c.y+1.5 : undefined});
+        this.vortex?.gust();
+        return playParticle(this.scene, this.defs.tick, {x:c.x, y:this.vortex ? c.y-BODY_UP : c.y, depth:this.zone.rows || this.vortex ? c.y+1.5 : undefined});
     }
 
     _emitters() {return this.parts.map(p=>p.emitter).filter(Boolean);}
@@ -129,6 +140,7 @@ export default class ZoneFx
         if(k===undefined || this.dead || this.ended) {return;}
         const pics = this.cells.map(c=>c.fx?.pic).filter(Boolean);   // 動 pic 不動 holder：holder 的 alpha 是 end 的
         for(const o of [...this._emitters(), ...pics]) {this._to(o, {alpha:o.alpha*k}, FADE_MS);}
+        this.vortex?.weaken(k, FADE_MS);
         if(this.light)
         {
             this.scene.tweens.killTweensOf(this.light);
@@ -147,6 +159,7 @@ export default class ZoneFx
         {
             for(const em of this._emitters()) {tweens.killTweensOf(em); wait.push(this._to(em, {alpha:0}, END_MS));}
         }
+        if(this.vortex) {wait.push(this.vortex.end(END_MS));}
         if(this.light) {tweens.killTweensOf(this.light); wait.push(this._to(this.light, {intensity:0}, END_MS));}
         return Promise.all(wait);
     }
@@ -159,6 +172,7 @@ export default class ZoneFx
         this.cells.forEach(c=>c.fx?.destroy());
         this._emitters().forEach(em=>tweens?.killTweensOf(em));
         this.parts.forEach(p=>p.stop(true));
+        this.vortex?.destroy();
         if(this.light) {tweens?.killTweensOf(this.light); lights?.removeLight(this.light); this.light = null;}
     }
 }

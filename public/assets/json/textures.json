@@ -161,6 +161,7 @@
     "fx-fire-impact": "textures/fx/fx-fire-impact.png",
     "fx-fireball": "textures/fx/fx-fireball.png",
     "fx-firewall": "textures/fx/fx-firewall.png",
+    "fx-frost-ground": "textures/fx/fx-frost-ground.png",
     "fx-frozen": "textures/fx/fx-frozen.png",
     "fx-icebolt": "textures/fx/fx-icebolt.png",
     "fx-icewall": "textures/fx/fx-icewall.png",
@@ -660,6 +661,13 @@
     "sword-steel": "textures/weapons/sword-steel.png"
   },
   "sheet": {
+    "fx-snow-bits": {
+      "url": "textures/fx/fx-snow-bits.png",
+      "w": 64,
+      "h": 32,
+      "margin": 0,
+      "spacing": 0
+    },
     "buffs": {
       "url": "textures/icons/buffs.png",
       "w": 64,

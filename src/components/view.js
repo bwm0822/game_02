@@ -6,6 +6,7 @@ import {uPic,uBbc,uImage} from '../ui/uicomponents.js'
 import Utility from '../core/utility.js'
 import FxCell, {zoneDelays} from '../core/fxcell.js'
 import ZoneFx from '../core/zonefx.js'
+import {zoneCells} from '../data/zonecells.js'
 import {playParticle} from '../core/particle.js'
 import {setSpot, setFlicker} from '../core/spotlight.js'
 import {thumbOf} from '../core/prefab.js'
@@ -1151,6 +1152,7 @@ export class ZoneView extends View
         super(scene);
         this.zoneW = 1;   // 橫向總格數
         this.zoneH = 1;   // 縱向總格數
+        this.zoneRound = false;   // 圓形(data/zonecells.js)
         this.zoneImg = null;   // 每格要顯示的 icon(emoji)
         this.zoneAnim = null;  // fx.json 的一筆 {img, cell, spawn, idle, tick, end}，spawn/idle/tick/end 是 Phaser tween 設定
         this.zoneSrc = null;   // 施法者位置(world)，spawn.from='near' 用
@@ -1168,14 +1170,11 @@ export class ZoneView extends View
         const [w,h] = [GM.TILE_W, GM.TILE_H];
         const map = this.scene.map;
         const cen = this.anchor;
-        for(let x=xs; x<=xe; x++)
+        for(const [x, y] of zoneCells(cw, ch, this.zoneRound))
         {
-            for(let y=ys; y<=ye; y++)
-            {
-                const px = cen.x+x*w, py = cen.y+y*h;
-                if(!map.canPlaceZoneCell({x:px,y:py}, this.isBlock)) {continue;}
-                this._cells.push({gx:x, gy:y, x:px, y:py});
-            }
+            const px = cen.x+x*w, py = cen.y+y*h;
+            if(!map.canPlaceZoneCell({x:px,y:py}, this.isBlock)) {continue;}
+            this._cells.push({gx:x, gy:y, x:px, y:py});
         }
         const fx = this.zoneAnim;
         this._fx = new ZoneFx(this.scene, fx, {

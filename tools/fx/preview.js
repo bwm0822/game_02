@@ -7,6 +7,7 @@ import {attachCell, bodyTween, zoneDelays, cellPos} from '../../src/core/fxcell.
 import ZoneFx from '../../src/core/zonefx.js';
 import {playParticle, BUILTIN} from '../../src/core/particle.js';
 import {GM} from '../../src/core/setting.js';
+import {zoneCells} from '../../src/data/zonecells.js';
 import * as IC from '../common/icons.js';
 import {h} from '../common/dom.js';
 import {roleCanvas, addRole, imgTexture, stageSize, resizeStage, panelWidth} from '../common/pvstage.js';
@@ -78,6 +79,18 @@ async function buildRole()
 // 圖（不是 emoji）切成一張貼圖給 Pic 用
 const imgKey = (img) => imgTexture(st.scene, img, st.imgs, 'fximg');
 
+// 整張 spritesheet（漩渦的雪點／風痕／雪花）
+async function sheetKey(key)
+{
+    const s = IC.SHEETS[key], id = `sheet:${key}`;
+    if (!s || st.imgs.has(id)) return st.imgs.get(id);
+    const fr = await IC.frameOf(`${key}:0`);
+    if (!fr) return undefined;
+    if (!st.scene.textures.exists(id)) st.scene.textures.addSpriteSheet(id, fr.img, {frameWidth: s.fw, frameHeight: s.fh, margin: s.margin, spacing: s.space});
+    st.imgs.set(id, id);
+    return id;
+}
+
 // 粒子條目：textures 的圖切成貼圖（內建形狀、emoji 交給 particle.js）
 async function particleDef(id)
 {
@@ -114,9 +127,7 @@ function zoneOn()
     if (st.zfx) return;
     const {w: cw, h: ch} = st.zone, [tw, th] = [GM.TILE_W, GM.TILE_H];
     const xs = -Math.floor(cw / 2), ys = -Math.floor(ch / 2);
-    const cells = [];
-    for (let x = xs; x < xs + cw; x++)
-        for (let y = ys; y < ys + ch; y++) cells.push({gx: x, gy: y, x: W / 2 + x * tw, y: H / 2 + y * th});
+    const cells = zoneCells(cw, ch, st.zone.round).map(([x, y]) => ({gx: x, gy: y, x: W / 2 + x * tw, y: H / 2 + y * th}));
     // near：施法者當作站在區域左邊兩格
     const src = {x: W / 2 + (xs - 2) * tw, y: H / 2};
     const {stagger = 0, from = 'center'} = st.fx.spawn ?? {};
@@ -284,7 +295,7 @@ export function previewEl(id, fx, ext, zone = null)
         resizeRight(st.el, panelWidth(W, ZOOM), w => {st.pw = w; fit();});
     }
     requestAnimationFrame(fit);
-    st.el.querySelector('.zinfo').textContent = zone ? `區域 ${zone.w}×${zone.h}（照 ${zone.by} 的 zoneW×zoneH）` : '';
+    st.el.querySelector('.zinfo').textContent = zone ? `區域 ${zone.w}×${zone.h}${zone.round ? ' 圓形' : ''}（照 ${zone.by} 的 zoneW×zoneH）` : '';
     const key = JSON.stringify([id, fx, zone, fx && [ext.particles?.[fx.particle], ext.particles?.[fx.tickParticle], ext.particles?.[fx.zone?.particle]]]);
     if (key !== st.key)
     {
@@ -293,9 +304,11 @@ export function previewEl(id, fx, ext, zone = null)
             if (st.roleKey !== P.role) await buildRole();
             const img = fx?.img && await imgKey(fx.img);
             const [particle, tickParticle, zoneBurst] = fx ? await Promise.all([fx.particle, fx.tickParticle, fx.zone?.particle].map(particleDef)) : [];
+            const vortex = fx?.zone?.vortex, vimg = vortex && await sheetKey(vortex.img);
             if (key !== st.key) return;
             st.pdefs = {particle, tickParticle, burst: zoneBurst};
             st.fx = fx && {...structuredClone(fx), img};
+            if (vortex) {if (vimg) st.fx.zone.vortex.img = vimg; else delete st.fx.zone.vortex;}
             st.zone = zone;
             replay();
         });

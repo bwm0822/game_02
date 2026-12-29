@@ -69,6 +69,14 @@ export const ZONE = {
     lit:    {type: 'bool', label: '吃光照', hint: '跟著場景變暗（這裡的預覽沒有光照，看不出來）'},
     fade:   {type: 'num', label: '快結束', hint: '剩最後 1 回合時淡到幾成（0～1）'},
 };
+// 繞著中心轉的雪暴 zone.vortex（src/core/vortex.js）
+export const VORTEX = {
+    n:      {type: 'num', label: '漩渦雪量', hint: '穩定時的雪點數，沒填是 110；風痕、雪花照比例'},
+    period: {type: 'num', label: '轉一圈', hint: 'ms，沒填是 2600'},
+    flat:   {type: 'num', label: '壓扁', hint: '上下是左右的幾倍，沒填是 0.85'},
+    h:      {type: 'num', label: '離地高度', hint: 'px，沒填是 44'},
+    gust:   {type: 'num', label: '揚起', hint: '出場、有人受傷時多幾倍的雪，沒填是 0.8'},
+};
 export const ZLIGHT = {
     r:     {type: 'num', label: '光半徑', hint: 'px，沒填是 120'},
     i:     {type: 'num', label: '光強度', hint: '沒填是 1'},

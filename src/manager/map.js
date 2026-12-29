@@ -42,6 +42,7 @@ class Map
 
     get center() {return this._center;}
     get small() {return this._small;}
+    get indoor() {return !!Utility.getProps({properties:this.map.properties}).indoor;}     // 地圖屬性 indoor＝室內
 
     //------------------------------------------------------
     //  Local

@@ -1676,6 +1676,14 @@
     "lab": "升到 {#level} 級！可以分配 {#n} 點屬性",
     "grp": "msg"
   },
+  "_outdoor_only": {
+    "lab": "只能在室外使用",
+    "grp": "msg"
+  },
+  "_no_indoor": {
+    "lab": "室內不能使用",
+    "grp": "msg"
+  },
   "_windup_break": {
     "lab": "打斷！",
     "grp": "msg"

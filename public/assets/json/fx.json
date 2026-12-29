@@ -244,49 +244,48 @@
     }
   },
   "blizzard": {
-    "img": "fx-blizzard",
-    "particle": "snow",
+    "img": "fx-frost-ground",
     "tickParticle": "ice-burst",
     "cell": {
-      "size": 35,
-      "jitter": 3,
-      "alpha": 0.7,
-      "flipX": "random"
+      "size": 48,
+      "alpha": 0.7
     },
     "spawn": {
       "scale": {
+        "from": 0.3,
+        "to": 1
+      },
+      "alpha": {
         "from": 0,
         "to": 1
       },
       "duration": 250,
-      "ease": "Back.Out",
-      "stagger": 30,
-      "from": "random"
-    },
-    "idle": {
-      "angle": {
-        "from": -12,
-        "to": 12
-      },
-      "duration": 700,
-      "yoyo": true,
-      "repeat": -1,
-      "randDelay": 500
-    },
-    "tick": {
-      "scale": {
-        "from": 1,
-        "to": 1.3
-      },
-      "duration": 150,
-      "yoyo": true,
-      "ease": "Quad.Out"
+      "ease": "Sine.Out",
+      "stagger": 90,
+      "from": "center"
     },
     "end": {
       "alpha": 0,
-      "scale": 0.3,
-      "duration": 300,
+      "duration": 900,
       "ease": "Quad.In"
+    },
+    "zone": {
+      "ground": true,
+      "lit": true,
+      "fade": 0.5,
+      "light": {
+        "r": 130,
+        "color": "#9fd8ff",
+        "i": 0.35
+      },
+      "vortex": {
+        "img": "fx-snow-bits",
+        "n": 110,
+        "period": 2600,
+        "flat": 0.85,
+        "h": 44,
+        "gust": 0.8
+      }
     }
   },
   "poisonmist": {

@@ -1094,7 +1094,7 @@ export class Sandbox extends GameScene
                 // 忽略射程：range 放大到整張地圖（遮擋照算）
                 const ab = DB.ability(act.id);
                 if(!ab) {this._send({sb:'error', msg:`ability.json 沒有 ${act.id}`}); return;}
-                if(!p.canUseAb(act.id)) {this._send({sb:'error', msg:`${act.id} 要拿 ${ab.reqClass} 類的武器`}); return;}
+                if(!p.canUseAb(act.id)) {this._send({sb:'error', msg:p.isIndoorBan(act.id) ? `${act.id} 室內不能用` : `${act.id} 要拿 ${ab.reqClass} 類的武器`}); return;}
                 const range = Math.max(this.map.map.width, this.map.map.height);
                 const ok = await p.useAb(target ?? (ab.tag===GM.HEAL ? p : null), act.id, pt, {...ab, range});
                 if(!ok) {this._send({sb:'error', msg:`${act.id} 放不出來（目標無效？單體技能要點角色）`});}

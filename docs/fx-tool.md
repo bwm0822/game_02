@@ -16,14 +16,18 @@
 - `cell`：`size`（沒填 30）、`scale`（數字或 `[min, max]` 隨機）、`alpha`、`flipX`（`true`／`"random"`）；效果特效另有 `align`（`top`／`center`／`bottom`＝view 上緣／中間／下緣）、`ox`／`oy`、`flash`；區域特效另有 `jitter`（每格隨機偏移 ±px）。
 - `spawn`／`idle`／`tick`／`end`：Phaser tween 設定，套在格子的 holder 上。`idle.randDelay` 是隨機延遲上限；區域的 `spawn.stagger`（逐格間隔 ms）、`spawn.from`（`center` 中心往外／`near` 離施法者近的先／`random`）。
 - `body`：效果特效才有，套在角色身體 `view.shape` 上，只支援 `angle`，以腳底為支點轉（圖示跟著繞），解除時轉回 0。
-- `zone`（選填，區域特效才有，2026-12-29，目前只有毒霧 `poisonmist` 用；沒寫＝照舊）：
+- `zone`（選填，區域特效才有，2026-12-29，目前毒霧 `poisonmist`、暴風雪 `blizzard` 用；沒寫＝照舊）：
   - `rows`：粒子一排一個 emitter、depth＝那排格子中心 y+1，人泡在霧裡；格子輪到出現時才開始冒。沒寫＝spawn 播完才開整片一個 emitter、畫在最上層。兩種都只從有效的格子冒（牆、桌子不冒）。
   - `ground`：格子圖貼地（depth 0.3，同隕石坑），沒寫＝該格 y+1。
   - `lit`：格子圖和粒子吃 Light2D（tick 粒子跟 fx.json 其他特效不吃）；場景沒開光照（工具預覽）就照原色。
   - `particle`：出場時在中心噴一次。`light`：`{r, color, i, flicker}` 整片一盞燈，淡入淡出。
+  - `vortex`（2026-12-29，只有暴風雪用）：`{img, n, period, flat, h, gust}`＝雪點／風痕／雪花繞著中心轉（`src/core/vortex.js` 的 `Vortex`，自己畫、不走 particle.json）。每片記地面位置＋離地高度，一排一個 container（depth＝那排格子中心 y+1），轉到角色後面被擋住、轉到前面蓋過角色。
+    - `img`＝spritesheet，格子順序 雪點、風痕（半徑 60 的弧、頭在右、弧頂在格子中心）、雪花；`n`＝穩定時的雪點數（風痕、雪花照比例）、`period`＝外圈一圈 ms、`flat`＝上下壓扁、`h`＝最高離地 px、`gust`＝揚起時多幾倍。
+    - 出場又濃又快、約 1 秒退到穩定；tick（有人受傷）揚一下，同時打到好幾個人只揚一次、沒人受傷不揚，`tickParticle` 噴在角色身上；快結束照 `fade` 變薄變慢；到期往外甩開落下。
+    - 牆、樹的格子不受傷也不鋪地面圖，但漩渦照樣轉過去（跟粒子「只從有效格子冒」不同）。
   - `fade`：剩最後 1 回合時整片（粒子、格子圖、燈）淡到幾成。
   - 到期：停止冒，`rows` 的殘霧 1 秒內淡掉才銷毀。
-  - 圖是程式產生的：`node scripts/mist.mjs`（`fx-mist` 白色霧團、顏色靠粒子 tint；`fx-poison-ground` 48px，邊緣漸層跟鄰格互補，所以 `cell.size` 要是 48 拼起來才均勻）。
+  - 圖是程式產生的：`node scripts/mist.mjs`（`fx-mist` 白色霧團、顏色靠粒子 tint；`fx-poison-ground` 48px，邊緣漸層跟鄰格互補，所以 `cell.size` 要是 48 拼起來才均勻；`fx-frost-ground` 同一套；`fx-snow-bits` 64×32 三格）。
 
 播放邏輯都在 `src/core/fxcell.js`：`FxCell`（單格）、`attachCell()`（效果特效掛在角色哪裡）、`bodyTween()`、`zoneDelays()`（區域 spawn 先後）；整片區域（格子＋粒子＋燈）是 `src/core/zonefx.js` 的 `ZoneFx`。遊戲跟這個工具的預覽呼叫同一份，改動作改這裡。
 
@@ -38,7 +42,7 @@
 - 版面（`.split`／`.form`／`.split > .pv`）跟粒子分頁共用 `tools/common/style.css`：表單在自己那欄折行、不蓋到預覽（見 [particle-tool.md](particle-tool.md)）。
 - 右：預覽（Phaser，`preview.js`，`Phaser.AUTO`＝WebGL，粒子的 tint／ADD 跟遊戲一樣）。左邊框可拖改寬（同粒子分頁：`resizeRight()`，記 `tools.right.fx`，雙擊回 160×140 畫布×2；畫布照 8:7 跟著變大、看到更多，區域特效的自動縮放照新尺寸算）。粒子一起播（上身開、tick 噴、解除停、重播／停止全清），particle.json 存檔後重讀。
   - 效果特效套在角色上：下拉選 role.json 的角色（預設第一個怪物，記在 `localStorage` 的 `tools.fx.role`），照角色編輯器的 `partsOf()` 合成一張貼圖當 `view.shape`（部位查 `part.json`），root／view／shape 的關係跟 `RoleView` 一樣，所以 `align`、`body` 的支點跟遊戲一致。灰線是地面（角色位置）、灰框是 view（w×h）。
-  - 區域特效不放角色，照第一個引用它的技能的 `zoneW×zoneH` 排格子（鏡頭縮到放得下），施法者當作站在區域左邊兩格（`from: near` 用），tick 隨機挑一格。
+  - 區域特效不放角色，照第一個引用它的技能的 `zoneW×zoneH`（`zoneRound`＝圓形，`src/data/zonecells.js`）排格子（鏡頭縮到放得下），施法者當作站在區域左邊兩格（`from: near` 用），tick 隨機挑一格。
   - 區域特效另有「快結束」鈕（`zone.fade`），自動循環在第 2 次 tick 後變淡。預覽沒有光照，`lit`／`light` 要到場景分頁看。
   - 上身（spawn→idle；閃一下的是 spawn→tick→end）、tick、解除（end）、重播；「自動循環」＝上身→每秒 tick 共 3 次→解除→停一秒再來（按上身／tick／解除會關掉自動循環）；速度 1×／0.5×／0.25×（tween 的 timeScale，循環的間隔一起變）。改了任何欄位就重播，畫布不重建。
 - 總覽：圖、種類、大小、基準、閃、有哪些階段、用到的。
@@ -62,4 +66,4 @@ id 就是效果 id 或 `zoneFx`，改名只動 fx.json 的 key，確認框列出
 | `preview.js` | Phaser 預覽（只裝 BBCode 外掛給 emoji 用），import 遊戲的 `src/core/fxcell.js`、`src/core/zonefx.js`；角色合成、textures 圖切貼圖用 `tools/common/pvstage.js`（粒子分頁共用） |
 
 測試：`node scripts/test/fx-tool.mjs`（`window.__fx`，OPFS 假資料夾：原樣往返、引用與缺特效、cell 表單、tween 表單、檢查、改名列引用、預覽（stun 掛在上緣＋body 擺動、解除轉回正、改了重播、閃一下、自動循環、區域 5×1 格、毒霧 zone 表單與分排）、殼裡 ↗ 跳能力分頁）。
-遊戲端的 `zone`：`node scripts/test/zonefx.mjs`（牆壁格不冒、由內往外、分排深度、變淡、結束清乾淨、火牆照舊）。
+遊戲端的 `zone`：`node scripts/test/zonefx.mjs`（牆壁格不冒、由內往外、分排深度、變淡、結束清乾淨、火牆照舊、暴風雪的圓形／漩渦／室內禁用）。

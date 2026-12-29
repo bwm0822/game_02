@@ -5,6 +5,7 @@ import Utility from '../core/utility.js'
 import {computeHealing, hitRate} from '../core/combat.js'
 import HazardZone from '../items/hazardzone.js'
 import {bodyTiles} from '../data/navgrid.js'
+import {zoneCells} from '../data/zonecells.js'
 const _tag = 'ability';
 
 //--------------------------------------------------
@@ -259,10 +260,13 @@ export class COM_Ability extends Com
         return {w:count, h:count};
     }
 
+    // 只能在室外用的技能(outdoor)，現在在室內
+    _isIndoorBan(id) {return !!DB.ability(id)?.outdoor && this.scene.map.indoor;}
+
     _canUse(id)
     {
-        const req = DB.ability(id)?.reqClass;
-        return !req || this.root.equippedWeaponSub().includes(req);
+        const {reqClass:req} = DB.ability(id) ?? {};
+        return !this._isIndoorBan(id) && (!req || this.root.equippedWeaponSub().includes(req));
     }
 
     // 選擇技能
@@ -330,24 +334,21 @@ export class COM_Ability extends Com
 
         let {w:pw, h:ph} = this._resolveSize(this._ability);
         const [h,w,h_2,w_2] = [GM.TILE_H, GM.TILE_W, GM.TILE_H/2, GM.TILE_W/2];
+        if(this._ability.tag===GM.SUMMON) {this._previewTiles(this._zoneCells(pt)); return;}     // 跟 ZoneView 一致：不可生成的格子不畫
         const {x:cx, y:cy} = this._snapToGrid(pt);
 
-        // 游標在自己左右方向(水平偏移>垂直偏移)時，w/h 對調，讓矩形範圍轉向跟指向方向垂直(跟 _use() 的 SUMMON 分支一致)
+        // 游標在自己左右方向(水平偏移>垂直偏移)時，w/h 對調，讓矩形範圍轉向跟指向方向垂直(跟 _zoneCells() 一致)
         if(Math.abs(cx-this.x) > Math.abs(cy-this.y)) {[pw,ph] = [ph,pw];}
 
         const {start:xs} = this._axisRange(pw);
         const {start:ys} = this._axisRange(ph);
 
-        // SUMMON(火牆)跟 ZoneView 一致：不可生成的格子不畫
-        const map = this.scene.map;
-        const summon = this._ability.tag===GM.SUMMON;
         for(let xi=0; xi<pw; xi++)
         {
             for(let yi=0; yi<ph; yi++)
             {
                 const px = cx + (xs+xi)*w;
                 const py = cy + (ys+yi)*h;
-                if(summon && !map.canPlaceZoneCell({x:px,y:py}, this._ability.zoneBlock)) {continue;}
                 Utility.drawBlock(this._previewGraphics, {x:px-w_2, y:py-h_2, width:w, height:h});
             }
         }
@@ -465,18 +466,9 @@ export class COM_Ability extends Com
         const {x:cx, y:cy} = this._snapToGrid(pos);
         let {w:cw, h:ch} = this._resolveSize(this._ability);
         if(Math.abs(cx-this.x) > Math.abs(cy-this.y)) {[cw,ch] = [ch,cw];}
-        const {start:xs} = this._axisRange(cw);
-        const {start:ys} = this._axisRange(ch);
-        const cells = [];
-        for(let xi=0; xi<cw; xi++)
-        {
-            for(let yi=0; yi<ch; yi++)
-            {
-                const x = cx+(xs+xi)*GM.TILE_W, y = cy+(ys+yi)*GM.TILE_H;
-                if(map.canPlaceZoneCell({x,y}, this._ability.zoneBlock)) {cells.push({x,y});}
-            }
-        }
-        return cells;
+        return zoneCells(cw, ch, this._ability.zoneRound)
+            .map(([x,y])=>({x:cx+x*GM.TILE_W, y:cy+y*GM.TILE_H}))
+            .filter(p=>map.canPlaceZoneCell(p, this._ability.zoneBlock));
     }
 
     // heavy＝要蓄力的重招(com_windup.js)，跟一般技能分開查
@@ -762,6 +754,7 @@ export class COM_Ability extends Com
         root.queryHeavy = ()=>this._query(GM.ATK, true);
         root.findAb = this._find.bind(this);
         root.canUseAb = this._canUse.bind(this);
+        root.isIndoorBan = this._isIndoorBan.bind(this);
         root.atkReach = this._atkReach.bind(this);
         
         // 3.註冊(event)給其他元件或外部呼叫

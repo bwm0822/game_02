@@ -2689,8 +2689,8 @@
       "t": "Blizzard",
       "r": "mt"
     },
-    "召喚 {#wh} 方格暴風雪，持續 3 回合，每回合造成 {#fmt} 點{#elm}傷害，有 10% 機率凍結 1 回合。{#formula}": {
-      "t": "Summon a {#wh} blizzard for 3 turns, dealing {#fmt} {#elm} damage each turn with a 10% chance to freeze for 1 turn.{#formula}",
+    "召喚直徑 {#zoneW} 格的圓形暴風雪，持續 3 回合，每回合造成 {#fmt} 點{#elm}傷害，有 10% 機率凍結 1 回合。{#formula}": {
+      "t": "Summon a circular blizzard {#zoneW} tiles across for 3 turns, dealing {#fmt} {#elm} damage each turn with a 10% chance to freeze for 1 turn.{#formula}",
       "r": "mt"
     }
   },
@@ -5459,6 +5459,18 @@
   "ui._level_up": {
     "升到 {#level} 級！可以分配 {#n} 點屬性": {
       "t": "Reached level {#level}! {#n} attribute points to spend",
+      "r": "mt"
+    }
+  },
+  "ui._outdoor_only": {
+    "只能在室外使用": {
+      "t": "Outdoors only",
+      "r": "mt"
+    }
+  },
+  "ui._no_indoor": {
+    "室內不能使用": {
+      "t": "Can't be used indoors",
       "r": "mt"
     }
   },
