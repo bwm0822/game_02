@@ -30,8 +30,9 @@ run('戰鬥', async t => {
     await msgs();
 
     // ---- spawn／heal ----
+    const wolves0 = await t.count('wolf');     // 地圖上可能本來就擺了狼
     await cmd('spawn wolf 2');
-    t.eq('spawn wolf 2：叫出 2 隻', await t.count('wolf'), 2);
+    t.eq('spawn wolf 2：叫出 2 隻', await t.count('wolf') - wolves0, 2);
     await t.kill('wolf');
     await cmd('spawn karen');
     await cmd('spawn bandit-4');

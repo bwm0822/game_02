@@ -332,7 +332,8 @@ function linkPorts()
 
 async function resummarize(names)
 {
-    await Promise.all(names.map(async n => {S.sums[n] = await summarize(n);}));
+    const sums = await Promise.all(names.map(summarize));
+    names.forEach((n, i) => {S.sums[n] = sums[i];});     // 全部算完才一起換：先換的還沒補門的問題，⚠ 會閃掉
     linkPorts();
 }
 

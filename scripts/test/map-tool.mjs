@@ -818,6 +818,7 @@ run('map-tool', async t => {
         const pt01 = async (nm) => (await objs01()).find(o => o.name === nm);
         mt.selectMap(FX);
         await settle();
+        await until(() => document.querySelector('#view .navstale'));     // 橫幅要讀檔案時間，畫面好了才補上
         out.navBanner = document.querySelector('#view .navstale')?.textContent ?? '';
         const hiP = S.hi;
         saved.length = 0;
@@ -847,8 +848,9 @@ run('map-tool', async t => {
         roleData.zz = {schedule: [{t: '@08:00', map: FX, go: 'p1'}, {t: '@12:00', map: FX, at: [1, 1], do: 'patrol', route: ['p1', '@1,1']}]};
         await writeRole(JSON.stringify(roleData, null, 2));
         const roleWithZz = await roleFile();
+        const occZz = S.occ;
         chan.postMessage({type: 'saved', file: 'role.json'});
-        await until(() => S.roles.zz);
+        await until(() => S.roles.zz && S.occ !== occZz);
         cv().dispatchEvent(new MouseEvent('contextmenu', {bubbles: true, cancelable: true, ...p1c()}));
         out.ptMenu = [...document.querySelectorAll('.ctxmenu button')].map(b => b.textContent);
         document.querySelector('.ctxmenu')?.remove();
