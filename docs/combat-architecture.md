@@ -210,6 +210,7 @@ else if(target && this._isInRange(target.pos))
 - 角色不進 blockGrid：`map.los(from,to,{roles})` 在 `roles:true` 時另外檢查活著的角色所在格
 - 技能會不會被角色擋由技能的 `roles`（`ability.json`，預設 `false`，不分敵我）決定，套用在施法範圍格（`_genRangeGrid`）、cone 格子（`_coneTiles`）、group/area 找目標（`_findTargets`）；目前沒有技能填 `roles:true`（火球、弓箭都不被人擋）
 - 用到的地方：`map.los()`（技能遮擋、NPC 感知 `com_sense._canSee`）、`com_ability` 的 cone 格子跟施法範圍格（`isBlocked` 的格子不能選）
+- 打不到自己的技能（`tag:"atk"` 而且不是 AREA）選取時不畫自己那格，點那格照樣算在範圍內（`_showRange()`）
 - 施法範圍格：SUMMON/AREA 只排除地圖外、不看遮擋/LOS（可以隔牆放、中心可以指在爐子上），SUMMON 另外要 `_zoneCells()` 至少一格可生成才算範圍內；其他技能排除 `isBlocked` 的格子
 - area-like 技能（SUMMON/AREA/CONE）的中心/方向 = `pt ?? target?.pos`（玩家用游標、AI 用目標），選取中 hover 物件不顯示白框
 - DASH scope（衝刺）：點 Chebyshev ≤range 內的角色，落點 = 目標周圍 8 格中 `map.isStandable()`、`map.los(me,p,{walk:true})` 直線可達且距離 ≤range 的最近格（已貼身就原地），`_use()` 改走 `root.dashAttack(target, landing, ability)`（不經 `root.attack()`）：出發就佔落點格子、舉刀完才直線衝到目標中心前 20px，抵達揮砍命中，接著跟擊退同時滑回落點；技能的 `knock`（格數）在 `_onDamage` 命中（非 MISS/EVA）且目標沒死時，沿「攻擊者→目標」方向真的換格子推開，推不動就不推
@@ -238,6 +239,18 @@ else if(target && this._isInRange(target.pos))
 - 震動：每顆 120ms，強度照大小 `shake` 的 0.5～1 倍；前一下沒震完，只有更強的才蓋過去，不疊加。
 - 聲音：`sfxHit` 寫多個就隨機挑，越大越低沉越響，同時最多 4 聲；檔案由 `scripts/sfx.mjs` 合成，Preloader 照 ability.json 載。
 - 測試 `scripts/test/meteor.mjs`（`SHOT=<資料夾>` 另外拍白天、晚上的慢動作圖）。
+
+### 5.4 火浪 `nova`（燃燒術的外觀，2026-12-31）
+
+`scope` 是 `group`、沒有 `travel` 的技能寫 `nova:{h?, ms?, pillar?, particle?, light?, shake?, sfxIn?, sfxHit?, vol?}`＝一圈立著的火從施法者腳下掃到 `w×h` 的邊緣。**只管外觀**，傷害、附加效果照舊；唯一的差別是扣血時機。程式在 `src/core/nova.js` 的 `Nova`（放一次建一個，播完自己清）＋ `com_action.js` 的 `_attack_Nova()`。
+
+- 順序：`cast`（聚火粒子，`wait` ms）同時身體泛紅、火光變亮、`sfxIn` → 爆開（`fx.particle` 噴在施法者身上、`sfxHit`、震一下、一盞跟著火浪擴大的燈）→ 火浪 `ms` 內掃到邊緣（越外面越慢）→ 餘火自己熄。火浪掃到邊緣就往下走，不等餘火。
+- 火浪：pipeline `Nova`，色階、像素格同火牆，不吃光照。每 8px 一排，各排照火腳的位置排 depth，所以人後面的火被人擋住、人前面的蓋住人。形狀是圓角方形，四個角也掃得到。
+- 燒得到的格子跟施法範圍格同規則（`isBlocked`、看不到的不燒），所以牆上、牆後沒有火。
+- 命中：掃到誰，誰才扣血（`reach()`，大型目標看離施法者最近那格）。沒閃過的在自己佔的格子竄起火柱 `pillar` px（借火牆的 `FireWall`，前後夾住人）、噴 `particle`；落空、閃避只跳文字。
+- 焦痕：`mark`（§5.2 的 `GroundMark`）零散留在空地，中心密、邊緣疏，寬＝一格 × `mark.scale`。
+- 範圍內沒人照樣放、照樣進冷卻；範圍內除了自己都會中，包含村民。
+- 測試 `scripts/test/nova.mjs`（`SHOT=<資料夾>` 另外拍白天、晚上的慢動作圖）。
 
 ## 6. 裝備數值（`public/assets/json/item.json`）
 

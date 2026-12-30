@@ -9,6 +9,7 @@ import {DEBUG} from '../core/debug.js'
 import {DEFAULT_ANIM, weaponAnim} from '../core/pose.js'
 import {playParticle} from '../core/particle.js'
 import Meteors from '../core/meteor.js'
+import Nova from '../core/nova.js'
 import DB from '../data/db.js'
 const _tag = 'action';
 const FRONT = 0.5;   // 近戰攻擊期間 depth 墊高(不到一格)，同一排(y 相同)時攻擊者畫在目標上面
@@ -340,6 +341,49 @@ export class COM_Action extends Com
         const knock = canKnock && !lethal ? this._knock(target, ability.knock) : null;
         if(ability?.fx) {await this._hitFx(ability, target, this._aim(target));}   // stage3: 命中特效，需明確設定 fx 才會顯示
         await knock;
+        return dmg;
+    }
+
+    // 火浪(core/nova.js)：聚氣後從腳下往外掃，掃到誰誰才扣血、竄起火柱(沒打中的不竄)；燒得到的格子同施法範圍格
+    async _attack_Nova(targets, ability)
+    {
+        const {scene} = this, {map} = scene, {w=1, h=1, nova:cfg, mark} = ability;
+        const nova = new Nova(scene, this.root, cfg), me = {x:nova.x, y:nova.y};
+        await Promise.all([this._cast(ability), nova.charge(ability.cast?.wait)]);
+
+        const at = (ox, oy)=>({x:me.x+ox*GM.TILE_W, y:me.y+oy*GM.TILE_H});
+        const open = (ox, oy)=>{
+            const p = at(ox, oy);
+            return (!ox && !oy) || (!map.isBlocked(...map.worldToTile(p.x, p.y)) && (ability.checkBlock===false || map.los(me, p, {roles:ability.roles ?? false})));
+        };
+        const wave = nova.blast(w, h, open);
+        if(ability.fx) {this._hitFx(ability, null, me);}
+        if(mark) {this._scorch(nova, mark, w, h, at, open);}
+        await Promise.all([wave, ...targets.map(async (t)=>{
+            await nova.reach(this._aim(t));
+            if(!t.scene || !t.isAlive) {return;}
+            const tiles = (t.tiles?.() ?? [map.worldToTile(t.pos.x, t.pos.y)]).map(([gx, gy])=>({gx, gy, ...map.tileToWorld(gx, gy)}));
+            const aim = this._aim(t);
+            const dmg = await this._onDamage(t, {...ability, fx:undefined});
+            if(!(dmg.amount<0)) {return;}
+            nova.burn(tiles);
+            playParticle(scene, DB.particle(cfg.particle), {x:aim.x, y:aim.y-8});
+        })]);
+    }
+
+    // 火浪掃過的零散焦痕：中心密、邊緣疏，只留在空地
+    _scorch(nova, mark, w, h, at, open)
+    {
+        const {map} = this.scene, [x0, y0] = [Math.floor(w/2), Math.floor(h/2)];
+        for(let i=0; i<w*h; i++)
+        {
+            const ox = i%w-x0, oy = Math.floor(i/w)-y0, far = Math.max(Math.abs(ox)/(x0 || 1), Math.abs(oy)/(y0 || 1));
+            const p = at(ox, oy);
+            if(Math.random()>0.7-far*0.5 || !open(ox, oy) || !map.isBareGround(...map.worldToTile(p.x, p.y))) {continue;}
+            const size = GM.TILE_W*(mark.scale ?? 1)*Phaser.Math.FloatBetween(0.8, 1.2);
+            const j = ()=>Phaser.Math.Between(-5, 5);
+            nova.reach(p).then(()=>new GroundMark(this.scene, p.x+j(), p.y+j(), {...mark, fadeIn:250, turn:true}, size));
+        }
     }
 
     _spreadDot(target, ability)
@@ -468,6 +512,8 @@ export class COM_Action extends Com
             else {await this._attack_Melee(target, onHit, weaponAnim(root.total));}
             return true;
         }
+
+        if(ability.nova) {await this._attack_Nova(targets, ability); return true;}
 
         await (this._casting = this._cast(ability));   // stage1: 施法動作，只播一次
 

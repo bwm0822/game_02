@@ -2639,8 +2639,8 @@
       "t": "Combustion",
       "r": "mt"
     },
-    "引爆範圍{#wh}方格內目標身上的灼燒狀態，造成 {#fmt} 點{#elm}瞬間大傷害。{#formula}": {
-      "t": "Detonate Burn on targets in a {#wh} area, dealing {#fmt} {#elm} damage at once.{#formula}",
+    "以自己為中心爆發火焰，對{#wh}方格內的所有角色造成 {#fmt} 點{#elm}傷害並燃燒。{#formula}": {
+      "t": "Unleash a burst of flame around yourself, dealing {#fmt} {#elm} damage to everyone in a {#wh} area and burning them.{#formula}",
       "r": "mt"
     }
   },

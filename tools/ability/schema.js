@@ -109,9 +109,13 @@ export const FX = {
              fields: {launch: {label: '施法時火光衝天', type: 'bool'}, particle: {label: '碎石粒子', type: 'particle'},
                       light: {label: '閃光半徑（大小的幾倍）', type: 'num', ph: 0}, shake: {label: '震動（最大那顆）', type: 'num', ph: 0},
                       sfxIn: {label: '落下音效', type: 'text'}, sfxHit: {label: '爆炸音效', type: 'list'}}},
+    nova: {label: '火浪', type: 'obj', blank: () => ({}), des: '一圈立著的火從施法者腳下掃到 w×h 的邊緣，掃到誰誰才扣血、竄起火柱（範圍要是群體）',
+           fields: {h: {label: '火浪高 px', type: 'num', ph: 46}, ms: {label: '掃完要幾 ms', type: 'int', ph: 520}, pillar: {label: '火柱高 px', type: 'num', ph: 84},
+                    particle: {label: '火柱粒子', type: 'particle'}, light: {label: '火光半徑 px', type: 'num', ph: 190}, shake: {label: '震動', type: 'num', ph: 0.005},
+                    sfxIn: {label: '聚氣音效', type: 'text'}, sfxHit: {label: '爆開音效', type: 'text'}, vol: {label: '音量', type: 'num', ph: 0.8}}},
     fx: {label: '命中', type: 'obj', fields: {particle: PARTICLE, img: STAGE_ICON}, blank: () => ({}), des: '命中點噴粒子、icon 跳一下'},
-    mark: {label: '痕跡', type: 'obj', blank: () => ({}), des: '法術飛行／從天落下打到空地留下的坑（純視覺）',
-           fields: {img: STAGE_ICON, glow: {label: '餘燼（第 1 回合）', type: 'stageIcon'}, dur: {label: '留幾回合', type: 'int', ph: 5}, scale: {label: '寬＝飛行大小的幾倍', type: 'num', ph: 1}}},
+    mark: {label: '痕跡', type: 'obj', blank: () => ({}), des: '法術飛行／從天落下打到空地留下的坑、火浪掃過的零散焦痕（純視覺）',
+           fields: {img: STAGE_ICON, glow: {label: '餘燼（第 1 回合）', type: 'stageIcon'}, dur: {label: '留幾回合', type: 'int', ph: 5}, scale: {label: '寬＝飛行大小（火浪＝格子）的幾倍', type: 'num', ph: 1}}},
     zoneFx: {label: '區域特效', type: 'list', des: '地面區域的外觀（fx.json）'},
 };
 

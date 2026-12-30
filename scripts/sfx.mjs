@@ -1,4 +1,4 @@
-// 合成音效（anim.json 的 sfx、fx.json 的 zone.sfx、GM.SFX）：node scripts/sfx.mjs [key…] → public/assets/audios/sfx/<key>.wav
+// 合成音效（anim.json 的 sfx、fx.json 的 zone.sfx、GM.SFX、ability.json 的 meteor／nova）：node scripts/sfx.mjs [key…] → public/assets/audios/sfx/<key>.wav
 // 全部是濾過的雜訊＋短粒子聲，亂數種子固定（重跑內容一樣）；要調聲音改下面 SFX 的數字再重跑
 import fs from 'fs';
 
@@ -170,6 +170,21 @@ const SFX = {
     // 隕石砸地：低低一聲悶爆＋碎石落下；兩種隨機放
     'meteor-hit-1': r => impact(r, {f: 78, sec: 0.8, d: 6.5, rocks: 16}),
     'meteor-hit-2': r => impact(r, {f: 62, sec: 0.95, d: 5, rocks: 24}),
+    // 燃燒術聚氣：往上揚的吸氣聲，越來越大聲再突然收掉
+    'nova-in'(r)
+    {
+        const sec = 0.32, n = noise(sec, r), body = band(n, t => 380 + 2300 * (t / sec) ** 2, 1.5);
+        return body.map((v, i) => {const t = i / RATE; return v * (t / sec) ** 1.8 * env(t, sec, 0.01, 0.025);});
+    },
+    // 燃燒術爆開：低低的悶爆，接著火焰「呼」地往外散、越遠越悶
+    nova(r)
+    {
+        const sec = 1.05, n = noise(sec, r), low = band(n, t => 95 + 380 * Math.exp(-t * 14), 0.7);
+        const sweep = band(n, t => 260 + 900 * Math.exp(-Math.abs(t - 0.2) * 5), 0.9), hiss = band(n, 2600, 0.7);
+        const out = low.map((v, i) => {const t = i / RATE, w = Math.min(1, t / 0.18) * Math.exp(-Math.max(0, t - 0.18) * 4.5); return (v * 1.6 * Math.exp(-t * 7) + (sweep[i] * 0.9 + hiss[i] * 0.14) * w) * env(t, sec, 0.003, 0.3);});
+        blip(out, 0, {f: 72, up: -0.5, len: 0.45, v: 0.9});
+        return out;
+    },
 };
 
 function wav(data, peak = 0.6)

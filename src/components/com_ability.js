@@ -191,6 +191,8 @@ export class COM_Ability extends Com
         if(!this._rangeGrid) {this._genRangeGrid(w, h, checkBlock, ability);}
 
         const a = this._rangeGrid;
+        const {start:xs} = this._axisRange(w), {start:ys} = this._axisRange(h);
+        const skipSelf = ability?.tag===GM.ATK && ability.scope!==GM.AREA;     // 打不到自己的技能，自己那格不畫
         const draw = ability && this._isAreaLike(ability) ? Utility.drawBlockDashed : Utility.drawBlock;   // AREA/SUMMON 用虛線無填滿，跟裡面的作用範圍預覽區分
 
         for(let y=0; y<h; y++)
@@ -198,7 +200,7 @@ export class COM_Ability extends Com
             for(let x=0; x<w; x++)
             {
                 let rect = a[y][x];
-                if(!rect.block)
+                if(!rect.block && !(skipSelf && x===-xs && y===-ys))
                 {
                     draw(this._graphics, rect);
                 }

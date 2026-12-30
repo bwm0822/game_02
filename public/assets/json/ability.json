@@ -351,8 +351,31 @@
     "scope": "group",
     "w": 5,
     "h": 5,
-    "cast": {},
-    "fx": {},
+    "cast": {
+      "particle": "fire-charge",
+      "wait": 300
+    },
+    "nova": {
+      "h": 46,
+      "ms": 520,
+      "pillar": 84,
+      "particle": "fire-blast",
+      "light": 190,
+      "shake": 0.005,
+      "sfxIn": "nova-in",
+      "sfxHit": "nova",
+      "vol": 0.8
+    },
+    "fx": {
+      "particle": "fire-blast",
+      "img": ""
+    },
+    "mark": {
+      "img": "fx-scorch",
+      "glow": "fx-scorch-glow",
+      "dur": 5,
+      "scale": 1.3
+    },
     "effects": [
       {
         "type": "dot",
@@ -367,7 +390,7 @@
       }
     ],
     "lab": "燃燒術",
-    "des": "引爆範圍{#wh}方格內目標身上的灼燒狀態，造成 {#fmt} 點{#elm}瞬間大傷害。{#formula}"
+    "des": "以自己為中心爆發火焰，對{#wh}方格內的所有角色造成 {#fmt} 點{#elm}傷害並燃燒。{#formula}"
   },
   "meteorshower": {
     "icon": "ab-meteorshower",

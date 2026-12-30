@@ -63,9 +63,9 @@ export class Preloader extends Scene
             for(const k of new Set(ks)) {this.load.audio(k, `audios/sfx/${k}.wav`);}
         });
 
-        // 隕石的音效(ability.json 的 meteor)
+        // 隕石、火浪的音效(ability.json 的 meteor、nova)
         this.load.once('filecomplete-json-skill', (key, type, abs)=>{
-            const ks = Object.values(abs).flatMap((a)=>[a.meteor?.sfxIn, a.meteor?.sfxHit].flat()).filter(Boolean);
+            const ks = Object.values(abs).flatMap((a)=>[a.meteor?.sfxIn, a.meteor?.sfxHit, a.nova?.sfxIn, a.nova?.sfxHit].flat()).filter(Boolean);
             for(const k of new Set(ks)) {this.load.audio(k, `audios/sfx/${k}.wav`);}
         });
 
