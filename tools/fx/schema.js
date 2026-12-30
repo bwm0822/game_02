@@ -69,13 +69,20 @@ export const ZONE = {
     lit:    {type: 'bool', label: '吃光照', hint: '跟著場景變暗（這裡的預覽沒有光照，看不出來）'},
     fade:   {type: 'num', label: '快結束', hint: '剩最後 1 回合時淡到幾成（0～1）'},
 };
-// 繞著中心轉的雪暴 zone.vortex（src/core/vortex.js）
+// 直立的風雪漩渦 zone.vortex（src/core/vortex.js）
 export const VORTEX = {
-    n:      {type: 'num', label: '漩渦雪量', hint: '穩定時的雪點數，沒填是 110；風痕、雪花照比例'},
-    period: {type: 'num', label: '轉一圈', hint: 'ms，沒填是 2600'},
-    flat:   {type: 'num', label: '壓扁', hint: '上下是左右的幾倍，沒填是 0.85'},
-    h:      {type: 'num', label: '離地高度', hint: 'px，沒填是 44'},
-    gust:   {type: 'num', label: '揚起', hint: '出場、有人受傷時多幾倍的雪，沒填是 0.8'},
+    n:      {type: 'num', label: '漩渦雪量', hint: '雪點數，沒填是 110'},
+    arcs:   {type: 'num', label: '弧線數', hint: '一直有幾條在輪（含淡入淡出的），沒填是 18'},
+    period: {type: 'num', label: '轉一圈', hint: 'ms，沒填是 800'},
+    h:      {type: 'num', label: '柱高', hint: 'px，沒填是 90'},
+    flat:   {type: 'num', label: '壓扁', hint: '圈圈的高是寬的幾成，0.7＝45 度俯視、越小越像從側面看，沒填是 0.7'},
+    fog:    {type: 'num', label: '底部霧量', hint: '霧團數，沒填是 225、0＝沒有霧'},
+};
+// 區域的音效 zone.sfx（ZoneView 放；預覽不放）
+export const ZSFX = {
+    in:   {type: 'text', label: '出場音效', hint: 'audios/sfx/ 的檔名，出場響一聲'},
+    loop: {type: 'text', label: '循環音效', hint: '持續到結束，快結束時照 zone.fade 變小聲'},
+    vol:  {type: 'num', label: '循環音量', hint: '0～1，沒填是 0.35'},
 };
 export const ZLIGHT = {
     r:     {type: 'num', label: '光半徑', hint: 'px，沒填是 120'},

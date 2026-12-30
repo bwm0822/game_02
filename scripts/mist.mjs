@@ -1,4 +1,4 @@
-// 程式產生的霧、雪圖(textures/fx/)：fx-frost-ground＝暴風雪的地面霜、fx-snow-bits＝漩渦的 雪點／風痕／雪花(64×32 三格，照 fx-snow-bits_sheet.json)、
+// 程式產生的霧、雪圖(textures/fx/)：fx-vortex-bits＝漩渦的 小雪點／大雪點／雪煙／雪煙(48×48 四格，照 fx-vortex-bits_sheet.json)、
 // fx-mist＝白色霧團(粒子用，顏色靠 tint)、fx-poison-ground＝毒霧的地面底色
 // 重跑結果一樣(固定種子)：node scripts/mist.mjs，之後跑 node scripts/textures.js
 import sharp from 'sharp'
@@ -16,13 +16,13 @@ function noise(x, y)
 }
 const fbm = (x, y)=>(noise(x,y)*4 + noise(x*2,y*2)*2 + noise(x*4,y*4))/7;
 
-// alpha(x, y)＝像素中心的不透明度 0～1
-async function draw(name, S, [r,g,b], alpha)
+// alpha(x, y)＝像素中心的不透明度 0～1；顏色也可以是 (x, y)=>[r,g,b]
+async function draw(name, S, rgb, alpha)
 {
     const buf = Buffer.alloc(S*S*4);
     for(let y=0; y<S; y++)
     {
-        for(let x=0; x<S; x++) {buf.set([r, g, b, Math.round(clamp(alpha(x+0.5, y+0.5))*255)], (y*S+x)*4);}
+        for(let x=0; x<S; x++) {buf.set([...(typeof rgb==='function' ? rgb(x+0.5, y+0.5) : rgb), Math.round(clamp(alpha(x+0.5, y+0.5))*255)], (y*S+x)*4);}
     }
     await sharp(buf, {raw:{width:S, height:S, channels:4}}).png().toFile(`${OUT}${name}.png`);
     console.log(`${name}.png ${S}x${S}`);
@@ -39,39 +39,26 @@ await draw('fx-mist', 64, [255,255,255], (x, y)=>{
 const side = (v)=>smooth(clamp((24 - Math.abs(v-24))/16));
 await draw('fx-poison-ground', 48, [104,168,44], (x, y)=>side(x)*side(y));
 
-// 霜：同一套互補邊緣，裡面撒冰晶紋(雜訊等高線附近亮)
-await draw('fx-frost-ground', 48, [214,238,252], (x, y)=>{
-    const v = fbm(x/7+40, y/7+40), vein = clamp(1 - Math.abs(v-0.5)/0.05);
-    return side(x)*side(y)*(0.62 + 0.38*vein);
-});
-
-// 漩渦的三格：雪點(中心)、半徑 60 的弧(頭在右、尾巴淡掉，弧頂在格子中心)、六角雪花
+// 漩渦的四格：小雪點 2px、大雪點 3px 十字、兩團雪煙(2px 一格、濃淡分 4 階，跟像素弧線搭)
 {
-    const W = 64, H = 32, R = 60, buf = Buffer.alloc(W*3*H*4);
-    const seg = (px, py, ax, ay, bx, by)=>{
-        const t = clamp(((px-ax)*(bx-ax)+(py-ay)*(by-ay))/((bx-ax)**2+(by-ay)**2));
-        return Math.hypot(px-ax-t*(bx-ax), py-ay-t*(by-ay));
+    const S = 48, N = 4, buf = Buffer.alloc(S*N*S*4);
+    const smoke = (o)=>(x, y)=>{
+        const [bx, by] = [Math.floor(x/2)*2+1, Math.floor(y/2)*2+1];
+        const d = Math.hypot(bx/23, by/15) + 0.7*(fbm(bx/9+o, by/9+o) - 0.5);
+        return Math.round(smooth(clamp((1-d)*1.5))*4)/4*0.8;
     };
-    const arms = Array.from({length:6}, (_, i)=>i*Math.PI/3 + Math.PI/6).flatMap(a=>{
-        const at = (r, b=a)=>[Math.cos(b)*r, Math.sin(b)*r], [mx, my] = at(4);
-        return [[0, 0, ...at(7)], ...[-0.9, 0.9].map(d=>[mx, my, mx+Math.cos(a+d)*2.6, my+Math.sin(a+d)*2.6])];
-    });
     const cells = [
-        [(x, y)=>smooth(clamp((3.2 - Math.hypot(x, y))/2)), [255,255,255]],
-        [(x, y)=>{
-            const a = Math.atan2(x, R-y), k = clamp((a + 0.5)/1);      // k：尾 0 → 頭 1
-            if(Math.abs(a) > 0.5) {return 0;}
-            const w = 0.4 + 1.5*k;
-            return smooth(clamp((w - Math.abs(Math.hypot(x, R-y)-R))/1 + 0.3))*k*clamp((1-k)*8);
-        }, [236,247,255]],
-        [(x, y)=>clamp(1.2 - Math.min(...arms.map(s=>seg(x, y, ...s)))), [225,244,255]],
+        [(x, y)=>Math.abs(x)<1 && Math.abs(y)<1 ? 1 : 0, [255,255,255]],
+        [(x, y)=>{const [a, b] = [Math.abs(Math.floor(x)), Math.abs(Math.floor(y))]; return a+b===0 ? 1 : a+b===1 ? 0.75 : 0;}, [240,250,255]],
+        [smoke(80), [222,234,248]],
+        [smoke(120), [222,234,248]],
     ];
     cells.forEach(([f, rgb], n)=>{
-        for(let y=0; y<H; y++)
+        for(let y=0; y<S; y++)
         {
-            for(let x=0; x<W; x++) {buf.set([...rgb, Math.round(clamp(f(x+0.5-W/2, y+0.5-H/2))*255)], (y*W*3+n*W+x)*4);}
+            for(let x=0; x<S; x++) {buf.set([...rgb, Math.round(clamp(f(x+0.5-S/2, y+0.5-S/2))*255)], (y*S*N+n*S+x)*4);}
         }
     });
-    await sharp(buf, {raw:{width:W*3, height:H, channels:4}}).png().toFile(`${OUT}fx-snow-bits.png`);
-    console.log('fx-snow-bits.png');
+    await sharp(buf, {raw:{width:S*N, height:S, channels:4}}).png().toFile(`${OUT}fx-vortex-bits.png`);
+    console.log('fx-vortex-bits.png');
 }

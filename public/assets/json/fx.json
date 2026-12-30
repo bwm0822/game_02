@@ -244,33 +244,8 @@
     }
   },
   "blizzard": {
-    "img": "fx-frost-ground",
     "tickParticle": "ice-burst",
-    "cell": {
-      "size": 48,
-      "alpha": 0.7
-    },
-    "spawn": {
-      "scale": {
-        "from": 0.3,
-        "to": 1
-      },
-      "alpha": {
-        "from": 0,
-        "to": 1
-      },
-      "duration": 250,
-      "ease": "Sine.Out",
-      "stagger": 90,
-      "from": "center"
-    },
-    "end": {
-      "alpha": 0,
-      "duration": 900,
-      "ease": "Quad.In"
-    },
     "zone": {
-      "ground": true,
       "lit": true,
       "fade": 0.5,
       "light": {
@@ -279,12 +254,19 @@
         "i": 0.35
       },
       "vortex": {
-        "img": "fx-snow-bits",
+        "img": "fx-vortex-bits",
         "n": 110,
-        "period": 2600,
-        "flat": 0.85,
-        "h": 44,
-        "gust": 0.8
+        "arcs": 18,
+        "period": 800,
+        "h": 90,
+        "flat": 0.7,
+        "fogImg": "fx-mist",
+        "fog": 225
+      },
+      "sfx": {
+        "in": "gale-in",
+        "loop": "gale",
+        "vol": 0.35
       }
     }
   },

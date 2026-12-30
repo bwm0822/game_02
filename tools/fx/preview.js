@@ -79,7 +79,7 @@ async function buildRole()
 // 圖（不是 emoji）切成一張貼圖給 Pic 用
 const imgKey = (img) => imgTexture(st.scene, img, st.imgs, 'fximg');
 
-// 整張 spritesheet（漩渦的雪點／風痕／雪花）
+// 整張 spritesheet（漩渦的雪點／雪煙）
 async function sheetKey(key)
 {
     const s = IC.SHEETS[key], id = `sheet:${key}`;
@@ -127,7 +127,7 @@ function zoneOn()
     if (st.zfx) return;
     const {w: cw, h: ch} = st.zone, [tw, th] = [GM.TILE_W, GM.TILE_H];
     const xs = -Math.floor(cw / 2), ys = -Math.floor(ch / 2);
-    const cells = zoneCells(cw, ch, st.zone.round).map(([x, y]) => ({gx: x, gy: y, x: W / 2 + x * tw, y: H / 2 + y * th}));
+    const cells = zoneCells(cw, ch).map(([x, y]) => ({gx: x, gy: y, x: W / 2 + x * tw, y: H / 2 + y * th}));
     // near：施法者當作站在區域左邊兩格
     const src = {x: W / 2 + (xs - 2) * tw, y: H / 2};
     const {stagger = 0, from = 'center'} = st.fx.spawn ?? {};
@@ -295,7 +295,7 @@ export function previewEl(id, fx, ext, zone = null)
         resizeRight(st.el, panelWidth(W, ZOOM), w => {st.pw = w; fit();});
     }
     requestAnimationFrame(fit);
-    st.el.querySelector('.zinfo').textContent = zone ? `區域 ${zone.w}×${zone.h}${zone.round ? ' 圓形' : ''}（照 ${zone.by} 的 zoneW×zoneH）` : '';
+    st.el.querySelector('.zinfo').textContent = zone ? `區域 ${zone.w}×${zone.h}（照 ${zone.by} 的 zoneW×zoneH）` : '';
     const key = JSON.stringify([id, fx, zone, fx && [ext.particles?.[fx.particle], ext.particles?.[fx.tickParticle], ext.particles?.[fx.zone?.particle]]]);
     if (key !== st.key)
     {
@@ -304,11 +304,11 @@ export function previewEl(id, fx, ext, zone = null)
             if (st.roleKey !== P.role) await buildRole();
             const img = fx?.img && await imgKey(fx.img);
             const [particle, tickParticle, zoneBurst] = fx ? await Promise.all([fx.particle, fx.tickParticle, fx.zone?.particle].map(particleDef)) : [];
-            const vortex = fx?.zone?.vortex, vimg = vortex && await sheetKey(vortex.img);
+            const vortex = fx?.zone?.vortex, vimg = vortex && await sheetKey(vortex.img), fogImg = vortex?.fogImg && await imgKey(vortex.fogImg);
             if (key !== st.key) return;
             st.pdefs = {particle, tickParticle, burst: zoneBurst};
             st.fx = fx && {...structuredClone(fx), img};
-            if (vortex) {if (vimg) st.fx.zone.vortex.img = vimg; else delete st.fx.zone.vortex;}
+            if (vortex) {if (vimg) Object.assign(st.fx.zone.vortex, {img: vimg, fogImg}); else delete st.fx.zone.vortex;}
             st.zone = zone;
             replay();
         });

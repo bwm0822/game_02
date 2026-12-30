@@ -32,7 +32,6 @@ export default class HazardZone extends GameObject
         this.bb.hei = this._h*GM.TILE_H;
         this.bb.zoneW = this._w;            // 給 ZoneView._addShape() 畫每一格用
         this.bb.zoneH = this._h;
-        this.bb.zoneRound = !!ability.zoneRound;
         const fx = DB.fx(ability.zoneFx);   // 每格的外觀/動畫(fx.json，技能用 zoneFx 指 id)
         this.bb.zoneImg = fx?.img;
         this.bb.zoneAnim = fx;

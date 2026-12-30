@@ -466,7 +466,7 @@ export class COM_Ability extends Com
         const {x:cx, y:cy} = this._snapToGrid(pos);
         let {w:cw, h:ch} = this._resolveSize(this._ability);
         if(Math.abs(cx-this.x) > Math.abs(cy-this.y)) {[cw,ch] = [ch,cw];}
-        return zoneCells(cw, ch, this._ability.zoneRound)
+        return zoneCells(cw, ch)
             .map(([x,y])=>({x:cx+x*GM.TILE_W, y:cy+y*GM.TILE_H}))
             .filter(p=>map.canPlaceZoneCell(p, this._ability.zoneBlock));
     }

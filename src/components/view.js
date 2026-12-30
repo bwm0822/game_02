@@ -6,6 +6,7 @@ import {uPic,uBbc,uImage} from '../ui/uicomponents.js'
 import Utility from '../core/utility.js'
 import FxCell, {zoneDelays} from '../core/fxcell.js'
 import ZoneFx from '../core/zonefx.js'
+import AudioManager from '../manager/audio.js'
 import {zoneCells} from '../data/zonecells.js'
 import {playParticle} from '../core/particle.js'
 import {setSpot, setFlicker} from '../core/spotlight.js'
@@ -1152,7 +1153,6 @@ export class ZoneView extends View
         super(scene);
         this.zoneW = 1;   // 橫向總格數
         this.zoneH = 1;   // 縱向總格數
-        this.zoneRound = false;   // 圓形(data/zonecells.js)
         this.zoneImg = null;   // 每格要顯示的 icon(emoji)
         this.zoneAnim = null;  // fx.json 的一筆 {img, cell, spawn, idle, tick, end}，spawn/idle/tick/end 是 Phaser tween 設定
         this.zoneSrc = null;   // 施法者位置(world)，spawn.from='near' 用
@@ -1170,7 +1170,7 @@ export class ZoneView extends View
         const [w,h] = [GM.TILE_W, GM.TILE_H];
         const map = this.scene.map;
         const cen = this.anchor;
-        for(const [x, y] of zoneCells(cw, ch, this.zoneRound))
+        for(const [x, y] of zoneCells(cw, ch))
         {
             const px = cen.x+x*w, py = cen.y+y*h;
             if(!map.canPlaceZoneCell({x:px,y:py}, this.isBlock)) {continue;}
@@ -1189,6 +1189,8 @@ export class ZoneView extends View
     {
         super._remove();
         this._fx.destroy();
+        this._sfxIn?.stop();
+        this._sfxLoop?.stop();
     }
 
     _spawnDelays(stagger, from)
@@ -1231,7 +1233,24 @@ export class ZoneView extends View
     _playSpawn()
     {
         const {stagger=0, from='center'} = this.zoneAnim?.spawn ?? {};
+        this._startSfx();
         return this._fx.spawn(this._spawnDelays(stagger, from));
+    }
+
+    // zone.sfx：出場響一聲、低聲循環慢慢接上
+    _startSfx()
+    {
+        const s = this.zoneAnim?.zone?.sfx;
+        if(!s || !this._cells.length) {return;}
+        if(s.in) {this._sfxIn = AudioManager.startSfx(s.in, this.scene);}
+        if(s.loop) {this._sfxLoop = AudioManager.startLoop(s.loop, this.scene); this._sfxLoop?.to(s.vol ?? 0.35, 1000);}
+    }
+
+    _playFade()
+    {
+        const {fade, sfx} = this.zoneAnim?.zone ?? {};
+        if(fade!==undefined) {this._sfxLoop?.to((sfx.vol ?? 0.35)*fade, 600);}
+        this._fx.fade();
     }
 
     // tickParticle：那一格噴一次
@@ -1249,6 +1268,7 @@ export class ZoneView extends View
             this.weight = 0;
             this.isBlock = false;
         }
+        this._sfxLoop?.stop(600);
         return this._fx.end();
     }
 
@@ -1257,7 +1277,7 @@ export class ZoneView extends View
         super.bind(root, config);
         root.playSpawn = this._playSpawn.bind(this);
         root.playTick = this._playTick.bind(this);
-        root.playFade = ()=>this._fx.fade();
+        root.playFade = this._playFade.bind(this);
         root.playEnd = this._playEnd.bind(this);
         root.hasCell = this._hasCell.bind(this);
     }

@@ -1,4 +1,4 @@
-// 合成動畫音效（anim.json 的 sfx）：node scripts/sfx.mjs [key…] → public/assets/audios/sfx/<key>.wav
+// 合成音效（anim.json 的 sfx、fx.json 的 zone.sfx、GM.SFX）：node scripts/sfx.mjs [key…] → public/assets/audios/sfx/<key>.wav
 // 全部是濾過的雜訊＋短粒子聲，亂數種子固定（重跑內容一樣）；要調聲音改下面 SFX 的數字再重跑
 import fs from 'fs';
 
@@ -111,6 +111,23 @@ const SFX = {
     {
         const sec = 0.45, out = band(noise(sec, r), 3000, 1).map((v, i) => v * 0.05 * env(i / RATE, sec, 0.05, 0.15));
         for (let t = 0, gap = 0.038; t < sec - 0.04; t += gap, gap = Math.max(0.018, gap * 0.94)) blip(out, t, {f: 1900 + r() * 500, len: 0.012, v: 0.5 + r() * 0.15});
+        return out;
+    },
+    // 暴風雪出場：一陣呼嘯，頻率衝上去再掉下來
+    'gale-in'(r)
+    {
+        const sec = 1.3, n = noise(sec, r), up = t => Math.sin(Math.PI * Math.min(1, t / sec) ** 0.7);
+        const body = band(n, t => 260 + 620 * up(t), 1.4), howl = band(n, t => 500 + 900 * up(t), 9), hiss = band(n, 3600, 0.7);
+        return body.map((v, i) => {const t = i / RATE; return (v + howl[i] * 1.6 + hiss[i] * 0.12) * env(t, sec, 0.25, 0.7);});
+    },
+    // 暴風雪的低聲循環：起伏的週期整除長度＋頭尾交疊，接起來聽不出縫
+    gale(r)
+    {
+        const sec = 5, lap = 0.6, w = (t, k, p) => Math.sin(2 * Math.PI * k * t / sec + p);
+        const n = noise(sec + lap, r), body = band(n, t => 330 + 90 * w(t, 1, 0) + 50 * w(t, 3, 1), 1), howl = band(n, t => 640 + 160 * w(t, 2, 2), 8);
+        const all = body.map((v, i) => {const t = i / RATE; return (v + howl[i] * (0.7 + 0.5 * w(t, 1, 3))) * (0.85 + 0.15 * w(t, 2, 0));});
+        const len = Math.round(sec * RATE), m = Math.round(lap * RATE), out = all.slice(0, len);
+        for (let i = 0; i < m; i++) {const k = i / m; out[i] = all[i] * Math.sqrt(k) + all[len + i] * Math.sqrt(1 - k);}
         return out;
     },
 };

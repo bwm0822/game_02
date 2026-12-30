@@ -551,14 +551,13 @@
     "range": 5,
     "cd": 6,
     "lab": "暴風雪",
-    "des": "召喚直徑 {#zoneW} 格的圓形暴風雪，持續 3 回合，每回合造成 {#fmt} 點{#elm}傷害，有 10% 機率凍結 1 回合。{#formula}",
+    "des": "召喚 {#wh} 方格暴風雪，持續 3 回合，每回合造成 {#fmt} 點{#elm}傷害，有 10% 機率凍結 1 回合。{#formula}",
     "cast": {
       "particle": "ice-charge"
     },
     "zoneW": 5,
     "zoneH": 5,
     "zoneDur": 3,
-    "zoneRound": true,
     "outdoor": true,
     "zoneFx": "blizzard",
     "effects": [

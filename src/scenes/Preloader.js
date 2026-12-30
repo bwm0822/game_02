@@ -57,6 +57,12 @@ export class Preloader extends Scene
             }
         });
 
+        // 區域特效的音效(fx.json 的 zone.sfx)
+        this.load.once('filecomplete-json-fx', (key, type, fxs)=>{
+            const ks = Object.values(fxs).flatMap((f)=>[f.zone?.sfx?.in, f.zone?.sfx?.loop]).filter(Boolean);
+            for(const k of new Set(ks)) {this.load.audio(k, `audios/sfx/${k}.wav`);}
+        });
+
         // this.load.plugin('rexbbcodetextplugin', 'https://raw.githubusercontent.com/rexrainbow/phaser3-rex-notes/master/dist/rexbbcodetextplugin.min.js', true);
         // this.load.plugin('rextexteditplugin', 'https://raw.githubusercontent.com/rexrainbow/phaser3-rex-notes/master/dist/rextexteditplugin.min.js', true);
 

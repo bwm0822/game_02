@@ -1,4 +1,4 @@
-// 區域特效的整片設定 fx.zone（src/core/zonefx.js）：毒霧分排深度、牆壁格不冒、由內往外、最後一回合變淡、結束清乾淨；火牆照舊；暴風雪：圓形 21 格、漩渦(core/vortex.js)、室內禁用
+// 區域特效的整片設定 fx.zone（src/core/zonefx.js）：毒霧分排深度、牆壁格不冒、由內往外、最後一回合變淡、結束清乾淨；火牆照舊；暴風雪：5×5、直立漩渦(core/vortex.js)、底部白霧、風聲、室內禁用
 import {run} from './harness.mjs'
 
 run('zonefx', async t => {
@@ -92,36 +92,60 @@ run('zonefx', async t => {
             g._remove();
         }
 
-        // 暴風雪：圓形、漩渦
+        // 暴風雪：5×5、直立漩渦、風聲
+        const {default: AudioManager} = await import('/src/manager/audio.js');
+        const loops = () => Object.keys(AudioManager._loops).join(), lv = () => AudioManager._loops.gale?.s.volume / AudioManager.sfxVolume;
+        p.updatePos({x: c.x - 5 * GM.TILE_W, y: c.y});
         const b = make('blizzard'), bx = Object.values(b.coms).map(x => x._fx).find(Boolean);
-        out.round = [bx.cells.length, b.hasCell(2, 2), b.hasCell(2, 1), b.hasCell(-2, 0)];
-        await b.playSpawn();
-        const v = bx.vortex, vc = d.DB.fx('blizzard').zone;
-        const shown = () => v.ps.filter(k => k.on && k.im.visible);
-        await until(() => v.st.gust < 0.01);
-        const base = Math.round(vc.vortex.n * 1.32), near = () => Math.abs(v.ps.filter(k => k.on).length - base) <= 3;
-        out.calm = [v.st.grow === 1, await until(near), v.ps.length > base];
-        out.vrows = v.rows.map(k => k.depth - c.y).join();
-        out.inRow = shown().every(k => k.im.parentContainer === v.rows[k.row]);
-        out.vlit = v.ps.every(k => k.im.pipeline.name === 'Light2D');
-        out.span = shown().every(k => Math.abs(k.im.x - c.x) <= 81 && k.im.y <= c.y + 81 && k.im.y >= c.y - 81 - 44);
-        const one = shown().find(k => k.t < k.life / 2), a0 = one.a;
+        out.square = [bx.cells.length, b.hasCell(2, 2), b.hasCell(-2, -2)];
+        const bs = b.playSpawn(), v = bx.vortex, vc = d.DB.fx('blizzard').zone;
+        const shown = () => v.ps.filter(k => k.on && k.im.visible && k.im.alpha > 0.02);
+        out.thin = v._wide() < 0.2;
+        await bs;
+        out.opened = v.st.open === 1;
+        out.bare = bx.cells.every(k => !k.fx) && !v.ring;
+        await sleep(300);
+        out.vrows = v.rows.map(k => [k.box.depth - c.y, k.g.depth - k.box.depth]).join('|');
+        out.inRow = shown().every(k => k.im.parentContainer === v.rows[k.row].box);
+        out.glit = [v.ps.every(k => k.im.pipeline.name === 'Light2D'), v.rows.some(k => k.g.pipeline?.name === 'Light2D')];
+        const R = vc.vortex, rx = 80 * 1.2, ry = 80;
+        out.span = shown().every(k => Math.abs(k.im.x - c.x) <= rx && k.im.y <= c.y + ry + 16 && k.im.y >= c.y - ry - R.h * 1.4);
+        out.tall = Math.min(...shown().map(k => k.im.y)) < c.y - R.h;
+        const ring = [0, Math.PI / 2].map(a => v._at({r: 1, oy: 0}, a, 0));
+        out.flat = Math.round((ring[1].y - c.y) / (ring[0].x - c.x) * 100) / 100 === R.flat;
+        // 繞圈：同一條弧線會跑到圈心的前面跟後面，兩邊的排不一樣
+        out.around = [Math.PI / 2, -Math.PI / 2].map(a => v._at({...v.arcs[0], r: 1, oy: 0}, a, 50).row - v.half).join();
+        out.drawn = v.rows.filter(k => k.g.commandBuffer.length > 0).length;
+        // 底部的霧：毒霧的圖、每排都有、四個角落的格子也有、不超出範圍
+        const fog = v.ps.filter(k => k.kind === 'fog' && k.on);
+        const inCell = (x, y) => fog.some(k => Math.abs(k.im.x - c.x - x * 32) <= 16 && Math.abs(k.im.y - 2 - c.y - y * 32) <= 16);
+        out.fog = [fog.length === R.fog, new Set(fog.map(k => k.row)).size, fog.every(k => k.im.texture.key === d.DB.particle('poison-mist').img && k.im.alpha <= 0.4)];
+        out.corner = [[-2, -2], [2, -2], [-2, 2], [2, 2]].every(([x, y]) => inCell(x, y));
+        out.fogIn = fog.every(k => Math.abs(k.im.x - c.x) <= 80 && Math.abs(k.im.y - 2 - c.y) <= 80);
+        const f0 = fog.map(k => [k, k.a, k.t]);
+        const sp = v.arcs.filter(k => k.on).map(k => [k, k.a, k.t]);
         await sleep(60);
-        out.turn = one.a > a0;
-        b._updateTime();                    // 範圍裡沒人：不揚
-        await sleep(200);
-        out.quiet = v.st.gust;
-        p.updatePos(c);
-        const hp = p.takeDamage;
-        p.takeDamage = () => {};
+        out.turn = sp.filter(([k, a, t]) => k.t > t).every(([k, a]) => k.a > a);
+        out.fogTurn = f0.filter(([k, a, t]) => k.t > t).every(([k, a]) => k.a > a && k.w < 0.5);
+        const w0 = v._wide();
+        b.playTick(0, 0);
+        await sleep(100);
+        out.steady = v._wide() === w0;
+        out.loop = [loops(), await until(() => Math.abs(lv() - vc.sfx.vol) < 0.01)];
+        const b2 = make('blizzard');            // 第二個：聲音不疊
+        b2.playSpawn();
+        await sleep(300);
+        out.loop2 = [loops(), Math.abs(lv() - vc.sfx.vol) < 0.01, AudioManager._loops.gale.hs.size];
+        b2._remove();
+        out.loop3 = [loops(), AudioManager._loops.gale.hs.size];
         b._updateTime();
-        p.takeDamage = hp;
-        out.gust = await until(() => v.st.gust > 0.9);
-        out.more = v.ps.filter(k => k.on).length > base + 20;
-        out.weak = await until(() => Math.abs(v.st.weak - vc.fade) < 0.001 && v.st.gust < 0.01);
         b._updateTime();
+        out.weak = await until(() => Math.abs(v.st.weak - vc.fade) < 0.001 && Math.abs(v.ps.filter(k => k.on).length - v.ps.length * vc.fade) <= 4);
+        out.soft = await until(() => Math.abs(lv() - vc.sfx.vol * vc.fade) < 0.01);
+        b._updateTime();
+        out.flung = await until(() => v.st.out > 0.3 && v._wide() > 1.1);
         out.bgone = await until(() => !b.scene);
-        out.bclean = [v.ps.length, v.rows.length, scene.lights.lights.length - lights0];
+        out.bclean = [v.ps.length, v.arcs.length, v.rows.length, scene.lights.lights.length - lights0, loops()];
 
         // 瞄準預覽的格子跟實際一致；流星雨、暴風雪室外能用
         const ab = p.coms.ability;
@@ -151,22 +175,36 @@ run('zonefx', async t => {
     t.eq('火牆：中心出現時最外側還沒亮', JSON.stringify(r.fireOrder), '[true,false]');
     t.check('火牆：長完全部看得到', r.fireShown);
     for (const [id, v] of Object.entries(r.wallPart)) t.eq(`${id}：牆壁格不冒粒子、其他格都有、照舊在最上層`, JSON.stringify(v), '[false,true,true]');
-    t.eq('暴風雪：直徑 5 的圓＝21 格，去四角', JSON.stringify(r.round), '[21,false,true,true]');
-    t.eq('漩渦：捲開後退到穩定的雪量', JSON.stringify(r.calm), '[true,true,true]');
-    t.eq('漩渦：一排一個 container、深度＝那排中心 +1', r.vrows, '-63,-31,1,33,65');
+    t.eq('暴風雪：5×5＝25 格，四角都有', JSON.stringify(r.square), '[25,true,true]');
+    t.check('漩渦：從細柱開始、撐開到整片', r.thin && r.opened);
+    t.check('地上沒有結霜、沒有圓環', r.bare);
+    t.eq('漩渦：一排一組、深度＝那排中心 +1', r.vrows, '-63,0|-31,0|1,0|33,0|65,0');
     t.check('漩渦：每片都在自己那排', r.inRow);
-    t.check('漩渦：吃光照', r.vlit);
-    t.check('漩渦：不超出範圍（上面多離地高度）', r.span);
-    t.check('漩渦：會轉', r.turn);
-    t.check('沒人受傷不揚', r.quiet < 0.01, String(r.quiet));
-    t.check('有人受傷：揚一下、雪變多', r.gust && r.more);
-    t.check('剩最後 1 回合：變弱', r.weak);
+    t.eq('雪點、雪煙吃光照，弧線自己亮', JSON.stringify(r.glit), '[true,false]');
+    t.check('漩渦：不超出圓柱範圍、高過 vortex.h', r.span && r.tall);
+    t.check('圈圈的高／寬＝vortex.flat', r.flat);
+    t.eq('弧線繞到前後不同排、每排都有畫', JSON.stringify([r.around, r.drawn]), '["2,-2",5]');
+    t.check('一直往同一邊轉', r.turn);
+    t.check('底部的霧：四個角落都有、中心不超出範圍', r.corner && r.fogIn);
+    t.eq('底部的霧：數量、五排都有、毒霧的圖和濃度', JSON.stringify(r.fog), '[true,5,true]');
+    t.check('霧同方向、轉得比弧線慢', r.fogTurn);
+    t.check('有人受傷：漩渦不變', r.steady);
+    t.eq('風聲：循環接上到設定的音量', JSON.stringify(r.loop), '["gale",true]');
+    t.eq('兩個暴風雪只播一份、不變大聲，少一個還在', JSON.stringify([r.loop2, r.loop3]), '[["gale",true,2],["gale",1]]');
+    t.check('剩最後 1 回合：雪變少、風聲變小', r.weak && r.soft);
+    t.check('結束：往外甩散', r.flung);
     t.check('暴風雪到期銷毀', r.bgone);
-    t.eq('漩渦、燈都清掉', JSON.stringify(r.bclean), '[0,0,0]');
-    t.eq('瞄準預覽：暴風雪 21 格、毒霧照舊 25 格', JSON.stringify([r.aim, r.aimMist]), '[21,25]');
+    t.eq('漩渦、燈、風聲都清掉', JSON.stringify(r.bclean), '[0,0,0,0,""]');
+    t.eq('瞄準預覽：暴風雪、毒霧都是 25 格', JSON.stringify([r.aim, r.aimMist]), '[25,25]');
     t.eq('室外都能用', JSON.stringify(r.outdoor), '[true,true,true]');
 
+    await t.eval(async d => {
+        const {default: HazardZone} = await import('/src/items/hazardzone.js');
+        const p = d.GM.player;
+        new HazardZone(p.scene, p.x, p.y).init_runtime({...d.DB.ability('blizzard')}, p).playSpawn();
+    });
     await t.gotoMap('m_04x05/trump-inn-f1');
+    t.eq('換地圖：風聲停掉', await t.eval(async () => Object.keys((await import('/src/manager/audio.js')).default._loops).join()), '');
     const n = await t.eval(async d => {
         const p = d.GM.player, main = d.Ui.get(d.UI.TAG.MAIN), msg = d.Ui.get(d.UI.TAG.MESSAGE);
         const slot = main.$type('abslot').find(s => s.id === 'blizzard'), out = {};
@@ -175,7 +213,7 @@ run('zonefx', async t => {
         const infos = d.Ui.get(d.UI.TAG.INFO), des = [];
         infos.ifAbility(slot);
         infos.getAllChildren().forEach(k => {if (typeof k.text === 'string') des.push(k.text);});
-        out.info = des.some(s => s.includes('只能在室外使用')) && des.some(s => s.includes('直徑'));
+        out.info = des.some(s => s.includes('只能在室外使用')) && des.some(s => s.includes('方格暴風雪'));
         const said = [], push = msg.push;
         msg.push = m => {said.push(m);};
         slot.toggle();
@@ -186,7 +224,7 @@ run('zonefx', async t => {
         return out;
     });
     t.eq('室內：暴風雪、流星雨不能用，毒霧可以', JSON.stringify(n.use), '[false,false,true]');
-    t.check('資訊框：寫只能在室外使用、直徑', n.info);
+    t.check('資訊框：寫只能在室外使用、方格大小', n.info);
     t.eq('室內：圖示變灰', n.gray, 0.5);
     t.eq('室內：點了跳訊息、不進瞄準', JSON.stringify([n.said, n.sta]), JSON.stringify([['室內不能使用'], false]));
     t.eq('室內：直接施放也擋', n.cast, false);

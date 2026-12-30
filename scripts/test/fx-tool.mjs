@@ -186,13 +186,13 @@ run('fx-tool', async t => {
         out.mistFade = Math.round(ems()[0].alpha * 100) / 100 === S.data.poisonmist.zone.fade;
         PV.stop();
         out.mistStop = [st.zfx, st.zfxs.size, ems().filter(Boolean).length];
-        // 暴風雪：圓形 21 格、漩渦
+        // 暴風雪：25 格、直立漩渦
         S.sel = 'blizzard'; fx.render();
         out.snowWarns = fx.validate('blizzard');
-        out.snowForm = ['img', 'n', 'period', 'flat', 'h', 'gust'].filter(k => !q(`[data-k="zone.vortex.${k}"]`));
-        await until(() => usesImage('fx-frost-ground') && st.zfx?.vortex?.ps.some(p => p.im.visible));
+        out.snowForm = ['vortex.img', 'vortex.n', 'vortex.arcs', 'vortex.period', 'vortex.h', 'vortex.flat', 'vortex.fogImg', 'vortex.fog', 'sfx.in', 'sfx.loop', 'sfx.vol'].filter(k => !q(`[data-k="zone.${k}"]`));
+        await until(() => st.zfx?.vortex?.ps.some(p => p.im.visible));
         const vx = st.zfx?.vortex;
-        out.snow = [st.zfx?.cells.length, !!vx && vx.ps.every(p => p.im.frame.width === 64 && p.im.frame.height === 32)];
+        out.snow = [st.zfx?.cells.length, !!vx && vx.ps.every(p => p.im.frame.width === (p.kind === 'fog' ? 64 : 48))];
         PV.stop();
         out.snowStop = vx?.ps.length;
         S.sel = 'stun'; fx.render();
@@ -264,8 +264,8 @@ run('fx-tool', async t => {
     t.check('毒霧預覽：快結束變淡', r.mistFade);
     t.eq('毒霧預覽：停止全清', JSON.stringify(r.mistStop), JSON.stringify([null, 0, 0]));
     t.eq('暴風雪沒有警告', JSON.stringify(r.snowWarns), '[]');
-    t.eq('漩渦表單欄位齊全（列缺的）', JSON.stringify(r.snowForm), '[]');
-    t.eq('暴風雪預覽：圓形 21 格、漩渦用 spritesheet 的格子', JSON.stringify(r.snow), '[21,true]');
+    t.eq('漩渦、音效表單欄位齊全（列缺的）', JSON.stringify(r.snowForm), '[]');
+    t.eq('暴風雪預覽：25 格、雪點用 spritesheet 的格子、霧用毒霧的圖', JSON.stringify(r.snow), '[25,true]');
     t.eq('暴風雪預覽：停止全清', r.snowStop, 0);
     t.eq('換回效果特效：放回角色', JSON.stringify(r.backToRole), JSON.stringify([true, true, false]));
     t.check('自動循環會播', r.auto);

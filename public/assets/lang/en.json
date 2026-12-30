@@ -2689,8 +2689,8 @@
       "t": "Blizzard",
       "r": "mt"
     },
-    "召喚直徑 {#zoneW} 格的圓形暴風雪，持續 3 回合，每回合造成 {#fmt} 點{#elm}傷害，有 10% 機率凍結 1 回合。{#formula}": {
-      "t": "Summon a circular blizzard {#zoneW} tiles across for 3 turns, dealing {#fmt} {#elm} damage each turn with a 10% chance to freeze for 1 turn.{#formula}",
+    "召喚 {#wh} 方格暴風雪，持續 3 回合，每回合造成 {#fmt} 點{#elm}傷害，有 10% 機率凍結 1 回合。{#formula}": {
+      "t": "Summon a {#wh} blizzard for 3 turns, dealing {#fmt} {#elm} damage each turn with a 10% chance to freeze for 1 turn.{#formula}",
       "r": "mt"
     }
   },

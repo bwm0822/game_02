@@ -36,7 +36,7 @@ function validate(id)
 {
     const fx = S.data[id], out = [];
     if (!fx) return out;
-    if (!fx.img) {if (!fx.particle && !fx.tickParticle) out.push('沒有圖 img（也沒有粒子，什麼都看不到）');}
+    if (!fx.img) {if (!fx.particle && !fx.tickParticle && !fx.zone?.vortex) out.push('沒有圖 img（也沒有粒子，什麼都看不到）');}
     else {const e = IC.check(fx.img); if (e) out.push(`img：${e}`);}
     for (const k of Object.keys(SC.PARTICLES))
         if (fx[k] !== undefined && !S.ext.particles[fx[k]]) out.push(`${k} 在 particle.json 沒有：${fx[k]}（到粒子分頁建立）`);
@@ -82,8 +82,12 @@ function validate(id)
         {
             const e = IC.check(z.vortex.img && `${z.vortex.img}:0`);
             if (e) out.push(`zone.vortex.img 要是 spritesheet：${e}`);
+            const m = z.vortex.fogImg && IC.check(z.vortex.fogImg);
+            if (m) out.push(`zone.vortex.fogImg：${m}`);
             for (const k of Object.keys(SC.VORTEX)) if (z.vortex[k] !== undefined && typeof z.vortex[k] !== 'number') out.push(`zone.vortex.${k} 不是數字：${str(z.vortex[k])}`);
         }
+        if (z.sfx !== undefined && !isObj(z.sfx)) out.push('zone.sfx 應該是物件');
+        else if (z.sfx?.vol !== undefined && !(z.sfx.vol >= 0 && z.sfx.vol <= 1)) out.push(`zone.sfx.vol 要在 0～1：${str(z.sfx.vol)}`);
         if (z.light !== undefined && !isObj(z.light)) out.push('zone.light 應該是物件');
         else if (z.light)
         {
@@ -159,13 +163,13 @@ function cellBox(id, fx)
 // 整片設定（zone）；清空的 key 刪掉，light／zone 變空也刪
 function zoneBox(id, fx)
 {
-    const z = isObj(fx.zone) ? fx.zone : {}, l = isObj(z.light) ? z.light : {}, vx = isObj(z.vortex) ? z.vortex : null;
-    const known = (k) => k in SC.ZONE || k === 'particle' || k === 'light' || k === 'vortex';
+    const z = isObj(fx.zone) ? fx.zone : {}, l = isObj(z.light) ? z.light : {}, vx = isObj(z.vortex) ? z.vortex : null, sx = isObj(z.sfx) ? z.sfx : {};
+    const known = (k) => k in SC.ZONE || k === 'particle' || k === 'light' || k === 'vortex' || k === 'sfx';
     const open = S.open.zone ??= true;
     const put = (path, v) => commit(() => {
         const f = S.data[id], t = f.zone ??= {}, o = path.length > 1 ? t[path[0]] ??= {} : t, k = path.at(-1);
         if (v === undefined || v === '' || v === false) delete o[k]; else o[k] = v;
-        if (t.light && !Object.keys(t.light).length) delete t.light;
+        for (const g of ['light', 'sfx']) if (t[g] && !Object.keys(t[g]).length) delete t[g];
         if (!Object.keys(t).length) delete f.zone;
     });
     const row = (path, d, v) => [
@@ -186,10 +190,15 @@ function zoneBox(id, fx)
                 h('span', {class: 'k', title: 'zone.vortex.img'}, '漩渦的圖'),
                 h('span', {class: 'iconField'},
                     h('input', {size: 16, dataset: {k: 'zone.vortex.img'}, value: vx.img ?? '', onchange: e => put(['vortex', 'img'], e.target.value.trim())}),
-                    h('span', {class: 'dim'}, 'spritesheet 的 key，格子順序：雪點、風痕、雪花')),
+                    h('span', {class: 'dim'}, 'spritesheet 的 key，格子順序：小雪點、大雪點、雪煙、雪煙')),
+                h('span', {class: 'k' + (vx.fogImg === undefined ? ' unset' : ''), title: 'zone.vortex.fogImg'}, '霧團的圖'),
+                h('span', {class: 'iconField'},
+                    h('input', {size: 16, dataset: {k: 'zone.vortex.fogImg'}, value: vx.fogImg ?? '', onchange: e => put(['vortex', 'fogImg'], e.target.value.trim())}),
+                    h('span', {class: 'dim'}, '單張圖的 key，沒填＝沒有霧')),
                 Object.entries(SC.VORTEX).map(([k, d]) => row(['vortex', k], d, vx[k])),
             ],
             Object.entries(SC.ZLIGHT).map(([k, d]) => row(['light', k], d, l[k])),
+            Object.entries(SC.ZSFX).map(([k, d]) => row(['sfx', k], d, sx[k])),
             h('span', {class: 'k unset'}, '其他'),
             F.rawArea(z, known, raw => commit(() => {S.data[id].zone ??= {}; replaceRaw(S.data[id].zone, known, raw); if (!Object.keys(S.data[id].zone).length) delete S.data[id].zone;}), 'zone.#raw')));
 }
@@ -349,7 +358,7 @@ function renderForm()
 function zoneSize(id)
 {
     const r = refsOf(id).find(x => x.type === 'zone'), ab = r && S.ext.abilities[r.id];
-    return ab ? {w: ab.zoneW ?? 1, h: ab.zoneH ?? 1, round: !!ab.zoneRound, by: r.id} : null;
+    return ab ? {w: ab.zoneW ?? 1, h: ab.zoneH ?? 1, by: r.id} : null;
 }
 
 // ---------- 總覽表 ----------

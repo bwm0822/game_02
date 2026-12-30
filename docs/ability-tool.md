@@ -34,7 +34,7 @@
     - `travel`：標題列 `type` 下拉（無＝拿掉 travel｜spell｜fall｜ranged｜melee），只列那型讀得到的欄位（`TRAVEL_BY_TYPE`：spell＝icon／大小／圖的角度／拖尾粒子；fall 多 落下角度／高度／隨機縮放 `scale:[min,max]`（填一邊另一邊補 1）；ranged＝拖尾粒子；共用 隨機延遲 `randomDelay`、依序 `parallel`（勾＝寫 `false`，預設同時））；數字空格的灰字是遊戲預設值。換 type 藏起來的欄位在記憶體留著（標「存檔清掉：…」），**存檔時**對改過的技能 `cleanTravel()` 清掉（算一步 undo）。
     - `particle`：可打字＋下拉 particle.json 的 id，不存在標紅（沒 ↗），存在的 ↗ 跳粒子分頁那一筆（[particle-tool.md](particle-tool.md)）；不在這裡新建。
     - `mark`（隕石坑，只有 `travel` 是 spell／fall 的技能會留）：坑 `img`、餘燼 `glow`、留幾回合 `dur`、寬＝飛行大小的幾倍 `scale`，見 [combat-architecture.md §5.2](combat-architecture.md)。
-    - `zoneRound`＝區域改成內切圓（格子中心在橢圓內，5×5 去四角剩 21 格；傷害、瞄準預覽、工具預覽都照 `src/data/zonecells.js` 的 `zoneCells()`，說明用 `{#zoneW}` 寫直徑）；`outdoor`＝只能在室外用（地圖屬性 `indoor` 的圖：圖示變灰、點了跳訊息、資訊框紅字，`com_ability._isIndoorBan()`，NPC 也擋），目前暴風雪、流星雨。
+    - `outdoor`＝只能在室外用（地圖屬性 `indoor` 的圖：圖示變灰、點了跳訊息、資訊框紅字，`com_ability._isIndoorBan()`，NPC 也擋），目前暴風雪、流星雨。
     - `zoneFx` 指 fx.json 的 id（下拉列出 fx.json 全部，沒有就警告），外觀到特效分頁編（[fx-tool.md](fx-tool.md)）。
   - 沒列到的 key 在最下面「其他欄位」原始 JSON。
   - 前置只唯讀顯示，要在畫布拉線改。

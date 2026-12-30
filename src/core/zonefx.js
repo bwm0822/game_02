@@ -15,7 +15,8 @@ import Vortex from './vortex.js'
 //   lit      : true＝格子圖跟粒子吃 Light2D(場景沒開光照就照原色)
 //   particle : 出場時在中心噴一次
 //   light    : {r, color, i, flicker}＝整片一盞燈
-//   vortex   : {img, n, period, flat, h, gust}＝繞著中心轉的雪暴(core/vortex.js)，蓋滿整片、經過牆和樹也照轉；tick 時揚一下
+//   vortex   : {img, n, arcs, period, h, flat, fogImg, fog}＝罩住整片的直立漩渦＋底部白霧(core/vortex.js)，經過牆和樹也照轉
+//   sfx      : {in, loop, vol}＝出場的音效＋持續的循環(ZoneView 放，這裡不管)
 //   fade     : 0～1，fade()(剩最後 1 回合)時整片淡到幾成
 //  defs＝{particle, burst, tick}：particle.json 的一筆，呼叫端查好(這裡不 import DB)
 //--------------------------------------------------
@@ -58,14 +59,14 @@ export default class ZoneFx
         const {particle} = this.defs;
         this._addLight();
         this._burst();
-        const v = this.zone.vortex;
+        const v = this.zone.vortex, grow = [];
         if(v && this.cells.length)
         {
             this.vortex = new Vortex(this.scene, v, {rect:this.rect, tex:v.img, rowH:GM.TILE_H, lit:this.lit});
-            this.vortex.start();
+            grow.push(this.vortex.start());
         }
         const rows = new Map();
-        const grow = this.cells.map((c,i)=>c.fx?.spawn(delays[i]));
+        grow.push(...this.cells.map((c,i)=>c.fx?.spawn(delays[i])));
         if(this.zone.rows && particle)
         {
             grow.push(...this.cells.map((c,i)=>this._after(delays[i]).then(()=>{if(!this.dead && !this.ended) {this._open(rows, c);}})));
@@ -127,7 +128,6 @@ export default class ZoneFx
     tick(c)
     {
         c.fx?.tick();
-        this.vortex?.gust();
         return playParticle(this.scene, this.defs.tick, {x:c.x, y:this.vortex ? c.y-BODY_UP : c.y, depth:this.zone.rows || this.vortex ? c.y+1.5 : undefined});
     }
 
@@ -159,7 +159,7 @@ export default class ZoneFx
         {
             for(const em of this._emitters()) {tweens.killTweensOf(em); wait.push(this._to(em, {alpha:0}, END_MS));}
         }
-        if(this.vortex) {wait.push(this.vortex.end(END_MS));}
+        if(this.vortex) {wait.push(this.vortex.end());}
         if(this.light) {tweens.killTweensOf(this.light); wait.push(this._to(this.light, {intensity:0}, END_MS));}
         return Promise.all(wait);
     }
