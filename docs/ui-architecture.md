@@ -107,9 +107,9 @@ export default class UiInv extends UiFrame {
 
 **對話/任務**：`uidialog.js`（NPC 對話框）、`uimisc.js`（任務/地圖頁籤，委派 `PQuest`/`PMap`）
 
-**系統/設定**：`uimain.js`（底部主控列）、`uisetting.js`（遊戲設定）、`uiselect.js`（新遊戲選角，跟 `uisetting.js` 一樣由 `MainMenu` 自己 new，不在 `createUI()`）、`uichangescene.js`（黑幕轉場）、`uicover.js`（全螢幕遮罩，計數器支援巢狀開關）、`uigameover.js`（結束畫面）、`uimaplegend.js`（小地圖圖例）、`uidebuger.js`（開發主控台）
+**系統/設定**：`uimain.js`（底部 HUD，見 §6）、`uisetting.js`（遊戲設定）、`uiselect.js`（新遊戲選角，跟 `uisetting.js` 一樣由 `MainMenu` 自己 new，不在 `createUI()`）、`uichangescene.js`（黑幕轉場）、`uicover.js`（全螢幕遮罩，計數器支援巢狀開關）、`uigameover.js`（結束畫面）、`uimaplegend.js`（小地圖圖例）、`uidebuger.js`（開發主控台）
 
-**共通彈窗/HUD/游標**：`uiinfo.js`（通用 tooltip）、`uioption.js`（右鍵動作選單）、`uimessage.js`（左下角訊息佇列）、`uitime.js`（右下角時間顯示）
+**共通彈窗/HUD/游標**：`uiinfo.js`（通用 tooltip）、`uioption.js`（右鍵動作選單）、`uimessage.js`（左下角訊息佇列）
 
 **特殊**：`uimark.js`（`UiMark`——不是 `UiFrame` 子類，是遊戲世界座標的移動目的地標記，在 `GameScene` 而非 `UI` scene 中建立，命名容易誤導）
 
@@ -172,8 +172,40 @@ export default class UiAchieve extends UiFrame {
 - `UI.TAG`：每個面板的唯一識別字串（`Ui.on/off/get` 與 `UiFrame` 建構子第三參數用）
 - `UI.INFO`：`UiInfo` 支援的 tooltip 樣式（`SLOT/PROP/BTN/ABILITY.{LR,TB}/ACTIVE.{LR,TB}/NODE`）
 - `UI.BTN`：`uButton` 支援的按鈕樣式（`DEF/ITEM/OPTION/CHECK/FOLD/DROP`）
-- `UI.BG`/`UI.SPACE`：預先定義好的背景樣式與版面間距組合，盡量重用
+- `UI.BG`/`UI.SPACE`：預先定義好的背景樣式與版面間距組合，盡量重用；`UI.BG` 的 `skin` 見 §6
+- `UI.TONE`：文字層級 `title`／`head`／`sub`（見 §6）；`UI.TXT`：文字顏色
 - `UI.SCROLL`/`UI.SLIDER`/`UI.PROGRESS`：對應元件的樣式列舉
 - `GM.UI_LEFT/UI_LEFT_P/UI_RIGHT/UI_CENTER/UI_BOTTOM/UI_TOP/UI_MSG/UI_ALL`：`register()`/`closeAll()` 用的區域 bitmask
 - `GM.CAM_LEFT/CAM_RIGHT/CAM_TOP/CAM_LEFT_TOP/CAM_BOTTOM`：對應 `setCamera()`/`clrCamera()` 的攝影機偏移模式
 - `GM.OVER_DELAY`（100ms）、`GM.PRESS_DELAY`（250ms）：tooltip 顯示延遲、技能長按延遲，由 `Ui.delayCall()` 使用
+
+## 6. 外觀：皮膚、文字層級、HUD、動態
+
+2026-12-30 定案：深色木頭皮革＋黃銅細邊，全部面板共用。
+
+**皮膚**（`src/ui/skin.js`）
+- `SKIN` 表：名字 → 九宮格圖 `{img, b 邊寬, tile?}`；圖在 `textures/ui/skin-*.png`，由 `node scripts/uiskin.mjs` 畫的。要換成別的美術：同檔名蓋掉，邊寬不同就改 `b`（重跑腳本會蓋回程式畫的）。
+- 背景設定寫 `skin:'<名字>'`，`uRect` 就用皮膚；`UI.BG` 的名字大多帶了，面板照舊寫 `bg` 名字即可。圖沒載到退回純色。
+- 有皮膚的底**沒有** `setFillStyle`／`fillColor`，換狀態用 `bg.setSkin('slot-over')`、判斷用 `bg.skin`。道具格的狀態色走 `uiclass.js` 的 `paintSlot()`。
+- 面板根節點的底沒寫＝`UI.BG.PANEL`（木框＋鉚釘）。
+
+**文字層級**（`UI.TONE`，`uBbc` 的 `tone`、ui.json text 的 `tone`）
+
+| tone | 用在 | 樣子 |
+|---|---|---|
+| `title` | 面板標題（`uTop` 自動） | 26px 粗體暖金 |
+| `head` | 小節標題、名字 | 20px 粗體暗金 |
+| 沒寫 | 內文、數值 | 20px 米白 |
+| `sub` | 補充說明 | 16px 灰褐 |
+
+自己寫的 `color`／`fontSize` 優先。粗體是把字包成 `[b]…[/b]`（BBCodeText 的 fontStyle 沒作用），所以 `.text` 會帶標記，要比對文字用 `getPlainText()`。同一段文字裡混用：`goldText`／`headText`／`subText`／`noteText`。
+
+**HUD**（`panels.main`＋`UiMain`）
+- 三區各有自己的底：左 5 個功能鈕、中 血條＋10 格技能（較高；血條佔 1/3，右邊 2/3 預留）、右 3 鈕＋時間 `text#time`。根節點沒有底，左右兩區上方的地圖照樣點得到；三塊底有掛互動，擋住點穿。
+- 時間由 `UiMain.updateTime()` 更新（原本的 `UiTime` 併進來），跟著 HUD 出現／收起。
+- 面板不能壓到 HUD：中區上緣 y=664（x 224～793）、左右區 y=710。`skin.mjs` 會檢查。
+
+**動態**
+- 面板打開 120ms 淡入（底是 `panel` 皮膚、原本關著才播；關閉立刻消失）：`UiFrame._fadeIn()` 逐一改子元件的 alpha，**不能 tween Sizer 自己的 alpha**，rexUI 會把孩子的 alpha 照父層重算。
+- 按鈕滑過換 `btn-over`、按下沉 1px：`sinkButton()`。
+- 進度條 `trail:"yes"`：變少時留一段殘影慢慢跟上、低於 30% 閃爍（`trailBar()`，血條用）。
