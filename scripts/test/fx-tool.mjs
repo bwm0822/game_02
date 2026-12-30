@@ -200,6 +200,22 @@ run('fx-tool', async t => {
         out.backToRole = [!!st.cur, st.root.visible, PV.st.sel.disabled];
         PV.stop();
 
+        // 冰封：表單換成 ice 欄位、沒警告；預覽凍好、被打、解除收掉
+        S.sel = 'frozen'; PV.P.auto = false; fx.render();
+        out.iceWarns = fx.validate('frozen');
+        out.iceForm = [Object.keys(fx.SC.ICE).filter(k => !q(`[data-k="ice.${k}"]`)), !!q('[data-k="cell.size"]')];
+        await until(() => st.fx?.ice && st.cur?.cell?.formed);
+        const ice = st.cur?.cell;
+        out.ice = [!!ice?.formed, ice?.spikes.length > 6, st.view.shape.tintTopLeft !== 0xffffff];
+        PV.hit();
+        out.iceHit = !!ice?.shake;
+        PV.off();
+        out.iceOff = [await until(() => !ice.front.scene), st.view.shape.tintTopLeft === 0xffffff];
+        D.set('frozen', ['ice', 'alpha'], 3); D.set('frozen', ['ice', 'img'], 'fx-frozen');
+        out.iceBad = ['ice.alpha', 'ice.img'].every(k => fx.validate('frozen').some(w => w.includes(k)));
+        D.undo(); D.undo();
+        PV.stop();
+
         // 自動循環
         S.sel = 'poison'; fx.render();
         await until(() => usesImage('fx-poison') && !st.zone);
@@ -268,6 +284,12 @@ run('fx-tool', async t => {
     t.eq('暴風雪預覽：25 格、雪點用 spritesheet 的格子、霧用毒霧的圖', JSON.stringify(r.snow), '[25,true]');
     t.eq('暴風雪預覽：停止全清', r.snowStop, 0);
     t.eq('換回效果特效：放回角色', JSON.stringify(r.backToRole), JSON.stringify([true, true, false]));
+    t.eq('冰封沒有警告', JSON.stringify(r.iceWarns), '[]');
+    t.eq('冰封表單：欄位齊全（列缺的）、沒有格子大小', JSON.stringify(r.iceForm), '[[],false]');
+    t.eq('冰封預覽：凍好、身體染色', JSON.stringify(r.ice), '[true,true,true]');
+    t.check('冰封預覽：被打會抖', r.iceHit);
+    t.eq('冰封預覽：解除收掉、恢復原色', JSON.stringify(r.iceOff), '[true,true]');
+    t.check('冰封：不對的圖、alpha 會警告', r.iceBad);
     t.check('自動循環會播', r.auto);
     await t.page.evaluate(() => {const d = document.getElementById('dlgAsk'); if (d?.open) d.close('cancel');});
     await t.rightResize('__fx', 'fx', 160, 140);

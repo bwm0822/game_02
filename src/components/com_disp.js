@@ -305,6 +305,7 @@ export class COM_Disp extends Com
     // cell.align='bottom'('top'|'center'|'bottom') 決定基準位置，ox/oy 是基準位置上的額外偏移
     // body 是套在角色身體(view.shape)上的 tween，跟著特效開關
     // cell.flash=true 的特效不常駐，只在 _fxTick 時閃一下(見 _fxFlash)
+    // ice：冰封(core/icecage.js)，竄出來的那段丟進 _promises，回合等它凍好才繼續
     // particle：particle.json 的 id，效果期間在 cell 的位置持續噴(不管 flash)，結束時 stop；img 沒寫就只有粒子
     _fxOn(id, {skipSpawn=false}={})
     {
@@ -312,12 +313,17 @@ export class COM_Disp extends Com
         const cur = this._fxMap[id];
         if(cur) {cur.ref++; return;}
         const cfg = DB.fx(id);
-        if(!cfg) {return;}
+        if(!cfg || this.ctx.root.isAlive===false) {return;}
         const flash = cfg.cell?.flash;
         if(flash && !cfg.particle) {return;}
 
         const cell = !flash && cfg.img ? this._fxCell(cfg) : null;
-        if(skipSpawn) {cell?.startIdle();} else {cell?.spawn();}
+        if(skipSpawn) {cell?.startIdle();}
+        else
+        {
+            const p = cell?.spawn();
+            if(cfg.ice) {(this._promises ??= []).push(p);}
+        }
         const body = cfg.body && !flash ? this._bodyTween(cfg.body, cell?.holder) : null;
         const part = this._fxParticle(cfg, cfg.particle);
         this._fxMap[id] = {cell, body, part, ref:1};
@@ -354,7 +360,15 @@ export class COM_Disp extends Com
 
     _fxCell(cfg)
     {
-        return attachCell(this.scene, this.ctx.root, cfg);
+        return attachCell(this.scene, this.ctx.root, cfg, {burst:DB.particle(cfg.ice?.particle)});
+    }
+
+    // 被打時：冰封的冰抖一下，回傳 true＝身體被固定住，不用彈
+    _fxHit()
+    {
+        const ice = Object.values(this._fxMap ?? {}).filter(c=>c.cell?.hit);
+        ice.forEach(c=>c.cell.hit());
+        return ice.length>0;
     }
 
     // tickParticle：每次 tick 噴一次(不等)
@@ -426,6 +440,7 @@ export class COM_Disp extends Com
         root.fxOn = this._fxOn.bind(this);
         root.fxOff = this._fxOff.bind(this);
         root.fxTick = this._fxTick.bind(this);
+        root.fxHit = this._fxHit.bind(this);
 
         // 3.註冊(event)給其他元件或外部呼叫
         if(!mute)

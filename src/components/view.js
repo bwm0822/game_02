@@ -1329,6 +1329,16 @@ export class RoleView extends View
         return {x:2*this._pivot.x - r.x - r.w, y:r.y, w:r.w, h:r.h};
     }
 
+    // 看得到的範圍：rect 扣掉圖片的透明留白(動物、怪物的圖上方常空一大塊)，照 role.json 的 thumb(縮圖框，產生時照內容裁過)，沒有 thumb＝rect
+    get bodyBox()
+    {
+        const r = this._img, t = this.meta?.thumb;
+        if(!t) {return this.rect;}
+        const x = Math.max(r.x, t.x), y = Math.max(r.y, t.y), w = Math.min(r.x+r.w, t.x+t.w) - x, h = Math.min(r.y+r.h, t.y+t.h) - y;
+        if(w<=0 || h<=0) {return this.rect;}
+        return {x:this.rect.x===r.x ? x : 2*this._pivot.x - x - w, y, w, h};
+    }
+
     // 量部位合成的範圍(相對錨點，不含武器、手持道具(連它的 prefab)、手上的工具)：建立跟換裝時量一次，量的時候 shape 暫時回到靜止姿勢、不翻面
     _measure()
     {
@@ -1411,7 +1421,8 @@ export class RoleView extends View
                 sp.y = p.y ?? 0;
                 sp.angle = p.a ?? 0;
                 sp.depth = depth;
-                this._deadTint != null && sp.setTint(this._deadTint);
+                const tint = this._deadTint ?? this._baseTint;
+                tint != null && sp.setTint(tint);
                 (n ?? this._rig ?? this._shape).add(sp);
                 sps.push(sp);
             }
@@ -1663,6 +1674,19 @@ export class RoleView extends View
         return this._isFaceRight() ? -1 : 1;
     }
 
+    // 狀態(結凍)期間身體的底色，null＝原色；受傷閃白之後、期間換裝都回到這個顏色，死亡變灰優先
+    tintBase(c)
+    {
+        this._baseTint = c;
+        this.restoreTint();
+    }
+
+    restoreTint()
+    {
+        const c = this._deadTint ?? this._baseTint;
+        this.sprites.forEach(sp=>c != null ? sp.setTint?.(c) : sp.clearTint?.());
+    }
+
     _tintDead(t)
     {
         const g = Math.round(255 - t*(255-0x88));
@@ -1689,7 +1713,7 @@ export class RoleView extends View
                     {angle, y, duration:100, ease:'quad.in', onUpdate:(tw)=>this._tintDead(tw.progress)},
                     {y:y-3, duration:60, ease:'quad.out', yoyo:true},
                 ],
-                onComplete: ()=>resolve(),
+                onComplete: ()=>{this._tintDead(1); resolve();},      // onUpdate 最後一次不一定到 1(掉幀時甚至停在 0)
             });
         });
     }
@@ -1726,7 +1750,7 @@ export class RoleView extends View
         await this._dying;
         this._dying = null;
         this._deadTint = null;
-        this.sprites.forEach(sp=>sp.clearTint?.());
+        this.restoreTint();
         this._shape.setAngle(0).setPosition(this.pivot.x, this.pivot.y);
         ({weight:this.weight, isBlock:this.isBlock} = this._alive);
         this._addWeight();

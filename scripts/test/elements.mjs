@@ -24,7 +24,7 @@ run('ice-poison', async t=>{
         Math.random=()=>0.08*((seed=(Math.imul(seed,1664525)+1013904223)>>>0)/2**32);
         try
         {
-            const assets = ['fx-icebolt','fx-icewall','fx-chill','fx-frozen','fx-blizzard','fx-poisondart','fx-poisonmist','fx-venomburst','st-frozen'];
+            const assets = ['fx-icebolt','fx-icewall','fx-chill','fx-frozen','fx-blizzard','fx-poisondart','fx-poisonmist','fx-venomburst','st-frozen','fx-ice-spike','fx-ice-bits','fx-ice-ring'];
             out.assets = assets.every(key=>scene.textures.exists(key));
             out.icebolt = await cast('icebolt',a) && effect(a,'chill')?.remaining===3;
             p.addEffs(db.ability('icebolt').effects,'target','hit',{by:a});

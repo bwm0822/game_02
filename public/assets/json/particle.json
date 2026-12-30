@@ -713,6 +713,43 @@
     "frequency": 40,
     "quantity": 2
   },
+  "ice-mist": {
+    "img": "p-soft",
+    "local": true,
+    "y": -3,
+    "emitZone": {
+      "type": "random",
+      "source": {
+        "x": -18,
+        "y": -3,
+        "w": 36,
+        "h": 6
+      }
+    },
+    "speedX": {
+      "min": -10,
+      "max": 10
+    },
+    "speedY": {
+      "min": -12,
+      "max": -4
+    },
+    "lifespan": {
+      "min": 900,
+      "max": 1500
+    },
+    "scale": {
+      "start": 0.3,
+      "end": 0.9
+    },
+    "alpha": {
+      "start": 0.35,
+      "end": 0
+    },
+    "tint": "#dff6ff",
+    "frequency": 110,
+    "quantity": 1
+  },
   "poison-trail": {
     "img": "p-soft",
     "speedY": {

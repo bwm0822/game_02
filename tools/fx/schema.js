@@ -84,13 +84,23 @@ export const ZSFX = {
     loop: {type: 'text', label: '循環音效', hint: '持續到結束，快結束時照 zone.fade 變小聲'},
     vol:  {type: 'num', label: '循環音量', hint: '0～1，沒填是 0.35'},
 };
+// 冰封 ice（src/core/icecage.js）：img／bits 是 spritesheet、ring 單張圖、particle 是 particle.json 的 id
+export const ICE = {
+    img:   {type: 'text', label: '冰柱的圖', hint: 'spritesheet 的 key，前 3 格高的（包人）、後 2 格矮的（兩側），圖不透明、底邊貼齊格子下緣', sheet: true},
+    bits:  {type: 'text', label: '碎冰的圖', hint: 'spritesheet 的 key', sheet: true},
+    ring:  {type: 'text', label: '霜圈的圖', hint: '單張圖的 key'},
+    alpha: {type: 'num', label: '前排多實', hint: '0～1，越小越透，沒填是 0.5（邊緣和亮面固定比較實）'},
+    tint:  {type: 'text', label: '身體顏色', hint: '#rrggbb，沒填是 #6fb4ec'},
+    glint: {type: 'num', label: '反光間隔', hint: 'ms，沒填是 2200、0＝不閃'},
+    particle: {type: 'text', label: '爆發粒子', hint: 'particle.json 的 id，竄出和炸碎時噴'},
+};
 export const ZLIGHT = {
     r:     {type: 'num', label: '光半徑', hint: 'px，沒填是 120'},
     i:     {type: 'num', label: '光強度', hint: '沒填是 1'},
     color: {type: 'text', label: '光顏色', hint: '#rrggbb'},
 };
 
-export const TOP = new Set(['img', 'cell', 'zone', ...Object.keys(PARTICLES), ...STAGES.map(s => s.k)]);
+export const TOP = new Set(['img', 'cell', 'zone', 'ice', ...Object.keys(PARTICLES), ...STAGES.map(s => s.k)]);
 
 export const TABS = [{label: '全部', cols: ['img', '#kind', 'cell.size', 'cell.align', 'cell.flash', '#stages', '#refs']}];
 

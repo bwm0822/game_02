@@ -16,6 +16,13 @@
 - `cell`：`size`（沒填 30）、`scale`（數字或 `[min, max]` 隨機）、`alpha`、`flipX`（`true`／`"random"`）；效果特效另有 `align`（`top`／`center`／`bottom`＝view 上緣／中間／下緣）、`ox`／`oy`、`flash`；區域特效另有 `jitter`（每格隨機偏移 ±px）。
 - `spawn`／`idle`／`tick`／`end`：Phaser tween 設定，套在格子的 holder 上。`idle.randDelay` 是隨機延遲上限；區域的 `spawn.stagger`（逐格間隔 ms）、`spawn.from`（`center` 中心往外／`near` 離施法者近的先／`random`）。
 - `body`：效果特效才有，套在角色身體 `view.shape` 上，只支援 `angle`，以腳底為支點轉（圖示跟著繞），解除時轉回 0。
+- `ice`（選填，效果特效才有，2026-12-30，只有凍結 `frozen` 用＝冰封術、暴風雪）：冰柱前後夾住、整個人包起來，畫法在 `src/core/icecage.js` 的 `IceCage`（`attachCell()` 看到 `ice` 就建它，介面同 `FxCell`）。有 `ice` 就不看 `cell` 的大小跟 spawn／idle／tick／end，`img` 只當工具清單的圖示。
+  - `{img, bits, ring, alpha, tint, glint, particle}`：冰柱 spritesheet（前 3 格高的包人、後 2 格矮的斜在兩側；圖要不透明、底邊貼齊格子下緣）、碎冰 spritesheet、霜圈單張圖、前排疊起來多實（預設 0.5，邊緣和亮面固定比較實，`glass()` 第一次用到時烤一張玻璃版貼圖）、身體染的顏色、幾 ms 閃一次反光、竄出和炸碎時噴的粒子。
+  - 流程：霜圈浮出 0.18 秒 → 停 0.12 秒 → 冰柱由兩側往中間竄出（約 0.2 秒），這段丟進 `root.wait()`，回合等它凍好；控制效果每回合刷新＝閃一次反光；解除＝身體馬上恢復、冰閃白炸碎、碎冰落到腳邊淡掉。讀檔直接是凍好的樣子；還沒凍好就結束（當場打死）＝霜圈淡掉，不炸。
+  - 被打：`COM_Anim._hit()` 先問 `root.fxHit()`，有冰就身體不彈，改成冰抖一下、掉幾片碎冰（冰不會破，回合數照規則走）。
+  - 前排緊接在 `view` 前面、後排和霜圈在 `view` 後面，傷害數字和頭上的圖示都在冰前面。大小照 `RoleView.bodyBox`（`rect` 扣掉圖片透明留白，看 role.json 的 `thumb`），越寬越多根。
+  - 身體顏色走 `RoleView.tintBase(c)`：受傷閃白之後、期間換裝都會回到這個顏色，死亡變灰優先。冰不吃光照，晚上也看得清楚。
+  - 圖是程式畫的頂替圖（`node scripts/ice.mjs`）；換成手繪圖時同檔名、同尺寸蓋掉就好，提示詞在提示詞分頁「冰封冰柱／冰封碎冰／冰封霜圈」，蓋掉後別再跑那支腳本。
 - `zone`（選填，區域特效才有，2026-12-29，目前毒霧 `poisonmist`、暴風雪 `blizzard` 用；沒寫＝照舊）：
   - `rows`：粒子一排一個 emitter、depth＝那排格子中心 y+1，人泡在霧裡；格子輪到出現時才開始冒。沒寫＝spawn 播完才開整片一個 emitter、畫在最上層。兩種都只從有效的格子冒（牆、桌子不冒）。
   - `ground`：格子圖貼地（depth 0.3，同隕石坑），沒寫＝該格 y+1。
@@ -42,6 +49,7 @@
   - 「用到的」列出每個引用，↗ 跳到能力／道具分頁那一筆。
   - 圖（選圖器同道具分頁）、格子（`cell`，依種類只顯示有用的欄位，其他 key 在「其他」JSON）。
   - 區域特效多一個「整片」框＝`zone`（勾選／數字／出場粒子／光），清空就刪 key。
+  - 有 `ice` 的特效：「格子」和各階段換成「冰封」框，預覽按「被打」看冰抖。
   - 每個階段一個框，可「建立」「移除」。內容是半結構化表單：時間參數（時長、曲線（下拉 Phaser ease）、延遲、來回、重複 `-1`＝無限；idle 多隨機延遲、區域的 spawn 多逐格間隔／從哪開始）＋屬性列（`scale`／`scaleX`／`scaleY`／`alpha`／`x`／`y`／`angle`，值可以是數值、相對 `+=`／`-=`、從→到；換屬性名位置不變）；表單沒列到的 key 在「其他（JSON）」。框標題的「JSON」整段切成 JSON 框改。
 - 版面（`.split`／`.form`／`.split > .pv`）跟粒子分頁共用 `tools/common/style.css`：表單在自己那欄折行、不蓋到預覽（見 [particle-tool.md](particle-tool.md)）。
 - 右：預覽（Phaser，`preview.js`，`Phaser.AUTO`＝WebGL，粒子的 tint／ADD 跟遊戲一樣）。左邊框可拖改寬（同粒子分頁：`resizeRight()`，記 `tools.right.fx`，雙擊回 160×140 畫布×2；畫布照 8:7 跟著變大、看到更多，區域特效的自動縮放照新尺寸算）。粒子一起播（上身開、tick 噴、解除停、重播／停止全清），particle.json 存檔後重讀。
@@ -53,7 +61,7 @@
 
 ## 檢查（只警告）
 
-沒有 img／textures.json 沒有那張圖、`cell` 欄位型別、`align`／`flipX` 不認識的值、階段不是物件、時長等不是數字、不認識的曲線、spawn／tick／end 無限重複（end 無限＝特效不會消失）、閃一下還有 idle／body（遊戲不會播）、`body` 有 `angle` 以外的屬性、區域特效有閃一下／body、`zone` 的型別／`fade` 超出 0～1／粒子不存在／光的顏色不是 `#rrggbb`、效果特效寫了 `zone`、同一個 id 同時被當區域跟效果特效。
+沒有 img／textures.json 沒有那張圖、`cell` 欄位型別、`align`／`flipX` 不認識的值、階段不是物件、時長等不是數字、不認識的曲線、spawn／tick／end 無限重複（end 無限＝特效不會消失）、閃一下還有 idle／body（遊戲不會播）、`body` 有 `angle` 以外的屬性、區域特效有閃一下／body、`zone` 的型別／`fade` 超出 0～1／粒子不存在／光的顏色不是 `#rrggbb`、效果特效寫了 `zone`、同一個 id 同時被當區域跟效果特效、`ice` 的圖不是 spritesheet／`alpha` 超出 0～1／顏色不是 `#rrggbb`／粒子不存在。
 
 能力分頁另外檢查技能的 `zoneFx` 有沒有在 fx.json（`zoneW`／`zoneH`／`zoneDur`／`zoneFx` 是能力表單的「區域寬／高／回合／特效」）。
 
@@ -71,3 +79,4 @@ id 就是效果 id 或 `zoneFx`，改名只動 fx.json 的 key，確認框列出
 
 測試：`node scripts/test/fx-tool.mjs`（`window.__fx`，OPFS 假資料夾：原樣往返、引用與缺特效、cell 表單、tween 表單、檢查、改名列引用、預覽（stun 掛在上緣＋body 擺動、解除轉回正、改了重播、閃一下、自動循環、區域 5×1 格、毒霧 zone 表單與分排）、殼裡 ↗ 跳能力分頁）。
 遊戲端的 `zone`：`node scripts/test/zonefx.mjs`（牆壁格不冒、由內往外、分排深度、變淡、結束清乾淨、火牆照舊、暴風雪的漩渦進出場／深度／白霧／風聲／室內禁用）。
+冰封：`node scripts/test/icecage.mjs`（前後層、包過頭頂、回合等凍好、被打、解除清乾淨、竄到一半解除、凍著打死、讀檔、體型）。

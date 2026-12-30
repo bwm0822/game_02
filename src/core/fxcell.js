@@ -1,4 +1,5 @@
 import {Pic} from '../ui/uicomponents.js'
+import IceCage from './icecage.js'
 
 //--------------------------------------------------
 // 類別 : 單格特效動畫
@@ -102,9 +103,11 @@ export function zoneDelays(cells, stagger=0, from='center', dist=null)
     return cells.map(c=>(Math.abs(c.gx)+Math.abs(c.gy))*stagger);
 }
 
-// 持續效果的特效格掛在角色 root 上(COM_Disp 跟特效工具共用)：cell.align='bottom'('top'|'center'|'bottom') 決定基準位置(圖範圍 view.rect 的上緣/中間/下緣，x＝支點 view.pivot＝身體中心，佔多格才不會偏在錨點那格)，ox/oy 是額外偏移；沒有 img 的特效不要呼叫
-export function attachCell(scene, root, cfg)
+// 持續效果的特效格掛在角色 root 上(COM_Disp 跟特效工具共用)：cell.align='bottom'('top'|'center'|'bottom') 決定基準位置(圖範圍 view.rect 的上緣/中間/下緣，x＝支點 view.pivot＝身體中心，佔多格才不會偏在錨點那格)，ox/oy 是額外偏移；沒有 img 的特效不要呼叫；
+// 有 ice＝冰封(IceCage)，defs.burst＝ice.particle 查好的粒子定義
+export function attachCell(scene, root, cfg, defs)
 {
+    if(cfg.ice) {return new IceCage(scene, root, cfg, defs);}
     const {x, y} = cellPos(root, cfg);
     return new FxCell(scene, root, cfg.img, cfg, {x, y, size:30, originY:1});
 }

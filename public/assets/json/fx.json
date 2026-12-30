@@ -192,33 +192,15 @@
   },
   "frozen": {
     "img": "fx-frozen",
-    "cell": {
-      "size": 50,
-      "align": "center",
-      "alpha": 0.8
-    },
-    "spawn": {
-      "scale": {
-        "from": 0,
-        "to": 1
-      },
-      "duration": 250,
-      "ease": "Back.Out"
-    },
-    "tick": {
-      "scale": {
-        "from": 1,
-        "to": 1.3
-      },
-      "duration": 150,
-      "yoyo": true,
-      "ease": "Quad.Out"
-    },
-    "end": {
-      "alpha": 0,
-      "scale": 0.3,
-      "duration": 300,
-      "ease": "Quad.In"
+    "particle": "ice-mist",
+    "ice": {
+      "img": "fx-ice-spike",
+      "bits": "fx-ice-bits",
+      "ring": "fx-ice-ring",
+      "alpha": 0.5,
+      "tint": "#6fb4ec",
+      "glint": 2200,
+      "particle": "ice-burst"
     }
   },
   "icewall": {

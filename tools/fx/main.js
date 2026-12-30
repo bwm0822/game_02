@@ -95,6 +95,23 @@ function validate(id)
             if (z.light.color !== undefined && !/^#[0-9a-f]{6}$/i.test(z.light.color)) out.push(`zone.light.color 要是 #rrggbb：${str(z.light.color)}`);
         }
     }
+    if (fx.ice !== undefined && !isObj(fx.ice)) out.push('ice 應該是物件');
+    else if (fx.ice)
+    {
+        for (const [k, d] of Object.entries(SC.ICE))
+        {
+            const v = fx.ice[k];
+            if (d.type === 'num') {if (v !== undefined && typeof v !== 'number') out.push(`ice.${k} 不是數字：${str(v)}`);}
+            else if (d.sheet || k === 'ring') {const e = IC.check(v && (d.sheet ? `${v}:0` : v)); if (e || !v) out.push(`ice.${k}${d.sheet ? ' 要是 spritesheet' : ''}：${e || '沒有填'}`);}
+        }
+        if (typeof fx.ice.alpha === 'number' && (fx.ice.alpha < 0 || fx.ice.alpha > 1)) out.push(`ice.alpha 要在 0～1：${fx.ice.alpha}`);
+        if (fx.ice.tint !== undefined && !/^#[0-9a-f]{6}$/i.test(fx.ice.tint)) out.push(`ice.tint 要是 #rrggbb：${str(fx.ice.tint)}`);
+        if (fx.ice.particle !== undefined && !S.ext.particles[fx.ice.particle]) out.push(`ice.particle 在 particle.json 沒有：${fx.ice.particle}（到粒子分頁建立）`);
+        if (zone) out.push('區域特效不支援 ice');
+        const dead = ['spawn', 'idle', 'tick', 'end'].filter(k => fx[k]);
+        if (dead.length) out.push(`有 ice，${dead.join('／')} 不會播`);
+        if (cell?.flash) out.push('ice 不支援閃一下');
+    }
     if (cell?.flash && fx.idle) out.push('閃一下的特效不會播 idle');
     if (cell?.flash && fx.body) out.push('閃一下的特效不會套 body');
     if (isObj(fx.body))
@@ -201,6 +218,25 @@ function zoneBox(id, fx)
             Object.entries(SC.ZSFX).map(([k, d]) => row(['sfx', k], d, sx[k])),
             h('span', {class: 'k unset'}, '其他'),
             F.rawArea(z, known, raw => commit(() => {S.data[id].zone ??= {}; replaceRaw(S.data[id].zone, known, raw); if (!Object.keys(S.data[id].zone).length) delete S.data[id].zone;}), 'zone.#raw')));
+}
+
+// 冰封（ice）：有寫才出現
+function iceBox(id, fx)
+{
+    const v = isObj(fx.ice) ? fx.ice : {}, open = S.open.ice ??= true, known = (k) => k in SC.ICE;
+    return h('div', {class: 'box'},
+        F.boxBar('ice', open, true, h('span', {title: 'ice'}, '冰封'), h('span', {class: 'dim'}, '冰柱前後包住角色，大小照角色算；圖只當清單的圖示')),
+        open && h('div', {class: 'fields'},
+            Object.entries(SC.ICE).map(([k, d]) => [
+                h('span', {class: 'k' + (v[k] === undefined ? ' unset' : ''), title: `ice.${k}`}, d.label),
+                h('span', {class: 'iconField'},
+                    k === 'particle' ? h('input', {size: 16, dataset: {k: 'ice.particle', combo: 'dl-particles'}, value: v.particle ?? '', onchange: e => set(id, ['ice', k], e.target.value.trim() || undefined)})
+                                     : fieldInput(d, v[k], x => set(id, ['ice', k], x === '' ? undefined : x), `ice.${k}`),
+                    k === 'particle' && v.particle && h('a', {class: 'go', title: '跳到粒子分頁', onclick: () => SH.gotoTab('particle', [v.particle])}, '↗'),
+                    h('span', {class: 'dim'}, d.hint)),
+            ]),
+            h('span', {class: 'k unset'}, '其他'),
+            F.rawArea(v, known, raw => commit(() => replaceRaw(S.data[id].ice, known, raw)), 'ice.#raw')));
 }
 
 // ---------- 表單：tween ----------
@@ -347,9 +383,9 @@ function renderForm()
                         fx[k] && h('a', {class: 'go', title: '跳到粒子分頁', onclick: () => SH.gotoTab('particle', [fx[k]])}, '↗'),
                         h('span', {class: 'dim'}, d.hint)),
                 ]),
-                cellBox(id, fx),
+                fx.ice !== undefined ? iceBox(id, fx) : cellBox(id, fx),
                 (isZone(id) || fx.zone !== undefined) && zoneBox(id, fx),
-                SC.STAGES.filter(st => SC.forKind(st, isZone(id)) || fx[st.k] !== undefined).map(st => stageBox(id, fx, st)),
+                SC.STAGES.filter(st => (SC.forKind(st, isZone(id)) && !fx.ice) || fx[st.k] !== undefined).map(st => stageBox(id, fx, st)),
                 otherBox(id, fx))),
         previewEl(id, fx, S.ext, zoneSize(id))));
 }

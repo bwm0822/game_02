@@ -106,11 +106,11 @@ export class COM_Anim extends Com
     {
         const shape = this.ctx.root.view?.shape;
         if(!shape) {return;}
-        const sps = this.ctx.root.view.sprites;
+        const view = this.ctx.root.view, sps = view.sprites;
         sps.forEach(sp=>sp.setTintFill?.(0xffffff));
         this._twFlash?.remove();
         this._twFlash = this.scene.time.delayedCall(duration, ()=>{
-            sps.forEach(sp=>sp.clearTint?.());
+            if(view.restoreTint) {view.restoreTint();} else {sps.forEach(sp=>sp.clearTint?.());}
             this._twFlash = null;
         });
     }
@@ -119,7 +119,7 @@ export class COM_Anim extends Com
     {
         if(this._dead) {return;}
         this._flash();
-        if(!attacker) {return;}
+        if(this.ctx.root.fxHit?.() || !attacker) {return;}
         const {root} = this.ctx;
         const [p, a] = [root.pos, attacker.pos];
         if(p.x===a.x && p.y===a.y) {return;}

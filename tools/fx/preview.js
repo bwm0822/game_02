@@ -79,7 +79,7 @@ async function buildRole()
 // 圖（不是 emoji）切成一張貼圖給 Pic 用
 const imgKey = (img) => imgTexture(st.scene, img, st.imgs, 'fximg');
 
-// 整張 spritesheet（漩渦的雪點／雪煙）
+// 整張 spritesheet（漩渦的雪點／雪煙、冰柱、碎冰）
 async function sheetKey(key)
 {
     const s = IC.SHEETS[key], id = `sheet:${key}`;
@@ -170,7 +170,7 @@ function on()
         if (part) st.cur = {cell: null, body: null, part};
         return;
     }
-    const cell = st.fx.img ? attachCell(st.scene, st.root, st.fx) : null;
+    const cell = st.fx.img ? attachCell(st.scene, st.root, st.fx, {burst: st.pdefs.ice}) : null;
     cell?.spawn();
     const body = st.fx.body ? bodyTween(st.scene, st.view, cell?.holder, st.fx.body) : null;
     st.cur = {cell, body, part};
@@ -254,6 +254,9 @@ function replay()
     else on();
 }
 
+// 被打（冰封的冰抖一下、掉碎冰；其他特效沒反應）
+const hit = () => st.cur?.cell?.hit?.();
+
 const manual = (fn) => () => {if (P.auto) {P.auto = false; syncCtl();} st.run++; fn();};
 
 function syncCtl()
@@ -275,6 +278,7 @@ function controls(roles)
         h('span', {class: 'grow'}),
         h('button', {type: 'button', title: 'spawn → idle（閃一下的特效：spawn → tick → end）', onclick: manual(on)}, '上身'),
         h('button', {type: 'button', title: 'tick（DOT/HOT 扣血那一下）', onclick: manual(tick)}, 'tick'),
+        h('button', {type: 'button', title: '被打那一下（只有冰封有反應）', onclick: manual(hit)}, '被打'),
         h('button', {type: 'button', title: '區域：剩最後 1 回合（zone.fade）', onclick: manual(() => st.zfx?.fade())}, '快結束'),
         h('button', {type: 'button', title: 'end', onclick: manual(off)}, '解除'),
         h('button', {type: 'button', onclick: replay}, '重播'),
@@ -296,19 +300,21 @@ export function previewEl(id, fx, ext, zone = null)
     }
     requestAnimationFrame(fit);
     st.el.querySelector('.zinfo').textContent = zone ? `區域 ${zone.w}×${zone.h}（照 ${zone.by} 的 zoneW×zoneH）` : '';
-    const key = JSON.stringify([id, fx, zone, fx && [ext.particles?.[fx.particle], ext.particles?.[fx.tickParticle], ext.particles?.[fx.zone?.particle]]]);
+    const key = JSON.stringify([id, fx, zone, fx && [ext.particles?.[fx.particle], ext.particles?.[fx.tickParticle], ext.particles?.[fx.zone?.particle], ext.particles?.[fx.ice?.particle]]]);
     if (key !== st.key)
     {
         st.key = key;
         st.ready.then(async () => {
             if (st.roleKey !== P.role) await buildRole();
             const img = fx?.img && await imgKey(fx.img);
-            const [particle, tickParticle, zoneBurst] = fx ? await Promise.all([fx.particle, fx.tickParticle, fx.zone?.particle].map(particleDef)) : [];
+            const [particle, tickParticle, zoneBurst, iceBurst] = fx ? await Promise.all([fx.particle, fx.tickParticle, fx.zone?.particle, fx.ice?.particle].map(particleDef)) : [];
             const vortex = fx?.zone?.vortex, vimg = vortex && await sheetKey(vortex.img), fogImg = vortex?.fogImg && await imgKey(vortex.fogImg);
+            const ice = fx?.ice, iceTex = ice && await Promise.all([sheetKey(ice.img), sheetKey(ice.bits), IC.resolve(ice.ring).url ? imgKey(ice.ring) : undefined]);
             if (key !== st.key) return;
-            st.pdefs = {particle, tickParticle, burst: zoneBurst};
+            st.pdefs = {particle, tickParticle, burst: zoneBurst, ice: iceBurst};
             st.fx = fx && {...structuredClone(fx), img};
             if (vortex) {if (vimg) Object.assign(st.fx.zone.vortex, {img: vimg, fogImg}); else delete st.fx.zone.vortex;}
+            if (ice) {if (iceTex.every(Boolean)) Object.assign(st.fx.ice, {img: iceTex[0], bits: iceTex[1], ring: iceTex[2]}); else delete st.fx.ice;}
             st.zone = zone;
             replay();
         });
@@ -316,4 +322,4 @@ export function previewEl(id, fx, ext, zone = null)
     return st.el;
 }
 
-export const PV = {st, P, on, tick, off, replay, stop};
+export const PV = {st, P, on, tick, hit, off, replay, stop};

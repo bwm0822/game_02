@@ -516,9 +516,6 @@
     "cast": {
       "particle": "ice-charge"
     },
-    "fx": {
-      "particle": "ice-burst"
-    },
     "effects": [
       {
         "type": "debuff",
