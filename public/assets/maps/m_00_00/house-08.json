@@ -36,35 +36,48 @@
          "name":"layer3",
          "objects":[
                 {
+                 "id":11,
+                 "name":"bed",
+                 "template":"..\/..\/templates\/prefabs\/bed-01.tj",
+                 "x":32,
+                 "y":128
+                }, 
+                {
+                 "height":32,
+                 "id":12,
+                 "name":"p1",
+                 "rotation":0,
+                 "type":"point",
+                 "visible":true,
+                 "width":32,
+                 "x":64,
+                 "y":192
+                }, 
+                {
                  "id":5,
                  "name":"door",
                  "properties":[
                         {
                          "name":"entry",
                          "type":"string",
-                         "value":"house-03"
+                         "value":"guard-room"
                         }, 
                         {
                          "name":"map",
                          "propertytype":"MapName",
                          "type":"string",
-                         "value":"m\/m_04x05"
+                         "value":"m\/m_00_00"
                         }],
                  "template":"..\/..\/templates\/exit_door.tj",
                  "x":128,
                  "y":320
                 }, 
                 {
-                 "id":11,
-                 "template":"..\/..\/templates\/prefabs\/counter-01.tj",
-                 "x":96,
-                 "y":128
-                }, 
-                {
-                 "id":12,
-                 "template":"..\/..\/templates\/prefabs\/board-01.tj",
-                 "x":223,
-                 "y":32
+                 "id":13,
+                 "name":"p2",
+                 "template":"..\/..\/templates\/point.tj",
+                 "x":224,
+                 "y":192
                 }],
          "opacity":1,
          "type":"objectgroup",
@@ -73,7 +86,7 @@
          "y":0
         }],
  "nextlayerid":4,
- "nextobjectid":13,
+ "nextobjectid":14,
  "orientation":"orthogonal",
  "properties":[
         {

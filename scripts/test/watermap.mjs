@@ -1,4 +1,4 @@
-// 水的測試地圖（water.mjs、flow.mjs 共用）：m_04x06.json 的水換成指定的格子
+// 水的測試地圖（water.mjs、flow.mjs 共用）：m_00_01.json 的水換成指定的格子
 import fs from 'fs'
 
 const json = f => JSON.parse(fs.readFileSync(new URL(f, new URL('../../public/assets/', import.meta.url)), 'utf8'));
@@ -7,7 +7,7 @@ const json = f => JSON.parse(fs.readFileSync(new URL(f, new URL('../../public/as
 // bridges＝[[x, y, 圖塊 id],…]（bridge_wood，疊在水上面的圖層）；decor＝[[x, y, terrain_tiles_v2 圖塊 id],…]（水跟橋中間的圖層）；dbl＝再疊一層水的格子
 export function testMap(rects, objs, bridges = [], decor = [], dbl = [])
 {
-    const d = json('maps/m/m_04x06.json');
+    const d = json('maps/m/m_00_01.json');
     const gid = d.tilesets.find(t => t.source.endsWith('terrain_tiles_v2.tsj')).firstgid + 153;
     const buf = Buffer.alloc(d.width * d.height * 4);
     for (const [x0, y0, w, h] of rects) for (let y = y0; y < y0 + h; y++) for (let x = x0; x < x0 + w; x++) buf.writeUInt32LE(gid, (y * d.width + x) * 4);
@@ -32,5 +32,5 @@ export function testMap(rects, objs, bridges = [], decor = [], dbl = [])
 export async function useMap(page, map)
 {
     await page.setRequestInterception(true);
-    page.on('request', r => (/maps\/m\/m_04x06\.json/.test(r.url()) ? r.respond({status: 200, contentType: 'application/json', body: JSON.stringify(map)}) : r.continue()));
+    page.on('request', r => (/maps\/m\/m_00_01\.json/.test(r.url()) ? r.respond({status: 200, contentType: 'application/json', body: JSON.stringify(map)}) : r.continue()));
 }

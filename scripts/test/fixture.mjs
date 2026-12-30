@@ -36,7 +36,7 @@ run('fixture', async t => {
     t.check('type 檢查：照 usage.json', !typeIssue({type: 'bed'}, usages) && typeIssue({type: 'nope'}, usages)?.level === 'warn');
     t.check('type 檢查：type 跟 prefab usage 不一樣＝警告', /usage「port」/.test(typeIssue(obj('door', {prefab: 'pport'}), usages)?.msg ?? '') && !typeIssue(obj('port', {prefab: 'pport'}), usages));
     t.eq('寫了 text 不再自動有 read', obj('door', {text: 'a'}).caps.join(), 'door');
-    const d = await loadMap('m_04x05/trump-inn-f2', rel => {try {return JSON.parse(fs.readFileSync(new URL(`../../public/assets/${rel}`, import.meta.url), 'utf8'));} catch {return null;}});
+    const d = await loadMap('m_00_00/trump-inn-f2', rel => {try {return JSON.parse(fs.readFileSync(new URL(`../../public/assets/${rel}`, import.meta.url), 'utf8'));} catch {return null;}});
     t.eq('loadMap：物件都掛 caps', d.objs.find(o => o.type === 'bed')?.caps.join(), 'bed');
 
     await t.newGame();
@@ -50,7 +50,7 @@ run('fixture', async t => {
                 .map(o => ({p: o.usage, caps: o.caps.join(), coms: Object.keys(o.coms).sort().join(), step: o.stepOn, i: !!o.view?.interactive, pf: o.bb.prefab ?? null}));
         });
     };
-    const f2 = await kinds('m_04x05/trump-inn-f2');
+    const f2 = await kinds('m_00_00/trump-inn-f2');
     const door = f2.find(o => o.p === 'door'), bed = f2.find(o => o.p === 'bed');
     t.eq('門：能力 door、掛 COM_Door、不踩上去、可互動', JSON.stringify(door), JSON.stringify({p: 'door', caps: 'door', coms: 'door,view', step: false, i: true, pf: 'door-01'}));
     t.eq('床：能力 bed、不踩上去', JSON.stringify(bed), JSON.stringify({p: 'bed', caps: 'bed', coms: 'bed,view', step: false, i: true, pf: 'bed-01'}));
@@ -78,11 +78,11 @@ run('fixture', async t => {
     t.eq('門 prefab：開＝look open（doors:1）、關＝close（doors:0）', JSON.stringify(dr.open) + JSON.stringify(dr.close), JSON.stringify(['open', 'doors:1']) + JSON.stringify(['close', 'doors:0']));
     t.eq('床 prefab：被子＝blanket:true 的零件（在 _shape 裡）、睡姿讀 prefab', JSON.stringify(dr.bed), JSON.stringify(['blanket_v', true, '{"x":0,"y":-43}']));
     t.eq('床：睡的人插在被子正下方、重排後還在、起來移出', JSON.stringify(dr.rest), JSON.stringify([true, true, true]));
-    const f1 = await kinds('m_04x05/trump-inn-f1');
+    const f1 = await kinds('m_00_00/trump-inn-f1');
     t.eq('爐子：manu', f1.find(o => o.p === 'stove')?.coms, 'manu,view');
-    const h1 = await kinds('m_04x05/house-01');
+    const h1 = await kinds('m_00_00/house-01');
     t.eq('箱子：storage＋lock', h1.find(o => o.p === 'case')?.coms, 'inv,lock,view');
-    const m = await kinds('m/m_04x05');
+    const m = await kinds('m/m_00_00');
     t.eq('井：well', m.find(o => o.p === 'well')?.coms, 'view,well');
     t.eq('門口 port：踩上去', JSON.stringify(m.filter(o => o.p === 'port').map(o => [o.coms, o.step])[0]), JSON.stringify(['port,view', true]));
     const wp = await t.eval(d => {const w = d.objs().find(o => o.usage === 'well'), g = w.posG; const ps = w.getPts(d.GM.player);

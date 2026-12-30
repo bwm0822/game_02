@@ -1,8 +1,8 @@
 // 盜賊討伐（討伐令）：node scripts/test/rogue.mjs
 import {run} from './harness.mjs'
 
-const FOREST = 'm/m_03x05';
-const TOWN = 'm/m_04x05';
+const FOREST = 'm/m_-01_00';
+const TOWN = 'm/m_00_00';
 const GROUP = 'bandits';    // 黑森林的 @bandits 群組；裡面放哪幾種盜賊照地圖，測試只認群組不認 id
 const LOOT = 'dagger-1';    // 任務要的匕首（群組裡至少一隻拿著）
 

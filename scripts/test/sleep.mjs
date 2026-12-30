@@ -5,7 +5,7 @@ import {wakeTimes, defaultWake, checkoutAt} from '../../src/data/sleepplan.js'
 
 const D = 1440, at = (d, h, m = 0) => d * D + h * 60 + m;
 const J = JSON.stringify;
-const F1 = 'm_04x05/trump-inn-f1', F2 = 'm_04x05/trump-inn-f2', MUSK = 'm_04x05/musk-home';
+const F1 = 'm_00_00/trump-inn-f1', F2 = 'm_00_00/trump-inn-f2', MUSK = 'm_00_00/musk-home';
 
 // 直接睡（不開面板）：對著床 bed 睡到 min 分鐘後，等醒來；回傳過了幾分鐘
 const sleepFor = (t, min, name) => t.eval(async (d, min, name) => {

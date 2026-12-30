@@ -21,14 +21,14 @@ run('scene-tool', async t => {
     t.eq('sandbox：saveGame 不寫存檔', save, JSON.stringify({keep: 1}));
 
     // 現有地圖：只建地形＋靜態物件，不建 NPC、不跑 @群組
-    await t.page.evaluate(() => {window.__loaded = []; addEventListener('message', e => e.data?.sb === 'loaded' && window.__loaded.push(e.data.map)); window.postMessage({sb: 'load', scene: {map: 'm/m_04x05'}}, '*');});
-    await t.page.waitForFunction(() => window.__loaded.includes('m/m_04x05'), {timeout: 30000});
+    await t.page.evaluate(() => {window.__loaded = []; addEventListener('message', e => e.data?.sb === 'loaded' && window.__loaded.push(e.data.map)); window.postMessage({sb: 'load', scene: {map: 'm/m_00_00'}}, '*');});
+    await t.page.waitForFunction(() => window.__loaded.includes('m/m_00_00'), {timeout: 30000});
     const m = await t.page.evaluate(() => {
         const s = window.__sb;
         const types = new Set(Object.values(s.gos).map(g => g.constructor.name));
         return {map: s.mapName, roles: s.roles.length, gos: Object.keys(s.gos).length, types: [...types].sort(), player: !!window.__dbg.GM.player};
     });
-    t.check(`現有地圖：只建靜態物件（${m.gos} 個：${m.types.join('、')}），不建角色`, m.map === 'm/m_04x05' && m.roles === 0 && m.gos > 0 && !m.player, JSON.stringify(m));
+    t.check(`現有地圖：只建靜態物件（${m.gos} 個：${m.types.join('、')}），不建角色`, m.map === 'm/m_00_00' && m.roles === 0 && m.gos > 0 && !m.player, JSON.stringify(m));
 
     // ---------- 場景分頁 ----------
     await t.page.goto(new URL('/tools/#scene', t.page.url()).href);
@@ -102,8 +102,8 @@ run('scene-tool', async t => {
         const json = await proj.getDirectoryHandle('public').then(d => d.getDirectoryHandle('assets')).then(d => d.getDirectoryHandle('json'));
         for (const f of ['role.json', 'item.json', 'ability.json', 'anim.json', 'fx.json', 'particle.json']) await write(json, f, await (await fetch(`/assets/json/${f}`)).text());
         const maps = await dir(proj, 'public', 'assets', 'maps');
-        for (const f of ['sandbox.json', '_m_00x00.json']) await write(maps, f, '{}');
-        await write(await dir(maps, 'm'), 'm_04x05.json', '{}');
+        for (const f of ['sandbox.json', '_old.json']) await write(maps, f, '{}');
+        await write(await dir(maps, 'm'), 'm_00_00.json', '{}');
         await T.setProject(proj);
         await until(() => Object.keys(sc.S.refs.roles).length && JSON.stringify(Object.keys(sc.S.data)) === '["x"]');
         await sc.select('x');
@@ -1155,8 +1155,8 @@ run('scene-tool', async t => {
         // 底圖：下拉列 maps/，換了 sandbox 重開那張圖、角色跟擺設照樣建
         out.maps = [...doc.querySelectorAll('#selMap option')].map(o => o.value);
         const sel = doc.getElementById('selMap');
-        sel.value = 'm/m_04x05'; sel.dispatchEvent(new Event('change'));
-        out.map = await until(() => sb()?.mapName === 'm/m_04x05' && sb().roles.length === 2, 1500) && [(await scDisk()).map, Object.keys(sb()._props).length, TS.time.h];
+        sel.value = 'm/m_00_00'; sel.dispatchEvent(new Event('change'));
+        out.map = await until(() => sb()?.mapName === 'm/m_00_00' && sb().roles.length === 2, 1500) && [(await scDisk()).map, Object.keys(sb()._props).length, TS.time.h];
         return out;
     });
     t.eq('分頁：iframe 跑 /?sandbox、不寫存檔', JSON.stringify(r.boot), JSON.stringify(['sandbox', true]));
@@ -1397,6 +1397,6 @@ run('scene-tool', async t => {
     t.eq('⏸ 暫停：停的時間寫進場景', JSON.stringify(r.pause), JSON.stringify([true, null]));
     t.eq('自訂環境色：蓋掉 LUT、存檔、勾起來', JSON.stringify(r.amb), JSON.stringify(['#336699', true]));
     t.check('取消自訂：回到照時間（12:00 全亮）', r.ambOff);
-    t.eq('底圖下拉：sandbox 排第一、列出 maps/（含子資料夾）', JSON.stringify(r.maps), JSON.stringify(['sandbox', '_m_00x00', 'm/m_04x05']));
-    t.check('換底圖：sandbox 重開那張圖、角色擺設照建、時間照場景', r.map && r.map[0] === 'm/m_04x05' && r.map[1] === 1 && r.map[2] === 12, JSON.stringify(r.map));
+    t.eq('底圖下拉：sandbox 排第一、列出 maps/（含子資料夾）', JSON.stringify(r.maps), JSON.stringify(['sandbox', '_old', 'm/m_00_00']));
+    t.check('換底圖：sandbox 重開那張圖、角色擺設照建、時間照場景', r.map && r.map[0] === 'm/m_00_00' && r.map[1] === 1 && r.map[2] === 12, JSON.stringify(r.map));
 });

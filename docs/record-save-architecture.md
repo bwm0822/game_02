@@ -6,7 +6,7 @@
 
 ```js
 Record.game.scenes = {
-    "m/m_04x05": {
+    "m/m_00_00": {
         prefab: { [uid]: data, ... },   // 具名/固定物件（來自 Tiled 物件層，uid 由 Map.createMap() 指派）
         runtime: [ data, data, ... ],   // 動態生成物件（uid===-1，例如掉落物），用陣列不用 dict
         QK01: { [uid]: data, ... },     // 任務專屬命名空間（qid），例如 #qx01_map 那種 tilemap layer 機制

@@ -56,7 +56,7 @@ run('水流動', async t => {
     const bad = [];
     t.page.on('console', m => {if (/WebGL|shader|GL_/i.test(m.text()) && /error|invalid/i.test(m.text())) bad.push(m.text());});
     await t.newGame();
-    await t.gotoMap('m/m_04x06');
+    await t.gotoMap('m/m_00_01');
 
     t.eq('河往下、右轉往右；湖、陸地不流', await ev(`return [flow(11,9), flow(19,14), flow(32,12), flow(5,5)].join(' ');`), '1/12 12/0 0/0 0/0');
     t.eq('水格換成會動的 pipeline', await ev(`return cell(11,9).partsWhere(() => true)[0].list[0].pipeline.name;`), 'Water');
@@ -109,10 +109,10 @@ run('水流動', async t => {
     t.eq('關掉、走近湖再開：數字欄換成湖的', await ev(`${DBG} await form('shine'); D.close(); stand(29, 12); D.show(); await wait(200); const n = D._inputs.n.getValue(); D.close(); stand(25, 20); return n;`), '0.15');
     t.check('挖的水池合成一行「水池」', await ev(`${DBG} for(const x of [24, 27]) {const p = at(x, 22); map.addRuntime('pool', p.x, p.y, {prefab: 'pool-dug'});} await wait(200); const r = await run('water'); D.close(); return r.filter(e => e.startsWith('水池')).length === 1 && r[0].startsWith('水池');`));
 
-    await t.gotoMap('m_04x05/house-02');
+    await t.gotoMap('m_00_00/house-02');
     t.eq('沒有水的地圖：water 照樣回話、數字欄帶預設', await ev(`${DBG} const r = await run('water'); const n = await form('speed'); D.close(); return [...r, n].join();`), '這張地圖沒有水,12');
     t.eq('沒有水的地圖：沒有水面', await ev(`return !!gs.waterSurf;`), false);
-    await t.gotoMap('m/m_04x06');
+    await t.gotoMap('m/m_00_01');
     await t.waitFor(d => !!d.game.scene.getScene('GameScene').waterSurf?.map, {what: '水面'});
     t.check('回來還在、漣漪畫得動', await ev(`S.ripple(at(32,12).x, at(32,12).y, 20); await wait(300); return S._flow.size > 0;`));
     t.eq('沒有 WebGL 錯誤', [...bad, await ev(`const gl = d.game.renderer.gl; return gl.getError();`)].join(), '0');

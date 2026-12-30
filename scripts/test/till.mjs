@@ -31,7 +31,7 @@ const plot = (t, fn, ...args) => t.eval((d, src, ...a) => (0, eval)(src)(d, wind
 
 run('開墾', async t => {
     await t.newGame();
-    await t.gotoMap('m/m_04x05');
+    await t.gotoMap('m/m_00_00');
 
     t.check('tileset 的 till 屬性有讀進來（村子有可開墾的格子）', await t.eval(d => d.game.scene.getScene('GameScene').map.tillGrid.some(r => r.some(Boolean))), '');
     const pt = await findTill(t);
@@ -113,15 +113,15 @@ run('開墾', async t => {
     }, pt2);
     t.eq('左右都是牆：不能開墾；玩家站左邊、右邊是牆：可以（不算角色）', sides, 'false,true');
     t.eq('存檔：runtime 寫 prefab（沒有 id）', await plot(t, (d, o) => {
-        const r = d.Record.game.scenes['m_04x05']?.runtime ?? (d.Record.game.scenes['m/m_04x05']?.runtime);
+        const r = d.Record.game.scenes['m_00_00']?.runtime ?? (d.Record.game.scenes['m/m_00_00']?.runtime);
         return JSON.stringify({type:o.objType, prefab:o._rtPrefab, id:o._rtId});
     }), '{"type":"tilled","prefab":"field-tilled"}');
 
     // 種東西、離開再回來
     await t.give('seed_carrot', 1);
     await plot(t, (d, o) => o.sow(d.GM.player, 'seed_carrot'));
-    await t.gotoMap('m_04x05/house-02');
-    await t.gotoMap('m/m_04x05');
+    await t.gotoMap('m_00_00/house-02');
+    await t.gotoMap('m/m_00_00');
     const back = await t.eval((d, pt) => {
         const f = d.objs().find(g => g.usage === 'tilled' && g.x === pt.x && g.y === pt.y - 16);
         window.__till = f;
@@ -173,8 +173,8 @@ run('開墾', async t => {
         return [r, d.Ui.get(d.UI.TAG.CONFIRM).visible];
     }, pt);
     t.eq('空田：不問直接剷', quiet.join(), 'true,false');
-    await t.gotoMap('m_04x05/house-02');
-    await t.gotoMap('m/m_04x05');
+    await t.gotoMap('m_00_00/house-02');
+    await t.gotoMap('m/m_00_00');
     t.eq('剷掉的田不會在存檔裡復活', (await tilled(t)).length, n0);
 
     // 村子 Tiled 的田不能剷

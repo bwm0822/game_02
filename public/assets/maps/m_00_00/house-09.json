@@ -48,7 +48,7 @@
                          "name":"map",
                          "propertytype":"MapName",
                          "type":"string",
-                         "value":"m\/m_04x05"
+                         "value":"m\/m_00_00"
                         }],
                  "template":"..\/..\/templates\/exit_door.tj",
                  "x":128,

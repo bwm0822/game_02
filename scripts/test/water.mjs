@@ -1,5 +1,5 @@
 // 湖泊／河流（Tiled 圖塊畫的水＋type water 設定物件，docs/fishing.md「湖泊／河流」）：規則、範本覆寫、補魚、填平、斷開、引水、挖通、蓋橋、存讀、大湖效能；node scripts/test/water.mjs
-// 地圖用攔截的：m_04x06.json 換成有 兩個湖＋沒設定的水＋流到上邊界的河＋600 格大湖
+// 地圖用攔截的：m_00_01.json 換成有 兩個湖＋沒設定的水＋流到上邊界的河＋600 格大湖
 import fs from 'fs'
 import {run} from './harness.mjs'
 import {testMap, useMap} from './watermap.mjs'
@@ -65,7 +65,7 @@ run('湖泊', async t => {
     const ev = (body, ...args) => t.eval(new AsyncFn('d', '...args', `${PRE}\n${body}`), ...args);
     const has = id => t.eval((d, id) => d.GM.player.queryItem(i => i.id === id).reduce((s, i) => s + i.count, 0), id);
     await t.newGame();
-    await t.gotoMap('m/m_04x06');
+    await t.gotoMap('m/m_00_01');
 
     t.eq('同一層的五片水各自一池、照設定放魚', await ev(`return [cell(10,10), cell(20,10), cell(30,10), cell(40,0), cell(60,60)].map(c => c.pool.count + '/' + c.pool.cap).join(' ');`), '8/18 4/12 0/6 5/24 30/600');
     t.eq('水擋路、不擋視線、底下的地還在', await ev(`return [map.isStandable(at(11, 11)), map.isBlocked(11, 11), map.getWeight(at(11, 11)), map.tillGrid[11][11]].join();`), 'false,false,0,true');
@@ -126,14 +126,14 @@ run('湖泊', async t => {
     await t.give('plank', 1);
     t.eq('湖上蓋橋', await ev(`stand(21, 9); return [await cell(21,10).bridge(pl), map.isStandable(at(21,10))].join();`), 'true,true');
     await ev(`take(cell(40,0).pool, 2);`);
-    await t.gotoMap('m_04x05/house-02');
+    await t.gotoMap('m_00_00/house-02');
     await t.eval(d => d.TimeSystem.inc(60));
-    await t.gotoMap('m/m_04x06');
+    await t.gotoMap('m/m_00_01');
     await t.waitFor(d => !d.game.scene.getScene('GameScene')._pools._hold, {what: '分池'});
     t.eq('離開再回來：填掉的還是地、兩半、橋還在、魚沒變', await ev(`return [!!cell(13,11), map.isStandable(at(13,10)), cell(21,10).walkOver, cell(10,10).pool.count, cell(15,11).pool.count].join();`), 'false,true,true,5,8');
-    t.eq('離開再回來：Tiled 的橋還在、不寫進存檔', await ev(`gs.save(); return [cell(41,5).walkOver, acts(cell(41,5)), !!d.Record.game.scenes['m/m_04x06']._water.cells['41,5']?.bridge, !!d.Record.game.scenes['m/m_04x06']._water.cells['21,10']?.bridge].join();`), 'true,observe,false,true');
+    t.eq('離開再回來：Tiled 的橋還在、不寫進存檔', await ev(`gs.save(); return [cell(41,5).walkOver, acts(cell(41,5)), !!d.Record.game.scenes['m/m_00_01']._water.cells['41,5']?.bridge, !!d.Record.game.scenes['m/m_00_01']._water.cells['21,10']?.bridge].join();`), 'true,observe,false,true');
     t.eq('離開時河補了 1 條（60 分一條）', await ev(`return cell(40,0).pool.count;`), 4);
-    t.eq('存檔：湖的水不重複存進 runtime', await ev(`gs.save(); return d.Record.game.scenes['m/m_04x06'].runtime.filter(r => r.type === 'pool').length;`), 4);
+    t.eq('存檔：湖的水不重複存進 runtime', await ev(`gs.save(); return d.Record.game.scenes['m/m_00_01'].runtime.filter(r => r.type === 'pool').length;`), 4);
     await ev(`stand(18, 10); await cell(18,11).bury(pl);`);
     t.eq('填掉水道：又是兩片', await ev(`return cell(15,11).pool !== cell(20,11).pool;`), true);
 

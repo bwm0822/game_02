@@ -82,7 +82,7 @@
             },
             "2": {
               "journal": "前往黑森林，清光盜賊 ({bandit_hunt.kills}/3)",
-              "pos": "m/m_03x05"
+              "pos": "m/m_-01_00"
             },
             "3": {
               "journal": "從盜賊身上取得匕首"
@@ -235,7 +235,7 @@
           "values": {
             "1": {
               "journal": "前往黑森林狩獵，擊殺野狼 ({wolf_hunt.kills}/3)",
-              "pos": "m/m_03x05",
+              "pos": "m/m_-01_00",
               "reward": "金幣 x120、青銅斧 x1、經驗 x100"
             },
             "2": {
@@ -547,7 +547,7 @@
         {
           "id": "guild_join",
           "who": "kidman",
-          "requires": "!guild.rank && map==m_04x05/house-03",
+          "requires": "!guild.rank && map==m_00_00/house-03",
           "tease": "!guild.rank",
           "hint": "到公會櫃台找我登記",
           "label": "登記成冒險者",
@@ -556,7 +556,7 @@
         {
           "id": "guild_report",
           "who": "kidman",
-          "requires": "guild.rank>=1 && map==m_04x05/house-03",
+          "requires": "guild.rank>=1 && map==m_00_00/house-03",
           "tease": "guild.rank>=1",
           "hint": "櫃台 08:00～20:00",
           "label": "回報委託",
@@ -605,8 +605,8 @@
         {
           "id": "inn_rent",
           "who": "trump",
-          "requires": "!inn.trump && gold>=10 && map==m_04x05/trump-inn-f1",
-          "tease": "!inn.trump && map==m_04x05/trump-inn-f1",
+          "requires": "!inn.trump && gold>=10 && map==m_00_00/trump-inn-f1",
+          "tease": "!inn.trump && map==m_00_00/trump-inn-f1",
           "hint": "金幣不夠",
           "label": "訂房（10 金幣）",
           "effects": [
@@ -618,7 +618,7 @@
         {
           "id": "inn_room",
           "who": "trump",
-          "requires": "inn.trump && map==m_04x05/trump-inn-f1",
+          "requires": "inn.trump && map==m_00_00/trump-inn-f1",
           "label": "我的房間用到什麼時候？",
           "effects": [
             "rent inn.trump"
@@ -628,8 +628,8 @@
         {
           "id": "inn_rent",
           "who": "melanie",
-          "requires": "!inn.trump && gold>=10 && map==m_04x05/trump-inn-f1",
-          "tease": "!inn.trump && map==m_04x05/trump-inn-f1",
+          "requires": "!inn.trump && gold>=10 && map==m_00_00/trump-inn-f1",
+          "tease": "!inn.trump && map==m_00_00/trump-inn-f1",
           "hint": "金幣不夠",
           "label": "訂房（10 金幣）",
           "effects": [
@@ -641,7 +641,7 @@
         {
           "id": "inn_room",
           "who": "melanie",
-          "requires": "inn.trump && map==m_04x05/trump-inn-f1",
+          "requires": "inn.trump && map==m_00_00/trump-inn-f1",
           "label": "我的房間用到什麼時候？",
           "effects": [
             "rent inn.trump"

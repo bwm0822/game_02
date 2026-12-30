@@ -42,17 +42,24 @@
                         {
                          "name":"entry",
                          "type":"string",
-                         "value":"house-04"
+                         "value":"karen-home"
                         }, 
                         {
                          "name":"map",
                          "propertytype":"MapName",
                          "type":"string",
-                         "value":"m\/m_04x05"
+                         "value":"m\/m_00_00"
                         }],
                  "template":"..\/..\/templates\/exit_door.tj",
                  "x":128,
                  "y":320
+                }, 
+                {
+                 "id":6,
+                 "name":"bed",
+                 "template":"..\/..\/templates\/prefabs\/bed-01.tj",
+                 "x":128,
+                 "y":128
                 }],
          "opacity":1,
          "type":"objectgroup",
@@ -89,10 +96,6 @@
         {
          "firstgid":522,
          "source":"..\/..\/tilesets\/free_items.tsj"
-        }, 
-        {
-         "firstgid":570,
-         "source":"..\/..\/tilesets\/spr_fencePost.tsj"
         }],
  "tilewidth":32,
  "type":"map",

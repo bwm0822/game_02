@@ -26,7 +26,7 @@ run('schedule-tool', async t => {
     }, TRUMP_T);
 
     // 遊戲端 at:[x,y]：trump 第 1 筆改成 trump-p1 那一格（路網補一個 "地圖:@x,y" 節點、邊抄 trump-p1 的），12:00 進 1F 站在那格
-    const F1g = 'm_04x05/trump-inn-f1';
+    const F1g = 'm_00_00/trump-inn-f1';
     const atGame = await t.eval(async (d, F1) => {
         const DB = (await import('/src/data/db.js')).default, SM = (await import('/src/manager/schedule.js')).default;
         const NG = (await import('/src/core/navgraph.js')).default;
@@ -84,7 +84,7 @@ run('schedule-tool', async t => {
         const cv = () => right().querySelector('.smap canvas');
         out.remembered = localStorage.getItem('tools.role.rtab');
         out.mapSel = right().querySelector('[data-k=schedMap]').value;
-        out.hasMaps = [...right().querySelectorAll('[data-k=schedMap] option')].map(o => o.value).includes('m/m_04x05');
+        out.hasMaps = [...right().querySelectorAll('[data-k=schedMap] option')].map(o => o.value).includes('m/m_00_00');
         await until(() => cv().st.data);
         const st = cv().st, d = st.data;
         out.size = [d.W, d.H];
@@ -118,7 +118,7 @@ run('schedule-tool', async t => {
 
         // 換地圖：記住、大地圖也畫得出來（template 的 gid 換算）
         const sel = right().querySelector('[data-k=schedMap]');
-        sel.value = 'm/m_04x05';
+        sel.value = 'm/m_00_00';
         sel.dispatchEvent(new Event('change'));
         out.mapMem = localStorage.getItem('tools.role.sched.map');
         await until(() => cv().st.data);
@@ -304,7 +304,7 @@ run('schedule-tool', async t => {
         ax.dispatchEvent(new PointerEvent('pointerup', {bubbles: true, button: 0, pointerId: 1}));
         out.gDrag = [Math.abs(re.GT.G.t - 720) <= 1, g().querySelector('[data-k=ganttT]').value.slice(0, 2)];
         // 圖例人數＝此刻停在那張圖的 NPC 數
-        const F1m = 'm_04x05/trump-inn-f1';
+        const F1m = 'm_00_00/trump-inn-f1';
         const want = npcs.filter(id => {
             const sc = S.data[id].schedule;
             if (!sc?.length) return false;
@@ -490,7 +490,7 @@ run('schedule-tool', async t => {
             return items;
         };
         const ctxObj = async (name, pick) => {await until(() => cv()?.st.data); const n = cv().st.data.named.get(name); return ctx(n.cen.x, n.cen.y, pick);};
-        const F1 = 'm_04x05/trump-inn-f1';
+        const F1 = 'm_00_00/trump-inn-f1';
         S.schSel = {id: 'trump', i: 0}; re.SM.setMap(F1); re.render();
         const hist0 = S.hi;
         await at('sit-1', 'pointermove');
@@ -562,7 +562,7 @@ run('schedule-tool', async t => {
         out.barMenu = mItems(0).map(b => b.textContent);
         hover(0, /^插入作息/);
         out.barL1 = mItems(1).map(b => b.textContent);
-        hover(1, /^m_04x05$/);
+        hover(1, /^m_00_00$/);
         out.barL2 = mItems(2).map(b => b.textContent);
         hover(2, /trump-inn-f1$/);
         out.barL3 = mItems(3).map(b => b.textContent);
@@ -637,7 +637,7 @@ run('schedule-tool', async t => {
         // 同目的地插入：也夾一小時（不是佔掉剩下的），刪中間那筆合併回原本
         const insSame = async (min) => {
             await ctxBar(min);
-            hover(0, /^插入作息/); hover(1, /^m_04x05$/); hover(2, /trump-inn-f1$/);
+            hover(0, /^插入作息/); hover(1, /^m_00_00$/); hover(2, /trump-inn-f1$/);
             mItems(3).find(b => b.textContent.replace('✔ ', '') === 'trump-p1').click();
             return S.data.trump.schedule.map(s => `${s.t} ${s.go}`).join(' | ');
         };
@@ -751,7 +751,7 @@ run('schedule-tool', async t => {
         out.oneDrag = S.data.trump.schedule.map(s => s.t);
         // 選單不超出畫面：展開到第 3 層，每層都在視窗裡、可捲動
         await ctxBar(23 * 60 + 50);
-        hover(0, /^插入作息/); hover(1, /^m_04x05$/); hover(2, /trump-inn-f1$/);
+        hover(0, /^插入作息/); hover(1, /^m_00_00$/); hover(2, /trump-inn-f1$/);
         out.menuFit = [...document.querySelectorAll('.ctxmenu')].map(m => {const r = m.getBoundingClientRect(); return r.left >= 0 && r.top >= 0 && r.right <= innerWidth + 0.5 && r.bottom <= innerHeight + 0.5;});
         out.menuScroll = getComputedStyle(document.querySelector('.ctxmenu')).overflowY;
         document.querySelectorAll('.ctxmenu').forEach(m => m.remove());
@@ -801,7 +801,7 @@ run('schedule-tool', async t => {
         document.querySelector('#view [data-k="schedule.0.dest"]').click();
         await until(() => document.querySelector('.ctxmenu'));
         out.destL0 = mItems(0).map(b => b.textContent);
-        hover(0, /m_04x05$/);
+        hover(0, /m_00_00$/);
         out.destL1 = mItems(1).filter(b => b.textContent.startsWith('✔')).map(b => b.textContent);
         hover(1, /trump-inn-f1$/);
         out.destL2 = mItems(2).filter(b => b.textContent.startsWith('✔')).map(b => b.textContent);
@@ -813,7 +813,7 @@ run('schedule-tool', async t => {
         S.schSel = null; re.render();
         out.emptyBar = [!!tb(), tb()?.querySelector('.empty')?.textContent];
         await ctxBar(9 * 60);
-        hover(0, /^插入作息/); hover(1, /^m_04x05$/);
+        hover(0, /^插入作息/); hover(1, /^m_00_00$/);
         mItems(2).find(b => b.textContent === 'musk-p1').click();
         out.firstIns = JSON.stringify(S.data.trump.schedule);
         while (S.hi > h1) re.undo();
@@ -854,7 +854,7 @@ run('schedule-tool', async t => {
         localStorage.removeItem('tools.role.sched.show');
 
         // ---- 第 5 步：寫 point 到地圖、路網過期 ----
-        const mapsDir = await dir(assets, 'maps', 'm_04x05');
+        const mapsDir = await dir(assets, 'maps', 'm_00_00');
         const orig = await (await fetch(`/assets/maps/${F1}.json`)).text();
         await write(mapsDir, 'trump-inn-f1.json', orig);
         await sleep(30);
@@ -922,7 +922,7 @@ run('schedule-tool', async t => {
         out.dupStatus = $('status').textContent;
 
         // 門改名：右鍵門有「改名 stair-up…」；trump-inn-f2 的 stair-dn（entry 指過來）一起改；改回去 f2 一字不差
-        const origF2 = await (await fetch('/assets/maps/m_04x05/trump-inn-f2.json')).text();
+        const origF2 = await (await fetch('/assets/maps/m_00_00/trump-inn-f2.json')).text();
         await write(mapsDir, 'trump-inn-f2.json', origF2);
         // 樓梯是 prefab 的 template（usage port）：loadMap 要 template＋prefab.json＋usage.json 才認得出是門
         for (const f of ['prefab.json', 'usage.json']) await write(json, f, await (await fetch(`/assets/json/${f}`)).text());
@@ -957,11 +957,11 @@ run('schedule-tool', async t => {
 
         // ---- 第 6 步：巡邏路線 ----
         // guard-1 的巡邏用凍結的（真的那份會一直在角色分頁調，下面的點數、號碼都寫死）；只改記憶體，跟遊戲比時刻表在前面
-        re.commit(() => {S.data['guard-1'].schedule[0] = {t: '@08:00', go: 'guard-p1', map: 'm/m_04x05', do: 'patrol', route: ['guard-p1', 'guard-p2', 'guard-p3', 'guard-p2', 'guard-p4'], wait: 3};});
-        S.sel = 'guard-1'; S.schSel = {id: 'guard-1', i: 0}; re.SM.setMap('m/m_04x05'); re.render();
+        re.commit(() => {S.data['guard-1'].schedule[0] = {t: '@08:00', go: 'guard-p1', map: 'm/m_00_00', do: 'patrol', route: ['guard-p1', 'guard-p2', 'guard-p3', 'guard-p2', 'guard-p4'], wait: 3};});
+        S.sel = 'guard-1'; S.schSel = {id: 'guard-1', i: 0}; re.SM.setMap('m/m_00_00'); re.render();
         const g1 = S.data['guard-1'].schedule[0];
         out.patrolInfo = cards()[0].querySelector('.times.patrol')?.firstChild.textContent;
-        const gk = g1.route.map(n => `m/m_04x05:${n}`);
+        const gk = g1.route.map(n => `m/m_00_00:${n}`);
         const walk = gk.reduce((a, k, j) => a + re.SP.edgeCost(S.ext.nav.edges, k, gk[(j + 1) % gk.length]), 0);
         const hm = n => (n >= 60 ? `${Math.floor(n / 60)} 小時${n % 60 ? ` ${n % 60} 分` : ''}` : `${n} 分`);
         out.patrolWant = `巡邏一圈 ${hm(walk + 3 * 5)}（走 ${hm(walk)}＋停 5×3）`;        await until(() => cv()?.st.patrol);
@@ -983,7 +983,7 @@ run('schedule-tool', async t => {
         const gH = S.hi;
         re.commit(() => {S.data['guard-1'].schedule[0].route = ['guard-p1', 'guard-p2'];});
         await sleep(50);
-        const gE = S.ext.nav.edges, gLap = re.SP.edgeCost(gE, 'm/m_04x05:guard-p1', 'm/m_04x05:guard-p2') + re.SP.edgeCost(gE, 'm/m_04x05:guard-p2', 'm/m_04x05:guard-p1') + 2 * 3;
+        const gE = S.ext.nav.edges, gLap = re.SP.edgeCost(gE, 'm/m_00_00:guard-p1', 'm/m_00_00:guard-p2') + re.SP.edgeCost(gE, 'm/m_00_00:guard-p2', 'm/m_00_00:guard-p1') + 2 * 3;
         const gStay = () => {const p = re.SP.buildPlan(S.data['guard-1'].schedule, S.ext.nav.edges, S.ext.nav.nodes).plan; return re.SP.mod(p[1].dep - p[0].arr);};
         const gBtn = () => cards()[0].querySelector('.syncbtn'), gLaps = () => cards()[0].querySelector('.syncstay .laps');
         const gH1 = S.hi;
@@ -1051,7 +1051,7 @@ run('schedule-tool', async t => {
         out.markGone = rt6();
         re.undo();
         // 別張圖的點不能加
-        re.SM.setMap('m_04x05/trump-inn-f1'); re.render();
+        re.SM.setMap('m_00_00/trump-inn-f1'); re.render();
         await at('trump-p1', 'click');
         out.otherMap = [S.data['guard-1'].schedule[0].route.length, $('status').textContent];
         // Esc 結束
@@ -1218,7 +1218,7 @@ run('schedule-tool', async t => {
     }, TRUMP_T);
 
     t.eq('右欄有 外觀｜作息 兩個分頁、預設外觀', JSON.stringify([r.tabs, r.lookFirst]), JSON.stringify([['外觀*', '作息'], true]));
-    t.eq('切到作息：記住、預設是作息第一筆的地圖、下拉列路網的地圖', JSON.stringify([r.remembered, r.mapSel, r.hasMaps]), JSON.stringify(['sched', 'm_04x05/trump-inn-f1', true]));
+    t.eq('切到作息：記住、預設是作息第一筆的地圖、下拉列路網的地圖', JSON.stringify([r.remembered, r.mapSel, r.hasMaps]), JSON.stringify(['sched', 'm_00_00/trump-inn-f1', true]));
     t.eq('trump-inn-f1 畫成 15×15 格（480×480）', JSON.stringify(r.size), JSON.stringify([480, 480]));
     t.eq('具名物件：trump-p1、door、stair-up', JSON.stringify(r.named), JSON.stringify([true, true, true]));
     t.eq('烤好的圖：翻轉的樓梯、地板都有畫', JSON.stringify(r.pixels), JSON.stringify([true, true]));
@@ -1228,14 +1228,14 @@ run('schedule-tool', async t => {
     t.eq('沒有下方資訊列、canvas 沒 title、說明在 ?', JSON.stringify(r.noInfo), JSON.stringify([true, true, true]));
     t.check('作息點不畫時間膠囊（選中那筆的目的地沒有白底）', !r.selWhite);
     t.eq('地圖的倍率自己一組', JSON.stringify(r.zoomSep), JSON.stringify([1.5, true]));
-    t.eq('換地圖記住', r.mapMem, 'm/m_04x05');
+    t.eq('換地圖記住', r.mapMem, 'm/m_00_00');
     t.check('大地圖 100×100 格、有 musk-p1／trump-inn', JSON.stringify(r.big) === JSON.stringify([3200, 3200, true, true]), JSON.stringify(r.big));
     t.eq('template 物件（旅店建築）有畫', r.innPx, true);
     t.eq('切回外觀', JSON.stringify(r.back), JSON.stringify([true, 'look']));
 
     t.check('遊戲 ScheduleManager 照樣排出時刻表', Object.keys(game).length > 0 && game.trump?.length === 2, JSON.stringify(Object.keys(game)));
     t.eq('工具算的時刻表跟遊戲一樣（全部角色）', JSON.stringify(r.tool), JSON.stringify(game));
-    t.check('trump 作息：06:20 到 1F trump-p1、22:50 到 2F 床', JSON.stringify(r.trumpSch) === JSON.stringify(['@06:20 m_04x05/trump-inn-f1:trump-p1', '@22:50 m_04x05/trump-inn-f2:bed']), JSON.stringify(r.trumpSch));
+    t.check('trump 作息：06:20 到 1F trump-p1、22:50 到 2F 床', JSON.stringify(r.trumpSch) === JSON.stringify(['@06:20 m_00_00/trump-inn-f1:trump-p1', '@22:50 m_00_00/trump-inn-f2:bed']), JSON.stringify(r.trumpSch));
     t.eq('沒選：沒有卡片、一行灰字', JSON.stringify(r.firstSel), JSON.stringify([0, '點時序條上的一段來編輯', null]));
     t.eq('選了：只顯示那一筆的卡片', JSON.stringify(r.oneCard), JSON.stringify(['0']));
     t.eq('卡片第一行：走：出發（倒推）（幾分）待：抵達 ~ 下一筆出發（停多久）', r.times0, r.times0Want);
@@ -1252,24 +1252,24 @@ run('schedule-tool', async t => {
     t.eq('空的從 08:00 起算', JSON.stringify(r.tpEmptyOpen), JSON.stringify(['58', '59', '00*', '01', '02']));
     t.eq('空的點一格就寫成合法 HH:MM', r.tpEmptyPick, '08:01');
     t.eq('全部 undo 回原狀', JSON.stringify(r.tpBack), JSON.stringify(['@06:20', true]));
-    t.eq('麵包屑：2F → 1F，目前 1F', JSON.stringify(r.crumbs), JSON.stringify(['m_04x05/trump-inn-f2', 'm_04x05/trump-inn-f1*']));
+    t.eq('麵包屑：2F → 1F，目前 1F', JSON.stringify(r.crumbs), JSON.stringify(['m_00_00/trump-inn-f2', 'm_00_00/trump-inn-f1*']));
     t.eq('1F 路線：有線、都走得到、每段至少兩點', JSON.stringify(r.lines), JSON.stringify([true, true, true]));
     t.check('路線終點在目的地的站位格', r.endsAtDest);
-    t.eq('1F 標籤：從 2F 進來（可點）、抵達', JSON.stringify(r.labels), JSON.stringify(['從 trump-inn-f2 進來→m_04x05/trump-inn-f2', '抵達']));
+    t.eq('1F 標籤：從 2F 進來（可點）、抵達', JSON.stringify(r.labels), JSON.stringify(['從 trump-inn-f2 進來→m_00_00/trump-inn-f2', '抵達']));
     t.eq('點標籤切到 2F：麵包屑跟著、2F 標籤＝出發、→ 1F', JSON.stringify(r.jumped),
-        JSON.stringify(['m_04x05/trump-inn-f2', 'm_04x05/trump-inn-f2', ['出發', '→ trump-inn-f1→m_04x05/trump-inn-f1']]));
-    t.eq('點時序條第 2 段：卡片換成第 2 筆、橫條沒重畫、地圖到出發點那層（1F）', JSON.stringify(r.sel2), JSON.stringify([true, '1', 'm_04x05/trump-inn-f1', 1]));
+        JSON.stringify(['m_00_00/trump-inn-f2', 'm_00_00/trump-inn-f2', ['出發', '→ trump-inn-f1→m_00_00/trump-inn-f1']]));
+    t.eq('點時序條第 2 段：卡片換成第 2 筆、橫條沒重畫、地圖到出發點那層（1F）', JSON.stringify(r.sel2), JSON.stringify([true, '1', 'm_00_00/trump-inn-f1', 1]));
     t.eq('左鍵點段：切到出發點那張圖、對準出發點、閃框、時間游標＝出發時間並勾起來', JSON.stringify(r.focus2), JSON.stringify([true, true, true, true, true]));
     t.eq('同一筆再點：重跳出發點＋出發時間、卡片不重畫、倍率不動', JSON.stringify(r.focusSame), JSON.stringify([true, true, true, true, true, true, true]));
     t.eq('出發點在另一張圖的那筆：也對準＋閃框＋時間', JSON.stringify(r.focus1), JSON.stringify([true, true, true, true, true]));
-    t.eq('時刻表排不出：退回對準目的地（找不到顯示 ⚠、不閃）、時間不動、狀態列提示', JSON.stringify(r.focusMiss), JSON.stringify(['⚠ m_04x05/trump-inn-f1 找不到「no-such-spot」', true, true, '時刻表排不出，對準目的地']));
+    t.eq('時刻表排不出：退回對準目的地（找不到顯示 ⚠、不閃）、時間不動、狀態列提示', JSON.stringify(r.focusMiss), JSON.stringify(['⚠ m_00_00/trump-inn-f1 找不到「no-such-spot」', true, true, '時刻表排不出，對準目的地']));
     t.check('排不下標紅、寫晚幾分', !r.lateWant || /^times bad\|.*排不下：晚 \d+ 分/.test(r.late), r.late);
     t.check('橫條：排不下那筆塗紅', !r.lateWant || (r.lateBar.length === 1 && r.lateBar[0].startsWith('1:⚠ 排不下')), JSON.stringify(r.lateBar));
     t.eq('橫條在卡片上面', r.barFirst, true);
     t.eq('橫條分段：停留×2（床跨午夜切兩截）＋走路×2', r.barSegs, 'stay0,stay1,stay1,walk0,walk1');
     t.eq('橫條分段加起來剛好 24 小時', r.barSum, 1440);
     t.eq('床跨午夜：兩截貼著兩端、跟 1F 不同色', JSON.stringify(r.bedCut), JSON.stringify([2, true, true]));
-    t.check('滑過床那段：目的地、地圖、時段（沒有編號）', /^bed（m_04x05\/trump-inn-f2）\n22:50～\d\d:\d\d，停 \d+ 時/.test(r.bedTip ?? ''), r.bedTip);
+    t.check('滑過床那段：目的地、地圖、時段（沒有編號）', /^bed（m_00_00\/trump-inn-f2）\n22:50～\d\d:\d\d，停 \d+ 時/.test(r.bedTip ?? ''), r.bedTip);
     t.eq('圖例：地圖名', JSON.stringify(r.legend), JSON.stringify(['trump-inn-f1', 'trump-inn-f2']));
     t.eq('預設反白第 1 筆（停留＋走過去那段）', JSON.stringify(r.barSel), JSON.stringify(['0', '0']));
     t.eq('點橫條：卡片換成那筆、橫條沒重畫、反白跟著換', JSON.stringify(r.barPick), JSON.stringify([1, true, '1', '1']));
@@ -1282,9 +1282,9 @@ run('schedule-tool', async t => {
     t.eq('打 03:00：trump 在床上', r.gNight, 'trump-inn-f2／bed');
     t.eq('時間軸按住拖到正中間＝12 點', JSON.stringify(r.gDrag), JSON.stringify([true, '12']));
     t.eq('圖例人數＝此刻停在那張圖的人', JSON.stringify(r.gCount), JSON.stringify([r.gCount[1], r.gCount[1], true]));
-    t.eq('點圖例：記住、加亮、其他地圖變淡、此刻欄加粗', JSON.stringify(r.gMap), JSON.stringify(['m_04x05/trump-inn-f1', true, true, true]));
+    t.eq('點圖例：記住、加亮、其他地圖變淡、此刻欄加粗', JSON.stringify(r.gMap), JSON.stringify(['m_00_00/trump-inn-f1', true, true, true]));
     t.eq('再點取消', JSON.stringify(r.gMapOff), JSON.stringify([null, 0]));
-    t.eq('點一段：進表單、選那張卡片、右欄作息地圖、跳出發點＋出發時間', JSON.stringify(r.gPick), JSON.stringify(['form', 'trump', 1, 'sched', true, 'm_04x05/trump-inn-f1', true, true, true, true, true]));
+    t.eq('點一段：進表單、選那張卡片、右欄作息地圖、跳出發點＋出發時間', JSON.stringify(r.gPick), JSON.stringify(['form', 'trump', 1, 'sched', true, 'm_00_00/trump-inn-f1', true, true, true, true, true]));
     t.eq('點角色名：進表單', JSON.stringify(r.gName), JSON.stringify(['form', 'musk']));
     t.eq('總覽拖分界線：照原型別平移、一筆 undo、留在總覽', JSON.stringify(r.gShift), JSON.stringify(['@22:20', 1, 'table']));
     t.eq('總覽拖曳中：游標標籤藏、頂端時間軸兩端時間（右＝抵達）、豎線貫穿每列', JSON.stringify(r.gHovDrag), JSON.stringify([true, '22:20', 2, true, true]));
@@ -1300,7 +1300,7 @@ run('schedule-tool', async t => {
     t.eq('總覽滑過＋Shift：1 分', r.gHovShift, '14:33');
     t.eq('總覽離開時序條：標籤跟線都藏', JSON.stringify(r.gHovGone), JSON.stringify([true, true, false]));
     t.eq('時序條右鍵（落在停留段）：插入／改目的地／類型／刪除', JSON.stringify(r.barMenu), JSON.stringify(['插入作息（10:00 抵達）', '分割（10:00）', '改目的地', '類型', '刪除這筆']));
-    t.eq('插入 ▸ 世界圖 ＋ 在地圖上選', JSON.stringify(r.barL1), JSON.stringify(['m_04x05', '🗺 在地圖上選…']));
+    t.eq('插入 ▸ 世界圖 ＋ 在地圖上選', JSON.stringify(r.barL1), JSON.stringify(['m_00_00', '🗺 在地圖上選…']));
     t.check('世界圖 ▸ 自己的點＋🏠 室內圖（不列門、樓梯、只有門的空屋）', r.barL2.includes('musk-p1') && r.barL2.includes('🏠 trump-inn-f1') && !r.barL2.includes('trump-inn') && !r.barL2.some(x => /house-0[1-7]$/.test(x)), JSON.stringify(r.barL2));
     t.check('🏠 室內圖 ▸ 點（不列 door／stair-up）', r.barL3.includes('sit-1') && r.barL3.includes('trump-p1') && !r.barL3.includes('door') && !r.barL3.includes('stair-up'), JSON.stringify(r.barL3));
     t.eq('插入夾一小時：10:00 抵達 sit-1、11:00 出發回 trump-p1、選新那筆、一筆 undo', JSON.stringify(r.barIns),
@@ -1352,11 +1352,11 @@ run('schedule-tool', async t => {
     t.check('hover 跨午夜那段：同一筆的兩塊停留＋走路段都亮、別筆不亮', r.hovSame[0] != null && /^(\w+:true,?)+$/.test(r.hovSame[1]) && (r.hovSame[1].match(/stay/g) ?? []).length === 2
         && /walk/.test(r.hovSame[1]) && r.hovSame[2] === 0, JSON.stringify(r.hovSame));
     t.eq('離開時序條：hover 反白全拿掉', r.hovSameGone, 0);
-    t.check('目的地按鈕：分層選單、目前所在打 ✔', r.destL0[0] === '✔ m_04x05' && r.destL0.at(-1) === '🗺 在地圖上選…', JSON.stringify(r.destL0));
+    t.check('目的地按鈕：分層選單、目前所在打 ✔', r.destL0[0] === '✔ m_00_00' && r.destL0.at(-1) === '🗺 在地圖上選…', JSON.stringify(r.destL0));
     t.eq('✔ 掛在室內圖跟點上', JSON.stringify([r.destL1, r.destL2]), JSON.stringify([['✔ 🏠 trump-inn-f1'], ['✔ trump-p1']]));
-    t.eq('選 sit-1：改 map＋go、按鈕跟著換', JSON.stringify(r.destSet), JSON.stringify(['m_04x05/trump-inn-f1', 'sit-1', '🏠 trump-inn-f1 ▸ sit-1']));
+    t.eq('選 sit-1：改 map＋go、按鈕跟著換', JSON.stringify(r.destSet), JSON.stringify(['m_00_00/trump-inn-f1', 'sit-1', '🏠 trump-inn-f1 ▸ sit-1']));
     t.eq('沒作息的 NPC：空的時序條＋提示', JSON.stringify(r.emptyBar), JSON.stringify([true, '（沒有作息，右鍵插入）']));
-    t.eq('第一筆只插一筆', r.firstIns, JSON.stringify([{t: '@09:00', map: 'm/m_04x05', go: 'musk-p1'}]));
+    t.eq('第一筆只插一筆', r.firstIns, JSON.stringify([{t: '@09:00', map: 'm/m_00_00', go: 'musk-p1'}]));
     t.eq('卡片測試全部 undo 回原狀', r.cardUndo, true);
     t.eq('總覽右鍵：跟表單同一份選單', JSON.stringify(r.ggMenu), JSON.stringify(['插入作息（12:00 抵達）', '分割（12:00）', '改目的地', '類型', '刪除這筆']));
     t.eq('總覽分割：寫進去、留在總覽、一筆 undo', JSON.stringify(r.ggSplit), JSON.stringify([3, 'table', 1]));
@@ -1374,15 +1374,15 @@ run('schedule-tool', async t => {
     t.eq('全部：回來、清掉記錄', JSON.stringify(r.ggAll), JSON.stringify([true, null, `角色（${r.gRows[2]}/${r.gRows[2]}）▾`]));
     t.eq('分割：離邊緣不到 10 分反灰', JSON.stringify(r.splitNear), JSON.stringify(['分割（06:20）', true, '離段的邊緣至少 10 分']));
     t.eq('分割：在選單裡', JSON.stringify(r.splitMenu), JSON.stringify(['插入作息（12:00 抵達）', '分割（12:00）', '改目的地', '類型', '刪除這筆']));
-    t.eq('分割：新的一筆 @12:00 同目的地、選它、一筆 undo', JSON.stringify(r.split), JSON.stringify([JSON.stringify({t: '@12:00', go: 'trump-p1', map: 'm_04x05/trump-inn-f1'}), 3, 1, 1]));
+    t.eq('分割：新的一筆 @12:00 同目的地、選它、一筆 undo', JSON.stringify(r.split), JSON.stringify([JSON.stringify({t: '@12:00', go: 'trump-p1', map: 'm_00_00/trump-inn-f1'}), 3, 1, 1]));
     t.check('Shift＋點：反白兩段、卡片區寫已選 2 筆', JSON.stringify(r.multi[0]) === '[0,1]' && /^已選 2 筆（06:20～/.test(r.multi[1]), JSON.stringify(r.multi));
     t.eq('多選右鍵：只有合併／刪除', JSON.stringify(r.multiMenu), JSON.stringify(['合併 2 筆', '刪除 2 筆']));
     t.eq('合併子選單：同內容去重', r.mergeL1.length, 1);
     t.eq('合併同目的地：回到原狀、選合併那筆、清掉多選', JSON.stringify(r.merged), JSON.stringify([true, 0, true]));
     t.eq('合併子選單：兩筆不同各一行', r.mergeL1b.length, 2);
-    t.eq('合併留床：時間用範圍第一筆的', r.mergedBed, JSON.stringify([{t: '@06:20', go: 'trump-p1', map: 'm_04x05/trump-inn-f1'}, {t: '@12:00', go: 'bed', map: 'm_04x05/trump-inn-f2'}]));
+    t.eq('合併留床：時間用範圍第一筆的', r.mergedBed, JSON.stringify([{t: '@06:20', go: 'trump-p1', map: 'm_00_00/trump-inn-f1'}, {t: '@12:00', go: 'bed', map: 'm_00_00/trump-inn-f2'}]));
     t.eq('右鍵範圍外：回到單選選單', JSON.stringify(r.outside), JSON.stringify([true, true, [0]]));
-    t.eq('刪除 2 筆：剩一筆', JSON.stringify(r.delRange), JSON.stringify([JSON.stringify([{t: '@06:20', go: 'trump-p1', map: 'm_04x05/trump-inn-f1'}]), 0]));
+    t.eq('刪除 2 筆：剩一筆', JSON.stringify(r.delRange), JSON.stringify([JSON.stringify([{t: '@06:20', go: 'trump-p1', map: 'm_00_00/trump-inn-f1'}]), 0]));
     t.eq('只有一筆：分界線游標 ↔', r.oneGrab, true);
     t.eq('只有一筆：兩端只標一個抵達時間', r.oneTip, '07:20');
     t.eq('只有一筆：拖 1 小時', JSON.stringify(r.oneDrag), JSON.stringify(['@07:20']));
@@ -1392,21 +1392,21 @@ run('schedule-tool', async t => {
     t.check('滑過別人用的點：占用時間圖列出誰的第幾筆、提示右鍵', r.hoverOthersOcc.some(x => /^musk (\d+,)*2(,|$)/.test(x)) &&r.hoverOthers.endsWith('右鍵＝新增目的地／改目的地…'), JSON.stringify([r.hoverOthersOcc, r.hoverOthers]));
     t.eq('左鍵點物件不改資料', JSON.stringify(r.leftNoop), JSON.stringify(['trump-p1', true]));
     t.eq('右鍵物件：新增目的地／改成選中那筆', JSON.stringify(r.objMenu), JSON.stringify(['新增目的地…', '改成選中那筆（06:20）的目的地']));
-    t.eq('改成選中那筆的目的地：改那筆的 map＋go', JSON.stringify(r.picked), JSON.stringify([true, 'm_04x05/trump-inn-f1', 'sit-1', 2]));
+    t.eq('改成選中那筆的目的地：改那筆的 map＋go', JSON.stringify(r.picked), JSON.stringify([true, 'm_00_00/trump-inn-f1', 'sit-1', 2]));
     t.eq('一筆 undo 回原本的目的地', r.pickUndo, 'trump-p1');
     t.check('滑過空地：方框對齊格子、浮動框寫格子＋右鍵提示', r.cellHover[0] === `@${r.addedAt && JSON.parse(r.addedAtWant).at.join(',')}` && r.cellHover[2].startsWith('格 ') && r.cellHover[2].endsWith('右鍵＝新增目的地…'), JSON.stringify(r.cellHover));
     t.eq('右鍵空地 新增目的地：問抵達時間（預設選中那筆 +1 小時）', JSON.stringify([r.addAsk, r.addedAt[0]]), JSON.stringify([['新增目的地'], '07:20']));
     t.eq('夾一小時：插在第 2 筆、寫 at、選到新的那筆、13:00 出發回 trump-p1', JSON.stringify(r.addedAt.slice(1)),
-        JSON.stringify([4, r.addedAtWant, 1, JSON.stringify({t: '13:00', go: 'trump-p1', map: 'm_04x05/trump-inn-f1'})]));
+        JSON.stringify([4, r.addedAtWant, 1, JSON.stringify({t: '13:00', go: 'trump-p1', map: 'm_00_00/trump-inn-f1'})]));
     t.check('格子還沒進路網：時刻表先臨時算', /待：12:00/.test(r.atTimes ?? ''), r.atTimes);
     t.check('橫幅：N 個作息格子還沒進路網', /1 個作息格子還沒進路網/.test(r.atBanner ?? ''), r.atBanner);
-    t.eq('改成物件：at 換成 go、key 位置不變', r.atToGo, JSON.stringify({t: '@12:00', map: 'm_04x05/trump-inn-f1', go: 'sit-1'}));
+    t.eq('改成物件：at 換成 go、key 位置不變', r.atToGo, JSON.stringify({t: '@12:00', map: 'm_00_00/trump-inn-f1', go: 'sit-1'}));
     t.eq('作息地圖畫 at 格子方框（畫的時候就算好作息點）', JSON.stringify(r.atBox), JSON.stringify([true, 'trump']));
     t.eq('同一時間擋下', JSON.stringify([r.dupAsk, r.dupT]), JSON.stringify([['新增目的地'], [4, '已經有一筆是 06:20 抵達']]));
     t.check('走不到的格子：新增目的地反灰', r.wallMenu?.[0] === '新增目的地…×', JSON.stringify(r.wallMenu));
     t.eq('都 undo 回去', JSON.stringify(r.insUndo), JSON.stringify([2, true]));
     t.check('點門：進到目的地圖、← 返回 能按、作息沒動', r.entered[0] === r.doorTo && r.entered[1] === false && r.entered[2] === 2, JSON.stringify([r.doorTo, r.entered]));
-    t.eq('← 返回 回到點門前那張', JSON.stringify(r.backed), JSON.stringify(['m_04x05/trump-inn-f1', true]));
+    t.eq('← 返回 回到點門前那張', JSON.stringify(r.backed), JSON.stringify(['m_00_00/trump-inn-f1', true]));
     t.check('座標沒勾：空地沒浮動框、方框照畫', r.noCoord.every(Boolean), r.noCoord.join());
     t.eq('顯示 ▾ 預設只勾座標（沒有「這個角色其他行程」）', JSON.stringify(r.showDefault), JSON.stringify(['others:false', 'npcs:false', 'names:false', 'grid:false', 'coord:true']));
     t.eq('作息地圖也有名稱過濾框：sit-* 只中 sit-1、記自己的 key、自動勾物件名稱', JSON.stringify(r.schFilter), JSON.stringify([true, true, false, 'sit-*', true]));
@@ -1414,18 +1414,18 @@ run('schedule-tool', async t => {
     t.check('格子權重有算出牆', r.wall);
     t.eq('地圖沒比 navgraph.json 新：沒有過期提示', JSON.stringify(r.notStale), JSON.stringify(['[]', true]));
     t.eq('左鍵點空地：沒問、沒寫地圖', JSON.stringify(r.leftEmpty), JSON.stringify([false, true]));
-    t.eq('右鍵空地 新增 point…：問名稱、預設 <角色id>-p<n>', JSON.stringify([r.newAsk, r.added[0]]), JSON.stringify([['在 m_04x05/trump-inn-f1 新增 point'], 'trump-p2']));
+    t.eq('右鍵空地 新增 point…：問名稱、預設 <角色id>-p<n>', JSON.stringify([r.newAsk, r.added[0]]), JSON.stringify([['在 m_00_00/trump-inn-f1 新增 point'], 'trump-p2']));
     t.eq('新增 point：point.tj、id＝nextobjectid、格子左上角', r.added[1], r.addedExpect);
     t.eq('nextobjectid +1、不碰作息；右鍵新點 改成第 1 筆 才指過去', JSON.stringify(r.added.slice(2)), JSON.stringify([true, true, 'trump-p1', 'trump-p2']));
     t.eq('其他資料不變、排版照 Tiled、換行照原檔', JSON.stringify(r.sameElse), JSON.stringify([true, true, true]));
-    t.eq('寫完地圖：路網過期提示＋更新鈕', JSON.stringify(r.stale), JSON.stringify(['["m_04x05/trump-inn-f1"]', '⚠ 路網已過期（trump-inn-f1.json 比 navgraph.json 新）更新路網']));
-    t.check('卡片標 ⚠ 路網裡沒有、只剩一個時間欄', (r.cardMiss ?? '').includes('⚠ 路網裡沒有 m_04x05/trump-inn-f1:trump-p2') && r.cardMiss.startsWith('時間：06:20（抵達）'), r.cardMiss);
+    t.eq('寫完地圖：路網過期提示＋更新鈕', JSON.stringify(r.stale), JSON.stringify(['["m_00_00/trump-inn-f1"]', '⚠ 路網已過期（trump-inn-f1.json 比 navgraph.json 新）更新路網']));
+    t.check('卡片標 ⚠ 路網裡沒有、只剩一個時間欄', (r.cardMiss ?? '').includes('⚠ 路網裡沒有 m_00_00/trump-inn-f1:trump-p2') && r.cardMiss.startsWith('時間：06:20（抵達）'), r.cardMiss);
     t.eq('拖 point：對齊格子、往右兩格、拖完不會當成點空地', JSON.stringify(r.moved), JSON.stringify([64, 0, false]));
     t.eq('改名：問名稱（列出 role.json 會改的）、有警告問存檔', JSON.stringify(r.renameAsk), JSON.stringify(['改名 trump-p2（一起改：role.json：trump 第 1 筆）', '有 1 個問題']));
     t.eq('改名：地圖改了、role.json 引用跟著改並存檔', JSON.stringify(r.renamed), JSON.stringify([true, true, 'trump-p9', 'trump-p9']));
     t.eq('改成同圖已有的名字擋住', JSON.stringify([r.dupName, r.dupStatus]), JSON.stringify([['改名 trump-p9（一起改：role.json：trump 第 1 筆）'], '這張圖已經有 trump-p1']));
     t.check('右鍵門：有「改名 stair-up…」', r.doorMenu.includes('改名 stair-up…'), r.doorMenu.join());
-    t.eq('門改名：對話框列出 f2 指過來的門', JSON.stringify(r.doorAsk), JSON.stringify(['改名 stair-up（一起改：m_04x05/trump-inn-f2 的門 stair-dn）']));
+    t.eq('門改名：對話框列出 f2 指過來的門', JSON.stringify(r.doorAsk), JSON.stringify(['改名 stair-up（一起改：m_00_00/trump-inn-f2 的門 stair-dn）']));
     t.eq('門改名：f1 改名、f2 的 stair-dn 的 entry 跟著改', JSON.stringify(r.doorRenamed), JSON.stringify([true, 'stair-x']));
     t.check('門改回原名：f2 一字不差', r.doorBackSame.every(Boolean), JSON.stringify([r.doorBack, r.doorBackSame]));
     t.eq('有作息用到不能刪', JSON.stringify([r.delUsed, r.stillThere]), JSON.stringify([['不能刪 trump-p9'], true]));
@@ -1455,7 +1455,7 @@ run('schedule-tool', async t => {
     t.eq('Shift＋點別顆＝標記換過去', r.markMove, 4);
     t.eq('Esc 先取消標記、還在編輯路線', JSON.stringify(r.markEsc), JSON.stringify([null, true]));
     t.eq('取消標記後點點照舊加到最後', r.markGone, 'guard-p1,guard-p2,guard-p3,guard-p2,guard-p4,guard-p3');
-    t.eq('別張圖的點不能加',JSON.stringify(r.otherMap), JSON.stringify([5, '巡邏路線只能用 m/m_04x05 的點']));
+    t.eq('別張圖的點不能加',JSON.stringify(r.otherMap), JSON.stringify([5, '巡邏路線只能用 m/m_00_00 的點']));
     t.eq('Esc 結束編輯', JSON.stringify(r.editOff), JSON.stringify([null, '✎ 編輯路線']));
     t.eq('時間游標：作息地圖置中那行有時間軸、開關照甘特圖共用的狀態', JSON.stringify(r.tbar), JSON.stringify([true, true]));
     t.eq('時間游標關著：不畫人', r.tOff, 0);

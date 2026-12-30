@@ -4,7 +4,7 @@ import {setDEBUG,DEBUG} from '../core/debug.js'
 export default class Record
 {
     static game_def = { default:'entry',
-                        map:'m/m_04x05',
+                        map:'m/m_00_00',
                         time:{d:0,h:8,m:0},
                         q:{}
                     }

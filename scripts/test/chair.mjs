@@ -2,7 +2,7 @@
 // 測試裡臨時塞假的 tchair prefab＋work.json 一筆，借馬斯克 10:00 在 musk-p1 那筆作息
 import {run} from './harness.mjs'
 
-const MAP = 'm/m_04x05';
+const MAP = 'm/m_00_00';
 
 run('chair', async t => {
     await t.newGame();

@@ -232,8 +232,8 @@ run('種菜', async t => {
     await plot(t, async (d, o) => {await o.sow(d.GM.player, 'seed_potato'); await o.water(d.GM.player);});
     t.check('澆過的田：土染暗（沒有 wet 零件的頂替）', await plot(t, (d, o) => o.partsWhere(() => true)[0].list[0].isTinted), '');
     const before = await plot(t, (d, o) => JSON.stringify({seed:o.farm.seed, grow:o.farm.grow, water:o.farm.water}));
-    await t.gotoMap('m_04x05/house-02');
-    await t.gotoMap('m/m_04x05');
+    await t.gotoMap('m_00_00/house-02');
+    await t.gotoMap('m/m_00_00');
     const after = await t.eval(d => {
         const f = d.objs().find(g => g.usage === 'plot' && g.x === 1200 && g.y === 1216);
         return f.farm && JSON.stringify({seed:f.farm.seed, grow:f.farm.grow, water:f.farm.water});
@@ -268,8 +268,8 @@ run('種菜', async t => {
             const g = o.posG, pts = o.getPts(d.GM.player);
             return `${o.side}|${pts.length > 0 && pts.every(q => q.y === g.y && Math.abs(q.x - g.x) === 32)}`;
         }), 'lr|true');
-        await t.gotoMap('m_04x05/house-02');
-        await t.gotoMap('m/m_04x05');
+        await t.gotoMap('m_00_00/house-02');
+        await t.gotoMap('m/m_00_00');
         const back = await t.eval(d => {
             const b = d.objs().find(g => g.usage === 'planter');
             window.__plot = b;

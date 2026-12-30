@@ -94,7 +94,7 @@ run('crater', async t => {
     t.eq('空地：留坑', r.ground, 1);
     t.check('一次跳 10 分鐘也清掉', r.skip);
 
-    await t.gotoMap('m_04x05/house-01');
+    await t.gotoMap('m_00_00/house-01');
     t.check('換地圖：坑跟著銷毀', await t.eval(async () => {
         const {default: TimeSystem} = await import('/src/systems/time.js');
         await TimeSystem.aEmit(1);

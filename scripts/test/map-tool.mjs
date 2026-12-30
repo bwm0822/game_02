@@ -14,14 +14,15 @@ const SETUP = async () => {
     await write(await dir(assets, 'tilesets'), 'prefabs.tsj', await (await fetch('/assets/tilesets/prefabs.tsj')).text());
     for (const id of pfIds) await write(await dir(assets, 'templates', 'prefabs'), `${id}.tj`, await (await fetch(`/assets/templates/prefabs/${id}.tj`)).text());
     await write(await dir(assets, 'templates', 'items'), 'stove.tj', await (await fetch('/assets/templates/items/stove.tj')).text());
-    // m/m_03x05.json 用凍結的 scripts/test/fixtures/m_03x05.json（真的那張會一直在 Tiled 改，角色數、位置都寫在斷言裡）
-    const FROZEN = {'main.world': '/scripts/test/fixtures/main.world', 'm/m_03x05.json': '/scripts/test/fixtures/m_03x05.json'};
+    // m/m_-01_00.json 用凍結的 scripts/test/fixtures/m_-01_00.json（真的那張會一直在 Tiled 改，角色數、位置都寫在斷言裡）
+    const FROZEN = {'main.world': '/scripts/test/fixtures/main.world', 'm/m_-01_00.json': '/scripts/test/fixtures/m_-01_00.json'};
     const copy = async (rel) => {
         const segs = rel.split('/'), d = await dir(maps, ...segs.slice(0, -1));
         await write(d, segs.at(-1), await (await fetch(FROZEN[rel] ?? `/assets/maps/${rel}`)).text());
     };
-    for (const f of ['main.world', 'm/m_03x05.json', 'm/m_04x05.json', 'm_04x05/karen-home.json', '_m_00x00.json',
-        'm_04x05/trump-inn-f1.json', 'm_04x05/trump-inn-f2.json']) await copy(f);
+    for (const f of ['main.world', 'm/m_-01_00.json', 'm/m_00_00.json', 'm_00_00/karen-home.json',
+        'm_00_00/trump-inn-f1.json', 'm_00_00/trump-inn-f2.json']) await copy(f);
+    await write(maps, '_old.json', '{}');
     // 假地圖（不在 public/）：fixture-01＝圖塊物件的 rogue（role.json 沒有）跟 orc；fixture-02＝門（好的、地圖不存在、落腳點不存在）
     const W = 12, fx = (objs) => JSON.stringify({compressionlevel: -1, height: W, infinite: false,
         layers: [{data: new Array(W * W).fill(0), height: W, id: 1, name: 'map', opacity: 1, type: 'tilelayer', visible: true, width: W, x: 0, y: 0},
@@ -35,8 +36,8 @@ const SETUP = async () => {
     const port = (id, name, map, to, x, y) => ({height: 32, id, name, properties: [{name: 'map', type: 'string', value: map}, {name: 'entry', type: 'string', value: to}],
         rotation: 0, type: 'port', visible: true, width: 32, x, y});
     await write(maps, 'fixture-01.json', fx([npc(1, gidOf('rogue-1'), 'rogue', 64, 128, 32), npc(3, gidOf('orc'), 'orc', 192, 320, 64)]));
-    await write(maps, 'fixture-02.json', fx([port(1, 'to-kh', 'm_04x05/karen-home', 'door', 64, 64), port(2, 'to-nowhere', 'no-such-map', 'door', 160, 64),
-        port(3, 'to-kh-bad', 'm_04x05/karen-home', 'nope', 256, 64)]));
+    await write(maps, 'fixture-02.json', fx([port(1, 'to-kh', 'm_00_00/karen-home', 'door', 64, 64), port(2, 'to-nowhere', 'no-such-map', 'door', 160, 64),
+        port(3, 'to-kh-bad', 'm_00_00/karen-home', 'nope', 256, 64)]));
     await write(await dir(assets, 'tilesets'), 'roles.tsj', await (await fetch('/assets/tilesets/roles.tsj')).text());
     const tdir = await dir(assets, 'templates', 'roles');
     await write(tdir, 'wolf.tj', await (await fetch('/assets/templates/roles/wolf.tj')).text());
@@ -59,26 +60,26 @@ run('map-tool', async t => {
 
         // ---- 左欄 ----
         out.cats = Object.fromEntries(['world', 'room', 'other'].map(c => [c, S.maps.filter(m => m.cat === c).map(m => m.name)]));
-        out.sum = [S.sums['m/m_03x05'], S.sums['fixture-01']?.roles, S.sums['m/m_04x05']?.roles];
+        out.sum = [S.sums['m/m_-01_00'], S.sums['fixture-01']?.roles, S.sums['m/m_00_00']?.roles];
         const items = () => [...document.querySelectorAll('#list .item')];
         const heads = () => [...document.querySelectorAll('#list .group.fold')];
         const itemOf = (m) => items().find(e => e.dataset.map === m);
-        const roomArrow = () => itemOf('m/m_04x05')?.querySelector('.arrow.fold');
+        const roomArrow = () => itemOf('m/m_00_00')?.querySelector('.arrow.fold');
         out.heads = heads().map(g => g.textContent.slice(1)).join();
         for (const g of heads()) if (g.querySelector('.arrow').textContent === '▸') g.click();
-        out.roomFolded = [!itemOf('m_04x05/karen-home'), itemOf('m/m_04x05')?.querySelector('.badges')?.textContent];
+        out.roomFolded = [!itemOf('m_00_00/karen-home'), itemOf('m/m_00_00')?.querySelector('.badges')?.textContent];
         // 摺著：房子的 ⚠ 加總掛在世界地圖那列
-        const iss0 = S.sums['m_04x05/trump-inn-f2'].issues;
-        S.sums['m_04x05/trump-inn-f2'].issues = [...iss0, '測試1', '測試2'];
+        const iss0 = S.sums['m_00_00/trump-inn-f2'].issues;
+        S.sums['m_00_00/trump-inn-f2'].issues = [...iss0, '測試1', '測試2'];
         mt.render();
-        out.roomWarn = itemOf('m/m_04x05')?.querySelector('.badges .warn:last-child')?.textContent;
+        out.roomWarn = itemOf('m/m_00_00')?.querySelector('.badges .warn:last-child')?.textContent;
         roomArrow().click();
-        out.roomOpen = [items().map(e => e.dataset.map).slice(1, 5).join(), itemOf('m_04x05/karen-home')?.classList.contains('sub'),
-            itemOf('m_04x05/karen-home')?.textContent.startsWith('karen-home'), /🏠⚠/.test(itemOf('m/m_04x05')?.textContent), localStorage.getItem('tools.map.open')];
-        S.sums['m_04x05/trump-inn-f2'].issues = iss0;
+        out.roomOpen = [items().map(e => e.dataset.map).slice(1, 5).join(), itemOf('m_00_00/karen-home')?.classList.contains('sub'),
+            itemOf('m_00_00/karen-home')?.textContent.startsWith('karen-home'), /🏠⚠/.test(itemOf('m/m_00_00')?.textContent), localStorage.getItem('tools.map.open')];
+        S.sums['m_00_00/trump-inn-f2'].issues = iss0;
         mt.render();
-        out.badge = itemOf('m/m_03x05')?.querySelector('.badges')?.textContent;
-        out.emptyDim = itemOf('m_04x05/karen-home')?.classList.contains('empty');
+        out.badge = itemOf('m/m_-01_00')?.querySelector('.badges')?.textContent;
+        out.emptyDim = itemOf('m_00_00/karen-home')?.classList.contains('empty');
         document.getElementById('onlyRoles').click();
         out.only = items().map(e => e.dataset.map);
         out.onlyMem = localStorage.getItem('tools.map.only');
@@ -88,18 +89,18 @@ run('map-tool', async t => {
         roomArrow().click();
         search('karen');
         out.search = items().map(e => `${e.dataset.map}${e.classList.contains('empty') ? '~' : ''}`).join();
-        search('m/m_04');
+        search('m/m_00');
         out.search2 = items().map(e => e.dataset.map).join();
         search('');
         // 選著世界地圖時點「世界」摺得起來、重畫也不會彈開
-        mt.selectMap('m/m_03x05');
+        mt.selectMap('m/m_-01_00');
         heads()[0].click();
         mt.render();
-        out.foldSel = [heads()[0].querySelector('.arrow').textContent, !itemOf('m/m_03x05')];
+        out.foldSel = [heads()[0].querySelector('.arrow').textContent, !itemOf('m/m_-01_00')];
         // 從外面換選取（undo、總覽、門…）：展開所在的組＋世界地圖那層
-        mt.selectMap('m_04x05/trump-inn-f1');
+        mt.selectMap('m_00_00/trump-inn-f1');
         out.reveal = [document.querySelector('#list .item.sel')?.dataset.map, heads()[0].querySelector('.arrow').textContent];
-        mt.selectMap('m_04x05/trump-inn-f1');
+        mt.selectMap('m_00_00/trump-inn-f1');
 
         // ---- 總覽（canvas＋panzoom） ----
         const cv = () => document.querySelector('#view canvas');
@@ -113,15 +114,15 @@ run('map-tool', async t => {
         const wAt = (p) => {const s = wst(), b = cv().getBoundingClientRect(); return {clientX: b.left + s.pz.o.x + p.x * s.pz.K, clientY: b.top + s.pz.o.y + p.y * s.pz.K};};
         const cellAt = (name, fx = 0.5, fy = 0.5) => {const c = cells().find(x => x.w.name === name); return wAt({x: c.x + c.cw * fx, y: c.y + c.ch * fy});};
         out.cells = cells().length;
-        const c35 = cells().find(c => c.w.name === 'm/m_03x05');
+        const c35 = cells().find(c => c.w.name === 'm/m_-01_00');
         const hitsOf = (kind, map) => wst().hits.filter(x => x.kind === kind && (!map || x.map === map));
-        out.dots = hitsOf('dot', 'm/m_03x05').map(x => x.d.layer).sort().join();
+        out.dots = hitsOf('dot', 'm/m_-01_00').map(x => x.d.layer).sort().join();
         // 第一隻狼的位置照地圖檔算：tile 物件（y 是底部）左下角那一格的中心
-        const m35src = await (await fetch('/scripts/test/fixtures/m_03x05.json', {cache: 'no-store'})).json();
+        const m35src = await (await fetch('/scripts/test/fixtures/m_-01_00.json', {cache: 'no-store'})).json();
         const w0 = m35src.layers.find(l => l.name === '@wolves').objects[0];
         const W0 = {o: [w0.x, w0.y], root: [w0.x + 16, w0.y - 16]};
         out.W0 = W0;
-        const wolfDot = hitsOf('dot', 'm/m_03x05').find(x => x.d.rid === 'wolf' && x.d.x === W0.root[0] && x.d.y === W0.root[1]);
+        const wolfDot = hitsOf('dot', 'm/m_-01_00').find(x => x.d.rid === 'wolf' && x.d.x === W0.root[0] && x.d.y === W0.root[1]);
         out.dotPos = wolfDot && [Math.abs(wolfDot.x + wolfDot.w / 2 - (c35.x + W0.root[0] * wst().geo.unit)) < 0.01, Math.abs(wolfDot.y + wolfDot.h / 2 - (c35.y + W0.root[1] * wst().geo.unit)) < 0.01];
         out.room = hitsOf('room').map(x => x.map).join();
         out.noRight = document.getElementById('right').children.length;
@@ -136,7 +137,7 @@ run('map-tool', async t => {
         Object.assign(WV, {zoom: 1, ox: 0, oy: 0});
         await sleep(30); wst().redraw();
         // 左鍵拖：平移、不開地圖
-        const ox0 = WV.ox, p0 = cellAt('m/m_00x00');
+        const ox0 = WV.ox, p0 = cellAt('m/m_-04_-05');
         cv().dispatchEvent(new PointerEvent('pointerdown', {bubbles: true, button: 0, ...p0}));
         cv().dispatchEvent(new PointerEvent('pointermove', {bubbles: true, clientX: p0.clientX + 30, clientY: p0.clientY}));
         cv().dispatchEvent(new PointerEvent('pointerup', {bubbles: true, clientX: p0.clientX + 30, clientY: p0.clientY}));
@@ -145,7 +146,7 @@ run('map-tool', async t => {
         Object.assign(WV, {zoom: 1, ox: 0, oy: 0});
         await sleep(30); wst().redraw();
         // 🏠：點了列室內地圖、選一張打開
-        const rb = hitsOf('room', 'm/m_04x05')[0];
+        const rb = hitsOf('room', 'm/m_00_00')[0];
         cv().dispatchEvent(new MouseEvent('click', {bubbles: true, ...wAt({x: rb.x + rb.w / 2, y: rb.y + rb.h / 2})}));
         out.roomMenu = [...document.querySelectorAll('.ctxmenu button')].map(b => b.textContent.split('　')[0]).join();
         document.querySelector('.ctxmenu')?.remove();
@@ -159,11 +160,11 @@ run('map-tool', async t => {
         await until(() => wst()?.world);
         // 時間游標在總覽：12:00
         mt.setTime(12 * 60, true);
-        out.wtime = [wst().npcs.some(n => n.id === 'trump' && n.room === 'm/m_04x05'), wst().npcs.some(n => n.x != null), !document.querySelector('#view .timebar .dim')];
+        out.wtime = [wst().npcs.some(n => n.id === 'trump' && n.room === 'm/m_00_00'), wst().npcs.some(n => n.x != null), !document.querySelector('#view .timebar .dim')];
         mt.setTime(12 * 60, false);
         // 點格子打開
         await sleep(30); wst().redraw();
-        cv().dispatchEvent(new MouseEvent('click', {bubbles: true, ...cellAt('m/m_03x05', 0.1, 0.9)}));
+        cv().dispatchEvent(new MouseEvent('click', {bubbles: true, ...cellAt('m/m_-01_00', 0.1, 0.9)}));
         out.sel = [S.sel, localStorage.getItem('tools.map.sel')];
 
         // ---- 地圖 ----
@@ -177,7 +178,7 @@ run('map-tool', async t => {
         const opaque = (c) => {const a = c.getContext('2d').getImageData(0, 0, c.width, c.height).data; let n = 0; for (let i = 3; i < a.length; i += 4) if (a[i]) n++; return n;};
         out.sprites = [!!sp && opaque(sp) > 50, !!rog && opaque(rog) > 50];
         // 角色不烤進底圖（另外畫）：tag map 的烤圖跟作息地圖那份（有烤 template 狼）在狼那格不一樣
-        // （m_03x05 的狼 template 用的 tileset 不在地圖裡，兩份都沒畫；改看 fixture-01 的圖塊物件 orc）
+        // （m_-01_00 的狼 template 用的 tileset 不在地圖裡，兩份都沒畫；改看 fixture-01 的圖塊物件 orc）
         const plain = await mt.MV.mapData('fixture-01'), noRole = await mt.MV.mapData('fixture-01', {skip: (o) => o.type === 'npc' && !!o.props.id, tag: 'map'});
         const orc = plain.objs.find(o => o.props.id === 'orc');
         const px = (c, x, y) => [...c.getContext('2d').getImageData(x, y, 1, 1).data].join();
@@ -207,8 +208,8 @@ run('map-tool', async t => {
         out.unpick = S.pick === null && !right.querySelector('table');
 
         // ---- 作息 point 淡色唯讀：滑過顯示誰在用 ----
-        mt.selectMap('m/m_04x05');
-        await until(() => cv()?.st.name === 'm/m_04x05' && cv().st.data);
+        mt.selectMap('m/m_00_00');
+        await until(() => cv()?.st.name === 'm/m_00_00' && cv().st.data);
         const st2 = cv().st, kp = st2.data.named.get('karen-p1');
         await sleep(50);
         const rc2 = cv().getBoundingClientRect(), o2 = st2.pz.o, K2 = st2.pz.K;
@@ -216,14 +217,14 @@ run('map-tool', async t => {
         out.ptip = [...document.querySelectorAll('#view .tip > div')].map(e => e.textContent);
 
         // 再點同一張＝回總覽
-        mt.selectMap('m/m_04x05');
+        mt.selectMap('m/m_00_00');
         await until(() => wst()?.world);
         out.back = [S.sel, cells().length > 0, localStorage.getItem('tools.map.sel')];
 
         // ================= 第 3 步：放置／移動／換角色／屬性／刪除／undo =================
         const mapsDir = await assets.getDirectoryHandle('maps');
         const readText = async (rel) => {let d = mapsDir; const s = rel.split('/'); for (const n of s.slice(0, -1)) d = await d.getDirectoryHandle(n); return (await (await d.getFileHandle(s.at(-1))).getFile()).text();};
-        const KH = 'm_04x05/karen-home', orig = await readText(`${KH}.json`), origData = JSON.parse(orig);
+        const KH = 'm_00_00/karen-home', orig = await readText(`${KH}.json`), origData = JSON.parse(orig);
         const readKH = async () => JSON.parse(await readText(`${KH}.json`));
         const saved = [];
         const chan = new BroadcastChannel('tools');
@@ -338,8 +339,8 @@ run('map-tool', async t => {
         await settle();
         out.deleted = [cv().st.roles.some(it => it.rid === 'karen'), S.pick];
 
-        // 右鍵選單：移到別層（m_03x05 的狼 → 常駐＝roles 層）
-        mt.selectMap('m/m_03x05');
+        // 右鍵選單：移到別層（m_-01_00 的狼 → 常駐＝roles 層）
+        mt.selectMap('m/m_-01_00');
         await settle();
         const w3 = cv().st.roles.find(it => it.layer === '@wolves');
         const ctr = {clientX: 0, clientY: 0}, b3 = cv().getBoundingClientRect(), s3 = cv().st;
@@ -363,12 +364,12 @@ run('map-tool', async t => {
 
         // undo 全部：兩張地圖都回到原檔一字不差；redo 一步
         for (let i = 0; i < 12; i++) await mt.undo();
-        out.undoAll = [S.hi, await readText(`${KH}.json`) === orig, await readText('m/m_03x05.json') === await (await fetch('/scripts/test/fixtures/m_03x05.json')).text()];
+        out.undoAll = [S.hi, await readText(`${KH}.json`) === orig, await readText('m/m_-01_00.json') === await (await fetch('/scripts/test/fixtures/m_-01_00.json')).text()];
         await mt.redo();
         m = await readKH();
         out.redo = [S.hi, !!m.layers.find(l => l.name === 'roles')];
         // 別處改過就不復原
-        const kd = await mapsDir.getDirectoryHandle('m_04x05'), w = await (await kd.getFileHandle('karen-home.json')).createWritable();
+        const kd = await mapsDir.getDirectoryHandle('m_00_00'), w = await (await kd.getFileHandle('karen-home.json')).createWritable();
         await w.write((await readText(`${KH}.json`)) + ' '); await w.close();
         await mt.undo().catch(e => {out.refuse = e.message;});
         out.refuseHi = S.hi;
@@ -377,7 +378,7 @@ run('map-tool', async t => {
         const jsonDir = await assets.getDirectoryHandle('json');
         const readStory = async () => (await (await jsonDir.getFileHandle('story.json')).getFile()).text();
         const FX = 'fixture-01';
-        const snap = {story: await readStory(), forest: await readText(`${FX}.json`), m35: await readText('m/m_03x05.json'), kh: await readText(`${KH}.json`)};
+        const snap = {story: await readStory(), forest: await readText(`${FX}.json`), m35: await readText('m/m_-01_00.json'), kh: await readText(`${KH}.json`)};
         const hi0 = S.hi;
         const dlg = document.getElementById('dlgAsk');
         const answer = async (fn) => {await until(() => dlg.open); const v = fn(dlg); dlg.close(v);};
@@ -439,7 +440,7 @@ run('map-tool', async t => {
         document.querySelector('.ctxmenu')?.remove();
 
         // 👁：藏起 @wolves（只影響畫面）
-        mt.selectMap('m/m_03x05');
+        mt.selectMap('m/m_-01_00');
         await settle();
         document.querySelector('#right .layer[data-layer="@wolves"] .eye').click();
         out.hide = [cv().st.roles.length, cv().st.all.length, document.querySelector('#right .layer[data-layer="@wolves"]').classList.contains('hid'),
@@ -447,7 +448,7 @@ run('map-tool', async t => {
         document.querySelector('#right .layer[data-layer="@wolves"] .eye').click();
         out.unhide = cv().st.roles.length;
 
-        // 改名 wolves → pack：用到的地圖（m_03x05、karen-home）＋story.json 一起改，一筆 undo
+        // 改名 wolves → pack：用到的地圖（m_-01_00、karen-home）＋story.json 一起改，一筆 undo
         pr2 = mt.renameGroup('wolves');
         await answer(d => {
             out.renameHint = [d.querySelector('.hint').textContent, !!d.querySelector('.warn')];
@@ -456,9 +457,9 @@ run('map-tool', async t => {
         });
         await pr2;
         await settle();
-        const m35 = JSON.parse(await readText('m/m_03x05.json')), kh2 = JSON.parse(await readText(`${KH}.json`)), sps = spawnsOf(await readStory());
+        const m35 = JSON.parse(await readText('m/m_-01_00.json')), kh2 = JSON.parse(await readText(`${KH}.json`)), sps = spawnsOf(await readStory());
         out.renamed = [m35.layers.some(l => l.name === '@pack') && !m35.layers.some(l => l.name === '@wolves'), kh2.layers.some(l => l.name === '@pack'),
-            sps.pack, 'wolves' in sps, S.hist[S.hi - 1].files.length, S.sums['m/m_03x05'].groups.join(), cv().st.all.filter(it => it.layer === '@pack').length];
+            sps.pack, 'wolves' in sps, S.hist[S.hi - 1].files.length, S.sums['m/m_-01_00'].groups.join(), cv().st.all.filter(it => it.layer === '@pack').length];
         // 改成已有的名字擋
         pr2 = mt.renameGroup('pack');
         await answer(d => {d.querySelector('input').value = 'bandits'; return 'ok';});
@@ -494,7 +495,7 @@ run('map-tool', async t => {
 
         // undo 回到第 4 步之前：story.json＋三張地圖一字不差
         while (S.hi > hi0) await mt.undo();
-        out.undo4 = [await readStory() === snap.story, await readText(`${FX}.json`) === snap.forest, await readText('m/m_03x05.json') === snap.m35, await readText(`${KH}.json`) === snap.kh];
+        out.undo4 = [await readStory() === snap.story, await readText(`${FX}.json`) === snap.forest, await readText('m/m_-01_00.json') === snap.m35, await readText(`${KH}.json`) === snap.kh];
 
         // ================= 第 5 步：⚠ 檢查 =================
         // fixture-01 的 rogue 在 role.json 沒有 → 左欄徽章 ⚠
@@ -519,7 +520,7 @@ run('map-tool', async t => {
         out.pickWarn = [...document.querySelectorAll('#right .picked .issue')].map(e => e.textContent).join();
 
         // ================= 第 6 步：時間游標 =================
-        const F1 = 'm_04x05/trump-inn-f1', F2 = 'm_04x05/trump-inn-f2';
+        const F1 = 'm_00_00/trump-inn-f1', F2 = 'm_00_00/trump-inn-f2';
         mt.selectMap(F1);
         await settle();
         out.timeOff = [document.querySelector('#view [data-k=timeOn]')?.checked, (cv().st.npcs ?? []).length];
@@ -746,7 +747,7 @@ run('map-tool', async t => {
         const centered = (nm) => {const n = cv().st.data.named.get(nm), p = scr(n.cen), b = cv().getBoundingClientRect(); return Math.abs(p.clientX - (b.left + b.width / 2)) < 1 && Math.abs(p.clientY - (b.top + b.height / 2)) < 1;};
         const backBtn = () => document.querySelector('#view button.back');
         out.doorShow = [mt.SHOW.show.doors, localStorage.getItem('tools.map.show')];
-        mt.selectMap('m/m_04x05');
+        mt.selectMap('m/m_00_00');
         await settle();
         // 假專案只抄了 karen-home、trump-inn 兩間（其他 15 間在這裡算不存在）
         out.doors = [cv().st.ports.length, cv().st.ports.filter(p => !p.issue).map(p => p.o.name).sort().join('+'), backBtn()?.disabled, S.back.length];
@@ -787,8 +788,8 @@ run('map-tool', async t => {
         await settle();
         out.noLand = [S.sel, document.getElementById('status').textContent, S.back.at(-1)];
 
-        // ================= 門改名：右鍵選單；別張圖指過來的門（m_04x05 的 karen-home、fixture-02 的 to-kh）entry 一起改、一筆 undo =================
-        const W4 = 'm/m_04x05';
+        // ================= 門改名：右鍵選單；別張圖指過來的門（m_00_00 的 karen-home、fixture-02 的 to-kh）entry 一起改、一筆 undo =================
+        const W4 = 'm/m_00_00';
         const origKh = await readText(`${KH}.json`), origW4 = await readText(`${W4}.json`), origF2 = await readText('fixture-02.json');
         const objsOf = async (m) => JSON.parse(await readText(`${m}.json`)).layers.filter(l => l.type === 'objectgroup').flatMap(l => l.objects);
         const portOf = async (m, nm) => (await objsOf(m)).find(o => o.name === nm)?.properties?.find(p => p.name === 'entry')?.value;
@@ -896,33 +897,33 @@ run('map-tool', async t => {
         return out;
     }, SETUP.toString());
 
-    t.check('地圖分類：世界／室內／其他，_ 開頭的舊檔不列', r.cats.world.join() === 'm/m_03x05,m/m_04x05' && r.cats.room.join() === 'm_04x05/karen-home,m_04x05/trump-inn-f1,m_04x05/trump-inn-f2'
+    t.check('地圖分類：世界／室內／其他，_ 開頭的舊檔不列', r.cats.world.join() === 'm/m_-01_00,m/m_00_00' && r.cats.room.join() === 'm_00_00/karen-home,m_00_00/trump-inn-f1,m_00_00/trump-inn-f2'
         && r.cats.other.join() === 'fixture-01,fixture-02', JSON.stringify(r.cats));
-    t.check('徽章：m_03x05 六個角色、兩個群組；fixture-01 兩個', r.sum[0]?.roles === 6 && r.sum[0]?.groups.join() === 'wolves,bandits' && r.sum[1] === 2, JSON.stringify(r.sum));
+    t.check('徽章：m_-01_00 六個角色、兩個群組；fixture-01 兩個', r.sum[0]?.roles === 6 && r.sum[0]?.groups.join() === 'wolves,bandits' && r.sum[1] === 2, JSON.stringify(r.sum));
     t.eq('左欄只有 世界／其他 兩組（室內掛在世界地圖底下）', r.heads, '世界（2）,其他（2）');
-    t.check('m_04x05 預設摺著、徽章 🏠3', r.roomFolded[0] && /🏠3/.test(r.roomFolded[1]), r.roomFolded.join());
+    t.check('m_00_00 預設摺著、徽章 🏠3', r.roomFolded[0] && /🏠3/.test(r.roomFolded[1]), r.roomFolded.join());
     t.eq('摺著：房子的 ⚠ 加總', r.roomWarn, '🏠⚠2');
-    t.check('點 ▸ 展開：房子排在 m_04x05 底下、縮排、短名、⚠ 回到房子身上、記住', r.roomOpen[0] === 'm/m_04x05,m_04x05/karen-home,m_04x05/trump-inn-f1,m_04x05/trump-inn-f2'
-        && r.roomOpen[1] && r.roomOpen[2] && !r.roomOpen[3] && /room:m\/m_04x05/.test(r.roomOpen[4]), r.roomOpen.join(' | '));
-    t.eq('搜尋房子：世界地圖跟著列（淡色）', r.search, 'm/m_04x05~,m_04x05/karen-home~');
-    t.eq('搜尋世界地圖：不帶出沒對到的房子', r.search2, 'm/m_04x05');
+    t.check('點 ▸ 展開：房子排在 m_00_00 底下、縮排、短名、⚠ 回到房子身上、記住', r.roomOpen[0] === 'm/m_00_00,m_00_00/karen-home,m_00_00/trump-inn-f1,m_00_00/trump-inn-f2'
+        && r.roomOpen[1] && r.roomOpen[2] && !r.roomOpen[3] && /room:m\/m_00_00/.test(r.roomOpen[4]), r.roomOpen.join(' | '));
+    t.eq('搜尋房子：世界地圖跟著列（淡色）', r.search, 'm/m_00_00~,m_00_00/karen-home~');
+    t.eq('搜尋世界地圖：不帶出沒對到的房子', r.search2, 'm/m_00_00');
     t.check('選著世界地圖時點「世界」摺得起來、重畫不彈開', r.foldSel[0] === '▸' && r.foldSel[1], r.foldSel.join());
-    t.check('換選取：展開所在的組＋世界地圖那層', r.reveal.join() === 'm_04x05/trump-inn-f1,▾', r.reveal.join());
+    t.check('換選取：展開所在的組＋世界地圖那層', r.reveal.join() === 'm_00_00/trump-inn-f1,▾', r.reveal.join());
     t.eq('左欄徽章文字', r.badge, '🐾6@2');
     t.check('沒角色的地圖變淡', r.emptyDim);
-    t.check('只看有角色的：記住、沒角色的不列', r.onlyMem === '1' && !r.only.includes('m_04x05/karen-home') && r.only.includes('m/m_03x05'), r.only.join());
+    t.check('只看有角色的：記住、沒角色的不列', r.onlyMem === '1' && !r.only.includes('m_00_00/karen-home') && r.only.includes('m/m_-01_00'), r.only.join());
     t.eq('總覽：main.world 每張一格', r.cells, 100);
-    t.eq('總覽小點：m_03x05 六個角色都在群組（粉紅）', r.dots, '@bandits,@bandits,@bandits,@wolves,@wolves,@wolves');
+    t.eq('總覽小點：m_-01_00 六個角色都在群組（粉紅）', r.dots, '@bandits,@bandits,@bandits,@wolves,@wolves,@wolves');
     t.check('小點位置＝格子＋站的位置 × 縮放', r.dotPos?.every(Boolean), JSON.stringify(r.dotPos));
-    t.eq('🏠 徽章在有室內地圖的格子', r.room, 'm/m_04x05');
+    t.eq('🏠 徽章在有室內地圖的格子', r.room, 'm/m_00_00');
     t.check('倍率上限 6、倍率欄 max', r.zmax[0] === 6 && r.zmax[1] === '6', r.zmax.join());
     t.check('格子比 15px 字的門檻小：不寫字（沒有 🏠 可點）', !r.smallNoText[0] || r.smallNoText[1] === 0, r.smallNoText.join());
     t.check('左鍵拖：平移 30px、不開地圖', r.drag[0] === 30 && r.drag[1] === null, r.drag.join());
-    t.eq('點 🏠：列室內地圖', r.roomMenu, 'm_04x05/karen-home,m_04x05/trump-inn-f1,m_04x05/trump-inn-f2');
-    t.check('點小點：打開地圖、選取那個角色', r.dotClick[0] === 'm/m_03x05' && r.dotClick[1], r.dotClick.join());
+    t.eq('點 🏠：列室內地圖', r.roomMenu, 'm_00_00/karen-home,m_00_00/trump-inn-f1,m_00_00/trump-inn-f2');
+    t.check('點小點：打開地圖、選取那個角色', r.dotClick[0] === 'm/m_-01_00' && r.dotClick[1], r.dotClick.join());
     t.check('總覽時間游標：室內的算進 🏠、世界地圖上有青點、時間軸沒有人數', r.wtime[0] && r.wtime[1] && r.wtime[2], JSON.stringify(r.wtime));
     t.eq('沒選地圖：右欄空的', r.noRight, 0);
-    t.check('點格子：選那張、記住', r.sel[0] === 'm/m_03x05' && r.sel[1] === 'm/m_03x05', r.sel.join());
+    t.check('點格子：選那張、記住', r.sel[0] === 'm/m_-01_00' && r.sel[1] === 'm/m_-01_00', r.sel.join());
     t.check('地圖 100×100 格', r.size.join() === '3200,3200', r.size.join());
     t.check('角色：三隻狼在 @wolves、三個土匪在 @bandits', r.roles.join() === '@bandits:rogue-1,@bandits:rogue-1,@bandits:rogue-1,@wolves:wolf,@wolves:wolf,@wolves:wolf', r.roles.join());
     t.check(`站的位置＝物件左下角那一格的中心（狼 ${r.W0.o} → ${r.W0.root}）`, r.wolfRoot?.join() === r.W0.root.join(), r.wolfRoot?.join());
@@ -977,7 +978,7 @@ run('map-tool', async t => {
     t.check('條件自動完成：dl-cond 有 quality', r.dl);
     t.check('群組右鍵：改名、刪除、↗ 任務分頁', r.gmenu.join().startsWith('改名…,刪除…,↗ 到任務分頁'), r.gmenu.join());
     t.check('👁：藏起來的組不畫（清單還在、變淡）、記住；再點顯示', r.hide[0] === 3 && r.hide[1] === 6 && r.hide[2] && r.hide[3] === '["wolves"]' && r.hide[4] === 3 && r.unhide === 6, `${r.hide.join()} ${r.unhide}`);
-    t.check('改名對話框：列出要改的檔、存檔命名空間警告', /m_03x05/.test(r.renameHint[0]) && /karen-home/.test(r.renameHint[0]) && /story\.json/.test(r.renameHint[0]) && r.renameHint[1], r.renameHint.join(' | '));
+    t.check('改名對話框：列出要改的檔、存檔命名空間警告', /m_-01_00/.test(r.renameHint[0]) && /karen-home/.test(r.renameHint[0]) && /story\.json/.test(r.renameHint[0]) && r.renameHint[1], r.renameHint.join(' | '));
     t.check('改名：兩張地圖＋story.json 一筆寫完、徽章／畫面跟著', r.renamed[0] && r.renamed[1] && r.renamed[2]?.endsWith(':wolf_hunt && wolf_hunt<9') && !r.renamed[3]
         && r.renamed[4] === 3 && r.renamed[5] === 'pack,bandits' && r.renamed[6] === 3, JSON.stringify(r.renamed));
     t.check('改成已有的名字擋', /已經有 @bandits/.test(r.renameBlock), r.renameBlock);
@@ -1017,28 +1018,28 @@ run('map-tool', async t => {
     t.eq('📍 跟著：他在別張圖＝自動切過去、置中、下拉還在', JSON.stringify(r.fSwitch), JSON.stringify([true, true, 'trump']));
     t.eq('📍 跟著：拖滑桿拖到一半換圖也不斷、1 分不吸附、放開後不再動', JSON.stringify(r.fDrag), JSON.stringify([1423, 1423, '23:43', true, true, 1423]));
     t.eq('📍 跟著：總覽留在總覽、鏡頭移到房子所屬的世界格', JSON.stringify(r.fWorld), JSON.stringify([null, true, true]));
-    t.check('📍 跟著路線：12:00 停在 1F＝從 2F 下來那段（藍線＋「從 … 進來」可點）', r.fRoute?.[0] && /從 trump-inn-f2 進來>m_04x05\/trump-inn-f2/.test(r.fRoute[1]) && r.fRoute[2] && r.fRoute[3], JSON.stringify(r.fRoute));
+    t.check('📍 跟著路線：12:00 停在 1F＝從 2F 下來那段（藍線＋「從 … 進來」可點）', r.fRoute?.[0] && /從 trump-inn-f2 進來>m_00_00\/trump-inn-f2/.test(r.fRoute[1]) && r.fRoute[2] && r.fRoute[3], JSON.stringify(r.fRoute));
     t.eq('📍 跟著路線：點標籤＝換圖、記 ← 返回、鏡頭到端點、閃', JSON.stringify(r.fLabel), JSON.stringify([true, true, true, true]));
     t.eq('📍 跟著：（不跟）＝清記錄、不換圖、時間軸不標範圍、不畫路線', JSON.stringify(r.fNone), JSON.stringify([null, null, true, 0, null, 0]));
     t.check('時間軸：底下標跟著的人此刻那筆（走路淺、停留深、跨午夜兩塊）', r.fRange[0] === r.fRange[1] && r.fRange[0].includes('stay'), JSON.stringify(r.fRange));
 
     // ---- 門 ----
     t.check('顯示 ▾「門」預設勾', r.doorShow[0] === true, r.doorShow.join());
-    t.check('m_04x05：17 個門、有抄進假專案的兩間是好的、返回鈕灰的', r.doors.join() === '17,karen-home+trump-inn,true,0', r.doors.join());
-    t.check('滑過門：浮動框目的地、落腳點、手指', /🚪 karen-home → m_04x05\/karen-home/.test(r.dtip) && /落腳點 door/.test(r.dtip) && /點＝進去/.test(r.dtip) && r.dcursor === 'pointer', `${r.dtip} ${r.dcursor}`);
+    t.check('m_00_00：17 個門、有抄進假專案的兩間是好的、返回鈕灰的', r.doors.join() === '17,karen-home+trump-inn,true,0', r.doors.join());
+    t.check('滑過門：浮動框目的地、落腳點、手指', /🚪 karen-home → m_00_00\/karen-home/.test(r.dtip) && /落腳點 door/.test(r.dtip) && /點＝進去/.test(r.dtip) && r.dcursor === 'pointer', `${r.dtip} ${r.dcursor}`);
     t.check('點門：打開那張、左欄選到、記住、鏡頭在落腳點、閃一下、返回鈕亮',
-        r.enter[0] === 'm_04x05/karen-home' && r.enter[1] === 'm/m_04x05' && r.enter[2] === 'm_04x05/karen-home' && r.enter[3] && r.enter[4] && r.enter[5] === false && r.enter[6] === 'm_04x05/karen-home', r.enter.join());
+        r.enter[0] === 'm_00_00/karen-home' && r.enter[1] === 'm/m_00_00' && r.enter[2] === 'm_00_00/karen-home' && r.enter[3] && r.enter[4] && r.enter[5] === false && r.enter[6] === 'm_00_00/karen-home', r.enter.join());
     t.check('閃完就停', r.flashOff === null, String(r.flashOff));
-    t.check('房裡的門出去：回世界地圖、鏡頭在 karen-home 門上', r.exit[0] === 'm/m_04x05' && r.exit[1] === 'm/m_04x05,m_04x05/karen-home' && r.exit[2], r.exit.join());
-    t.check('← 返回：回上一張、堆疊少一筆', r.goBack.join() === 'm_04x05/karen-home,m/m_04x05,false', r.goBack.join());
+    t.check('房裡的門出去：回世界地圖、鏡頭在 karen-home 門上', r.exit[0] === 'm/m_00_00' && r.exit[1] === 'm/m_00_00,m_00_00/karen-home' && r.exit[2], r.exit.join());
+    t.check('← 返回：回上一張、堆疊少一筆', r.goBack.join() === 'm_00_00/karen-home,m/m_00_00,false', r.goBack.join());
     t.eq('壞門：地圖不存在紅、落腳點找不到黃', r.bad, 'to-kh:ok,to-nowhere:error,to-kh-bad:warn');
     t.check('壞門算進左欄 ⚠', r.badBadge[0] === '⚠2' && /不存在的地圖「no-such-map」/.test(r.badBadge[1]) && /落腳點「nope」/.test(r.badBadge[1]), r.badBadge.join(' | '));
     t.check('滑過門：提示右鍵改名', /右鍵＝改名/.test(r.dtipKh), r.dtipKh);
-    t.eq('右鍵門：改名／進去', r.doorMenu.join(), '改名 door…,↗ 進去 m/m_04x05');
-    t.check('門改名對話框：列出指過來的門', /m\/m_04x05 的門 karen-home/.test(r.doorRenTitle) && /fixture-02 的門 to-kh/.test(r.doorRenTitle) && !/to-kh-bad/.test(r.doorRenTitle), r.doorRenTitle);
+    t.eq('右鍵門：改名／進去', r.doorMenu.join(), '改名 door…,↗ 進去 m/m_00_00');
+    t.check('門改名對話框：列出指過來的門', /m\/m_00_00 的門 karen-home/.test(r.doorRenTitle) && /fixture-02 的門 to-kh/.test(r.doorRenTitle) && !/to-kh-bad/.test(r.doorRenTitle), r.doorRenTitle);
     t.check('門改名：自己改名、指過來的門 entry 一起改（to-kh-bad 不動）、三檔一筆 undo、都廣播、沒多出 ⚠',
         r.doorRenamed[0] && r.doorRenamed[1] === 'front' && r.doorRenamed[2] === 'front' && r.doorRenamed[3] === 'nope'
-        && r.doorRenamed[4] === `maps/fixture-02.json,maps/m/m_04x05.json,maps/m_04x05/karen-home.json` && r.doorRenamed[5] && r.doorRenamed[6] === 2, JSON.stringify(r.doorRenamed));
+        && r.doorRenamed[4] === `maps/fixture-02.json,maps/m/m_00_00.json,maps/m_00_00/karen-home.json` && r.doorRenamed[5] && r.doorRenamed[6] === 2, JSON.stringify(r.doorRenamed));
     t.check('門改名 undo：三張圖一字不差', r.doorUndo.every(Boolean), r.doorUndo.join());
     t.check('滑過壞門：⚠ 原因、點了不會跳', /⚠ 門「to-nowhere」指到不存在的地圖/.test(r.badTip) && /點了不會跳/.test(r.badTip), r.badTip);
     t.check('點地圖不存在的門：不跳、狀態列提示', r.noJump[0] === 'fixture-02' && /不存在的地圖/.test(r.noJump[1]), r.noJump.join(' | '));
@@ -1057,7 +1058,7 @@ run('map-tool', async t => {
     t.eq('打字：邊打邊算、自動勾物件名稱、按鈕 🔍、記住', JSON.stringify(r.f1), JSON.stringify(['符合 2／3', true, true, true, 'kh']));
     t.eq('萬用字元：*-bad 只中 to-kh-bad', JSON.stringify(r.f2), JSON.stringify(['符合 1／3', true, false]));
     t.eq('✕ 清空：全部符合、沒 🔍', JSON.stringify(r.f3), JSON.stringify(['符合 3／3', '', false, '', true]));
-    t.check('落腳點找不到：照樣進去、提示', r.noLand[0] === 'm_04x05/karen-home' && /找不到落腳點「nope」/.test(r.noLand[1]) && r.noLand[2] === 'fixture-02', r.noLand.join(' | '));
+    t.check('落腳點找不到：照樣進去、提示', r.noLand[0] === 'm_00_00/karen-home' && /找不到落腳點「nope」/.test(r.noLand[1]) && r.noLand[2] === 'fixture-02', r.noLand.join(' | '));
 
     // ---- 作息 point ----
     t.check('路網過期橫幅：這張圖比 navgraph.json 新', /路網已過期（fixture-01\.json 比 navgraph\.json 新）更新路網/.test(r.navBanner), r.navBanner);
@@ -1113,7 +1114,7 @@ run('map-tool', async t => {
         const tplAfter = await read('templates/roles/wolf_x.tj');
         const gone = await read('templates/roles/wolf.tj').then(() => false, () => true);
         out.wolf = [tplAfter === tplBefore.replace('"value":"wolf"', '"value":"wolf_x"'), gone, saved.includes('templates/roles/wolf_x.tj'),
-                    (await read('maps/m/m_03x05.json')).includes('templates\\/roles\\/wolf_x.tj')];
+                    (await read('maps/m/m_-01_00.json')).includes('templates\\/roles\\/wolf_x.tj')];
         // 刪除：有地圖用到擋；沒人用的照常
         p = re.remove('orc_x');
         await answer(d => {out.delBlock = [d.querySelector('.title').textContent, d.querySelector('.body').textContent]; return 'ok';});
@@ -1127,7 +1128,7 @@ run('map-tool', async t => {
     });
     t.check('角色改名：對話框列出地圖物件', /maps\/fixture-01\.json：物件 3/.test(r2.orcDlg), r2.orcDlg);
     t.check('角色改名：地圖物件的 id 跟著改、role.json 存好、廣播', r2.orc.every(Boolean) && r2.orc[0] === 'orc_x', r2.orc.join());
-    t.check('角色改名：對話框列出 template 跟在用的地圖', /templates\/roles\/wolf\.tj（template，.*maps\/m\/m_03x05\.json/.test(r2.wolfDlg), r2.wolfDlg);
+    t.check('角色改名：對話框列出 template 跟在用的地圖', /templates\/roles\/wolf\.tj（template，.*maps\/m\/m_-01_00\.json/.test(r2.wolfDlg), r2.wolfDlg);
     t.check('角色改名：template 只換那個值、檔名跟著改、地圖路徑跟著改、廣播', r2.wolf.every(Boolean), r2.wolf.join());
     t.check('刪除角色：地圖還在用就擋', r2.delBlock[0] === '不能刪 orc_x' && /fixture-01/.test(r2.delBlock[1]) && r2.stillThere, r2.delBlock.join(' | '));
     t.eq('刪除沒人用的角色照常問', r2.delNormal, '刪除 bandit-5');

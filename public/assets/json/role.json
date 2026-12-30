@@ -119,12 +119,12 @@
       {
         "t": "@06:30",
         "go": "trump-p1",
-        "map": "m_04x05/trump-inn-f1"
+        "map": "m_00_00/trump-inn-f1"
       },
       {
         "t": "@22:20",
         "go": "bed",
-        "map": "m_04x05/trump-inn-f2"
+        "map": "m_00_00/trump-inn-f2"
       }
     ],
     "head": "head-trump",
@@ -187,17 +187,17 @@
       {
         "t": "@06:30",
         "go": "bed",
-        "map": "m_04x05/trump-inn-f2"
+        "map": "m_00_00/trump-inn-f2"
       },
       {
         "t": "@13:00",
         "go": "melanie-p1",
-        "map": "m_04x05/trump-inn-f1"
+        "map": "m_00_00/trump-inn-f1"
       },
       {
         "t": "@22:20",
         "go": "trump-p1",
-        "map": "m_04x05/trump-inn-f1"
+        "map": "m_00_00/trump-inn-f1"
       }
     ],
     "sex": "f",
@@ -266,29 +266,29 @@
       {
         "t": "@08:00",
         "go": "musk-p1",
-        "map": "m/m_04x05",
+        "map": "m/m_00_00",
         "do": "forge"
       },
       {
         "t": "@12:10",
         "go": "sit-1",
-        "map": "m_04x05/trump-inn-f1"
+        "map": "m_00_00/trump-inn-f1"
       },
       {
         "t": "@13:20",
         "go": "musk-p1",
-        "map": "m/m_04x05",
+        "map": "m/m_00_00",
         "do": "forge"
       },
       {
         "t": "@17:20",
         "go": "sit-1",
-        "map": "m_04x05/trump-inn-f1"
+        "map": "m_00_00/trump-inn-f1"
       },
       {
         "t": "@20:30",
         "go": "bed",
-        "map": "m_04x05/musk-home"
+        "map": "m_00_00/musk-home"
       }
     ],
     "head": "head-musk",
@@ -340,27 +340,27 @@
       {
         "t": "@08:00",
         "go": "karen-p1",
-        "map": "m/m_04x05"
+        "map": "m/m_00_00"
       },
       {
         "t": "@12:10",
         "go": "sit-3",
-        "map": "m_04x05/trump-inn-f1"
+        "map": "m_00_00/trump-inn-f1"
       },
       {
         "t": "@13:20",
         "go": "karen-p1",
-        "map": "m/m_04x05"
+        "map": "m/m_00_00"
       },
       {
         "t": "@17:20",
         "go": "sit-3",
-        "map": "m_04x05/trump-inn-f1"
+        "map": "m_00_00/trump-inn-f1"
       },
       {
         "t": "@20:30",
         "go": "bed",
-        "map": "m_04x05/karen-home"
+        "map": "m_00_00/karen-home"
       }
     ],
     "head": "head-karen",
@@ -484,27 +484,27 @@
       {
         "t": "@08:00",
         "go": "xi-p1",
-        "map": "m/m_04x05"
+        "map": "m/m_00_00"
       },
       {
         "t": "@12:10",
         "go": "sit-5",
-        "map": "m_04x05/trump-inn-f1"
+        "map": "m_00_00/trump-inn-f1"
       },
       {
         "t": "@13:20",
         "go": "xi-p1",
-        "map": "m/m_04x05"
+        "map": "m/m_00_00"
       },
       {
         "t": "@17:20",
         "go": "sit-5",
-        "map": "m_04x05/trump-inn-f1"
+        "map": "m_00_00/trump-inn-f1"
       },
       {
         "t": "@20:30",
         "go": "bed",
-        "map": "m_04x05/xi-home"
+        "map": "m_00_00/xi-home"
       }
     ],
     "hair": "hair-xi",
@@ -570,27 +570,27 @@
       {
         "t": "@08:00",
         "go": "macron-p1",
-        "map": "m/m_04x05"
+        "map": "m/m_00_00"
       },
       {
         "t": "@12:10",
         "go": "sit-7",
-        "map": "m_04x05/trump-inn-f1"
+        "map": "m_00_00/trump-inn-f1"
       },
       {
         "t": "@13:20",
         "go": "macron-p1",
-        "map": "m/m_04x05"
+        "map": "m/m_00_00"
       },
       {
         "t": "@17:20",
         "go": "sit-7",
-        "map": "m_04x05/trump-inn-f1"
+        "map": "m_00_00/trump-inn-f1"
       },
       {
         "t": "@20:30",
         "go": "bed",
-        "map": "m_04x05/macron-home"
+        "map": "m_00_00/macron-home"
       }
     ],
     "head": "head-macron",
@@ -652,13 +652,13 @@
     "schedule": [
       {
         "t": "@07:00",
-        "map": "m_04x05/house-08",
+        "map": "m_00_00/house-08",
         "go": "p1",
         "type": "work"
       },
       {
         "t": "@11:10",
-        "map": "m/m_04x05",
+        "map": "m/m_00_00",
         "go": "guard-p1",
         "type": "patrol",
         "do": "patrol",
@@ -671,31 +671,31 @@
       },
       {
         "t": "@12:42",
-        "map": "m_04x05/trump-inn-f1",
+        "map": "m_00_00/trump-inn-f1",
         "go": "sit-2",
         "type": "lunch"
       },
       {
         "t": "13:42",
-        "map": "m_04x05/house-08",
+        "map": "m_00_00/house-08",
         "go": "p1",
         "type": "work"
       },
       {
         "t": "@20:10",
-        "map": "m_04x05/trump-inn-f1",
+        "map": "m_00_00/trump-inn-f1",
         "go": "sit-2",
         "type": "dinner"
       },
       {
         "t": "21:10",
-        "map": "m_04x05/house-08",
+        "map": "m_00_00/house-08",
         "go": "p1",
         "type": "work"
       },
       {
         "t": "@22:50",
-        "map": "m_04x05/house-08",
+        "map": "m_00_00/house-08",
         "go": "bed",
         "type": "sleep"
       }
@@ -753,31 +753,31 @@
     "schedule": [
       {
         "t": "07:20",
-        "map": "m_04x05/trump-inn-f1",
+        "map": "m_00_00/trump-inn-f1",
         "go": "sit-2",
         "type": "breakfast"
       },
       {
         "t": "@09:20",
-        "map": "m_04x05/house-08",
+        "map": "m_00_00/house-08",
         "go": "bed",
         "type": "sleep"
       },
       {
         "t": "@18:00",
-        "map": "m_04x05/trump-inn-f1",
+        "map": "m_00_00/trump-inn-f1",
         "go": "sit-2",
         "type": "dinner"
       },
       {
         "t": "@19:35",
-        "map": "m_04x05/house-08",
+        "map": "m_00_00/house-08",
         "go": "p2",
         "type": "work"
       },
       {
         "t": "@02:40",
-        "map": "m/m_04x05",
+        "map": "m/m_00_00",
         "go": "guard-p9",
         "type": "patrol",
         "do": "patrol",
@@ -793,7 +793,7 @@
       },
       {
         "t": "04:13",
-        "map": "m_04x05/house-08",
+        "map": "m_00_00/house-08",
         "go": "p2",
         "type": "work"
       }
@@ -834,7 +834,7 @@
     "schedule": [
       {
         "t": "@08:00",
-        "map": "m_04x05/house-03",
+        "map": "m_00_00/house-03",
         "at": [
           4,
           2
@@ -842,7 +842,7 @@
       },
       {
         "t": "@20:00",
-        "map": "m_04x05/house-10",
+        "map": "m_00_00/house-10",
         "at": [
           6,
           5
@@ -894,7 +894,7 @@
       {
         "t": "@08:00",
         "go": "jobs-p1",
-        "map": "m/m_04x05"
+        "map": "m/m_00_00"
       }
     ],
     "head": "head-jobs",

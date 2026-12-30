@@ -76,7 +76,7 @@ Record.game.q = {
 | `x`、`!x` | 非 0／為 0 |
 | `x==2`、`x!=2`、`x>=3`、`x<=25`、`x>1`、`x<1` | 數值比較 |
 | `item:plet:3` | 玩家身上至少 3 個 plet（即時查背包） |
-| `time=night`、`map=m/m_04x05`、`hp<0.3`、`job=guard`、`style=coward` | 情境事實（由查詢時提供，見 §7） |
+| `time=night`、`map=m/m_00_00`、`hp<0.3`、`job=guard`、`style=coward` | 情境事實（由查詢時提供，見 §7） |
 
 `#questId` 前綴淘汰。
 
@@ -110,7 +110,7 @@ dialog、storylet、事件卡共用**同一個模組**（取代 `COM_Talk._exec`
   "wolf_hunt": {
     "title": "屠夫的生意經", "desc": "黑森林的野狼氾濫……", "quality": "wolf_hunt",
     "values": {
-      "1":  {"journal": "前往黑森林狩獵，擊殺野狼 ({wolf_hunt.kills}/3)", "pos": "m/m_03x05", "reward": "金幣 x120、斧頭 x1"},
+      "1":  {"journal": "前往黑森林狩獵，擊殺野狼 ({wolf_hunt.kills}/3)", "pos": "m/m_-01_00", "reward": "金幣 x120、斧頭 x1"},
       "2":  {"journal": "剝下狼皮"},
       "9":  {"journal": "你把狼皮直接賣給了 xi", "end": true},
       "10": {"journal": "已向 xi 回報，領取獎勵", "end": true}
@@ -316,7 +316,7 @@ entry 依 `priority` 排序取第一個成立的（執行期欄位是 `nodeId`�
    - 為了 1:1 搬家，**階段 3 的 `kill`／`item`／`quality` 事件與 `count`／`stop` 提前在這階段做了**（`Story.onKill` 在 `Npc._ondead`、`Story.onItem` 在原本 `QuestManager.onCollect` 的位置）；`kill` 事件附帶 `dead`（死者 id）情境事實
    - 過渡期指令（`set`／`clr`／`rm`／`qstart`／`qclose`／`consume`、`#questId`、`[var]` 動態 next、dialog 的 `action` 列）已刪除，dialog.xlsx 改用 `_x=1`／`_x=0`／`!_x`
    - 實作細節：xlsx 裡多個指令／事件用 `;` 分隔（跟 dialog.xlsx 一致，不是逗號）；`on` 可以填多個（例如 `item;quality`，避免「先拿到道具、才到這一步」時卡住）；`reward_hint` 取日誌走過的值中最後一個有填的；`text` 是一句話的對話卡，選完後 NPC 回那句話、選項留在 entry 節點
-   - forest-01（已棄用）的兩個任務圖層搬到 `m/m_03x05.json`，改成 `@群組` 圖層（見 §5.4）：`@wolves`、`@bandits`（rogue-1）
+   - forest-01（已棄用）的兩個任務圖層搬到 `m/m_-01_00.json`，改成 `@群組` 圖層（見 §5.4）：`@wolves`、`@bandits`（rogue-1）
    - debug：右鍵 NPC「劇情除錯」＝ debug 面板指令 `story <npcId>`；line 的分數顯示留到階段 4
 3. ✅ **事件卡**：`enter`／`time`（`kill`／`item`／`quality`、`count`／`stop` 已在階段 2 完成）
    - 程式：`Story.onEnter()`（`GameScene.create()`）、`Story.onTime()`（註冊在 `TimeSystem`）；測試 `scripts/test/events.mjs`（測試卡在執行期塞進 `DB.story()`，不動 xlsx）
@@ -326,7 +326,7 @@ entry 依 `priority` 排序取第一個成立的（執行期欄位是 `nodeId`�
    - 劇情除錯（`story <npcId>`）多印各 concept 的 line 分數，▶ 是會勝出的、★ 是自己 sheet 的
 5. ✅ **NPC 主動**：`on: see`、`approach`、`BehApproach`
    - 程式：`Story.onSee()`／`Story.playerBusy`、`Story.fire()` 多了 `{say, cb}` 選項；`COM_AI._updateBB()` 觸發 see、`root.approach()`；`src/components/ai/behapproach.js`；`COM_Talk` 的 `root.talkAt(node)`；`UiFrame.isOpen`；測試 `scripts/test/approach.mjs`（測試卡與節點在執行期塞進 `DB.story()`）
-   - 無頭測試的 `gotoMap()` 改成等到新的玩家物件出現：起始地圖就是 `m/m_04x05`，原本切到同一張地圖時會在舊場景還沒重啟前就回報載入完成
+   - 無頭測試的 `gotoMap()` 改成等到新的玩家物件出現：起始地圖就是 `m/m_00_00`，原本切到同一張地圖時會在舊場景還沒重啟前就回報載入完成
 
 岔路：
 - ✅ `wolf_sell`／`wolf_grudge`（狼患 sheet）：`wolf_hunt==3` 時可以把狼皮直接賣給 xi（`take plet 1; wolf_hunt=9; gold+80`，`wolf_hunt==2` 時 tease），任務結束在 9，拿不到斧頭跟後續的狼皮生意；karen 之後看到你會喊「喂！你給我過來！」並 `approach n_wolf_grudge`，道歉 `favor-5`、嗆回去 `favor-15`，都設 `_grudge=1`。`wolf_report` 跟狼群 spawn 改成 `<9`。測試 `scripts/test/wolf.mjs`

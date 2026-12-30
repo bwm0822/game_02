@@ -1,7 +1,7 @@
 // 馬斯克打鐵：作息 do:"forge" → 找附近 kind:"forge" 的 prefab、op('use')、拿 blacksmith-hammer 即時揮 smith；說話暫停、出發時放下＋關爐；node scripts/test/forge.mjs
 import {run} from './harness.mjs'
 
-const MAP = 'm/m_04x05';
+const MAP = 'm/m_00_00';
 
 run('forge', async t => {
     await t.newGame();
@@ -69,7 +69,7 @@ run('forge', async t => {
 
     // 下午不在：進地圖爐是關的
     await t.eval(d => {Object.assign(d.TimeSystem.time, {h:18, m:0}); delete d.Record.game.schedule.musk;});
-    await t.gotoMap('m_04x05/house-01');
+    await t.gotoMap('m_00_00/house-01');
     await t.gotoMap(MAP);
     const e = await info();
     t.eq('18:00 馬斯克在旅店：爐關著', JSON.stringify([e.musk, e.look]), '[false,"off"]');

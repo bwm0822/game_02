@@ -4,7 +4,7 @@ import {run} from './harness.mjs'
 
 run('plant', async t => {
     await t.newGame();
-    await t.gotoMap('m/m_04x05');
+    await t.gotoMap('m/m_00_00');
 
     const tree0 = await t.eval(async d => {
         const {default: Fixture} = await import('/src/items/fixture.js');

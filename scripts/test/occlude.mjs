@@ -318,7 +318,7 @@ run('遮擋挖洞', async t => {
     }
 
     // 睡在床上(被裝進床的 _shape)：被子蓋住也不挖床
-    await t.gotoMap('m_04x05/karen-home');
+    await t.gotoMap('m_00_00/karen-home');
     const bed = await t.eval(async d => {
         const {coverRatio, samplePts} = await import('/src/core/occlusion.js');
         const gs = d.game.scene.getScene('GameScene'), p = d.GM.player;

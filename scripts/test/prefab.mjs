@@ -382,11 +382,11 @@ run('prefab', async t => {
     t.eq('存檔：runtime 記錨點跟 look', JSON.stringify(p.saved), JSON.stringify(['pot', 't_potitem', 0, 16, 'on']));
     t.eq('照存檔重建：位置不漂移、狀態 on', JSON.stringify(p.reload), JSON.stringify([0, 16, 'on']));
 
-    // Tiled 地圖 m/m_04x05 用 template 放的 forge（Tiled 存縮圖左下角 1408,1984 → 錨點＝底邊正中）
+    // Tiled 地圖 m/m_00_00 用 template 放的 forge（Tiled 存縮圖左下角 1408,1984 → 錨點＝底邊正中）
     // 18:00 馬斯克不在爐邊（上班時間他會點火）
     await t.eval(d => {Object.assign(d.TimeSystem.time, {h:18, m:0}); delete d.Record.game.schedule?.musk;});
-    await t.gotoMap('m_04x05/house-01');
-    await t.gotoMap('m/m_04x05');
+    await t.gotoMap('m_00_00/house-01');
+    await t.gotoMap('m/m_00_00');
     const m = await t.eval(async d => {
         const gs = d.game.scene.getScene('GameScene');
         const gos = d.objs().filter(o => o.bb?.prefab === 'forge-01' || o.view?.prefab === 'forge-01');
@@ -408,14 +408,14 @@ run('prefab', async t => {
             tool: await (async () => {
                 const nav = await import('/src/data/navgrid.js');
                 const read = p => fetch(`/assets/${p}`).then(r => r.ok ? r.json() : null);
-                const dm = await nav.loadMap('m/m_04x05', read);
+                const dm = await nav.loadMap('m/m_00_00', read);
                 const o = dm.objs.find(o => o.props.prefab === 'forge-01');
                 const {posG, grid} = nav.placeObject(o);
                 return {posG: [posG.x - go.posG.x, posG.y - go.posG.y], grid: [grid.w, grid.h], tiles: JSON.stringify(gs.map.gridTiles(posG, grid))};
             })(),
         };
     });
-    t.eq('m_04x05 有一個 forge', m.n, 1);
+    t.eq('m_00_00 有一個 forge', m.n, 1);
     t.eq('錨點＝Tiled 左下角＋(16,−16)（縮圖外框 x−16、下緣在錨點下方 16）', JSON.stringify(m.pos), '[1424,1968]');
     t.eq('只有一張工作站 png（沒多畫縮圖）', m.pngs, 1);
     t.eq('預設狀態該有的粒子在跑', m.ems, m.pfEms);
@@ -470,8 +470,8 @@ run('prefab', async t => {
     t.eq('ops()：on 時只有 unuse', JSON.stringify(s.ops1), '["unuse"]');
     t.eq('熄火 → off：png 還在、粒子停', JSON.stringify([s.look1, s.pngs1, s.ems1]), '["off",1,0]');
 
-    await t.gotoMap('m_04x05/house-01');
-    await t.gotoMap('m/m_04x05');
+    await t.gotoMap('m_00_00/house-01');
+    await t.gotoMap('m/m_00_00');
     const s2 = await t.eval((d, forge) => {
         const go = eval(forge);
         return {look: go.getLook(), ems: go.view._parts.filter(e => e.em).length};

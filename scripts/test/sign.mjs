@@ -4,7 +4,7 @@ import {run} from './harness.mjs'
 import {extract, mapTexts} from '../../src/data/langdata.js'
 import {readIssue, isReadObj} from '../../src/data/mapcheck.js'
 
-const MAP = 'm/m_04x05';
+const MAP = 'm/m_00_00';
 
 run('sign', async t => {
     // ---- 翻譯抽取（純函式） ----

@@ -96,7 +96,7 @@
                          "name":"map",
                          "propertytype":"MapName",
                          "type":"string",
-                         "value":"m_04x05\/house-09"
+                         "value":"m_00_00\/house-09"
                         }],
                  "template":"..\/..\/templates\/prefabs\/house-02.tj",
                  "x":864,
@@ -335,7 +335,7 @@
                          "name":"map",
                          "propertytype":"MapName",
                          "type":"string",
-                         "value":"m_04x05\/karen-home"
+                         "value":"m_00_00\/karen-home"
                         }],
                  "template":"..\/..\/templates\/prefabs\/house-01.tj",
                  "x":1824,
@@ -354,7 +354,7 @@
                          "name":"map",
                          "propertytype":"MapName",
                          "type":"string",
-                         "value":"m_04x05\/xi-home"
+                         "value":"m_00_00\/xi-home"
                         }],
                  "template":"..\/..\/templates\/prefabs\/house-01.tj",
                  "x":1824,
@@ -439,7 +439,7 @@
                          "name":"map",
                          "propertytype":"MapName",
                          "type":"string",
-                         "value":"m_04x05\/musk-home"
+                         "value":"m_00_00\/musk-home"
                         }],
                  "template":"..\/..\/templates\/prefabs\/house-01.tj",
                  "x":1248,
@@ -458,7 +458,7 @@
                          "name":"map",
                          "propertytype":"MapName",
                          "type":"string",
-                         "value":"m_04x05\/macron-home"
+                         "value":"m_00_00\/macron-home"
                         }],
                  "template":"..\/..\/templates\/prefabs\/house-01.tj",
                  "x":1120,
@@ -477,7 +477,7 @@
                          "name":"map",
                          "propertytype":"MapName",
                          "type":"string",
-                         "value":"m_04x05\/house-01"
+                         "value":"m_00_00\/house-01"
                         }],
                  "template":"..\/..\/templates\/prefabs\/house-01.tj",
                  "x":1472,
@@ -496,7 +496,7 @@
                          "name":"map",
                          "propertytype":"MapName",
                          "type":"string",
-                         "value":"m_04x05\/house-02"
+                         "value":"m_00_00\/house-02"
                         }],
                  "template":"..\/..\/templates\/prefabs\/house-01.tj",
                  "x":1952,
@@ -515,7 +515,7 @@
                          "name":"map",
                          "propertytype":"MapName",
                          "type":"string",
-                         "value":"m_04x05\/house-04"
+                         "value":"m_00_00\/house-04"
                         }],
                  "template":"..\/..\/templates\/prefabs\/house-01.tj",
                  "x":2080,
@@ -534,7 +534,7 @@
                          "name":"map",
                          "propertytype":"MapName",
                          "type":"string",
-                         "value":"m_04x05\/house-05"
+                         "value":"m_00_00\/house-05"
                         }],
                  "template":"..\/..\/templates\/prefabs\/house-01.tj",
                  "x":2048,
@@ -553,7 +553,7 @@
                          "name":"map",
                          "propertytype":"MapName",
                          "type":"string",
-                         "value":"m_04x05\/house-06"
+                         "value":"m_00_00\/house-06"
                         }],
                  "template":"..\/..\/templates\/prefabs\/house-01.tj",
                  "x":1984,
@@ -572,7 +572,7 @@
                          "name":"map",
                          "propertytype":"MapName",
                          "type":"string",
-                         "value":"m_04x05\/house-07"
+                         "value":"m_00_00\/house-07"
                         }],
                  "template":"..\/..\/templates\/prefabs\/house-01.tj",
                  "x":2144,
@@ -591,7 +591,7 @@
                          "name":"map",
                          "propertytype":"MapName",
                          "type":"string",
-                         "value":"m_04x05\/house-08"
+                         "value":"m_00_00\/house-08"
                         }],
                  "template":"..\/..\/templates\/prefabs\/house-01.tj",
                  "x":1696,
@@ -610,7 +610,7 @@
                          "name":"map",
                          "propertytype":"MapName",
                          "type":"string",
-                         "value":"m_04x05\/house-12"
+                         "value":"m_00_00\/house-12"
                         }],
                  "template":"..\/..\/templates\/prefabs\/house-01.tj",
                  "x":1056,
@@ -629,7 +629,7 @@
                          "name":"map",
                          "propertytype":"MapName",
                          "type":"string",
-                         "value":"m_04x05\/house-11"
+                         "value":"m_00_00\/house-11"
                         }],
                  "template":"..\/..\/templates\/prefabs\/house-01.tj",
                  "x":896,
@@ -648,7 +648,7 @@
                          "name":"map",
                          "propertytype":"MapName",
                          "type":"string",
-                         "value":"m_04x05\/house-10"
+                         "value":"m_00_00\/house-10"
                         }],
                  "template":"..\/..\/templates\/prefabs\/house-01.tj",
                  "x":928,
@@ -709,7 +709,7 @@
                          "name":"map",
                          "propertytype":"MapName",
                          "type":"string",
-                         "value":"m_04x05\/trump-inn-f1"
+                         "value":"m_00_00\/trump-inn-f1"
                         }],
                  "template":"..\/..\/templates\/prefabs\/inn-01.tj",
                  "type":"port",
@@ -729,7 +729,7 @@
                          "name":"map",
                          "propertytype":"MapName",
                          "type":"string",
-                         "value":"m_04x05\/house-03"
+                         "value":"m_00_00\/house-03"
                         }],
                  "template":"..\/..\/templates\/prefabs\/house-01.tj",
                  "x":1760,

@@ -230,7 +230,7 @@ run('zonefx', async t => {
         const p = d.GM.player;
         new HazardZone(p.scene, p.x, p.y).init_runtime({...d.DB.ability('blizzard')}, p).playSpawn();
     });
-    await t.gotoMap('m_04x05/trump-inn-f1');
+    await t.gotoMap('m_00_00/trump-inn-f1');
     t.eq('換地圖：風聲停掉', await t.eval(async () => Object.keys((await import('/src/manager/audio.js')).default._loops).join()), '');
     const n = await t.eval(async d => {
         const p = d.GM.player, main = d.Ui.get(d.UI.TAG.MAIN), msg = d.Ui.get(d.UI.TAG.MESSAGE);

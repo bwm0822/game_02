@@ -112,7 +112,7 @@ run('戰鬥', async t => {
     await t.eval(async d => {
         const gs = d.game.scene.getScene('GameScene'), real = d.Battle.cornered;
         d.Battle.cornered = () => true;
-        await gs._changeScene({map:'m/m_03x05'});
+        await gs._changeScene({map:'m/m_-01_00'});
         d.Battle.cornered = real;
     });
     t.check('走不開時換地圖：擋下、顯示訊息', (await msgs()).includes('敵人就在旁邊，走不開！') && await t.eval(d => !d.game.scene.getScene('GameScene')._transitioning));
@@ -200,7 +200,7 @@ run('戰鬥', async t => {
         await sleep(300);
         t.check('打輸：存檔還在', await t.eval(d => d.Record.hasGame()));
         await t.eval(d => d.Ui.get(d.UI.TAG.GAMEOVER).ondown());
-        await t.waitReady('m/m_04x05');
+        await t.waitReady('m/m_00_00');
         await t.waitFor(d => d.Ui.get(d.UI.TAG.MAIN)?.isOpen, {what:'主畫面'});
     };
     await die();

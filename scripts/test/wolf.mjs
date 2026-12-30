@@ -1,7 +1,7 @@
 // 狼患岔路（wolf_sell → wolf_grudge）：node scripts/test/wolf.mjs
 import {run} from './harness.mjs'
 
-const TOWN = 'm/m_04x05';
+const TOWN = 'm/m_00_00';
 
 function options(t, npc)
 {

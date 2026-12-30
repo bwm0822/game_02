@@ -60,7 +60,7 @@
                          "name":"map",
                          "propertytype":"MapName",
                          "type":"string",
-                         "value":"m_04x05\/trump-inn-f1"
+                         "value":"m_00_00\/trump-inn-f1"
                         }],
                  "template":"..\/..\/templates\/prefabs\/stairdn-01.tj",
                  "x":384,

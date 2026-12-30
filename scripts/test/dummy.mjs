@@ -3,7 +3,7 @@ import {run} from './harness.mjs'
 
 run('Tiled 木樁', async t => {
     await t.newGame();
-    await t.gotoMap('m/m_04x05');
+    await t.gotoMap('m/m_00_00');
     const r = await t.eval(d => {
         const gs = d.game.scene.getScene('GameScene');
         const ds = gs.roles.filter(g => g.id === 'dummy');

@@ -2,7 +2,7 @@
 // 測試卡跟節點直接塞進 DB.story()，不動 story.json
 import {run} from './harness.mjs'
 
-const TOWN = 'm/m_04x05';
+const TOWN = 'm/m_00_00';
 
 run('NPC 主動', async t => {
     await t.newGame();

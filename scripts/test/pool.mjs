@@ -35,7 +35,7 @@ run('水池', async t => {
     t.eq('不足兩條：倒數取消', br({a:1}, 9, {a:0}, 9*D), '|{"a":1}|{}');
 
     await t.newGame();
-    await t.gotoMap('m/m_04x05');
+    await t.gotoMap('m/m_00_00');
     // 找一塊 7×6 全部能挖的空地，玩家站左上角外圈；O＝裡面 5×4 的左上角
     const spot = await t.eval(d => {
         const gs = d.game.scene.getScene('GameScene'), map = gs.map;
@@ -107,9 +107,9 @@ run('水池', async t => {
     await t.eval(d => d.TimeSystem.inc(1440));
 
     // ---- 存讀、離開時補算 ----
-    await t.gotoMap('m_04x05/house-02');
+    await t.gotoMap('m_00_00/house-02');
     await t.eval(d => d.TimeSystem.inc(1440));
-    await t.gotoMap('m/m_04x05');
+    await t.gotoMap('m/m_00_00');
     t.eq('離開再回來：倒數接著算（前後各一天）、滿了停', await ev(`return sum() + ' ' + ids(cell(4, 0).pool) + JSON.stringify(cell(0, 0).pool.due());`),
         '5/5 fish_carp,raw_fish,raw_fish,raw_fish,raw_fish{}');
 
@@ -176,8 +176,8 @@ run('水池', async t => {
     await sleep(2500);
     t.check('魚還在水裡（含橋下）', await ev(`const c = cell(1, 0); return c.fishShadows.length === 3 && c.fishShadows.every(s => c.inWater(s));`), '');
 
-    await t.gotoMap('m_04x05/house-02');
-    await t.gotoMap('m/m_04x05');
+    await t.gotoMap('m_00_00/house-02');
+    await t.gotoMap('m/m_00_00');
     t.eq('離開再回來：橋還在、走得過去', await ev(`return [cell(2, 0).walkOver, map.isStandable(at(2, 0)), sum()].join();`), 'true,true,3/4');
     await ev(`stand(2, 1);`);
     t.eq('拆橋：木板還來、又變回水', [await ev(`return await cell(2, 0).unbridge(pl);`), await has(t, 'plank'), await ev(`return [map.isStandable(at(2, 0)), cell(2, 0).walkOver, sum()].join();`)].join(), 'true,2,false,false,3/4');

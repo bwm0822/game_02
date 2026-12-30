@@ -36,19 +36,26 @@
          "name":"layer3",
          "objects":[
                 {
+                 "id":2,
+                 "name":"bed",
+                 "template":"..\/..\/templates\/prefabs\/bed-01.tj",
+                 "x":32,
+                 "y":128
+                }, 
+                {
                  "id":5,
                  "name":"door",
                  "properties":[
                         {
                          "name":"entry",
                          "type":"string",
-                         "value":"house-11"
+                         "value":"xi-home"
                         }, 
                         {
                          "name":"map",
                          "propertytype":"MapName",
                          "type":"string",
-                         "value":"m\/m_04x05"
+                         "value":"m\/m_00_00"
                         }],
                  "template":"..\/..\/templates\/exit_door.tj",
                  "x":128,
@@ -61,7 +68,7 @@
          "y":0
         }],
  "nextlayerid":4,
- "nextobjectid":11,
+ "nextobjectid":6,
  "orientation":"orthogonal",
  "properties":[
         {
@@ -85,14 +92,6 @@
         {
          "firstgid":505,
          "source":"..\/..\/tilesets\/props.tsj"
-        }, 
-        {
-         "firstgid":522,
-         "source":"..\/..\/tilesets\/free_items.tsj"
-        }, 
-        {
-         "firstgid":570,
-         "source":"..\/..\/tilesets\/spr_fencePost.tsj"
         }],
  "tilewidth":32,
  "type":"map",

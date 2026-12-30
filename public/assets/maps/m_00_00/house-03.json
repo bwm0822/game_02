@@ -36,37 +36,35 @@
          "name":"layer3",
          "objects":[
                 {
-                 "id":2,
-                 "name":"bed",
-                 "template":"..\/..\/templates\/prefabs\/bed-01.tj",
-                 "x":32,
-                 "y":128
-                }, 
-                {
                  "id":5,
                  "name":"door",
                  "properties":[
                         {
                          "name":"entry",
                          "type":"string",
-                         "value":"macron-home"
+                         "value":"house-03"
                         }, 
                         {
                          "name":"map",
                          "propertytype":"MapName",
                          "type":"string",
-                         "value":"m\/m_04x05"
+                         "value":"m\/m_00_00"
                         }],
                  "template":"..\/..\/templates\/exit_door.tj",
                  "x":128,
                  "y":320
                 }, 
                 {
-                 "id":6,
-                 "name":"p",
-                 "template":"..\/..\/templates\/point.tj",
-                 "x":192,
+                 "id":11,
+                 "template":"..\/..\/templates\/prefabs\/counter-01.tj",
+                 "x":96,
                  "y":128
+                }, 
+                {
+                 "id":12,
+                 "template":"..\/..\/templates\/prefabs\/board-01.tj",
+                 "x":223,
+                 "y":32
                 }],
          "opacity":1,
          "type":"objectgroup",
@@ -75,7 +73,7 @@
          "y":0
         }],
  "nextlayerid":4,
- "nextobjectid":7,
+ "nextobjectid":13,
  "orientation":"orthogonal",
  "properties":[
         {
@@ -99,6 +97,14 @@
         {
          "firstgid":505,
          "source":"..\/..\/tilesets\/props.tsj"
+        }, 
+        {
+         "firstgid":522,
+         "source":"..\/..\/tilesets\/free_items.tsj"
+        }, 
+        {
+         "firstgid":570,
+         "source":"..\/..\/tilesets\/spr_fencePost.tsj"
         }],
  "tilewidth":32,
  "type":"map",

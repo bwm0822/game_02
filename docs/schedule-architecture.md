@@ -8,8 +8,8 @@
 
 ```js
 "schedule": [
-  {"t":"@06:20", "go":"trump-p1", "map":"m_04x05/trump-inn-f1"},
-  {"t":"@22:50", "go":"bed",      "map":"m_04x05/trump-inn-f2", "do":"idle"}
+  {"t":"@06:20", "go":"trump-p1", "map":"m_00_00/trump-inn-f1"},
+  {"t":"@22:50", "go":"bed",      "map":"m_00_00/trump-inn-f2", "do":"idle"}
 ]
 ```
 
@@ -25,7 +25,7 @@
 ### 用 prefab（`do:"forge"`／`do:"chair"`）
 
 ```js
-{"t":"@08:00", "go":"musk-p1", "map":"m/m_04x05", "do":"forge"}
+{"t":"@08:00", "go":"musk-p1", "map":"m/m_00_00", "do":"forge"}
 ```
 
 - `do` 的值＝要用的 prefab 的 **`kind`**（一對一，不做 do→kind 對照），怎麼用寫在 **`public/assets/json/work.json`（手寫來源檔，`DB.work(kind)`）**：`{<kind>: {range 格數, tool?, anim?, every? ms, face?}}`；`tool` 沒寫＝不拿、`anim` 沒寫＝不揮（`every` 沒寫 1000）、`face:false`＝不轉身（沒寫＝面向物件錨點，只看左右）。`do` 不在 work.json＝不是用 prefab（idle／patrol／發給目的地物件的 act）
@@ -40,7 +40,7 @@
 ### 巡邏（`do:"patrol"`）
 
 ```js
-{"t":"@08:00", "go":"guard-p1", "map":"m/m_04x05", "do":"patrol",
+{"t":"@08:00", "go":"guard-p1", "map":"m/m_00_00", "do":"patrol",
  "route":["guard-p1","guard-p2","guard-p3","guard-p2","guard-p4"], "wait":3}
 ```
 
@@ -50,13 +50,13 @@
 - `route` 只能是 `map` 這張圖裡的物件名稱（不跨圖）；`scripts/navgraph.js`、`ScheduleManager._buildPlan()` 都會檢查（patrol 沒寫 `route` 也會警告）
 - 抽象狀態不追蹤走到第幾個路點，只記抵達入口的時間 `at`；實體化時 `COM_Schedule._initPatrol()` 用 `schedplan.js` 的 `patrolAt(s, e, cost)`（地圖分頁時間游標同一支）以路網花費＋`wait` 推算此刻位置（多次＝繞圈取餘數，一次／單向超過一趟就停在終點、`_pi＝路點數`；決定性，進出地圖不會亂跳）
 - 實體在場時路點進度存在元件裡（`_pi`/`_wait`），被對話/戰鬥拖住就繼續走原本的下一點，不重新推算
-- 範例：`guard-1`/`guard-2`兩人日夜輪班，守衛室是 `m_04x05/house-08`（一張床共用，換班時間保證床先空出來）
+- 範例：`guard-1`/`guard-2`兩人日夜輪班，守衛室是 `m_00_00/house-08`（一張床共用，換班時間保證床先空出來）
 
 ## 2. 路網：`navgraph.json`
 
 `node scripts/navgraph.js` 產生（`run_all` 會跑），**改了 Tiled 地圖（物件位置、名稱、port 目標）要重跑**。
 
-- 節點 key = `"地圖:物件名稱"`，例如 `"m_04x05/trump-inn-f1:door"`；作息用到的格子 `at` 也是節點 `"地圖:@tx,ty"`（從 role.json 收集，跟同圖其他節點算 walk 邊，同一格只一個），所以**改了作息的 `at` 也要重跑**
+- 節點 key = `"地圖:物件名稱"`，例如 `"m_00_00/trump-inn-f1:door"`；作息用到的格子 `at` 也是節點 `"地圖:@tx,ty"`（從 role.json 收集，跟同圖其他節點算 walk 邊，同一格只一個），所以**改了作息的 `at` 也要重跑**
 - 邊 `{to, cost, type}`：`walk` = 同圖兩節點間 A* 步數（1 步 = 1 分鐘）；`port` = 物件的 `map`/`entry` 屬性連到別張圖，花 1 分鐘。邊界出口（`main.world` 相鄰大地圖）目前**沒有**算進來，之後要加就是新的 `type`
 - 格子權重跟 A* 在 `src/data/navgrid.js`（不碰 fs，讀檔由呼叫端傳 `readJson(相對 assets 的路徑)`；`loadMap()`／`buildGrid()`／`objectTiles()`／`findPath()`／`bestPath()`），腳本跟角色分頁的作息地圖共用；腳本匯出 `run()`，vite dev 的 `POST /__tools/navgraph` 直接呼叫它（回 `{ok, warns, count}`）
 - 模擬地圖的格子權重：tile 的 `collide`/`weight` + 物件依 `View` 規則算出來的 footprint（預設 1000 = 擋住、`point`/`pickup` 0、門當可通行）。跟遊戲內實際 A* 會有 ±幾步誤差，不影響

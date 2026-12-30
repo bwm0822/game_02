@@ -28,7 +28,7 @@ run('斜走', async t => {
     await useMap(t.page, testMap([[40, 5, 8, 8]], [], bridges));
     const ev = (body, ...args) => t.eval(new AsyncFn('d', '...args', `${PRE}\n${body}`), ...args);
     await t.newGame();
-    await t.gotoMap('m/m_04x06');
+    await t.gotoMap('m/m_00_01');
 
     t.eq('空地照樣斜走', await ev(`put(pl, 20, 20); return path(21, 21);`), '21,21');
     t.eq('一側是牆＝直走繞過去', await ev(`wall(21, 20, true); const r = path(21, 21); wall(21, 20, false); return r;`), '20,21 21,21');

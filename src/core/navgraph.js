@@ -3,7 +3,7 @@ import {route} from '../data/schedplan.js'
 
 //--------------------------------------------------
 // 跨地圖路網查詢(資料由 scripts/navgraph.js 產生)
-// 節點 key = "地圖:物件名稱"，例如 "m_04x05/trump-inn-f1:door"
+// 節點 key = "地圖:物件名稱"，例如 "m_00_00/trump-inn-f1:door"
 //--------------------------------------------------
 export default class NavGraph
 {

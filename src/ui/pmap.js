@@ -104,7 +104,7 @@ export class PMap
     }
 
     // 取得（必要時建立）pos 對應地圖 tile 中心的標記，hover 時列出這一格所有任務
-    // pos 是網格地圖檔名（例如 "m_03x05"），直接查 MiniMap.layout 換算成合成貼圖座標，
+    // pos 是網格地圖檔名（例如 "m_-01_00"），直接查 MiniMap.layout 換算成合成貼圖座標，
     // 查不到（例如舊資料殘留非網格地名）就當作沒有節點，安靜跳過
     _getNode(pos)
     {

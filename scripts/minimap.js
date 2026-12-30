@@ -5,7 +5,7 @@ import sharp from 'sharp';
 
 // 讀 map.world，把每張地圖用 tmxrasterizer 縮圖成小地圖 png，供拼總覽地圖用
 // 用法：node scripts/minimap.js            全部地圖都跑
-//      node scripts/minimap.js m_04x05    只跑指定的一張（可加不加 .json 都行）
+//      node scripts/minimap.js m_00_00    只跑指定的一張（可加不加 .json 都行）
 // 需求：系統要能找到 tmxrasterizer(隨 Tiled 安裝，Windows 通常在 Tiled 安裝資料夾底下）
 //      找不到的話用環境變數指定路徑，例如：
 //      $env:TMXRASTERIZER = 'C:\Program Files\Tiled\tmxrasterizer.exe'; node scripts/minimap.js

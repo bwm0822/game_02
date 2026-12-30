@@ -60,7 +60,7 @@
                          "name":"map",
                          "propertytype":"MapName",
                          "type":"string",
-                         "value":"m_04x05\/trump-inn-f2"
+                         "value":"m_00_00\/trump-inn-f2"
                         }],
                  "template":"..\/..\/templates\/prefabs\/stairup-01.tj",
                  "x":384,
@@ -89,7 +89,7 @@
                          "name":"map",
                          "propertytype":"MapName",
                          "type":"string",
-                         "value":"m\/m_04x05"
+                         "value":"m\/m_00_00"
                         }],
                  "template":"..\/..\/templates\/exit_door.tj",
                  "x":64,

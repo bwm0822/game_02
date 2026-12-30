@@ -1,5 +1,5 @@
 // 船（docs/boat.md）：上下船、水面尋路、橋擋船可當碼頭、放置／收回、配方、船上釣魚／戰鬥、打不到就退、跨地圖水路、存讀、地圖檢查；node scripts/test/boat.mjs
-// 地圖用攔截的：m_04x06 畫一個湖（10,10 8×6，10～17）＋一條流到上邊界的河（40,0 4×8）；上面的 m_04x05 底邊只接上 x=40,41
+// 地圖用攔截的：m_00_01 畫一個湖（10,10 8×6，10～17）＋一條流到上邊界的河（40,0 4×8）；上面的 m_00_00 底邊只接上 x=40,41
 import fs from 'fs'
 import {run} from './harness.mjs'
 import {waterIssues, edgeIssues} from '../../src/data/waterdata.js'
@@ -56,19 +56,19 @@ run('船', async t => {
     t.eq('地圖檢查：船不在水上＝警告', [waterIssues({...a, objs: [ob(2)]}, {}), waterIssues({...a, objs: [ob(1)]}, {})].map(l => l.filter(i => i.id).map(i => i.msg).join()).join('|'), '|船不在水上（格 1,4）');
 
     // ---- 遊戲 ----
-    const here = paint('m_04x06', [[10, 10, 8, 6], [40, 0, 4, 8]], [waterObj(101, 12, 12, 'lake'), waterObj(103, 41, 3, 'river'), boatObj(102, 10, 12)], [[14, 10], [14, 11], [14, 12], [14, 13], [14, 14]]);
-    const H = json('maps/m/m_04x05.json').height;
-    const up = paint('m_04x05', [[40, H - 8, 2, 8]]);
+    const here = paint('m_00_01', [[10, 10, 8, 6], [40, 0, 4, 8]], [waterObj(101, 12, 12, 'lake'), waterObj(103, 41, 3, 'river'), boatObj(102, 10, 12)], [[14, 10], [14, 11], [14, 12], [14, 13], [14, 14]]);
+    const H = json('maps/m/m_00_00.json').height;
+    const up = paint('m_00_00', [[40, H - 8, 2, 8]]);
     await t.page.setRequestInterception(true);
     t.page.on('request', r => {
-        const m = /maps\/m\/(m_04x0[56])\.json/.exec(r.url());
-        return m ? r.respond({status: 200, contentType: 'application/json', body: JSON.stringify(m[1] === 'm_04x06' ? here : up)}) : r.continue();
+        const m = /maps\/m\/(m_00_0[01])\.json/.exec(r.url());
+        return m ? r.respond({status: 200, contentType: 'application/json', body: JSON.stringify(m[1] === 'm_00_01' ? here : up)}) : r.continue();
     });
     const ev = (body, ...args) => t.eval(new AsyncFn('d', '...args', `${PRE}\n${body}`), ...args);
     const has = id => t.eval((d, id) => d.GM.player.queryItem(i => i.id === id).reduce((s, i) => s + i.count, 0), id);
     const shot = async name => {if (process.env.SHOT) {await ev(`gs.cameras.main.stopFollow(); gs.cameras.main.centerOn(pl.pos.x, pl.pos.y); gs.cameras.main.setZoom(2); await wait(400);`); await t.page.screenshot({path: process.env.SHOT.replace('.png', `-${name}.png`)}); await ev(`gs.cameras.main.setZoom(1);`);}};
     await t.newGame();
-    await t.gotoMap('m/m_04x06');
+    await t.gotoMap('m/m_00_01');
 
     t.eq('Tiled 擺的公用船：對齊格子、只能上船不能收', await ev(`return [boats(), acts(boat()), boat().act].join('|');`), '10,12|observe,sail|sail');
     t.eq('船不會讓水格變成走得進去', await ev(`return [map.getWeight(at(10, 12)), map.isStandable(at(10, 12)), map.waterTaken(10, 12)].join();`), '0,false,true');
@@ -104,7 +104,7 @@ run('船', async t => {
     t.eq('只是轉身：船頭不變', await ev(`pl.face(at(16, 11)); const a = hull(); pl.face(at(8, 11)); return a === hull() && a;`), UP);
     t.eq('下船：船保持朝上停著（走上岸那一步不轉）', await ev(`await go(10, 12); await go(10, 11); await go(9, 11); return [pl.sailing, boats(), boat().getLook()].join('|');`), 'false|10,11|u');
     await shot('park');
-    await t.gotoMap('m/m_04x06');
+    await t.gotoMap('m/m_00_01');
     t.eq('換地圖回來還是朝上、再上船從朝上開始', await ev(`const a = boat().getLook(); stand(9, 11); pl.cmd({ent: boat(), act: 'sail'}); await until(() => pl.sailing && pl.sta === 'idle'); return [a, hull()].join('|');`), 'u|' + UP);
     await ev(`await go(10, 12); await go(10, 13);`);
     await shot('down');
@@ -119,10 +119,10 @@ run('船', async t => {
     t.eq('船上被打退：不動', await ev(`const act = pl.coms.action, fake = Object.create(act); Object.defineProperty(fake, 'root', {value: {pos: at(12, 12)}});
         await go(12, 11); await go(11, 12); await fake._knock(pl, 2); return [my(), map.waterTaken(11, 12), pl.sailing].join('|');`), '11,12|true|true');
     t.eq('船上存檔讀回來還在船上', await ev(`gs.save(); return JSON.stringify(d.Record.game.player.sail);`), '{"prefab":"boat-01","look":"l"}');
-    await t.eval(d => {window.__oldPlayer = d.GM.player; const gs = d.game.scene.getScene('GameScene'); gs.scene.start('GameScene', {map: 'm/m_04x06', pos: d.Record.game.pos});});
-    await t.waitReady('m/m_04x06');
+    await t.eval(d => {window.__oldPlayer = d.GM.player; const gs = d.game.scene.getScene('GameScene'); gs.scene.start('GameScene', {map: 'm/m_00_01', pos: d.Record.game.pos});});
+    await t.waitReady('m/m_00_01');
     t.eq('讀回來：位置、佔格、船圖', await ev(`return [my(), pl.sailing, boats(), map.getWeight(pl.pos), map.waterTaken(11, 12), hull()].join('|');`), '11,12|true||0|true|boat-back<,boat-front<');
-    await t.gotoMap('m/m_04x06');
+    await t.gotoMap('m/m_00_01');
     t.eq('不是划船離開（傳送）：船漂到岸邊留著，人在地上', await ev(`return [pl.sailing, boats()].join('|');`), 'false|10,12');
 
     // ---- 道具船 ----
@@ -133,7 +133,7 @@ run('船', async t => {
     t.eq('包包的船用掉了', await has('boat'), 0);
     t.eq('自己的船划完下來還是自己的', await ev(`const b = d.objs().find(g => g.bb.id === 'boat'); pl.cmd({ent: b, act: 'sail'}); await until(() => pl.sailing && pl.sta === 'idle'); const s = JSON.stringify(pl.coms.sail.save());
         await go(11, 10); pl.cmd({ent: pl, act: 'unsail'}); await until(() => !pl.sailing && pl.sta === 'idle'); return [s, boats()].join('|');`), '{"sail":{"prefab":"boat-01","id":"boat","look":"r"}}|10,12 11,10');
-    await t.gotoMap('m/m_04x06');
+    await t.gotoMap('m/m_00_01');
     t.eq('換地圖回來：公用船跟自己的船都在原地', await ev(`return d.objs().filter(g => g.usage === 'boat').map(g => map.worldToTile(g.x, g.y - 16).join() + (g.bb.id ?? '')).sort().join(' ');`), '10,12 11,10boat');
     t.eq('收回包包', await ev(`stand(11, 9); const b = d.objs().find(g => g.bb.id === 'boat'); await b.aEmit('pickup', pl); return [pl.queryItem(i => i.id === 'boat').length, boats(), map.waterTaken(11, 10)].join('|');`), '1|10,12|false');
 
@@ -163,12 +163,12 @@ run('船', async t => {
     t.eq('對面沒有水＝不讓過、跳提示', await ev(`const msgs = []; const M = d.Ui.get(d.UI.TAG.MESSAGE), o = M.push; M.push = function(m) {msgs.push(m); return o.call(this, m);};
         pl.cmd({ent: gs._waterExits.find(e => e.tx === 43).exit, act: 'enter'}); await until(() => msgs.length); M.push = o; return [msgs.join(), gs._transitioning, pl.sailing, my()].join('|');`), '前面沒有水路|false|true|43,0');
     await t.eval(d => {window.__oldPlayer = d.GM.player; const gs = d.game.scene.getScene('GameScene'); d.GM.player.cmd({ent: gs._waterExits.find(e => e.tx === 41).exit, act: 'enter'});});
-    await t.waitReady('m/m_04x05');
+    await t.waitReady('m/m_00_00');
     t.eq('接得上＝划過去，人還在船上', await ev(`await wait(300); return [my(), pl.sailing, gs._waterExits.map(e => e.tx).join()].join('|');`), `41,${H - 2}|true|40,41`);
     await shot('edge');
 
     // ---- 配方 ----
-    await t.gotoMap('m/m_04x06');
+    await t.gotoMap('m/m_00_01');
     await t.give('plank', 10); await t.give('axe-1', 1);
     t.eq('工作台做木船：10 木板＋斧頭', await ev(`return [pl.recipesAt('bench').some(([id]) => id === 'boat'), JSON.stringify(d.DB.recipe('boat').in), d.DB.recipe('boat').time].join('|');`), 'true|{"plank":10}|180');
 });

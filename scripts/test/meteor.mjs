@@ -130,7 +130,7 @@ run('meteor', async t => {
         for (let i = 0; i < 4; i++) window.__fx.boom(m.at, 60, 'ground', d.DB.ability('meteorshower').meteor, null);
         window.__fx.fall({from: {x: m.at.x + 100, y: m.at.y - 200}, to: m.at, size: 60, img: 'fx-meteor-rock'});
     });
-    await t.gotoMap('m_04x05/house-01');
+    await t.gotoMap('m_00_00/house-01');
     t.check('換地圖：換一份新的、聲音停掉', await t.eval(async d => {
         const {default: Meteors} = await import('/src/core/meteor.js');
         return Meteors.of(d.GM.player.scene) !== window.__fx && window.__fx.sounds.every(s => !s.on);

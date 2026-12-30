@@ -34,12 +34,12 @@
 
 | 工作站 | usage（＝配方的 `at`） | prefab | 位置 | 狀態 |
 |---|---|---|---|---|
-| 灶 | `stove`（鍋子 `pot` 共用） | `stove-01` | `m_04x05/trump-inn-f1` | 已更新 |
-| 料理台 | `kitchen` | `kitchen-01` | `m_04x05/trump-inn-f1`，灶旁邊 | prefab 已完成，待主人擺放 |
-| 工作台 | `bench` | `bench-01` | `m_04x05/house-02` | 已更新 |
-| 裁縫台 | `tailor` | `tailor-01` | `m_04x05/house-02` | prefab 已完成，待主人擺放 |
-| 鍛造爐 | `forge` | `forge-01` | `m/m_04x05`，馬斯克的鋪子 | 已更新 |
-| 製藥台 | `alchemy` | `alchemy-01` | `m_04x05/house-02` | prefab 已完成，待主人擺放 |
+| 灶 | `stove`（鍋子 `pot` 共用） | `stove-01` | `m_00_00/trump-inn-f1` | 已更新 |
+| 料理台 | `kitchen` | `kitchen-01` | `m_00_00/trump-inn-f1`，灶旁邊 | prefab 已完成，待主人擺放 |
+| 工作台 | `bench` | `bench-01` | `m_00_00/house-02` | 已更新 |
+| 裁縫台 | `tailor` | `tailor-01` | `m_00_00/house-02` | prefab 已完成，待主人擺放 |
+| 鍛造爐 | `forge` | `forge-01` | `m/m_00_00`，馬斯克的鋪子 | 已更新 |
+| 製藥台 | `alchemy` | `alchemy-01` | `m_00_00/house-02` | prefab 已完成，待主人擺放 |
 
 - 六座工作站已在 usage.json 設定 `manu`，使用 `textures/prefabs/stations/` 圖片，等比縮到寬 64 px，底部佔地 2×1 格。
 - 六座的縮圖、tileset 與 template 均已完成。
@@ -157,9 +157,9 @@ git grep -nE "(sword|axe|hammer|dagger|bow|staff)-[1-5]|(helmet|armor|boots)-(cl
 | 伐木斧 | 沒有商店賣，木板又一定要斧頭 | 馬斯克賣 |
 | 鹽 | 沒有商店賣，也沒有產地 | 凱倫賣 |
 | 水壺 | 沒有商店賣 | 馬克宏賣 |
-| 毛皮 | 只有狼掉（狼在 `m_03x05`） | `role.json` 的 `horse` 加 `"skin":"plet"` |
+| 毛皮 | 只有狼掉（狼在 `m_-01_00`） | `role.json` 的 `horse` 加 `"skin":"plet"` |
 
-草藥、蘑菇、葡萄、蠶繭的位置（暫定）：紅草、綠草、蘑菇放村子 `m_04x05` 圍牆外圍和 `m_03x05`，各 3～4 個；蠶繭只放 `m_03x05`，2～3 個（高階布料，要跑遠一點）；葡萄 2 棵放村子。
+草藥、蘑菇、葡萄、蠶繭的位置（暫定）：紅草、綠草、蘑菇放村子 `m_00_00` 圍牆外圍和 `m_-01_00`，各 3～4 個；蠶繭只放 `m_-01_00`，2～3 個（高階布料，要跑遠一點）；葡萄 2 棵放村子。
 
 ## 5. 配方
 

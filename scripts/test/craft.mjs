@@ -271,7 +271,7 @@ run('製作', async t => {
     await t.eval(d => {d.GM.player.busy({speed:40, step:() => 'go'});});
     await new Promise(r => setTimeout(r, 400));
     await t.eval(d => {d.GM.player.stopBusy();});
-    await t.gotoMap('m_04x05/trump-inn-f1');
+    await t.gotoMap('m_00_00/trump-inn-f1');
     const st = await t.eval(d => {
         const s = d.objs().find(g => g.usage === 'stove' || g.usage === 'pot');
         if(!s) return null;
@@ -387,9 +387,9 @@ run('製作', async t => {
         t.eq('放燃料點燃：灶起火', loadedFuel.pop(), 'on');
         t.eq('燃料從包包拖進工作站，立即點燃且開始第一份；燃料格顯示燒的那種（count 0＝半透明）', JSON.stringify(loadedFuel), '[60,null,3,{"id":"ore-coal","count":0},true]');
         t.eq('燃料離開包包', await has(t, 'ore-coal'), 0);
-        await t.gotoMap('m_04x05/house-02');
+        await t.gotoMap('m_00_00/house-02');
         await t.eval(async d => {await d.TimeSystem.inc(65);});
-        await t.gotoMap('m_04x05/trump-inn-f1');
+        await t.gotoMap('m_00_00/trump-inn-f1');
         const offMap = await t.eval(d => {
             const g = d.objs().find(g => g.usage === 'stove'), look = g.getLook();
             const s = g.manufactureState();
@@ -549,7 +549,7 @@ run('製作', async t => {
     }
 
     // 工作台
-    await t.gotoMap('m_04x05/house-02');
+    await t.gotoMap('m_00_00/house-02');
     const bench = await t.eval(d => {
         const b = d.objs().find(g => g.usage === 'bench');
         if (!b) return null;

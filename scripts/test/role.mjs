@@ -135,7 +135,7 @@ run('role', async t => {
         S.schSel = {id: 'karen', i: 0}; re.render();
         out.schMode = [!document.querySelector('#view .card [data-k="schedule.0.t#mode"]'), !document.querySelector('#view .card [data-k="schedule.0.map"]'),
             !!document.querySelector('#view .card [data-k="schedule.0.dest"]'), !!document.querySelector('#view .card [data-k="schedule.0.dep.h"]')];
-        out.navMaps = !!document.getElementById('dl-nav-m/m_04x05')?.options.length;
+        out.navMaps = !!document.getElementById('dl-nav-m/m_00_00')?.options.length;
 
         // 預覽
         await sleep(300);

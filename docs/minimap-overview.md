@@ -1,6 +1,6 @@
 # 總覽地圖(縮圖拼接)筆記
 
-修改總覽地圖顯示（`main.world`、`scripts/minimap.js`、`MiniMap`、`PMap`）之前先看這份筆記。涵蓋 10×10 網格地圖系統、縮圖產生流程、執行時合成/顯示邏輯，以及除錯過程中踩過的坑。跟 [docs/map-seamless-transition.md](map-seamless-transition.md)（玩家實際走路時的邊界無縫切換）是兩個不同主題，那份筆記處理「玩家怎麼從一張地圖走到另一張」，這份處理「選單裡的地圖頁籤怎麼顯示整個世界」。
+修改總覽地圖顯示（`main.world`、`scripts/minimap.js`、`MiniMap`、`PMap`）之前先看這份筆記。涵蓋網格地圖系統、縮圖產生流程、執行時合成/顯示邏輯，以及除錯過程中踩過的坑。跟 [docs/map-seamless-transition.md](map-seamless-transition.md)（玩家實際走路時的邊界無縫切換）是兩個不同主題，那份筆記處理「玩家怎麼從一張地圖走到另一張」，這份處理「選單裡的地圖頁籤怎麼顯示整個世界」。
 
 ## 1. 設計決策
 
@@ -8,22 +8,21 @@
 
 節點點擊跳轉、任務地點標記這些互動功能目前**暫時關閉**（見 §6），只保留「顯示縮圖背景 + 玩家目前位置標記」。
 
-## 2. 10×10 網格地圖系統
+## 2. 網格地圖系統
 
-世界最多排 10×10 張，**用到才加**（2026-12-30 刪掉 97 張空白圖，只剩 `m_03x05`、`m_04x05`、`m_04x06`；加圖：`node scripts/newmap.mjs 05x05`，沒有鄰圖的那一側就沒有出口），檔名規則 `m_{X}x{Y}.json`（兩位數補零），`X` 是欄（0~9，左到右）、`Y` 是列（0~9，上到下），每張固定 100×100 tile（3200×3200px）。`main.world` 記錄每張的世界座標：`x = X×3200, y = Y×3200`。
+世界地圖以主村莊 `m_00_00` 為中心，**用到才加**（2026-12-30 刪掉 97 張空白圖，只剩 `m_-01_00`、`m_00_00`、`m_00_01`；加圖：`node scripts/newmap.mjs 01_00`，沒有鄰圖的那一側就沒有出口），檔名規則 `m_{X}_{Y}.json`（兩位數補零、負號在前，如 `m_-01_00`），`X` 是欄（往右為正）、`Y` 是列（往下為正），每張固定 100×100 tile（3200×3200px）。`main.world` 記錄每張的世界座標：`x = X×3200, y = Y×3200`（可以是負的，顯示時用最小的 x／y 當左上角）。2026-12-30 從 `m_04x05` 這種 0～9 的編號改名（欄 −4、列 −5），舊存檔不相容。
 
 ```json
 {
     "maps": [
-        {"fileName": "m_00x00.json", "x": 0, "y": 0, "width": 3200, "height": 3200},
-        {"fileName": "m_01x00.json", "x": 3200, "y": 0, "width": 3200, "height": 3200}
+        {"fileName": "m/m_-01_00.json", "x": -3200, "y": 0, "width": 3200, "height": 3200},
+        {"fileName": "m/m_00_00.json", "x": 0, "y": 0, "width": 3200, "height": 3200}
     ]
 }
 ```
 
-新遊戲預設地圖是 `Record.game_def.map`（[record.js:8](../src/infra/record.js#L8)），目前指向 `m_00x00`。
+新遊戲預設地圖是 `Record.game_def.map`（[record.js:8](../src/infra/record.js#L8)），目前指向 `m/m_00_00`。
 
-> ⚠️ **檔名歷史包袱**：這個世界檔案改過好幾次名字（`main.world` → `map.world` → 又改回 `main.world`），過程中留下了 `_main.world`、`_m_00x-01.json`、`_m_00x00.json`、`_m_00x01.json` 這幾個帶底線前綴的檔案——這些是**改名前的舊資料/備份**，不是現役檔案。現役的只有 `public/assets/maps/main.world`。改路徑相關的程式碼（`Preloader.js`、`scripts/minimap.js`）之前都因為這個來回改名踩過雷，見 §5.5。
 
 ## 3. 縮圖產生流程（`scripts/minimap.js` + `scripts/minimap.bat`）
 
@@ -114,5 +113,5 @@ update()
 
 - **拖曳地圖縮圖後會跳回左上角**：根因還沒找到（§7.6 排除了一個候選方向），下次要查建議往 rexUI `ScrollablePanel` 的 panel-body 拖曳（drag-to-pan）機制本身找，不是 slider 相關的設定
 - **任務地點標記/節點跳轉停用中**：見 §6，需要重新設計節點資料來源
-- **`entry` 重生點缺失**：延續 [map-seamless-transition.md §5.8](map-seamless-transition.md#58-案例village-01json-的預設重生點-entry-被誤刪) 的舊問題，新的 `m_00x00.json` 一樣沒有 `entry` 物件，新開局靠 `setPosition()` 的防呆退回地圖中心點
+- **`entry` 重生點缺失**：延續 [map-seamless-transition.md §5.8](map-seamless-transition.md#58-案例village-01json-的預設重生點-entry-被誤刪) 的舊問題，新的 `m_00_00.json` 一樣沒有 `entry` 物件，新開局靠 `setPosition()` 的防呆退回地圖中心點
 - 新加的地圖都抄自同一張空白圖（`scripts/newmap/blank.json`），內容要自己畫，畫完重跑 `scripts/minimap.js` 更新縮圖

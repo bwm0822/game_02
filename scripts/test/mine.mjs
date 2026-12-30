@@ -4,7 +4,7 @@ import {run} from './harness.mjs'
 
 run('mine', async t => {
     await t.newGame();
-    await t.gotoMap('m/m_04x05');
+    await t.gotoMap('m/m_00_00');
 
     const ore0 = await t.eval(async d => {
         const {default: Fixture} = await import('/src/items/fixture.js');
@@ -69,15 +69,15 @@ run('mine', async t => {
         const {default: Fixture} = await import('/src/items/fixture.js');
         return d.objs().filter(o => o instanceof Fixture && o.bb.prefab === 'vein-iron').length;
     });
-    await t.gotoMap('m/m_04x06');
-    await t.gotoMap('m/m_04x05');
+    await t.gotoMap('m/m_00_01');
+    await t.gotoMap('m/m_00_00');
     const notYet = await count();
     await t.eval(d => {
-        const recs = d.Record.game.scenes['m/m_04x05'].prefab;
+        const recs = d.Record.game.scenes['m/m_00_00'].prefab;
         Object.values(recs).filter(r => r.removed).forEach(r => {r.respawnAt = d.TimeSystem.timeAfter(-10);});
     });
-    await t.gotoMap('m/m_04x06');
-    await t.gotoMap('m/m_04x05');
+    await t.gotoMap('m/m_00_01');
+    await t.gotoMap('m/m_00_00');
     t.eq('重進地圖：還沒到＝2 個、重生時間過了＝長回 3 個', JSON.stringify([notYet, await count()]), JSON.stringify([2, 3]));
 
     const shop = await t.eval(d => {

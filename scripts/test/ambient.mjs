@@ -10,11 +10,11 @@ run('ambient', async t => {
         TS.emit(0);
     });
 
-    await t.gotoMap('m/m_04x05');
+    await t.gotoMap('m/m_00_00');
     await night();
     t.eq('室外：照時間（22 點偏暗）', await amb(), '102,102,102');
 
-    await t.gotoMap('m_04x05/house-01');
+    await t.gotoMap('m_00_00/house-01');
     t.eq('室內 indoor：全亮', await amb(), '255,255,255');
     await night();
     t.eq('室內 indoor：晚上還是全亮', await amb(), '255,255,255');

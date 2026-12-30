@@ -2,15 +2,15 @@
 // 測試卡直接塞進 DB.story().storylets，不動 story.json
 import {run} from './harness.mjs'
 
-const FOREST = 'm/m_03x05';
-const TOWN = 'm/m_04x05';
+const FOREST = 'm/m_-01_00';
+const TOWN = 'm/m_00_00';
 
 run('事件卡 enter/time', async t => {
     await t.newGame();
     t.ok('開新遊戲');
 
     await t.eval(d => d.DB.story().storylets.push(
-        {id:'t_enter', on:['enter'], requires:'map==m/m_03x05', effects:['t.enter+1']},
+        {id:'t_enter', on:['enter'], requires:'map==m/m_-01_00', effects:['t.enter+1']},
         {id:'t_hour', on:['time'], effects:['t.hour+1']},
         {id:'t_night', on:['time'], requires:'hour==20 && time=night', effects:['t.night=1']},
         {id:'t_talk', who:'karen', requires:'time=night', label:'夜間測試'},

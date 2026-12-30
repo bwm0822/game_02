@@ -1,4 +1,4 @@
-// 釣魚（docs/fishing.md）：m_04x06 用圖塊畫的池塘（water.json lake、Tiled 蓋成 3 條）、水面範圍、魚影、拋竿到釣到；湖泊規則在 water.mjs；node scripts/test/fish.mjs
+// 釣魚（docs/fishing.md）：m_00_01 用圖塊畫的池塘（water.json lake、Tiled 蓋成 3 條）、水面範圍、魚影、拋竿到釣到；湖泊規則在 water.mjs；node scripts/test/fish.mjs
 import {run} from './harness.mjs'
 
 // 池塘 4×3 格（52～55, 6～8）；P＝水面上緣中間、p＝下排靠岸的一格、w＝這池的 FishWater
@@ -13,7 +13,7 @@ const AsyncFn = Object.getPrototypeOf(async () => {}).constructor;
 run('釣魚', async t => {
     const ev = (body, ...args) => t.eval(new AsyncFn('d', '...args', `${POND}\n${body}`), ...args);
     await t.newGame();
-    await t.gotoMap('m/m_04x06');
+    await t.gotoMap('m/m_00_01');
 
     t.eq('12 格水合成一池', await ev(`return [cells.length, p.pool.cap, p.caps.join()].join('|');`), '12|12|scoop,pool');
     t.check('可以互動（hover／觀察）', await ev(`return !!p.bb.interactive;`));
@@ -181,7 +181,7 @@ run('釣魚', async t => {
         && n1 === await t.eval(d => d.GM.player.queryItem(() => true).length));
     await ev(`delete w._roll;`);
 
-    await t.gotoMap('m/m_04x06');
+    await t.gotoMap('m/m_00_01');
     t.check('存讀檔：還是 2 條、倒數留著', await ev(`return p.pool.count === 2 && Object.keys(p.pool.at).length === 1;`));
     await t.eval(d => d.TimeSystem.inc(121));
     t.check('過了再生週期：補回 3 條、停止倒數', await ev(`return p.pool.count === 3 && !Object.keys(p.pool.at).length;`));

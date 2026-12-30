@@ -36,39 +36,45 @@
          "name":"layer3",
          "objects":[
                 {
+                 "id":2,
+                 "name":"bed",
+                 "template":"..\/..\/templates\/prefabs\/bed-01.tj",
+                 "x":32,
+                 "y":128
+                }, 
+                {
                  "id":5,
                  "name":"door",
                  "properties":[
                         {
                          "name":"entry",
                          "type":"string",
-                         "value":"karen-home"
+                         "value":"musk-home"
                         }, 
                         {
                          "name":"map",
                          "propertytype":"MapName",
                          "type":"string",
-                         "value":"m\/m_04x05"
+                         "value":"m\/m_00_00"
                         }],
                  "template":"..\/..\/templates\/exit_door.tj",
                  "x":128,
                  "y":320
-                }, 
-                {
-                 "id":6,
-                 "name":"bed",
-                 "template":"..\/..\/templates\/prefabs\/bed-01.tj",
-                 "x":128,
-                 "y":128
                 }],
          "opacity":1,
+         "properties":[
+                {
+                 "name":"nid",
+                 "type":"string",
+                 "value":"village-01"
+                }],
          "type":"objectgroup",
          "visible":true,
          "x":0,
          "y":0
         }],
- "nextlayerid":4,
- "nextobjectid":11,
+ "nextlayerid":5,
+ "nextobjectid":7,
  "orientation":"orthogonal",
  "properties":[
         {
@@ -92,10 +98,6 @@
         {
          "firstgid":505,
          "source":"..\/..\/tilesets\/props.tsj"
-        }, 
-        {
-         "firstgid":522,
-         "source":"..\/..\/tilesets\/free_items.tsj"
         }],
  "tilewidth":32,
  "type":"map",

@@ -125,7 +125,7 @@ run('飢渴與回血', async t => {
         return [a, s.hp];
     });
     t.eq('睡 1 小時 +12；睡到一半渴過 70% 就停（16 分鐘 +3）', J(nap), J([32, 23]));
-    await t.gotoMap('m_04x05/musk-home');
+    await t.gotoMap('m_00_00/musk-home');
     await t.ff('10:00');
     await set(20, 0, 98);
     const sleep = await t.eval(async d => {

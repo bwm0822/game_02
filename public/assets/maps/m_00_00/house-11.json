@@ -42,23 +42,17 @@
                         {
                          "name":"entry",
                          "type":"string",
-                         "value":"house-01"
+                         "value":"house-11"
                         }, 
                         {
                          "name":"map",
                          "propertytype":"MapName",
                          "type":"string",
-                         "value":"m\/m_04x05"
+                         "value":"m\/m_00_00"
                         }],
                  "template":"..\/..\/templates\/exit_door.tj",
                  "x":128,
                  "y":320
-                }, 
-                {
-                 "id":11,
-                 "template":"..\/..\/templates\/prefabs\/case-01.tj",
-                 "x":64,
-                 "y":160
                 }],
          "opacity":1,
          "type":"objectgroup",
@@ -67,7 +61,7 @@
          "y":0
         }],
  "nextlayerid":4,
- "nextobjectid":12,
+ "nextobjectid":11,
  "orientation":"orthogonal",
  "properties":[
         {

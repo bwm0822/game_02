@@ -4,8 +4,8 @@ import {run as gen} from '../textures.js'
 import fs from 'fs'
 import path from 'path'
 
-const TOWN = 'm/m_04x05';
-const INN = 'm_04x05/trump-inn-f1';
+const TOWN = 'm/m_00_00';
+const INN = 'm_00_00/trump-inn-f1';
 const TMP = './scripts/test/out/tex';
 
 function fake(files, write = false)

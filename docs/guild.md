@@ -95,7 +95,7 @@
 - `src/systems/org.js`（`Org`，系統不是元件）：`join(org)`／`isMember(org)`／`rank(org)`／`addPts(org, n)`（回傳升級了沒）／`title(org)`／`members()`（職銜分頁用）
 - `src/systems/guild.js`（`Guild`）：`refresh()`（照時間補算換布告）、`board(org)`／`active(org)`、`accept(id)`／`abandon(id)`、`canSubmit(id)`／`submit(id)`、`deliver(id)`（跑腿送達）、`onKill(role)`、`progress(id)`
 - 委託板＝`Fixture` 能力 `board`（`COM_Board`，act `GM.BOARD`）→ `send('board', org)` → `UiBoard`（ui.json `panels.board`）
-- 櫃台：妮可基嫚的對話卡（story.json 劇情線 `guild`）：「登記成冒險者」（`join guild`）、「回報委託」（`board guild`＝開 `UiBoard` 櫃台模式＋關對話框），條件 `map==m_04x05/house-03`，不在公會時 tease 反灰；升級在 UiBoard 回報時跳訊息；跑腿送達是 dialog.json `_common` 的 `n_default`／`n_cold` 選項（條件 fact `deliver`＝`Guild.deliverable(npc)` 幾筆，`Line.facts()` 給）→ 指令 `deliver` → `n_deliver`；三個指令在 `COM_Talk._exec` 處理、`storycheck.js` 的 `OPS` 認得
+- 櫃台：妮可基嫚的對話卡（story.json 劇情線 `guild`）：「登記成冒險者」（`join guild`）、「回報委託」（`board guild`＝開 `UiBoard` 櫃台模式＋關對話框），條件 `map==m_00_00/house-03`，不在公會時 tease 反灰；升級在 UiBoard 回報時跳訊息；跑腿送達是 dialog.json `_common` 的 `n_default`／`n_cold` 選項（條件 fact `deliver`＝`Guild.deliverable(npc)` 幾筆，`Line.facts()` 給）→ 指令 `deliver` → `n_deliver`；三個指令在 `COM_Talk._exec` 處理、`storycheck.js` 的 `OPS` 認得
 - 任務頁「委託」段：`PQuest` 把 `Guild.active()` 當成一筆任務列（文字跟 UiBoard 共用 `src/ui/reqtext.js`）
 - 存檔：組織狀態全在 quality `<org>.rank`（第幾級，0＝沒入會）／`<org>.pts`（要在 story.json `qualities` 宣告，劇情條件直接用）；委託 `Record.game.guild = {day, board:{<org>:[id]}, active:[{id, at, kills, sent}], done:{id:n}}`
 - 討伐：`npc._ondead(attacker)` → `Guild.onKill(id, qid, attacker)`，attacker 不是玩家不算
@@ -107,7 +107,7 @@
 
 - house-03（10×10）：頂替 prefab `counter-01`（deco，桌子圖拉長，擋第 3 列 3～6）、`board-01`（usage `board`、`org:"guild"`，路標圖掛牆，站點 `pts` 在它正下方 (7,1)），Tiled 三件組已產生
 - 妮可基嫚作息：`@08:00` house-03 `at:[4,2]`（櫃台後面）、`@20:00` house-10，路網已重跑
-- 委託 12 筆（數值暫定）：F＝鯉魚（melanie）、木材（musk）、送鹽給 karen（trump）、蘋果（macron）、蘑菇（melanie）、送烤蘋果給守衛（melanie）；E＝鐵礦（musk）、蘑菇湯（jobs）、土匪 bandit-4／5（karen，`repeat:false`，m_04x05 的土匪不會重生）、狼（xi，`if` 狼患進行中＝`@wolves` 有生出來）；D＝鯰魚（trump）、獸人（xi，`repeat:false`）
+- 委託 12 筆（數值暫定）：F＝鯉魚（melanie）、木材（musk）、送鹽給 karen（trump）、蘋果（macron）、蘑菇（melanie）、送烤蘋果給守衛（melanie）；E＝鐵礦（musk）、蘑菇湯（jobs）、土匪 bandit-4／5（karen，`repeat:false`，m_00_00 的土匪不會重生）、狼（xi，`if` 狼患進行中＝`@wolves` 有生出來）；D＝鯰魚（trump）、獸人（xi，`repeat:false`）
 - 討伐只能指地圖上真的會出現的怪：不會重生的寫 `repeat:false`，只在 `@群組` 出現的用 `if` 跟群組的 spawn 條件對齊
 
 ## 5. 不做（以後再談）

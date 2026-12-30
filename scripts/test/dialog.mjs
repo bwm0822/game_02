@@ -1,7 +1,7 @@
 // dialog 改版（_common、line、next 沿用選項、n_cold、storylets 插入位置）：node scripts/test/dialog.mjs
 import {run} from './harness.mjs'
 
-const TOWN = 'm/m_04x05';
+const TOWN = 'm/m_00_00';
 
 // 開對話、照順序點選項；回傳最後一步 NPC 說的話跟選項
 function open(t, npc, ...labels)

@@ -44,7 +44,7 @@
   | `殺.*` | `kill.*` |
 
 - 程式寫死處：`com_favor.js` 的 `.好感`、`story.js` 的 `殺.${id}`；測試檔約 23 處。
-- Tiled `m_03x05.json` 的 spawn 名 `@狼群`/`@盜賊` → `@wolves`/`@bandits`（連同 story.xlsx 的 spawns）。
+- Tiled `m_-01_00.json` 的 spawn 名 `@狼群`/`@盜賊` → `@wolves`/`@bandits`（連同 story.xlsx 的 spawns）。
 
 ### 6. 舊存檔
 - 不寫遷移，舊存檔劇情進度作廢（目前沒有外部玩家）。只做設定檔 `lang` 的代碼轉換。
@@ -151,7 +151,7 @@
 | story thread（title/desc/journal/reward） | `story.thread.<id>` |
 | storylet（label/hint/text） | `story.let.<id>` |
 | story 節點 | `story.node.<node>` |
-| Tiled 地圖物件的 `text`／`title`（可閱讀，COM_Read） | `map.<地圖名>`（地圖名＝相對 `maps/`、不含 `.json`，如 `map.m/m_04x05`） |
+| Tiled 地圖物件的 `text`／`title`（可閱讀，COM_Read） | `map.<地圖名>`（地圖名＝相對 `maps/`、不含 `.json`，如 `map.m/m_00_00`） |
 | ui.json 節點自己寫的 `text`（`lab` 走 local.json） | `uipanel.<面板>`／`uitpl.<樣板>` |
 
 - 介面（2026-12-10）：`langdata.js` 的 `uiTexts(ui)` 抽 ui.json 每個節點的 `text`，`extract(data)` 的 `data.ui`；`scripts/lang.js`、翻譯分頁（`SOURCES` 含 `ui`，↗ 跳介面分頁 `[kind, id]`）一起抽。執行期 `src/ui/uibuild.js` 照同一個情境 `tr()`。見 [ui-editor.md](ui-editor.md)。

@@ -154,7 +154,7 @@ run('guild', async t => {
         Guild.accept('carp_for_inn');
         return JSON.stringify({board: Guild.board('guild'), active: Guild.active().map(a => a.id), day: Guild.state.day, pts: d.Org.pts('guild'), lv: d.Org.level('guild')});
     });
-    await t.gotoMap('m/m_04x06');
+    await t.gotoMap('m/m_00_01');
     const kept = await t.eval(d => JSON.stringify({board: d.Guild.board('guild'), active: d.Guild.active().map(a => a.id), day: d.Guild.state.day, pts: d.Org.pts('guild'), lv: d.Org.level('guild')}));
     t.eq('換地圖：布告、進行中、點數、等級都在（存在 Record.game）', kept, keep);
 
@@ -171,7 +171,7 @@ run('guild', async t => {
 
     // 公會 house-03：櫃台擋路、委托板掛牆上（usage board、站點在它正下方）、妮可基嫚 08:00～20:00 站在櫃台後面 (4,2)
     await t.eval(d => {d.TimeSystem.time = {...d.TimeSystem.time, h: 10, m: 0};});
-    await t.gotoMap('m_04x05/house-03');
+    await t.gotoMap('m_00_00/house-03');
     await t.waitFor(d => {
         const k = d.objs().find(o => o.id === 'kidman');
         const [tx, ty] = k ? d.game.scene.getScene('GameScene').map.worldToTile(k.x, k.y) : [];
@@ -243,7 +243,7 @@ run('guild', async t => {
     const counter = await t.eval(d => {const p = d.Ui.get(d.UI.TAG.BOARD); const r = [p.isOpen, p._mode, d.Ui.get(d.UI.TAG.DIALOG).isOpen]; p.close(); return r;});
     t.eq('會員：有「回報委託」、沒有「登記」；選了開櫃台模式、對話框關掉', JSON.stringify([o1.includes('回報委託'), o1.includes('登記成冒險者'), counter]),
          JSON.stringify([true, false, [true, 'counter', false]]));
-    const off = await t.eval(d => {const m = d.Record.game.map; d.Record.game.map = 'm_04x05/house-10'; return m;});
+    const off = await t.eval(d => {const m = d.Record.game.map; d.Record.game.map = 'm_00_00/house-10'; return m;});
     const o2 = await opts();
     await t.eval((d, m) => {d.Record.game.map = m;}, off);
     t.eq('不在公會（下班在家）：「回報委託」反灰', o2.includes('回報委託(x)'), true);

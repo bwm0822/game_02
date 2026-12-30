@@ -15,7 +15,7 @@ const usages = JSON.parse(fs.readFileSync(new URL('../../public/assets/json/usag
 ok('專案檔是最新的（跑過 node scripts/tiledtypes.js）', !tt({write: false}).changed);
 ok('每個 enum 都在、第一個選項＝空字串', Object.values(ENUM).every(e => byName[e]?.type === 'enum' && byName[e].values[0] === ''));
 ok('RoleId 不含玩家', !byName[ENUM.role].values.includes('mary') && byName[ENUM.role].values.includes('bandit-1'));
-ok('MapName 有室內地圖', byName[ENUM.map].values.includes('m_04x05/house-01'));
+ok('MapName 有室內地圖', byName[ENUM.map].values.includes('m_00_00/house-01'));
 ok('每個 type 一個 class（useAs object）', objTypes(usages).every(t => byName[t]?.type === 'class' && byName[t].useAs.join() === 'object'));
 const mem = (t, n) => byName[t].members.find(m => m.name === n);
 ok('port：能力成員、不列 prefab 設的（json_pts／量邊／weight／isBlock）', !!mem('port', 'entry') && ['json_pts', 'ab', 'weight', 'isBlock'].every(n => !mem('port', n)));
