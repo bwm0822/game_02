@@ -162,7 +162,7 @@ const MAKE =
     },
     craftslot: (s, n) => {const S = n.size ?? 80; return new CraftSlot(s, S, S, n.slot === 'fuel' ? FUEL_SLOT : OUTPUT_SLOT);},
     fix: (s, n, R) => ui.uFix(s, clean({width:n.width, align:n.lineAlign, space:R.space(n), bg:R.bg(n.bg)})),
-    abslot: (s, n) => {const S = n.size ?? 50; return new AbilitySlot(s, S, S, n.slot);},
+    abslot: (s, n) => {const S = n.size ?? GM.ABSLOT_SIZE; return new AbilitySlot(s, S, S, n.slot);},
 };
 
 for(const [t, spec] of Object.entries(SCHEMA)) {TYPES[t] = {...spec, make:MAKE[t]};}

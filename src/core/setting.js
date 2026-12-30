@@ -136,6 +136,7 @@ export const GM =
     },
     
     SLOT_SIZE : 80,     // slot 的寬、高
+    ABSLOT_SIZE : 50,   // 主畫面技能格的寬、高，拖曳技能時的圖示也用它
     OVER_DELAY : 100,   // 註解延遲時間 (unit:ms)
     PRESS_DELAY : 250,  // 按壓技能延遲時間 (unit:ms)
     CAM_CENTER : 0b000,

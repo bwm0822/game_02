@@ -92,7 +92,7 @@ export default function createUI(scene)
     new UiObserve(scene);           // 10
     new UiSleep(scene);
     new UiCount(scene);             // 11
-    new UiDragged(scene, 80, 80);   // 12
+    new UiDragged(scene, GM.SLOT_SIZE, GM.SLOT_SIZE);   // 12
 
     new UiCursor(scene);            // 5
    

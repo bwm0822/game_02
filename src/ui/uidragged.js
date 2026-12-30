@@ -126,6 +126,7 @@ export default class UiDragged extends ui.Pic
             };
 
             this.show()
+                .resizeTo(GM.SLOT_SIZE, 0.7)
                 .setIcon(this.dat.icon)
                 .setCount(this.content.count>1 ? this.content.count : '')
             UiCover.show();
@@ -142,9 +143,18 @@ export default class UiDragged extends ui.Pic
             }
 
             this.show()
+                .resizeTo(GM.ABSLOT_SIZE, 0.5)
                 .setIcon(this.dat.icon).setCount('')
             UiCover.show();
         }
+    }
+
+    // scl＝emoji 圖示的字級比例，技能跟 AbilitySlot 一樣用 0.5
+    resizeTo(size, scl)
+    {
+        this._fontSize = size*scl;
+        this._bbc?.setFontSize(this._fontSize);
+        return this.setMinSize(size, size);
     }
 
     setCount(count)
