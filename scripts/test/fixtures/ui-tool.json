@@ -239,27 +239,36 @@
     },
     "main": {
       "anchor": "center-bottom",
-      "width": 400,
-      "height": 60,
-      "space": "LRTBI.p5",
-      "bg": true,
       "children": [
-        {"type": "button", "icon": "🎒", "click": "_inv", "align": "bottom"},
-        {"type": "button", "icon": "👤", "click": "_profile", "align": "bottom"},
-        {"type": "button", "icon": "📖", "click": "_misc", "align": "bottom"},
-        {"type": "button", "icon": "🧠", "click": "_ability", "align": "bottom"},
+        {
+          "type": "panel",
+          "bg": "PANEL",
+          "width": 224,
+          "height": 58,
+          "space": {"$": "HUD", "item": 5},
+          "align": "bottom",
+          "children": [
+            {"type": "button", "icon": "ui-bag", "click": "_inv"},
+            {"type": "button", "icon": "ui-profile", "click": "_profile"},
+            {"type": "button", "icon": "ui-book", "click": "_misc"},
+            {"type": "button", "icon": "ui-ability", "click": "_ability"},
+            {"type": "button", "icon": "ui-craft", "click": "_craft"}
+          ]
+        },
         {
           "type": "panel",
           "orientation": "y",
-          "space": {"item": 5},
-          "width": 200,
-          "height": 60,
+          "bg": "PANEL",
+          "space": {"$": "HUD", "item": 6},
           "children": [
-            {"type": "panel", "expand": true, "children": [{"type": "progress", "id": "hp", "width": 200, "color": "RED"}]},
+            {
+              "type": "panel",
+              "expand": true,
+              "children": [{"type": "progress", "id": "hp", "width": 182, "height": 24, "color": "HP", "trail": "yes"}, {"type": "spacer"}]
+            },
             {
               "type": "panel",
               "space": {"item": 5},
-              "expand": true,
               "children": [
                 {"type": "abslot", "slot": 0},
                 {"type": "abslot", "slot": 1},
@@ -275,9 +284,22 @@
             }
           ]
         },
-        {"type": "button", "icon": "⏳", "click": "_next", "align": "bottom"},
-        {"type": "button", "icon": "⚙️", "click": "_option", "align": "bottom"},
-        {"type": "button", "icon": "🐛", "click": "_debug", "align": "bottom"}
+        {
+          "type": "panel",
+          "bg": "PANEL",
+          "width": 224,
+          "height": 58,
+          "space": {"$": "HUD", "item": 5},
+          "align": "bottom",
+          "children": [
+            {"type": "button", "icon": "ui-hourglass", "click": "_next"},
+            {"type": "button", "icon": "ui-settings", "click": "_option"},
+            {"type": "button", "icon": "ui-debug", "click": "_debug"},
+            {"type": "spacer"},
+            {"type": "text", "id": "time", "width": 80, "height": 24, "fontSize": 18},
+            {"type": "spacer"}
+          ]
+        }
       ]
     },
     "setting": {
@@ -331,14 +353,6 @@
         },
         {"type": "button", "lab": "start", "click": "start", "align": "right"}
       ]
-    },
-    "time": {
-      "anchor": "right-bottom",
-      "x": -60,
-      "y": -70,
-      "orientation": "y",
-      "bg": true,
-      "children": [{"type": "text", "id": "time"}]
     },
     "misc": {
       "width": 1024,

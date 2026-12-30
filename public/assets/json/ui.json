@@ -9,7 +9,7 @@
         {"type": "top", "lab": "sleep"},
         {"type": "text", "id": "info"},
         {"type": "custom", "id": "bar", "width": 600, "height": 56},
-        {"type": "text", "id": "note", "fontSize": 18},
+        {"type": "text", "id": "note", "tone": "sub"},
         {
           "type": "panel",
           "space": {"item": 40},
@@ -110,7 +110,7 @@
             }
           ]
         },
-        {"type": "storage", "id": "bag", "column": 5, "row": 4}
+        {"type": "storage", "id": "bag", "column": 5, "row": 3}
       ]
     },
     "storage": {
@@ -199,13 +199,13 @@
       "x": 10,
       "orientation": "y",
       "space": 10,
-      "bg": true,
+      "bg": "DARK_BORDER",
       "children": [{"type": "text", "id": "msg", "wrapWidth": 300, "align": "left"}]
     },
     "message": {
       "anchor": "left-bottom",
       "x": 10,
-      "y": -100,
+      "y": -110,
       "orientation": "y",
       "children": [{"type": "list", "id": "lines", "item": "msgLine", "orientation": "y", "align": "left"}]
     },
@@ -276,6 +276,7 @@
           "width": 400,
           "height": 300,
           "bg": "LIGHT",
+          "space": {"left": 10, "right": 10, "top": 5, "bottom": 5, "item": 5},
           "tabSpace": {"left": 0, "right": 0, "top": 0, "bottom": 0, "item": 0}
         }
       ]
@@ -416,7 +417,7 @@
               "children": [
                 {"type": "doll", "id": "doll", "width": 160, "height": 200, "bg": "SLOT"},
                 {"type": "text", "id": "des", "wrapWidth": 240, "align": "left"},
-                {"type": "panel", "id": "stats", "orientation": "y", "width": 240, "expand": true}
+                {"type": "panel", "id": "stats", "orientation": "y", "width": 240, "space": {"item": 5}, "expand": true}
               ]
             }
           ]
@@ -429,7 +430,7 @@
       "height": 768,
       "orientation": "y",
       "space": "FRAME",
-      "bg": "LIGHT",
+      "bg": true,
       "children": [
         {"type": "top", "lab": "misc"},
         {
@@ -447,7 +448,6 @@
               "id": "quest",
               "orientation": "y",
               "space": "LRTBI_5",
-              "bg": "PRIMARY",
               "expand": true,
               "proportion": 1,
               "children": [
@@ -460,18 +460,19 @@
                     {
                       "type": "panel",
                       "orientation": "y",
+                      "bg": "DARK",
+                      "space": "LRTB_5",
                       "expand": true,
                       "proportion": 1,
                       "children": [
-                        {"type": "panel", "id": "questTitle", "bg": "DARK", "expand": true},
-                        {"type": "scroll", "id": "questBody", "bg": "DARK", "space": 10, "expand": true, "proportion": 1},
+                        {"type": "panel", "id": "questTitle", "expand": true},
+                        {"type": "scroll", "id": "questBody", "bg": "CLEAR", "space": 10, "expand": true, "proportion": 1},
                         {
                           "type": "panel",
-                          "bg": "DARK",
                           "expand": true,
                           "children": [
                             {"type": "spacer"},
-                            {"type": "button", "id": "mapBtn", "icon": "ui-map", "fontSize": 36, "bg": "DARK", "click": "toMap", "align": "right"}
+                            {"type": "button", "id": "mapBtn", "icon": "ui-map", "fontSize": 36, "click": "toMap", "align": "right"}
                           ]
                         }
                       ]
@@ -484,7 +485,6 @@
               "type": "panel",
               "id": "map",
               "space": "LRTBI_5",
-              "bg": "PRIMARY",
               "expand": true,
               "proportion": 1,
               "children": [
@@ -497,7 +497,6 @@
               "id": "title",
               "orientation": "y",
               "space": "LRTBI_5",
-              "bg": "PRIMARY",
               "expand": true,
               "proportion": 1,
               "children": [
@@ -921,7 +920,7 @@
               "type": "panel",
               "orientation": "y",
               "bg": "BORDER",
-              "space": "LRTB_5",
+              "space": {"$": "LRTB_10", "item": 6},
               "expand": true,
               "proportion": 1,
               "children": [
@@ -938,13 +937,13 @@
           "space": "LRTBI_10",
           "expand": true,
           "proportion": 1,
-          "children": [{"type": "pic", "id": "picB", "bg": "SLOT"}, {"type": "scroll", "id": "opts", "proportion": 1}]
+          "children": [{"type": "pic", "id": "picB", "bg": "SLOT"}, {"type": "scroll", "id": "opts", "space": {"left": 10, "right": 10, "top": 8, "bottom": 8, "item": 6}, "proportion": 1}]
         }
       ]
     },
     "craft": {
       "anchor": "left-top",
-      "height": 670,
+      "height": 655,
       "orientation": "y",
       "space": "FRAME",
       "bg": true,
@@ -986,7 +985,7 @@
               "orientation": "y",
               "space": {"item": 3},
               "children": [
-                {"type": "text", "lab": "craft_mats", "align": "left", "wrapWidth": 250},
+                {"type": "text", "lab": "craft_mats", "tone": "head", "align": "left", "wrapWidth": 250},
                 {"type": "matgrid", "id": "mats", "column": 3, "row": 2, "size": 80, "bg": "CLEAR", "space": {"left": 0, "right": 0, "top": 0, "bottom": 0, "column": 5, "row": 5}}
               ]
             },
@@ -1003,9 +1002,9 @@
                   "orientation": "y",
                   "space": {"item": 3},
                   "children": [
-                    {"type": "text", "lab": "craft_fuel", "wrapWidth": 80},
+                    {"type": "text", "lab": "craft_fuel", "tone": "head", "wrapWidth": 80},
                     {"type": "craftslot", "id": "fuel", "slot": "fuel", "size": 80},
-                    {"type": "text", "id": "burn", "fontSize": 18, "wrapWidth": 90}
+                    {"type": "text", "id": "burn", "tone": "sub", "wrapWidth": 90}
                   ]
                 },
                 {"type": "spacer"},
@@ -1015,7 +1014,7 @@
                   "space": {"item": 3},
                   "align": "top",
                   "children": [
-                    {"type": "text", "lab": "craft_output", "wrapWidth": 80},
+                    {"type": "text", "lab": "craft_output", "tone": "head", "wrapWidth": 80},
                     {"type": "craftslot", "id": "output", "slot": "output", "size": 80}
                   ]
                 }
@@ -1049,7 +1048,7 @@
     },
     "board": {
       "width": 640,
-      "height": 560,
+      "height": 550,
       "orientation": "y",
       "space": "FRAME",
       "bg": true,
@@ -1057,9 +1056,9 @@
       "children": [
         {"type": "top", "id": "title", "lab": "board"},
         {"type": "text", "id": "org", "align": "left"},
-        {"type": "text", "lab": "board_posted", "align": "left"},
+        {"type": "text", "lab": "board_posted", "tone": "head", "align": "left"},
         {"type": "scroll", "id": "posted", "bg": "DARK", "space": "LRTBI_5", "expand": true, "proportion": 1},
-        {"type": "text", "id": "activeHead", "align": "left"},
+        {"type": "text", "id": "activeHead", "tone": "head", "align": "left"},
         {"type": "scroll", "id": "active", "bg": "DARK", "space": "LRTBI_5", "expand": true, "proportion": 1}
       ]
     },
