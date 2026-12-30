@@ -61,30 +61,24 @@ await png('panel', P, P, (x, y)=>{
 });
 
 // 凹槽類：外暗線、上緣內陰影、下緣反光
-const sunk = (S, base, rim, glow=0)=>(x, y)=>{
+const sunk = (S, base, rim)=>(x, y)=>{
     const e = edge(x, y, S, S), lit = upper(x, y, S, S);
     if(chamfer(x, y, S, S)<2) {return null;}
     if(e===0) {return C.line;}
     if(e===1) {return lit ? mul(rim, 0.72) : rim;}
     if(e===2) {return mul(base, 0.45);}
     const t = Math.max(0, 1 - (Math.min(x, y)-3)/6);
-    const g = glow ? glow*Math.max(0, 1 - (e-3)/7) : 0;
-    return mix(mul(base, 1 - 0.45*t), C.brassL, g);
+    return mul(base, 1 - 0.45*t);
 };
 const S = 48, rim = hex(0x7a5a2c);
-// 道具格 80：暖灰褐底＋中間微光
-const lit80 = (base, rim, g)=>{const f = sunk(80, base, rim); return (x, y)=>{
-    const c = f(x, y); if(!c || edge(x, y, 80, 80)<3) {return c;}
-    const d = Math.hypot(x-39.5, y-39.5)/40;
-    return mix(c, hex(0xd9bf98), g*Math.pow(Math.max(0, 1-d), 1.3));
-};};
-await png('slot', 80, 80, lit80(hex(0x5c4c3e), rim, 0.42));
-await png('slot-over', 80, 80, lit80(hex(0x7a6449), C.brassL, 0.5));
-await png('slot-drag', 80, 80, lit80(hex(0x4d6540), hex(0x9cc070), 0.35));
-await png('slot-bad', 80, 80, lit80(hex(0x70382f), hex(0xc4604a), 0.3));
-await png('slot-off', 80, 80, lit80(hex(0x35291f), hex(0x4a3a27), 0.08));
+// 道具格 80：暖灰褐底，整片均勻
+await png('slot', 80, 80, sunk(80, hex(0x5c4c3e), rim));
+await png('slot-over', 80, 80, sunk(80, hex(0x7a6449), C.brassL));
+await png('slot-drag', 80, 80, sunk(80, hex(0x4d6540), hex(0x9cc070)));
+await png('slot-bad', 80, 80, sunk(80, hex(0x70382f), hex(0xc4604a)));
+await png('slot-off', 80, 80, sunk(80, hex(0x35291f), hex(0x4a3a27)));
 // 選中的格子(快捷欄選了技能、製作清單選了配方)
-await png('slot-sel', 80, 80, lit80(hex(0x6e4a2a), hex(0xffd35c), 0.6));
+await png('slot-sel', 80, 80, sunk(80, hex(0x6e4a2a), hex(0xffd35c)));
 await png('page', S, S, sunk(S, hex(0x2b1b12), rim));
 await png('inset', S, S, sunk(S, C.slot, hex(0x5b4322)));
 
