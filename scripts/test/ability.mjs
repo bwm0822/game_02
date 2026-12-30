@@ -570,7 +570,7 @@ run('ability', async t => {
     t.eq('依序勾＝parallel:false', r.seq, false);
     t.eq('scale 填一邊另一邊補 1', r.scale, '[1,4]');
     t.check('不認識的 travel.type 警告', r.trBadType);
-    t.eq('加階段選項', r.addOpts, 'anim,cast,travel,fx,mark,zoneFx');
+    t.eq('加階段選項', r.addOpts, 'anim,cast,travel,meteor,fx,mark,zoneFx');
     t.eq('痕跡欄位', r.mark, 'fx-crater,fx-crater-glow,5,0.6');
     t.check('痕跡的壞圖／壞數字警告', r.markBad);
     t.eq('加施法＝{}', r.addCast, '{}');

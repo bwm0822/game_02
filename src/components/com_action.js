@@ -8,6 +8,7 @@ import Battle from '../systems/battle.js'
 import {DEBUG} from '../core/debug.js'
 import {DEFAULT_ANIM, weaponAnim} from '../core/pose.js'
 import {playParticle} from '../core/particle.js'
+import Meteors from '../core/meteor.js'
 import DB from '../data/db.js'
 const _tag = 'action';
 const FRONT = 0.5;   // 近戰攻擊期間 depth 墊高(不到一格)，同一排(y 相同)時攻擊者畫在目標上面
@@ -215,11 +216,27 @@ export class COM_Action extends Com
             })
     }
 
+    // 隕石(core/meteor.js)：同一套落下的起點跟大小，換成火球包著石頭；砸到地上(onHit 同時)炸開
+    async _attack_Meteor(target, onHit, ability)
+    {
+        const {angle=90, dist=300, scale=[1,1], size=25, img} = this._travel(ability), {map} = this.scene;
+        const aim = this._aim(target), [tx, ty] = map.worldToTile(aim.x, aim.y);
+        const wid = size*Phaser.Math.FloatBetween(...scale);
+        const from = {x:aim.x + dist/Math.tan(Phaser.Math.DegToRad(angle)), y:aim.y - dist};
+        const land = map.isBareGround(tx, ty) ? 'ground' : map.isWater(tx, ty) ? 'water' : 'solid';
+        const fx = Meteors.of(this.scene);
+        await fx.fall({from, to:aim, size:wid, img});
+        onHit?.();
+        if(ability.mark) {this._leaveMark(ability.mark, aim, wid);}
+        await fx.boom(aim, wid, land, ability.meteor, DB.particle(ability.meteor.particle));
+    }
+
     // 法術／落下的投射物飛到 target，打到了就在落點留痕跡
     async _fly(target, onHit, ability)
     {
         const travel = this._travel(ability), aim = this._aim(target);
         const fall = travel.type==='fall';
+        if(fall && ability.meteor) {return this._attack_Meteor(target, onHit, ability);}
         const hit = await (fall ? this._attack_Fall(target, onHit, travel) : this._attack_Spell(target, onHit, travel));
         if(ability.mark && hit!==false) {this._leaveMark(ability.mark, aim, (fall && hit) || travel.size);}
     }
@@ -292,6 +309,12 @@ export class COM_Action extends Com
         playParticle(this.scene, DB.particle(c.particle), {target:this.root});
         if(!c.img) {return c.wait ? Utility.delay(c.wait) : undefined;}
         return this.root.fx?.({icon:c.img});
+    }
+
+    async _cast(ability)
+    {
+        if(ability.cast) {await this._castFx(ability);}
+        if(ability.meteor) {await Meteors.of(this.scene).cast(this.root, ability.meteor);}
     }
 
     // stage3 命中：命中點噴 fx.particle(不等)＋有指定的 fx.img 才跳一下；target 沒有(空格)就在 pos 播
@@ -446,7 +469,7 @@ export class COM_Action extends Com
             return true;
         }
 
-        if(ability.cast) {await this._castFx(ability);}   // stage1: 施法動作，只播一次
+        await (this._casting = this._cast(ability));   // stage1: 施法動作，只播一次
 
         const travel = this._travel(ability);
         const doOne = async (target)=>
@@ -475,10 +498,12 @@ export class COM_Action extends Com
     {
         const travel = this._travel(ability);
         if(!travel) {return;}
+        await this._casting;      // 跟 _attack 同時呼叫，施法動作在那邊播
 
         const doOne = async (tile)=>
         {
             if(travel.randomDelay) {await Utility.delay(Math.random()*travel.randomDelay);}
+            if(travel.type==='fall' && ability.meteor) {return this._fly(tile, ()=>ability.fx && this._hitFx(ability, null, tile.pos), ability);}   // 炸開那一刻就噴
             if(travel.type==='spell' || travel.type==='fall') {await this._fly(tile, null, ability);}
             if(ability.fx) {await this._hitFx(ability, null, tile.pos);}
         };

@@ -1189,5 +1189,49 @@
       "#4c4744",
       "#8a827c"
     ]
+  },
+  "meteor-debris": {
+    "img": "p-square",
+    "mode": "burst",
+    "count": 12,
+    "emitZone": {
+      "type": "random",
+      "source": {
+        "x": -8,
+        "y": -6,
+        "w": 16,
+        "h": 8
+      }
+    },
+    "speed": {
+      "min": 70,
+      "max": 190
+    },
+    "angle": {
+      "min": 205,
+      "max": 335
+    },
+    "lifespan": {
+      "min": 380,
+      "max": 720
+    },
+    "scale": {
+      "start": 0.6,
+      "end": 0.25
+    },
+    "rotate": {
+      "min": 0,
+      "max": 360
+    },
+    "alpha": {
+      "start": 1,
+      "end": 0.6
+    },
+    "tint": [
+      "#3a2620",
+      "#5a3a2c",
+      "#7a5540"
+    ],
+    "gravityY": 520
   }
 }

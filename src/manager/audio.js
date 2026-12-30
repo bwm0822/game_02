@@ -29,14 +29,15 @@ export default class AudioManager
     }
 
     // 會被中途停掉的音效(動畫的 sfx)：回傳 {stop}，沒有這個音效＝null；scene 給 sandbox 用(沒跑 init)
-    static startSfx(sfx, scene=this.scene)
+    // vol＝再乘幾倍音量、rate＝播放速度(音高)；on＝還在播
+    static startSfx(sfx, scene=this.scene, {vol=1, rate=1}={})
     {
         if(!scene?.cache.audio.exists(sfx)) {dlog(T.WARN)(`音效 ${sfx} 不存在`); return null;}
-        let s = scene.sound.add(sfx, {volume:this.sfxVolume});
+        let s = scene.sound.add(sfx, {volume:this.sfxVolume*vol, rate});
         const free = ()=>{s?.destroy(); s = null;};
         s.once('complete', free);
         s.play();
-        return {stop:free};
+        return {stop:free, get on() {return !!s;}};
     }
 
     // 持續循環的音效(風聲)：同一個 key 只播一份，音量取所有 handle 最大的；場景關掉自己停

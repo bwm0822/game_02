@@ -1,5 +1,6 @@
 // 程式產生的霧、雪、焦痕圖(textures/fx/)：fx-scorch／fx-scorch-glow＝火牆燒過的焦痕、餘燼、fx-vortex-bits＝漩渦的 小雪點／大雪點／雪煙／雪煙(48×48 四格，照 fx-vortex-bits_sheet.json)、
 // fx-mist＝白色霧團(粒子用，顏色靠 tint)、fx-poison-ground＝毒霧的地面底色
+// fx-meteor-rock＝從 fx-meteor.png 切出來、不帶火的石頭(流星雨)
 // 重跑結果一樣(固定種子)：node scripts/mist.mjs，之後跑 node scripts/textures.js
 import sharp from 'sharp'
 
@@ -72,4 +73,23 @@ await draw('fx-poison-ground', 48, [104,168,44], (x, y)=>side(x)*side(y));
     });
     await sharp(buf, {raw:{width:S*N, height:S, channels:4}}).png().toFile(`${OUT}fx-vortex-bits.png`);
     console.log('fx-vortex-bits.png');
+}
+
+// 隕石：從石頭中間往外填，碰到黃色的火就停，裁到剛好
+{
+    const {data, info:{width:W}} = await sharp(`${OUT}fx-meteor.png`).ensureAlpha().raw().toBuffer({resolveWithObject:true});
+    const seen = new Set(), todo = [[42, 83]];
+    while(todo.length)
+    {
+        const [x, y] = todo.pop(), i = y*W + x;
+        if(seen.has(i) || data[i*4+1]>140 || data[i*4+3]<200) {continue;}
+        seen.add(i);
+        todo.push([x+1, y], [x-1, y], [x, y+1], [x, y-1]);
+    }
+    const xs = [...seen].map(i=>i%W), ys = [...seen].map(i=>Math.floor(i/W));
+    const [x0, y0] = [Math.min(...xs), Math.min(...ys)], [w, h] = [Math.max(...xs)-x0+1, Math.max(...ys)-y0+1];
+    const buf = Buffer.alloc(w*h*4);
+    for(const i of seen) {buf.set(data.subarray(i*4, i*4+4), ((Math.floor(i/W)-y0)*w + i%W-x0)*4);}
+    await sharp(buf, {raw:{width:w, height:h, channels:4}}).png().toFile(`${OUT}fx-meteor-rock.png`);
+    console.log(`fx-meteor-rock.png ${w}x${h}`);
 }

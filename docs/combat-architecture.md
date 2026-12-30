@@ -227,6 +227,18 @@ else if(target && this._isInRange(target.pos))
 - depth 0.3：地面圖層上面，角色、物件下面。
 - 測試 `scripts/test/crater.mjs`。
 
+### 5.3 隕石 `meteor`（流星雨的外觀，2026-12-30）
+
+`travel.type` 是 `fall` 的技能寫 `meteor:{launch?, particle?, light?, shake?, sfxIn?, sfxHit?}`＝投射物換成火球包著石頭、落地炸開。**只管外觀**，傷害跟 `minCount` 補位照舊（每個敵人一顆，不足的隨機砸空格）。程式在 `src/core/meteor.js` 的 `Meteors`，一個場景一份（`Meteors.of(scene)`），燈、聲音、震動的上限全場共用。
+
+- 順序：`cast`（聚火，`wait`）→ `launch` 一道火光衝天 → `sfxIn` 呼嘯 → 各顆照 `randomDelay` 落下 → 落地炸開。空格的那幾顆（`_attackDecor()`）等同一個 `_casting`，聚火時不會先掉。
+- 飛行：`travel.img`＝不帶火的石頭（`fx-meteor-rock`，`scripts/mist.mjs` 從 `fx-meteor` 切出來），寬＝大小 × 0.36；火是 pipeline `Meteor` 即時算的，顏色跟像素格同火牆。落點有影子＋紅光，越近越大。
+- 落地：傷害、隕石坑、`fx.particle` 都在炸開那一刻。空地＝碎石（`particle`）＋一團團往外推的塵土；水面＝只有漣漪；屋頂、樹、牆＝只有火、畫在最上層。
+- 閃光：半徑＝大小 × `light`，約 0.4 秒，同時最多 4 盞，滿了搬最舊的。
+- 震動：每顆 120ms，強度照大小 `shake` 的 0.5～1 倍；前一下沒震完，只有更強的才蓋過去，不疊加。
+- 聲音：`sfxHit` 寫多個就隨機挑，越大越低沉越響，同時最多 4 聲；檔案由 `scripts/sfx.mjs` 合成，Preloader 照 ability.json 載。
+- 測試 `scripts/test/meteor.mjs`（`SHOT=<資料夾>` 另外拍白天、晚上的慢動作圖）。
+
 ## 6. 裝備數值（`public/assets/json/item.json`）
 
 武器（`cat:"CAT_WEAPON"`）的 `type`（`melee`/`ranged`）、`range`、`atk`、`effects`（`{type:"mod", key:"str", a:1}` 這種修正值陣列，餵給 `com_stats.js` 的 `_metaOfEquips`/`_getMods`）目前是實際在跑的部分——現階段角色的戰鬥力主要由裝備決定，技能系統（除了 fireball/firewall）幾乎不影響數值。

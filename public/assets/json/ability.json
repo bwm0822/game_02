@@ -395,11 +395,14 @@
     "scope": "area",
     "w": 7,
     "h": 7,
+    "cast": {
+      "particle": "fire-charge",
+      "wait": 300
+    },
     "travel": {
       "type": "fall",
-      "img": "fx-meteor",
+      "img": "fx-meteor-rock",
       "size": 25,
-      "deg": -135,
       "angle": 60,
       "dist": 300,
       "scale": [
@@ -408,8 +411,19 @@
       ],
       "randomDelay": 800
     },
+    "meteor": {
+      "launch": true,
+      "particle": "meteor-debris",
+      "light": 2.4,
+      "shake": 0.004,
+      "sfxIn": "meteor-fall",
+      "sfxHit": [
+        "meteor-hit-1",
+        "meteor-hit-2"
+      ]
+    },
     "fx": {
-      "img": "fx-fire-impact"
+      "particle": "fire-blast"
     },
     "mark": {
       "img": "fx-crater",
@@ -433,7 +447,7 @@
     ],
     "outdoor": true,
     "lab": "流星雨",
-    "des": "大範圍{#wh}方格隕石轟炸，每顆造成 {#fmt0} 點{#elm0}傷害及 {#fmt1} 點{#elm1}傷害，摧毀範圍內一切。{#formula0}{#formula1}"
+    "des": "大範圍{#wh}方格隕石轟炸，每顆造成 {#fmt0} 點{#elm0}傷害及 {#fmt1} 點{#elm1}傷害，範圍內每個敵人各中一顆。{#formula0}{#formula1}"
   },
   "icebolt": {
     "icon": "ab-icebolt",

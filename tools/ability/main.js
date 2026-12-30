@@ -206,7 +206,7 @@ function validate(id)
     out.push(...desWarns(ab));
     out.push(...fxWarns(ab));
     if (ab.zoneFx !== undefined && S.fx.length && !S.fx.includes(ab.zoneFx)) out.push(`區域特效 zoneFx 在 fx.json 沒有：${ab.zoneFx}（到特效分頁建立）`);
-    for (const st of ['cast', 'travel', 'fx'])
+    for (const st of ['cast', 'travel', 'meteor', 'fx'])
     {
         const p = ab[st]?.particle;
         if (p !== undefined && S.particles.length && !S.particles.includes(p)) out.push(`${st}.particle 在 particle.json 沒有：${p}（到粒子分頁建立）`);
@@ -245,6 +245,7 @@ function fxWarns(ab)
         if (v.scale !== undefined && SC.travelFields(v).includes('scale') && !(Array.isArray(v.scale) && v.scale.length === 2 && v.scale.every(n => typeof n === 'number')))
             out.push(`travel.scale 應該是 [最小, 最大]：${str(v.scale)}`);
     }
+    if (isObj(ab.meteor) && ab.travel?.type !== 'fall') out.push('meteor 只有 travel.type 是 fall（從天落下）才有用');
     return out;
 }
 

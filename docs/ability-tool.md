@@ -28,11 +28,12 @@
 - 右：技能表單，欄位定義在 `schema.js`（遊戲加新欄位改這裡）。顯示＝基本（lab/icon/mode/tag/des）＋有值的已知欄位，其他從「加欄位」叫出來；叫出來還空著的列尾有「刪除」收回去（`F.withDrop()`，只動 `S.extra`、不寫檔不進 undo）。
   - `hits`、`effects` 一筆一張卡片（↑↓⧉×），卡片標題是一行摘要；effects 欄位沿用道具編輯器的 `EFF_FIELDS`／`EFF_BY_TYPE`／`effSummary`，多一個 `reqClass`。卡片裡 schema 沒有的 key 在「額外欄位（JSON）」。
   - 區域技能（火牆）的 `zoneW`／`zoneH`／`zoneDur` 是「區域寬／高／回合」。
-  - **特效框**（`fxBox()`，schema 的 `FX`，在主欄位跟前置之間、預設展開）照播放順序列 動畫 `anim` → 施法 `cast` → 飛行 `travel` → 命中 `fx` → 痕跡 `mark` → 區域特效 `zoneFx`，只列有寫的，其他從框裡的「加階段」叫出來（`cast`／`fx`／`mark` 加 `{}`、`travel` 加 `{type:'spell'}`、`anim`／`zoneFx` 叫出空列），卡片 × 拿掉整個階段。這六個 key 在 `SPECIAL`，不進「其他欄位」。
+  - **特效框**（`fxBox()`，schema 的 `FX`，在主欄位跟前置之間、預設展開）照播放順序列 動畫 `anim` → 施法 `cast` → 飛行 `travel` → 隕石 `meteor` → 命中 `fx` → 痕跡 `mark` → 區域特效 `zoneFx`，只列有寫的，其他從框裡的「加階段」叫出來（`cast`／`fx`／`mark` 加 `{}`、`travel` 加 `{type:'spell'}`、`anim`／`zoneFx` 叫出空列），卡片 × 拿掉整個階段。這七個 key 在 `SPECIAL`，不進「其他欄位」。
     - `cast`／`fx`：`particle`＋icon。**清空最後一欄留 `{}`**（`setStage()`，保留使用者新增的階段）。
     - icon 二選一（`img`，cast／travel／fx 都是）：不顯示（欄位省略或 `''`）｜自訂（以 ❓ 佔位、出選圖器）。設定的圖與技能 icon 各自獨立。
     - `travel`：標題列 `type` 下拉（無＝拿掉 travel｜spell｜fall｜ranged｜melee），只列那型讀得到的欄位（`TRAVEL_BY_TYPE`：spell＝icon／大小／圖的角度／拖尾粒子；fall 多 落下角度／高度／隨機縮放 `scale:[min,max]`（填一邊另一邊補 1）；ranged＝拖尾粒子；共用 隨機延遲 `randomDelay`、依序 `parallel`（勾＝寫 `false`，預設同時））；數字空格的灰字是遊戲預設值。換 type 藏起來的欄位在記憶體留著（標「存檔清掉：…」），**存檔時**對改過的技能 `cleanTravel()` 清掉（算一步 undo）。
     - `particle`：可打字＋下拉 particle.json 的 id，不存在標紅（沒 ↗），存在的 ↗ 跳粒子分頁那一筆（[particle-tool.md](particle-tool.md)）；不在這裡新建。
+    - `meteor`（只有 `travel` 是 fall 才有用，不是會警告）：施法時火光衝天 `launch`、碎石粒子、閃光半徑、震動、落下／爆炸音效，見 [combat-architecture.md §5.3](combat-architecture.md)。
     - `mark`（隕石坑，只有 `travel` 是 spell／fall 的技能會留）：坑 `img`、餘燼 `glow`、留幾回合 `dur`、寬＝飛行大小的幾倍 `scale`，見 [combat-architecture.md §5.2](combat-architecture.md)。
     - `outdoor`＝只能在室外用（地圖屬性 `indoor` 的圖：圖示變灰、點了跳訊息、資訊框紅字，`com_ability._isIndoorBan()`，NPC 也擋），目前暴風雪、流星雨。
     - `zoneFx` 指 fx.json 的 id（下拉列出 fx.json 全部，沒有就警告），外觀到特效分頁編（[fx-tool.md](fx-tool.md)）。

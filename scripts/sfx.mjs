@@ -44,6 +44,15 @@ function blip(out, at, {f, up = 0, len, v})
     }
 }
 
+function impact(r, {f, sec, d, rocks})
+{
+    const n = noise(sec, r), low = band(n, t => 110 + 420 * Math.exp(-t * 16), 0.7), hiss = band(n, 1500, 0.6);
+    const out = low.map((v, i) => {const t = i / RATE; return (v * 1.6 * Math.exp(-t * d) + hiss[i] * 0.35 * Math.exp(-t * d * 2.2)) * Math.min(1, t / 0.004) * env(t, sec, 0.001, 0.2);});
+    blip(out, 0, {f, up: -0.45, len: 0.42, v: 0.95});
+    for (let k = 0; k < rocks; k++) blip(out, 0.12 + r() * (sec - 0.3), {f: 260 + r() * 700, up: -0.3, len: 0.012 + r() * 0.02, v: 0.03 + r() * 0.08});
+    return out;
+}
+
 const SFX = {
     // 澆水：細水聲＋水滴
     pour(r)
@@ -151,6 +160,16 @@ const SFX = {
         for (let t = 0.05; t < sec - 0.1; t += 0.03 + r() ** 2 * 0.35) pop(t, 0.12 + r() ** 3 * 0.6);
         return out;
     },
+    // 流星雨落下：一段呼嘯，頻率一路往下掉、越近越大聲
+    'meteor-fall'(r)
+    {
+        const sec = 1.7, n = noise(sec, r), down = t => Math.max(0, 1 - t / sec);
+        const body = band(n, t => 240 + 900 * down(t) ** 1.4, 1.3), howl = band(n, t => 420 + 1500 * down(t) ** 1.2, 11);
+        return body.map((v, i) => {const t = i / RATE; return (v + howl[i] * 1.3) * (0.35 + 0.65 * Math.min(1, t / 0.9)) * env(t, sec, 0.12, 0.6);});
+    },
+    // 隕石砸地：低低一聲悶爆＋碎石落下；兩種隨機放
+    'meteor-hit-1': r => impact(r, {f: 78, sec: 0.8, d: 6.5, rocks: 16}),
+    'meteor-hit-2': r => impact(r, {f: 62, sec: 0.95, d: 5, rocks: 24}),
 };
 
 function wav(data, peak = 0.6)

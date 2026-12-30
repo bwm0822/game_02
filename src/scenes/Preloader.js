@@ -63,6 +63,12 @@ export class Preloader extends Scene
             for(const k of new Set(ks)) {this.load.audio(k, `audios/sfx/${k}.wav`);}
         });
 
+        // 隕石的音效(ability.json 的 meteor)
+        this.load.once('filecomplete-json-skill', (key, type, abs)=>{
+            const ks = Object.values(abs).flatMap((a)=>[a.meteor?.sfxIn, a.meteor?.sfxHit].flat()).filter(Boolean);
+            for(const k of new Set(ks)) {this.load.audio(k, `audios/sfx/${k}.wav`);}
+        });
+
         // this.load.plugin('rexbbcodetextplugin', 'https://raw.githubusercontent.com/rexrainbow/phaser3-rex-notes/master/dist/rexbbcodetextplugin.min.js', true);
         // this.load.plugin('rextexteditplugin', 'https://raw.githubusercontent.com/rexrainbow/phaser3-rex-notes/master/dist/rextexteditplugin.min.js', true);
 

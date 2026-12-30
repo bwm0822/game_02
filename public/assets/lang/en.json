@@ -2649,8 +2649,8 @@
       "t": "Meteor Shower",
       "r": "mt"
     },
-    "大範圍{#wh}方格隕石轟炸，每顆造成 {#fmt0} 點{#elm0}傷害及 {#fmt1} 點{#elm1}傷害，摧毀範圍內一切。{#formula0}{#formula1}": {
-      "t": "Rain meteors on a {#wh} area. Each deals {#fmt0} {#elm0} damage and {#fmt1} {#elm1} damage, destroying everything within.{#formula0}{#formula1}",
+    "大範圍{#wh}方格隕石轟炸，每顆造成 {#fmt0} 點{#elm0}傷害及 {#fmt1} 點{#elm1}傷害，範圍內每個敵人各中一顆。{#formula0}{#formula1}": {
+      "t": "Rain meteors on a {#wh} area. Each deals {#fmt0} {#elm0} damage and {#fmt1} {#elm1} damage. Every enemy in the area is hit once.{#formula0}{#formula1}",
       "r": "mt"
     }
   },
