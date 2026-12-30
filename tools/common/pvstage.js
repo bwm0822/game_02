@@ -49,7 +49,7 @@ export function resizeStage(game, gw, gh)
 // 預設欄寬：畫布放大後＋欄位的 padding／border
 export const panelWidth = (W, zoom) => W * zoom + 2 * 8 + 2;
 
-// root 在 (x, y)＝錨點；灰線是地面（寬 ground）、灰框是角色的大概範圍（FIG）；view 帶 shape／rect／pivot／gridBox（fxcell 的 attachCell、bodyTween 要用）
+// root 在 (x, y)＝錨點；灰線是地面（寬 ground）、灰框是角色的大概範圍（FIG）；view 帶 shape／rect／pivot（fxcell 的 attachCell、bodyTween 要用）
 // shape（合成貼圖，貼圖中心＝錨點）放在支點（FIG 的中心，同遊戲 RoleView 的身體中心），繞它轉
 export function addRole(scene, r, texKey, x, y, ground)
 {
@@ -64,7 +64,7 @@ export function addRole(scene, r, texKey, x, y, ground)
     g.lineStyle(1, 0x444444).lineBetween(-ground / 2, 0, ground / 2, 0);
     g.lineStyle(1, 0x555555).strokeRect(rect.x, rect.y, rect.w, rect.h);
     root.addAt(g, 0);
-    Object.assign(view, {shape, rect, pivot, gridBox: r.grid ?? {x: -FIG.w / 2, w: FIG.w}});
+    Object.assign(view, {shape, rect, pivot});
     root.view = view;
     return {root, view, base: {x: shape.x, y: shape.y}};
 }

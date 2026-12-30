@@ -1329,9 +1329,6 @@ export class RoleView extends View
         return {x:2*this._pivot.x - r.x - r.w, y:r.y, w:r.w, h:r.h};
     }
 
-    // 佔格的左右範圍(相對錨點)，沒有 grid＝錨點那一格
-    get gridBox() {const g = this._grid ?? {x:0, w:GM.TILE_W}; return {x:g.x - g.w/2, w:g.w};}
-
     // 看得到的範圍：rect 扣掉圖片的透明留白(動物、怪物的圖上方常空一大塊)，照 role.json 的 thumb(縮圖框，產生時照內容裁過)，沒有 thumb＝rect
     get bodyBox()
     {

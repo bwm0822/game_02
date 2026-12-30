@@ -17,10 +17,10 @@
 - `spawn`／`idle`／`tick`／`end`：Phaser tween 設定，套在格子的 holder 上。`idle.randDelay` 是隨機延遲上限；區域的 `spawn.stagger`（逐格間隔 ms）、`spawn.from`（`center` 中心往外／`near` 離施法者近的先／`random`）。
 - `body`：效果特效才有，套在角色身體 `view.shape` 上，只支援 `angle`，以腳底為支點轉（圖示跟著繞），解除時轉回 0。
 - `ice`（選填，效果特效才有，2026-12-30，只有凍結 `frozen` 用＝冰封術、暴風雪）：冰柱前後夾住、整個人包起來，畫法在 `src/core/icecage.js` 的 `IceCage`（`attachCell()` 看到 `ice` 就建它，介面同 `FxCell`）。有 `ice` 就不看 `cell` 的大小跟 spawn／idle／tick／end，`img` 只當工具清單的圖示。
-  - `{img, bits, ring, alpha, tint, glint, particle}`：冰柱 spritesheet（前 3 格高的包人、後 2 格矮的在兩側腳邊；圖要不透明、底邊貼齊格子下緣）、碎冰 spritesheet、霜圈單張圖、前排疊起來多實（預設 0.35，輪廓線和亮面照比例跟著變，`glass()` 第一次用到時烤一張玻璃版貼圖）、身體染的顏色、幾 ms 閃一次反光、竄出和炸碎時噴的粒子。
+  - `{img, bits, ring, alpha, tint, glint, particle}`：冰柱 spritesheet（前 3 格高的包人、後 2 格矮的斜在兩側；圖要不透明、底邊貼齊格子下緣）、碎冰 spritesheet、霜圈單張圖、前排疊起來多實（預設 0.35，輪廓線和亮面照比例跟著變，`glass()` 第一次用到時烤一張玻璃版貼圖）、身體染的顏色、幾 ms 閃一次反光、竄出和炸碎時噴的粒子。
   - 流程：霜圈浮出 0.18 秒 → 停 0.12 秒 → 冰柱由兩側往中間竄出（約 0.2 秒），這段丟進 `root.wait()`，回合等它凍好；控制效果每回合刷新＝閃一次反光；解除＝身體馬上恢復、冰閃白炸碎、碎冰落到腳邊淡掉。讀檔直接是凍好的樣子；還沒凍好就結束（當場打死）＝霜圈淡掉，不炸。
   - 被打：`COM_Anim._hit()` 先問 `root.fxHit()`，有冰就身體不彈，改成冰抖一下、掉幾片碎冰（冰不會破，回合數照規則走）。
-  - 前排緊接在 `view` 前面、後排和霜圈在 `view` 後面，傷害數字和頭上的圖示都在冰前面。高度照 `RoleView.bodyBox`（`rect` 扣掉圖片透明留白，看 role.json 的 `thumb`）；寬度＝佔格（`RoleView.gridBox`），冰柱、矮冰柱、霜圈都不超出去（每根照不透明像素量寬，換圖也成立），所以頭髮這種比一格寬的會露出一點，越寬越多根。
+  - 前排緊接在 `view` 前面、後排和霜圈在 `view` 後面，傷害數字和頭上的圖示都在冰前面。大小照 `RoleView.bodyBox`（`rect` 扣掉圖片透明留白，看 role.json 的 `thumb`），越寬越多根。
   - 身體顏色走 `RoleView.tintBase(c)`：受傷閃白之後、期間換裝都會回到這個顏色，死亡變灰優先。冰不吃光照，晚上也看得清楚。
   - 圖是程式畫的頂替圖（`node scripts/ice.mjs`）；換成手繪圖時同檔名、同尺寸蓋掉就好，提示詞在提示詞分頁「冰封冰柱／冰封碎冰／冰封霜圈」，蓋掉後別再跑那支腳本。
 - `zone`（選填，區域特效才有，2026-12-29，目前毒霧 `poisonmist`、暴風雪 `blizzard` 用；沒寫＝照舊）：

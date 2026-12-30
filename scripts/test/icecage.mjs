@@ -84,27 +84,6 @@ run('icecage', async t => {
         const [cw, ch] = [cage(wolf), cage(horse)];
         out.size = [cw.h < ch.h, cw.w > c.w, cw.spikes.length > c.spikes.length];
 
-        // 冰柱(不透明的像素，連傾斜)、霜圈都不超出佔格
-        await wolf.wait(); await horse.wait();
-        const span = (who, k) => {
-            const xs = [];
-            for (const im of [k.ring, ...k.spikes.map(s => s.im)])
-            {
-                const f = im.frame, cv = document.createElement('canvas'), g = cv.getContext('2d'), m = im.getWorldTransformMatrix();
-                cv.width = f.cutWidth; cv.height = f.cutHeight;
-                g.drawImage(f.source.image, f.cutX, f.cutY, cv.width, cv.height, 0, 0, cv.width, cv.height);
-                const px = g.getImageData(0, 0, cv.width, cv.height).data;
-                for (let i = 0; i < cv.width * cv.height; i++) if (px[i * 4 + 3])
-                    for (const e of [0, 1]) xs.push(m.transformPoint(i % cv.width + e - im.displayOriginX, Math.floor(i / cv.width) - im.displayOriginY).x);
-            }
-            const b = who.view.gridBB, [l, r] = xs.reduce(([l, r], x) => [Math.min(l, x), Math.max(r, x)], [Infinity, -Infinity]);
-            return [l - (b.x - b.w / 2), b.x + b.w / 2 - r].map(v => Math.round(v * 10) / 10);
-        };
-        freeze(p);
-        await p.wait();
-        out.fit = {p: span(p, cage(p)), wolf: span(wolf, cw), horse: span(horse, ch)};
-        p.clearEffs();
-
         // 凍好之後打死：冰收掉、照樣變灰倒地；還沒凍好就打死＝沒有碎冰
         freeze(v);
         const cv = cage(v);
@@ -140,7 +119,6 @@ run('icecage', async t => {
     t.eq('竄到一半解除：清乾淨、不會又凍回來', JSON.stringify(r.half), '[true,false,null,true]');
     t.eq('讀檔直接是凍好的樣子', JSON.stringify(r.load), '[true,true]');
     t.eq('狼比馬矮、比木樁寬、冰柱比較多根', JSON.stringify(r.size), '[true,true,true]');
-    for (const [k, v] of Object.entries(r.fit)) t.check(`${k}：冰柱、霜圈不超出佔格，也沒縮太多`, v.every(x => x >= -0.5 && x <= 2.5), v.join());
     t.eq('凍著打死：冰炸掉、變灰倒地', JSON.stringify(r.dead), '[true,true,true,true]');
     t.eq('還沒凍好就打死：不噴碎冰、清掉', JSON.stringify(r.instant), '[0,true]');
     t.check('屍體不會再結冰', r.corpse);

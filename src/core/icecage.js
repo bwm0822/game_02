@@ -6,9 +6,9 @@ import {playParticle} from './particle.js'
 //  霜圈 → 停一拍 → 冰柱一根根竄出，前後兩排把人整個包住；解除時炸碎
 //  介面跟 FxCell 一樣(spawn/startIdle/tick/end/destroy)，attachCell 看到 cfg.ice 就建這個；另有 hit()＝被打時抖一下、掉碎冰
 //  後排＋霜圈插在 root 的 view 後面、前排緊接在 view 前面，之後才加的傷害數字、頭上的圖示都在冰前面
-//  高度照 view.bodyBox(角色看得到的範圍，工具預覽沒有＝view.rect)，寬度＝佔格(view.gridBox)，冰柱跟霜圈都不超出去；越寬越多根
+//  大小照 view.bodyBox(角色看得到的範圍，工具預覽沒有＝view.rect)算，佔多格的多長幾根
 //  ice＝{img, bits, ring, alpha, tint, glint, particle}：
-//   img  : 冰柱 spritesheet，圖是不透明的、底邊貼齊格子下緣；前 TALL 格是高的(包人)，其他是矮的(兩側腳邊)
+//   img  : 冰柱 spritesheet，圖是不透明的、底邊貼齊格子下緣；前 TALL 格是高的(包人)，其他是矮的(兩側往外斜)
 //   bits : 碎冰 spritesheet；ring：霜圈單張圖
 //   alpha: 前排疊起來多實(邊緣、亮面照比例實一點，見 glass())
 //   tint : 身體染的顏色；glint：幾 ms 閃一次反光；particle：竄出、炸碎那一下的粒子(呼叫端查好的定義從 defs.burst 傳進來)
@@ -16,13 +16,14 @@ import {playParticle} from './particle.js'
 
 const TALL = 3;
 const OVER = 12;            // 冰柱比人高多少 px
+const PAD = 8;              // 左右各多出多少 px
 const STEP = 13;            // 前排高的冰柱幾 px 一根(再密就疊太多層，人看不清楚)
-const LAYERS = 1.35;        // 一排冰柱的總寬是佔格的幾倍＝平均疊幾層：ice.alpha 是疊完的樣子，單根要薄一點
-const LOW_W = 11;           // 矮冰柱寬
+const WIDE = 0.55;          // 冰柱寬＝圖片像素的幾倍
 const RING_MS = 180, HOLD_MS = 120, RISE_MS = 130, RISE_SPREAD = 90;
 const TINT_AT = 0.35;       // 霜圈那段過幾成才開始染色，先讓受傷的閃白看得到
 const EDGE = 2;             // 離透明處幾個圖片像素以內算邊緣
 const EDGE_K = 1.45, HI_K = 1.05, HI_LUM = 240;     // 邊緣、亮面多實＝ice.alpha 的幾倍
+const LAYERS = 1.8;         // 前排的冰柱平均疊幾層：ice.alpha 是疊完的樣子，單根要薄一點
 const SHARD_MS = 650, GRAVITY = 420, CHIPS = 5;
 
 const rnd = (a, b)=>a + Math.random()*(b-a);
@@ -32,28 +33,6 @@ const hex = (c)=>typeof c==='string' ? parseInt(c.replace('#', ''), 16) : c;
 const mix = (c, t)=>[16, 8, 0].reduce((o, s)=>o | Math.round(255 + (((c>>s)&255) - 255)*t)<<s, 0);
 
 const framesOf = (tex)=>tex.getFrameNames().map(Number).sort((a, b)=>a-b);
-
-// 每格的圖從格子中線往左右最多多寬(圖片像素)：照不透明的像素量，換圖不用改程式
-const HALVES = new WeakMap();
-function halves(tex)
-{
-    const src = tex.source[0].image;
-    if(HALVES.has(src)) {return HALVES.get(src);}
-    const out = {};
-    for(const n of framesOf(tex))
-    {
-        const {cutX, cutY, cutWidth:w, cutHeight:h} = tex.get(n), cv = document.createElement('canvas');
-        cv.width = w; cv.height = h;
-        const c = cv.getContext('2d', {willReadFrequently:true});
-        c.drawImage(src, cutX, cutY, w, h, 0, 0, w, h);
-        const p = c.getImageData(0, 0, w, h).data;
-        let m = 1;
-        for(let i=0; i<w*h; i++) {if(p[i*4+3] > 40) {const x = i%w; m = Math.max(m, x+1 - w/2, w/2 - x);}}
-        out[n] = m;
-    }
-    HALVES.set(src, out);
-    return out;
-}
 
 // 前排用的玻璃版：中間 alpha、邊緣跟亮面比較實，輪廓才不會糊掉；每種 alpha 只算一次
 function glass(scene, img, alpha)
@@ -104,9 +83,9 @@ export default class IceCage
 
     _layout()
     {
-        const {scene, root, view, ice} = this, r = view.bodyBox ?? view.rect, g = view.gridBox;
-        const cx = this.cx = (view.x ?? 0) + g.x + g.w/2, by = this.by = (view.y ?? 0) + r.y + r.h;
-        const w = g.w, h = this.h = r.h + OVER;
+        const {scene, root, view, ice} = this, r = view.bodyBox ?? view.rect;
+        const cx = this.cx = (view.x ?? 0) + r.x + r.w/2, by = this.by = (view.y ?? 0) + r.y + r.h;
+        const w = r.w + PAD*2, h = this.h = r.h + OVER;
         this.w = w;
         this.back = scene.add.container(0, 0);
         this.front = scene.add.container(0, 0);
@@ -114,25 +93,24 @@ export default class IceCage
         root.addAt(this.front, root.getIndex(view) + 1);
 
         this.ring = scene.add.image(cx, by - 2, ice.ring).setVisible(false);
-        this.ringScale = w/this.ring.width;
+        this.ringScale = (w + 14)/this.ring.width;
         this.back.add(this.ring);
 
-        const tex = scene.textures.get(ice.img), half = halves(tex), tall = framesOf(tex).slice(0, TALL), low = framesOf(tex).slice(TALL);
+        const tall = framesOf(scene.textures.get(ice.img)).slice(0, TALL), low = framesOf(scene.textures.get(ice.img)).slice(TALL);
         const clear = glass(scene, ice.img, ice.alpha ?? 0.35);
         this.spikes = [];
-        // u：−1 貼左緣 ～ 1 貼右緣；wide＝畫出來多寬
-        const add = (box, tex, frame, u, wide, y, high, angle, delay)=>{
-            const x = cx + u*(w - wide)/2, im = scene.add.image(x, y, tex, frame).setOrigin(0.5, 1).setAngle(angle).setVisible(false);
+        const add = (box, tex, frame, x, y, high, angle, delay)=>{
+            const im = scene.add.image(x, y, tex, frame).setOrigin(0.5, 1).setAngle(angle).setVisible(false);
             const sy = high/im.height;
-            im.setScale(wide/2/half[frame], sy);
+            im.setScale(WIDE*Math.min(1.2, Math.max(0.85, sy*2)), sy);
             box.add(im);
-            this.spikes.push({im, sy, delay, front:box===this.front});
+            this.spikes.push({im, sy, delay, front:box===this.front, u:(x-cx)/(w/2)});
         };
         // 高的一排：兩端先竄、往中間收，尖端往內靠；越靠中間越晚加(疊在上面)
         const row = (box, tex, n, y, k, off)=>{
             const us = Array.from({length:n}, (_, i)=>n>1 ? i/(n-1)*2 - 1 : 0).sort((a, b)=>Math.abs(b)-Math.abs(a));
-            us.forEach((u, i)=>add(box, tex, tall[(i+off)%tall.length], u, w/n*LAYERS, y + 3*(1 - u*u)*(box===this.front ? 1 : -1),
-                h*k*(1 - 0.06*Math.abs(u))*rnd(0.97, 1.03), -u*1.5, (1 - Math.abs(u))*RISE_SPREAD));
+            us.forEach((u, i)=>add(box, tex, tall[(i+off)%tall.length], cx + u*(w/2 - 6), y + 3*(1 - u*u)*(box===this.front ? 1 : -1),
+                h*k*(1 - 0.1*Math.abs(u))*rnd(0.96, 1.04), -u*5, (1 - Math.abs(u))*RISE_SPREAD));
         };
         const n = Math.max(3, Math.round(w/STEP));
         row(this.back, ice.img, n+1, by - 5, 1.12, 1);
@@ -141,8 +119,8 @@ export default class IceCage
         {
             for(const s of [-1, 1])
             {
-                add(this.back, ice.img, low[0], s, LOW_W, by - 3, h*0.45, 0, 20);
-                add(this.front, clear, low[1] ?? low[0], s, LOW_W, by + 4, h*0.26, 0, 40);
+                add(this.back, ice.img, low[0], cx + s*(w/2 - 1), by - 3, h*0.62, s*24, 20);
+                add(this.front, clear, low[1] ?? low[0], cx + s*(w/2 - 3), by + 4, h*0.42, s*32, 40);
             }
         }
     }
