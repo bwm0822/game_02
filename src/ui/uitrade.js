@@ -44,6 +44,7 @@ export default class UiTrade extends UiFrame
     {
         this.owner.stopTrade();
         super.close();
+        this._bag.mouseWheel(false);
         this.unregister();
         this.clrCamera(GM.CAM_RIGHT);
     }
@@ -54,6 +55,7 @@ export default class UiTrade extends UiFrame
         this.owner=owner;
         this.updateInfo();
         this.init(owner);
+        this._bag.mouseWheel(true);
         //
         this.closeAll(GM.UI_LEFT);
         this.register(GM.UI_LEFT);

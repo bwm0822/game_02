@@ -2,6 +2,7 @@
 import {GM, UI} from '../core/setting.js'
 import Utility from '../core/utility.js'
 import {skinRect} from './skin.js'
+import Ui from './uicommon.js'
 
 // 小節標題、強調的字
 export const goldText = (text)=>`[color=${UI.TXT.GOLD}]${text}[/color]`;
@@ -869,10 +870,26 @@ export function uStorage(scene, config={})
             itm&&innerPanel.add(itm);
         }
         scroll.layout();
+        scroll.setChildOY(0);   // 上次捲到的位置可能超出這次的格子
     }
 
     // 遍歷所有child
     scroll.loop = (cb)=>{innerPanel.getElement('items').forEach((item)=>{cb(item);})}
+
+    // 滾輪一格捲一列
+    const wheel = (pointer, gameObjects, dx, dy)=>{
+        if(!dy || !scroll.getBounds().contains(pointer.worldX, pointer.worldY)) {return;}
+        const step = slotSize + space.row;
+        const old = scroll.childOY;
+        scroll.setChildOY((Math.round(old/step) - Math.sign(dy)) * step, true);
+        if(scroll.childOY === old) {return;}
+        Ui.cancelDelayCall();       // 格子換了，原本那格的說明收起來
+        Ui.off(UI.TAG.INFO);
+    }
+    scroll.mouseWheel = (on)=>{
+        scene.input.off('wheel',wheel);
+        if(on) {scene.input.on('wheel',wheel);}
+    }
 
     if(this && this.add) { this.add(scroll, ext); }
     return scroll;

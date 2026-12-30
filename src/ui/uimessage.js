@@ -1,7 +1,11 @@
 import UiFrame from './uiframe.js'
 import {GM,UI} from '../core/setting.js'
+import Ui from './uicommon.js'
+
+const RAISE_MS = 5000;  // 新訊息浮在面板上面多久
 
 // 版面在 ui.json 的 panels.message；每一行照樣板 msgLine 接在 lines 後面
+// 平常排在所有面板底下，有新訊息整塊浮到面板上面，最後一則過 RAISE_MS 沉回去
 export default class UiMessage extends UiFrame
 {
     static instance = null;
@@ -15,6 +19,22 @@ export default class UiMessage extends UiFrame
         this.queue = [];
         this._lines = this.$('lines');
         this.layout().hide();
+        this._sink();
+    }
+
+    _raise()
+    {
+        const option = Ui.get(UI.TAG.OPTION)?.layer;     // 右鍵選單以下都蓋過，確認框、黑幕還是在上面
+        if(option) {this.scene.children.moveAbove(this.layer, option);}
+        this._timer?.remove();
+        this._timer = this.scene.time.delayedCall(RAISE_MS, ()=>this._sink());
+    }
+
+    _sink()
+    {
+        this._timer?.remove();
+        this._timer = null;
+        this.scene.children.sendToBack(this.layer);
     }
 
     get rows() {return this._lines.getElement('items');}
@@ -44,6 +64,7 @@ export default class UiMessage extends UiFrame
         if(!row) {return this;}
         row.setText(msg);
         this.layout();
+        this._raise();
         row.tween=this.scene.tweens.addCounter({
             duration: duration,
             onComplete: () => {row.setColor(GM.COLOR.SUB)}
@@ -67,6 +88,8 @@ export default class UiMessage extends UiFrame
         this.rows.forEach((row)=>{row.tween?.stop()})
         this._lines.removeAll(true);
         this.layout();
+        this._sink();
+        this.close();   // 沒有訊息就不留黑底
     }
 
     close()

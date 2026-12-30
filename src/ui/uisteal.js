@@ -41,6 +41,7 @@ export default class UiSteal extends UiFrame
         this.owner.stopSteal();
         this.unregister();
         super.close();
+        this._bag.mouseWheel(false);
         this.clrCamera(GM.CAM_TOP);
     }
 
@@ -50,6 +51,7 @@ export default class UiSteal extends UiFrame
         this.owner = owner;
         this.updateInfo();
         this.init(owner);
+        this._bag.mouseWheel(true);
         this.closeAll();
         this.register(GM.UI_CENTER);
         this.setCamera(GM.CAM_TOP);

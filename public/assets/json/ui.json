@@ -204,10 +204,17 @@
     },
     "message": {
       "anchor": "left-bottom",
-      "x": 10,
-      "y": -110,
+      "y": -58,
       "orientation": "y",
-      "children": [{"type": "list", "id": "lines", "item": "msgLine", "orientation": "y", "align": "left"}]
+      "children": [
+        {
+          "type": "panel",
+          "bg": "DIM",
+          "width": 224,
+          "space": "LRTB_5",
+          "children": [{"type": "list", "id": "lines", "item": "msgLine", "orientation": "y", "align": "left"}]
+        }
+      ]
     },
     "profile": {
       "anchor": "left-top",
@@ -1124,7 +1131,7 @@
     }
   },
   "templates": {
-    "msgLine": {"type": "text", "id": "text", "wrapWidth": 300, "align": "left"},
+    "msgLine": {"type": "text", "id": "text", "wrapWidth": 212, "align": "left"},
     "roleBtn": {"type": "button", "style": "itm", "click": "onRole", "expand": true},
     "optBtn": {"type": "button", "style": "option", "click": "onOpt", "expand": true},
     "optItem": {"type": "button", "style": "option", "on": "down", "click": "act", "expand": true},

@@ -204,6 +204,9 @@ export default class UiAchieve extends UiFrame {
 - 三區各有自己的底：左 5 個功能鈕、中 血條＋10 格技能（較高；血條佔 1/3，右邊 2/3 預留）、右 3 鈕＋時間 `text#time`。根節點沒有底，左右兩區上方的地圖照樣點得到；三塊底有掛互動，擋住點穿。
 - 時間由 `UiMain.updateTime()` 更新（原本的 `UiTime` 併進來），跟著 HUD 出現／收起。
 - 面板不能壓到 HUD：中區上緣 y=664（x 224～793）、左右區 y=710。`skin.mjs` 會檢查。
+- 訊息（`panels.message`＋`UiMessage`）貼在 HUD 左區正上方，寬 224（不超出左區，中區比較高）、半透明黑底、不擋點擊、沒訊息就不顯示。平常排在所有面板**底下**，有新訊息整塊浮到面板上面（提示框、右鍵選單之上，確認框、黑幕之下），最後一則過 5 秒沉回去：`_raise()`／`_sink()` 搬的是 `Ui.addLayer()` 建的 layer（`frame.layer`）。
+
+**滾輪**：`uScroll`、`uStorage` 都要面板自己在 show／close 呼叫 `mouseWheel(true／false)`。`uStorage`（包包、箱子、交易、偷竊）一格捲一列，捲動時收起道具說明框。
 
 **動態**
 - 面板打開 120ms 淡入（底是 `panel` 皮膚、原本關著才播；關閉立刻消失）：`UiFrame._fadeIn()` 逐一改子元件的 alpha，**不能 tween Sizer 自己的 alpha**，rexUI 會把孩子的 alpha 照父層重算。

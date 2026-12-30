@@ -87,6 +87,7 @@ export default class UiFrame extends Sizer
     }
 
     get tag() {return this._tag;}
+    get layer() {return (this._con ?? this).displayList;}   // Ui.addLayer() 建的那層
     get player() {return GM.player;}
 
     send(event, ...args) {this.scene.events.emit(event, ...args);}

@@ -61,6 +61,7 @@ export default class UiInv extends UiFrame
     close()
     {
         super.close();
+        this._bag.mouseWheel(false);
         this.unregister()
         this.closeAll(GM.UI_LEFT);
         Ui.setMode(GM.UI_MODE_NORMAL);
@@ -77,6 +78,7 @@ export default class UiInv extends UiFrame
         super.show();
         this.owner=owner;
         this.init(owner);
+        this._bag.mouseWheel(true);
         this.filter(conds); //呼叫 filter() 之前，至少要先執行過一次 refresh()
         this.closeAll(GM.UI_RIGHT);
         this.register(GM.UI_RIGHT);

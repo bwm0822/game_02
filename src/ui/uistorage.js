@@ -25,6 +25,7 @@ export default class UiStorage extends UiFrame
     {
         if(!this.visible) {return;}
         super.close();
+        this._storage.mouseWheel(false);
         this.unregister();
         this.clrCamera(GM.CAM_RIGHT);
         this.owner.close?.();
@@ -44,6 +45,7 @@ export default class UiStorage extends UiFrame
         super.show();
         this.owner=owner;
         this.init(owner);
+        this._storage.mouseWheel(true);
         //
         this.closeAll(GM.UI_LEFT_P);
         this.register(GM.UI_LEFT);
