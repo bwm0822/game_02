@@ -234,9 +234,7 @@ export default class UiCraft extends UiFrame
         }
         for(const cell of this._rows)
         {
-            const max = this._max(cell.rid);
-            cell.alpha = max > 0 ? 1 : 0.5;
-            cell.setAlpha(cell.alpha);
+            cell.setAble(this._max(cell.rid) > 0);
             cell.hint = this._recipeHint(cell.rid, DB.recipe(cell.rid));
         }
 

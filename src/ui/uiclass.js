@@ -537,7 +537,7 @@ export class CraftSlot extends Slot
 }
 
 // 製作面板的生產清單格：成品圖示（一次出 n 個標 xN）、hover＝道具資訊＋配方 hint、左鍵＝onpick(rid)
-//  不能拖、不能放、沒有右鍵；不夠做＝整格半透明；選中＝亮框
+//  不能拖、不能放、沒有右鍵；不夠做＝只有圖示變淡(底色不變，深色圖示才看得清楚)；選中＝亮框
 export class RecipeSlot extends CraftSlot
 {
     constructor(scene, w, h, rid, out, onpick)
@@ -551,7 +551,13 @@ export class RecipeSlot extends CraftSlot
 
     get priceCount() {return this.content?.count ?? 1;}
 
-    // 清單只是挑配方：不畫耐久／容量／次數；用 setChildAlpha，格子整個 setAlpha(半透明)時才不會被同步回來
+    setAble(on)
+    {
+        this.able = on;
+        this.setChildAlpha(this._img ?? this._bbc, on ? 1 : 0.7);
+    }
+
+    // 清單只是挑配方：不畫耐久／容量／次數；用 setChildAlpha，格子的 alpha 同步時才不會被蓋回來
     setBar() {this.setChildAlpha(this._bar, 0);}
     setProgress() {this.setChildAlpha(this._progress, 0);}
     setTimes() {this.setChildAlpha(this._times, 0);}

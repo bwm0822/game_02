@@ -91,7 +91,7 @@ run('製作', async t => {
     t.eq('不在灶旁邊（station=null）做不了熟肉', await t.eval(d => d.GM.player.craft('cooked_meat', 1)), false);
 
     // 製作面板
-    const rows = t2 => t2.eval(d => d.Ui.get(d.UI.TAG.CRAFT)._rows.map(b => `${b.rid}:${b.alpha}`));
+    const rows = t2 => t2.eval(d => d.Ui.get(d.UI.TAG.CRAFT)._rows.map(b => `${b.rid}:${(b._img ?? b._bbc).alpha}`));
     await t.give('wood', 2 - await has(t, 'wood'));
     await t.page.keyboard.press('KeyC');
     await sleep(200);
@@ -117,6 +117,13 @@ run('製作', async t => {
     t.eq('數量 2：hover 材料價錢還是單價', JSON.stringify(await hoverMat(t)), woodInfo);
     await t.eval(d => {const p = d.Ui.get(d.UI.TAG.CRAFT); p._onlyCan = true; p._fillList();});
     t.check('只顯示能做的：全部都能做', (await rows(t)).every(s => s.endsWith(':1')), (await rows(t)).join(' '));
+    t.eq('材料不夠的配方：只有圖示變淡、底色不變', await t.eval(d => {
+        const p = d.Ui.get(d.UI.TAG.CRAFT), r = d.DB.recipe('torch'), old = r.in;
+        r.in = {wood:99}; p._onlyCan = false; p._fillList();
+        const c = p._rows.find(c => c.rid === 'torch'), out = [c._img.alpha, c.getElement('background').alpha, c.alpha].join();
+        r.in = old; p._onlyCan = true; p._fillList();
+        return out;
+    }), '0.7,1,1');
     // 版面：生產清單在上（露出至少 3 列 80 格、一列 5 格都在清單裡）、材料等在下
     const lay = () => t.eval(d => {
         const p = d.Ui.get(d.UI.TAG.CRAFT), b = o => o.getBounds();
