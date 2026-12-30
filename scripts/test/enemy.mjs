@@ -159,7 +159,7 @@ run('敵人', async t => {
     t.eq('狼：走開就咬空', (await heavy('wolf', [6, 8], [9, 8], [5, 8])).dmg, 0);
 
     const quake = await land('orc', [8, 8], [9, 8]);
-    t.eq('獸人：身體外兩格一圈（6×5 少掉自己）', quake.cells.split(' ').length, 28);
+    t.eq('獸人：身體外兩格一圈（5×5 少掉自己）', quake.cells.split(' ').length, 24);
     t.eq('獸人：蓄力 2 回合', [quake.left, quake.wait, quake.dmg].join(), '2,2,1');
     t.eq('獸人：走兩步躲掉', (await heavy('orc', [8, 8], [9, 8], [6, 8])).dmg, 0);
 

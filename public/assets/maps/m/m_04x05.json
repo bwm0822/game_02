@@ -270,6 +270,18 @@
                  "template":"..\/..\/templates\/roles\/boar.tj",
                  "x":1408,
                  "y":2080
+                }, 
+                {
+                 "id":237,
+                 "template":"..\/..\/templates\/roles\/ogre.tj",
+                 "x":1920,
+                 "y":2368
+                }, 
+                {
+                 "id":238,
+                 "template":"..\/..\/templates\/roles\/goblin.tj",
+                 "x":1856,
+                 "y":2528
                 }],
          "opacity":1,
          "properties":[
@@ -774,7 +786,7 @@
                 {
                  "id":213,
                  "template":"..\/..\/templates\/roles\/orc.tj",
-                 "x":2176,
+                 "x":2144,
                  "y":2400
                 }, 
                 {
@@ -802,7 +814,7 @@
          "y":0
         }],
  "nextlayerid":8,
- "nextobjectid":237,
+ "nextobjectid":239,
  "orientation":"orthogonal",
  "renderorder":"right-down",
  "tiledversion":"1.11.0",

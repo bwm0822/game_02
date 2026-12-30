@@ -6,8 +6,8 @@
       {
         "key": "r1",
         "id": "wick",
-        "tx": 14,
-        "ty": 3,
+        "tx": 12,
+        "ty": 9,
         "equip": {
           "CAT_EQUIP": ""
         }
@@ -41,6 +41,24 @@
         "id": "boar",
         "tx": 16,
         "ty": 3
+      },
+      {
+        "key": "r6",
+        "id": "orc",
+        "tx": 10,
+        "ty": 9
+      },
+      {
+        "key": "r8",
+        "id": "goblin",
+        "tx": 14,
+        "ty": 9
+      },
+      {
+        "key": "r9",
+        "id": "ogre",
+        "tx": 5,
+        "ty": 10
       }
     ],
     "prefabs": [

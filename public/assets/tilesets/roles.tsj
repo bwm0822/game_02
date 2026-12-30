@@ -8,9 +8,9 @@
  "margin":0,
  "name":"roles",
  "spacing":0,
- "tilecount":34,
+ "tilecount":36,
  "tiledversion":"1.11.0",
- "tileheight":68,
+ "tileheight":115,
  "tiles":[
         {
          "id":0,
@@ -177,8 +177,8 @@
         {
          "id":27,
          "image":"..\/textures\/roles\/thumbs\/role-orc.png",
-         "imagewidth":64,
-         "imageheight":64
+         "imagewidth":76,
+         "imageheight":80
         }, 
         {
          "id":28,
@@ -215,8 +215,20 @@
          "image":"..\/textures\/roles\/thumbs\/role-sheep.png",
          "imagewidth":56,
          "imageheight":43
+        }, 
+        {
+         "id":34,
+         "image":"..\/textures\/roles\/thumbs\/role-goblin.png",
+         "imagewidth":33,
+         "imageheight":48
+        }, 
+        {
+         "id":35,
+         "image":"..\/textures\/roles\/thumbs\/role-ogre.png",
+         "imagewidth":119,
+         "imageheight":115
         }],
- "tilewidth":75,
+ "tilewidth":119,
  "type":"tileset",
  "version":"1.10"
 }

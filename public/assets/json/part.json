@@ -1192,5 +1192,113 @@
     "y": 16,
     "name": "羊",
     "x": 16
+  },
+  "creature-goblin": {
+    "kind": "body",
+    "sprite": "creature-goblin",
+    "scale": 0.25,
+    "x": 0,
+    "y": 16,
+    "wristF": {
+      "x": -10,
+      "y": -18,
+      "a": 8
+    },
+    "wristB": {
+      "x": 9,
+      "y": -18,
+      "a": -15
+    },
+    "name": "哥布林"
+  },
+  "hand-goblin-F": {
+    "kind": "handF",
+    "sprite": "hand-goblin-F",
+    "scale": 0.25,
+    "x": 0,
+    "y": 0,
+    "oy": 0.5,
+    "name": "哥布林前手"
+  },
+  "hand-goblin-B": {
+    "kind": "handB",
+    "sprite": "hand-goblin-B",
+    "scale": 0.25,
+    "x": 0,
+    "y": 0,
+    "oy": 0.5,
+    "name": "哥布林後手"
+  },
+  "creature-orc": {
+    "kind": "body",
+    "sprite": "creature-orc",
+    "scale": 0.25,
+    "x": 0,
+    "y": 16,
+    "wristF": {
+      "x": -18,
+      "y": -31,
+      "a": -10
+    },
+    "wristB": {
+      "x": 19,
+      "y": -32,
+      "a": -15
+    },
+    "name": "獸人"
+  },
+  "hand-orc-F": {
+    "kind": "handF",
+    "sprite": "hand-orc-F",
+    "scale": 0.25,
+    "x": 0,
+    "y": 0,
+    "oy": 0.5,
+    "name": "獸人前手"
+  },
+  "hand-orc-B": {
+    "kind": "handB",
+    "sprite": "hand-orc-B",
+    "scale": 0.25,
+    "x": 0,
+    "y": 0,
+    "oy": 0.5,
+    "name": "獸人後手"
+  },
+  "creature-ogre": {
+    "kind": "body",
+    "sprite": "creature-ogre",
+    "scale": 0.25,
+    "x": 16,
+    "y": 16,
+    "wristF": {
+      "x": -34,
+      "y": -43,
+      "a": -65
+    },
+    "wristB": {
+      "x": 37,
+      "y": -44,
+      "a": -15
+    },
+    "name": "食人魔"
+  },
+  "hand-ogre-F": {
+    "kind": "handF",
+    "sprite": "hand-ogre-F",
+    "scale": 0.25,
+    "x": 0,
+    "y": 0,
+    "oy": 0.5,
+    "name": "食人魔前手"
+  },
+  "hand-ogre-B": {
+    "kind": "handB",
+    "sprite": "hand-ogre-B",
+    "scale": 0.25,
+    "x": 0,
+    "y": 0,
+    "oy": 0.5,
+    "name": "食人魔後手"
   }
 }

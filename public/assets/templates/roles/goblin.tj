@@ -1,0 +1,25 @@
+{ "object":
+    {
+     "gid":35,
+     "height":48,
+     "id":1,
+     "name":"",
+     "properties":[
+            {
+             "name":"id",
+             "propertytype":"RoleId",
+             "type":"string",
+             "value":"goblin"
+            }],
+     "rotation":0,
+     "type":"npc",
+     "visible":true,
+     "width":33
+    },
+ "tileset":
+    {
+     "firstgid":1,
+     "source":"..\/..\/tilesets\/roles.tsj"
+    },
+ "type":"template"
+}

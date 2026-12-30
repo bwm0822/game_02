@@ -53,7 +53,8 @@ export class COM_Disp extends Com
         let m = this._queue.shift();
         this._promises.push(this._create(m.value,m.color,m.stroke));
         await Utility.delay(100);
-        if (this._queue.length === 0) 
+        if(!this.scene) {return;}   // 等的時候換了地圖，角色已經銷毀
+        if (this._queue.length === 0)
         {
             this._busy = false;
         }

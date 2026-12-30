@@ -1843,23 +1843,23 @@
   "orc": {
     "kind": "monster",
     "lab": "獸人",
-    "icon": "monsters:12",
+    "icon": "creature-orc",
     "job": "rogue",
     "style": "aggressive",
     "tactic": "slow",
     "grid": {
       "x": -16,
       "y": -16,
-      "w": 64,
+      "w": 32,
       "h": 32
     },
     "zone": {
       "x": -16,
       "y": -16,
-      "w": 64,
+      "w": 32,
       "h": 32
     },
-    "body": "monsters-12",
+    "body": "creature-orc",
     "level": 5,
     "ratio": {
       "str": 12,
@@ -1889,10 +1889,23 @@
       }
     },
     "thumb": {
-      "x": -16,
-      "y": -48,
-      "w": 64,
-      "h": 64
+      "x": -48,
+      "y": -64,
+      "w": 76,
+      "h": 80
+    },
+    "grp": "人形怪",
+    "faceR": true,
+    "handF": "hand-orc-F",
+    "handB": "hand-orc-B",
+    "inv": {
+      "storage": {
+        "capacity": -1,
+        "items": []
+      },
+      "equips": [
+        "axe-2"
+      ]
     }
   },
   "wolf": {
@@ -2225,6 +2238,134 @@
       "y": -42,
       "w": 32,
       "h": 58
+    }
+  },
+  "goblin": {
+    "kind": "monster",
+    "lab": "哥布林",
+    "job": "rogue",
+    "style": "aggressive",
+    "tactic": "flank",
+    "level": 2,
+    "ratio": {
+      "str": 4,
+      "dex": 9,
+      "con": 4,
+      "int": 5,
+      "luk": 6
+    },
+    "abilities": [],
+    "states": {
+      "life": {
+        "cur": 50,
+        "max": 50
+      },
+      "hunger": {
+        "cur": 0,
+        "max": 100
+      },
+      "thirst": {
+        "cur": 0,
+        "max": 100
+      }
+    },
+    "grp": "人形怪",
+    "icon": "creature-goblin",
+    "faceR": true,
+    "grid": {
+      "x": -16,
+      "y": -16,
+      "w": 32,
+      "h": 32
+    },
+    "zone": {
+      "x": -16,
+      "y": -16,
+      "w": 32,
+      "h": 32
+    },
+    "body": "creature-goblin",
+    "handF": "hand-goblin-F",
+    "handB": "hand-goblin-B",
+    "inv": {
+      "storage": {
+        "capacity": -1,
+        "items": []
+      },
+      "equips": [
+        "dagger-1"
+      ]
+    },
+    "thumb": {
+      "x": -16,
+      "y": -32,
+      "w": 33,
+      "h": 48
+    }
+  },
+  "ogre": {
+    "kind": "monster",
+    "lab": "食人魔",
+    "job": "rogue",
+    "style": "aggressive",
+    "tactic": "slow",
+    "level": 10,
+    "ratio": {
+      "str": 15,
+      "dex": 3,
+      "con": 12,
+      "int": 2,
+      "luk": 3
+    },
+    "abilities": [
+      "e_smash"
+    ],
+    "states": {
+      "life": {
+        "cur": 50,
+        "max": 50
+      },
+      "hunger": {
+        "cur": 0,
+        "max": 100
+      },
+      "thirst": {
+        "cur": 0,
+        "max": 100
+      }
+    },
+    "grp": "人形怪",
+    "icon": "creature-ogre",
+    "faceR": true,
+    "grid": {
+      "x": -16,
+      "y": -16,
+      "w": 64,
+      "h": 32
+    },
+    "zone": {
+      "x": -16,
+      "y": -16,
+      "w": 64,
+      "h": 32
+    },
+    "body": "creature-ogre",
+    "handF": "hand-ogre-F",
+    "handB": "hand-ogre-B",
+    "inv": {
+      "storage": {
+        "capacity": -1,
+        "items": []
+      },
+      "equips": [
+        "club-ogre"
+      ]
+    },
+    "thumb": {
+      "x": -48,
+      "y": -99,
+      "w": 119,
+      "h": 115
     }
   }
 }
