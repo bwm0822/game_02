@@ -197,7 +197,7 @@
       "img": "fx-ice-spike",
       "bits": "fx-ice-bits",
       "ring": "fx-ice-ring",
-      "alpha": 0.5,
+      "alpha": 0.35,
       "tint": "#6fb4ec",
       "glint": 2200,
       "particle": "ice-burst"

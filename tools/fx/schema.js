@@ -86,10 +86,10 @@ export const ZSFX = {
 };
 // 冰封 ice（src/core/icecage.js）：img／bits 是 spritesheet、ring 單張圖、particle 是 particle.json 的 id
 export const ICE = {
-    img:   {type: 'text', label: '冰柱的圖', hint: 'spritesheet 的 key，前 3 格高的（包人）、後 2 格矮的（兩側），圖不透明、底邊貼齊格子下緣', sheet: true},
+    img:   {type: 'text', label: '冰柱的圖', hint: 'spritesheet 的 key，前 3 格高的（包人）、後 2 格矮的（兩側腳邊），圖不透明、底邊貼齊格子下緣', sheet: true},
     bits:  {type: 'text', label: '碎冰的圖', hint: 'spritesheet 的 key', sheet: true},
     ring:  {type: 'text', label: '霜圈的圖', hint: '單張圖的 key'},
-    alpha: {type: 'num', label: '前排多實', hint: '0～1，越小越透，沒填是 0.5（邊緣和亮面固定比較實）'},
+    alpha: {type: 'num', label: '前排多實', hint: '0～1，越小越透，沒填是 0.35（輪廓線和亮面跟著變）'},
     tint:  {type: 'text', label: '身體顏色', hint: '#rrggbb，沒填是 #6fb4ec'},
     glint: {type: 'num', label: '反光間隔', hint: 'ms，沒填是 2200、0＝不閃'},
     particle: {type: 'text', label: '爆發粒子', hint: 'particle.json 的 id，竄出和炸碎時噴'},
