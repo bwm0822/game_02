@@ -21,7 +21,6 @@ import UiAbility from './uiability.js'
 import UiDebuger from './uidebuger.js'
 import UiCursor from './uicursor.js'
 import UiEffect  from './uieffect.js'
-import UiTime  from './uitime.js'
 import UiMessage  from './uimessage.js'
 import UiPopup  from './uipopup.js'
 import UiChangeScene  from './uichangescene.js'
@@ -77,7 +76,6 @@ export default function createUI(scene)
     new UiEffect(scene);
     new UiMapLegend(scene);
 
-    new UiTime(scene);              // 19
     new UiCraft(scene);             // 3
     new UiBoard(scene);
     new UiProfile(scene);           // 4

@@ -7,7 +7,7 @@ import {DEBUG,T,dlog} from '../core/debug.js'
 import Ui from '../ui/uicommon.js'
 import UiMark from '../ui/uimark.js'
 import UiCursor from '../ui/uicursor.js'
-import UiTime from '../ui/uitime.js'
+import UiMain from '../ui/uimain.js'
 import UiSleeping from '../ui/uisleeping.js'
 import {lutAmbient} from '../data/ambient.js'
 import TimeSystem from '../systems/time.js'
@@ -464,7 +464,7 @@ export class GameScene extends Scene
         new UiMark(this);
         Ui.on(UI.TAG.MAIN);
         Ui.on(UI.TAG.EFFECT)
-        TimeSystem.register(UiTime.updateTime.bind(UiTime))
+        TimeSystem.register(UiMain.updateTime.bind(UiMain))
         TimeSystem.register(UiSleeping.updateTime.bind(UiSleeping))
     }
 

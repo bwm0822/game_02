@@ -14,7 +14,7 @@ import Ui from './uicommon.js'
 export default class UiMain extends UiFrame
 {
     static instance = null;
-    static need = ['hp'];
+    static need = ['hp', 'time'];
 
     constructor(scene)
     {
@@ -22,6 +22,9 @@ export default class UiMain extends UiFrame
         UiMain.instance = this;
 
         this._hp = this.$('hp');
+        // 三區各有自己的底，根節點沒有底：底要擋住點擊，才不會點穿到地圖
+        this.$type('panel').map(p=>p.getElement('bg')).filter(Boolean)
+            .forEach(bg=>bg.setInteractive().on('pointerover', ()=>this.send('clearpath')));
         this._enCtrl = ui.uBg.call(this, scene, {alpha:0});     // 蓋在最上面的透明底，_enable(false) 時擋住點擊
         this.layout().hide();
     }
@@ -91,6 +94,13 @@ export default class UiMain extends UiFrame
     {
         super.show();
         this.register(GM.UI_BOTTOM);
+    }
+
+    // 右區的時間(D天 時:分)
+    static updateTime(dt, time)
+    {
+        const pad = (v)=>String(v).padStart(2, '0');
+        this.instance?.$('time').setText(`D${time.d} ${pad(time.h)}:${pad(time.m)}`);
     }
 
     static show() {this.instance?.show();}
