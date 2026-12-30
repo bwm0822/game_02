@@ -1,0 +1,25 @@
+{ "object":
+    {
+     "gid":33,
+     "height":32,
+     "id":1,
+     "name":"",
+     "properties":[
+            {
+             "name":"id",
+             "propertytype":"RoleId",
+             "type":"string",
+             "value":"rabbit"
+            }],
+     "rotation":0,
+     "type":"npc",
+     "visible":true,
+     "width":32
+    },
+ "tileset":
+    {
+     "firstgid":1,
+     "source":"..\/..\/tilesets\/roles.tsj"
+    },
+ "type":"template"
+}

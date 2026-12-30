@@ -17,6 +17,30 @@
         "id": "dummy",
         "tx": 20,
         "ty": 3
+      },
+      {
+        "key": "r3",
+        "id": "wolf",
+        "tx": 16,
+        "ty": 1
+      },
+      {
+        "key": "r4",
+        "id": "rabbit",
+        "tx": 15,
+        "ty": 6
+      },
+      {
+        "key": "r5",
+        "id": "sheep",
+        "tx": 17,
+        "ty": 8
+      },
+      {
+        "key": "r7",
+        "id": "boar",
+        "tx": 16,
+        "ty": 3
       }
     ],
     "prefabs": [

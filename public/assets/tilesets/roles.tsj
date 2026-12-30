@@ -8,7 +8,7 @@
  "margin":0,
  "name":"roles",
  "spacing":0,
- "tilecount":31,
+ "tilecount":34,
  "tiledversion":"1.11.0",
  "tileheight":68,
  "tiles":[
@@ -183,8 +183,8 @@
         {
          "id":28,
          "image":"..\/textures\/roles\/thumbs\/role-wolf.png",
-         "imagewidth":63,
-         "imageheight":39
+         "imagewidth":64,
+         "imageheight":34
         }, 
         {
          "id":29,
@@ -197,6 +197,24 @@
          "image":"..\/textures\/roles\/thumbs\/role-dummy.png",
          "imagewidth":32,
          "imageheight":58
+        }, 
+        {
+         "id":31,
+         "image":"..\/textures\/roles\/thumbs\/role-boar.png",
+         "imagewidth":64,
+         "imageheight":42
+        }, 
+        {
+         "id":32,
+         "image":"..\/textures\/roles\/thumbs\/role-rabbit.png",
+         "imagewidth":32,
+         "imageheight":32
+        }, 
+        {
+         "id":33,
+         "image":"..\/textures\/roles\/thumbs\/role-sheep.png",
+         "imagewidth":56,
+         "imageheight":43
         }],
  "tilewidth":75,
  "type":"tileset",

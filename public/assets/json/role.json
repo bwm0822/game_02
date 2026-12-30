@@ -1898,13 +1898,13 @@
   "wolf": {
     "kind": "animal",
     "lab": "狼",
-    "icon": "animals:42",
+    "icon": "creature-wolf",
     "meat": "raw_meat",
     "skin": "plet",
     "style": "aggressive",
     "tactic": "pack",
     "animal": true,
-    "faceR": false,
+    "faceR": true,
     "grid": {
       "x": -16,
       "y": -16,
@@ -1917,7 +1917,7 @@
       "w": 64,
       "h": 32
     },
-    "body": "animals-42",
+    "body": "creature-wolf",
     "fall": 180,
     "level": 1,
     "ratio": {
@@ -1946,9 +1946,162 @@
     },
     "thumb": {
       "x": -16,
-      "y": -23,
-      "w": 63,
-      "h": 39
+      "y": -18,
+      "w": 64,
+      "h": 34
+    }
+  },
+  "boar": {
+    "kind": "animal",
+    "lab": "野豬",
+    "icon": "creature-boar",
+    "meat": "raw_meat",
+    "style": "passive_fighter",
+    "animal": true,
+    "faceR": true,
+    "grid": {
+      "x": -16,
+      "y": -16,
+      "w": 64,
+      "h": 32
+    },
+    "zone": {
+      "x": -16,
+      "y": -16,
+      "w": 64,
+      "h": 32
+    },
+    "body": "creature-boar",
+    "fall": 180,
+    "level": 1,
+    "ratio": {
+      "str": 5,
+      "dex": 5,
+      "con": 5,
+      "int": 5,
+      "luk": 5
+    },
+    "states": {
+      "life": {
+        "cur": 50,
+        "max": 50
+      },
+      "hunger": {
+        "cur": 0,
+        "max": 100
+      },
+      "thirst": {
+        "cur": 0,
+        "max": 100
+      }
+    },
+    "thumb": {
+      "x": -16,
+      "y": -26,
+      "w": 64,
+      "h": 42
+    }
+  },
+  "rabbit": {
+    "kind": "animal",
+    "lab": "兔子",
+    "icon": "creature-rabbit",
+    "meat": "raw_meat",
+    "style": "skittish",
+    "animal": true,
+    "faceR": true,
+    "grid": {
+      "x": -16,
+      "y": -16,
+      "w": 32,
+      "h": 32
+    },
+    "zone": {
+      "x": -16,
+      "y": -16,
+      "w": 32,
+      "h": 32
+    },
+    "body": "creature-rabbit",
+    "fall": 180,
+    "level": 1,
+    "ratio": {
+      "str": 5,
+      "dex": 5,
+      "con": 5,
+      "int": 5,
+      "luk": 5
+    },
+    "states": {
+      "life": {
+        "cur": 50,
+        "max": 50
+      },
+      "hunger": {
+        "cur": 0,
+        "max": 100
+      },
+      "thirst": {
+        "cur": 0,
+        "max": 100
+      }
+    },
+    "thumb": {
+      "x": -16,
+      "y": -16,
+      "w": 32,
+      "h": 32
+    }
+  },
+  "sheep": {
+    "kind": "animal",
+    "lab": "羊",
+    "icon": "creature-sheep",
+    "meat": "raw_meat",
+    "style": "passive_coward",
+    "animal": true,
+    "faceR": true,
+    "grid": {
+      "x": -16,
+      "y": -16,
+      "w": 64,
+      "h": 32
+    },
+    "zone": {
+      "x": -16,
+      "y": -16,
+      "w": 64,
+      "h": 32
+    },
+    "body": "creature-sheep",
+    "fall": 180,
+    "level": 1,
+    "ratio": {
+      "str": 5,
+      "dex": 5,
+      "con": 5,
+      "int": 5,
+      "luk": 5
+    },
+    "states": {
+      "life": {
+        "cur": 50,
+        "max": 50
+      },
+      "hunger": {
+        "cur": 0,
+        "max": 100
+      },
+      "thirst": {
+        "cur": 0,
+        "max": 100
+      }
+    },
+    "thumb": {
+      "x": -16,
+      "y": -27,
+      "w": 56,
+      "h": 43
     }
   },
   "horse": {

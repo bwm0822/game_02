@@ -246,6 +246,30 @@
                  "width":0,
                  "x":2608,
                  "y":2144
+                }, 
+                {
+                 "id":233,
+                 "template":"..\/..\/templates\/roles\/rabbit.tj",
+                 "x":1376,
+                 "y":2144
+                }, 
+                {
+                 "id":234,
+                 "template":"..\/..\/templates\/roles\/sheep.tj",
+                 "x":1280,
+                 "y":2080
+                }, 
+                {
+                 "id":235,
+                 "template":"..\/..\/templates\/roles\/wolf.tj",
+                 "x":1280,
+                 "y":2176
+                }, 
+                {
+                 "id":236,
+                 "template":"..\/..\/templates\/roles\/boar.tj",
+                 "x":1408,
+                 "y":2080
                 }],
          "opacity":1,
          "properties":[
@@ -778,7 +802,7 @@
          "y":0
         }],
  "nextlayerid":8,
- "nextobjectid":233,
+ "nextobjectid":237,
  "orientation":"orthogonal",
  "renderorder":"right-down",
  "tiledversion":"1.11.0",

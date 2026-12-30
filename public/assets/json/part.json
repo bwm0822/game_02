@@ -1160,5 +1160,37 @@
     "x": -4,
     "y": -12,
     "hideHair": true
+  },
+  "creature-wolf": {
+    "kind": "body",
+    "sprite": "creature-wolf",
+    "scale": 0.25,
+    "y": 16,
+    "name": "狼",
+    "x": 16
+  },
+  "creature-boar": {
+    "kind": "body",
+    "sprite": "creature-boar",
+    "scale": 0.25,
+    "y": 16,
+    "name": "野豬",
+    "x": 16
+  },
+  "creature-rabbit": {
+    "kind": "body",
+    "sprite": "creature-rabbit",
+    "scale": 0.25,
+    "y": 16,
+    "name": "兔子",
+    "x": 0
+  },
+  "creature-sheep": {
+    "kind": "body",
+    "sprite": "creature-sheep",
+    "scale": 0.25,
+    "y": 16,
+    "name": "羊",
+    "x": 16
   }
 }

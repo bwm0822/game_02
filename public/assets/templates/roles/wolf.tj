@@ -1,7 +1,7 @@
 { "object":
     {
      "gid":29,
-     "height":39,
+     "height":34,
      "id":1,
      "name":"",
      "properties":[
@@ -14,7 +14,7 @@
      "rotation":0,
      "type":"npc",
      "visible":true,
-     "width":63
+     "width":64
     },
  "tileset":
     {
