@@ -10,7 +10,7 @@ const hoverMat = t => t.eval(async d => {
     const s = d.Ui.get(d.UI.TAG.CRAFT)._materials[0], info = d.Ui.get(d.UI.TAG.INFO);
     info.hide(); s.over();
     await new Promise(r => setTimeout(r, d.GM.OVER_DELAY + 100));
-    const texts = info.getAllChildren().map(o => o.text).filter(x => typeof x === 'string');
+    const texts = info.getAllChildren().map(o => o.text?.replace?.(/\[\/?b\]/g, '')).filter(x => typeof x === 'string');
     const gold = texts.find(x => x.includes('[img=gold]'));
     const out = [info.visible, texts[0] ?? '', gold ? +gold.split(' ').pop() : null];
     s.out();
@@ -175,7 +175,7 @@ run('製作', async t => {
     t.eq('隨手做：沒有燃料／成品', h1.row, false);
     const tabs = await t.eval(d => {
         const p = d.Ui.get(d.UI.TAG.CRAFT), names = () => p._tabs.getButtonsSizer('top').buttons.map(b => b.name).join();
-        const first = [names(), p._tab, p.$('title').getElement('label').text];
+        const first = [names(), p._tab, p.$('title').getElement('label').getPlainText()];
         const btn = p._tabs.getButton('top', 1);
         p._tabs.emitButtonClick('top', 1);
         const second = [p._tab, p._rows.map(c => c.rid).join()];
@@ -187,10 +187,10 @@ run('製作', async t => {
         const p = d.Ui.get(d.UI.TAG.CRAFT), info = d.Ui.get(d.UI.TAG.INFO), c = p._rows.find(c => c.rid === 'torch');
         info.hide(); c.over();
         await new Promise(r => setTimeout(r, d.GM.OVER_DELAY + 100));
-        const texts = info.getAllChildren().map(o => o.text).filter(x => typeof x === 'string').join('|'), shown = info.visible;
+        const texts = info.getAllChildren().map(o => o.text?.replace?.(/\[\/?b\]/g, '')).filter(x => typeof x === 'string').join('|'), shown = info.visible;
         c.out();
         c.leftButtonDown(5, 5);
-        return [shown, texts.startsWith(d.DB.item('torch').lab), texts.includes('材料'), texts.includes('夠做'), p._rid, c.getElement('background').lineWidth > 0];
+        return [shown, texts.startsWith(d.DB.item('torch').lab), texts.includes('材料'), texts.includes('夠做'), p._rid, c.getElement('background').skin === 'slot-sel'];
     });
     t.eq('hover 配方格：道具資訊＋材料／夠做幾個；點＝選中亮框', JSON.stringify(hov), '[true,true,true,true,"torch",true]');
     t.eq('換配方數量歸 0', await t.eval(d => d.Ui.get(d.UI.TAG.CRAFT)._n), 0);
@@ -301,7 +301,7 @@ run('製作', async t => {
         t.eq('灶：分頁 food,material；燃料｜成品左右並排在材料右邊、燃燒字在燃料底下、成品格貼齊清單右邊', JSON.stringify(sf), '["food,material",true,true,true,true]');
         const info = await t.eval(async d => {
             const p = d.Ui.get(d.UI.TAG.CRAFT), I = d.Ui.get(d.UI.TAG.INFO);
-            const text = () => I.getAllChildren().map(o => o.text).filter(s => typeof s === 'string').join('|');
+            const text = () => I.getAllChildren().map(o => o.text?.replace?.(/\[\/?b\]/g, '')).filter(s => typeof s === 'string').join('|');
             const sees = async () => {p._fuel.over(); await new Promise(r => setTimeout(r, 1500)); const s = I.isOpen ? text() : ''; p._fuel.out(); return s;};
             const empty = await sees();
             p._fuel.display({id:'wood', count:2}, true);

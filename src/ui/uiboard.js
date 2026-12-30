@@ -68,9 +68,9 @@ export default class UiBoard extends UiFrame
         const r = DB.request(id);
         const row = this.tpl('reqCard');
         row.$('who').setIcon(DB.role(r.who)?.icon ?? '');
-        const rank = r.rank && r.rank !== Org.ranks(r.org)[0]?.id ? `  [color=#aaaaaa]${'board_rank'.lab({r:r.rank})}[/color]` : '';
+        const rank = r.rank && r.rank !== Org.ranks(r.org)[0]?.id ? `  ${ui.noteText('board_rank'.lab({r:r.rank}))}` : '';
         row.$('info').setText([
-            `[color=yellow]${r.lab}[/color]${rank}`,
+            `${ui.headText(r.lab)}${rank}`,
             `${roleName(r.who)}：${r.des ?? ''}`,
             `${'board_need'.lab()}：${needText(id, posted)}`,
             `${'board_reward'.lab()}：${rewardText(id)}`,
@@ -89,7 +89,7 @@ export default class UiBoard extends UiFrame
     _fill(list, ids, posted)
     {
         list.clearAll();
-        if(!ids.length) {list.addItem(ui.uBbc(this.scene, {text:`[color=#aaaaaa]${'board_none'.lab()}[/color]`}), {align:'left'});}
+        if(!ids.length) {list.addItem(ui.uBbc(this.scene, {text:ui.subText('board_none'.lab())}), {align:'left'});}
         ids.forEach(id=>this._card(list, id, posted));
     }
 
@@ -101,7 +101,7 @@ export default class UiBoard extends UiFrame
         if(!this.isOpen) {return;}
         const org = this._org;
         const rank = Org.isMember(org) ? `${Org.title(org)}　${'board_pts'.lab()} ${Org.pts(org)}` : `[color=#ff8080]${'board_not_member'.lab()}[/color]`;
-        this.$('org').setText(`[color=yellow]${DB.org(org)?.lab ?? org}[/color]　${rank}`);
+        this.$('org').setText(`${ui.headText(DB.org(org)?.lab ?? org)}　${rank}`);
         this._fill(this.$('posted'), Guild.board(org), true);
         const act = Guild.active(org).map(a=>a.id);
         this.$('activeHead').setText(`${'board_active'.lab()} ${act.length}/${Org.activeMax(org)}`);

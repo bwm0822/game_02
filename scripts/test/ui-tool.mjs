@@ -259,8 +259,8 @@ run('ui-tool', async t => {
         dlg.querySelector('.body input').value = '包包';
         dlg.querySelector('.buttons button[value="local"]').click();
         // 掛在 inv 的草稿：還沒寫 local.json、預覽先變；別的面板再改同一個 key＝擋
-        await until(() => lab()._frame?.getElement('top')?.getElement('label')?.text === '包包');
-        out.preview = lab()._frame?.getElement('top')?.getElement('label')?.text;
+        await until(() => lab()._frame?.getElement('top')?.getElement('label')?.getPlainText() === '包包');
+        out.preview = lab()._frame?.getElement('top')?.getElement('label')?.getPlainText();
         out.localDraft = [JSON.parse(await diskText('local.json')).bag.lab, Object.keys(U.DOCS.get('panels.inv').locals).join()];
         const other = Object.keys(U.S.ui.panels).find(id => id !== 'inv');
         out.localBlock = [U.editLocal(`panels.${other}`, 'bag', 'X'), (win.__warns ?? []).splice(0).join().includes('inv 的草稿')];
@@ -271,7 +271,7 @@ run('ui-tool', async t => {
         out.localUndo = JSON.parse(await localText()).bag.lab;
 
         // 語言：qps 偽語系（只換預覽）→ 換回原文
-        const label = () => lab()._frame?.getElement('top')?.getElement('label')?.text;
+        const label = () => lab()._frame?.getElement('top')?.getElement('label')?.getPlainText();
         const selLang = doc.getElementById('selLang');
         out.langs = [...selLang.options].map(o => o.value).join();
         selLang.value = 'qps'; selLang.dispatchEvent(new Event('change'));

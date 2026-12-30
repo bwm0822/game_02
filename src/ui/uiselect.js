@@ -41,7 +41,7 @@ export default class UiSelect extends UiFrame
 
         const dat = DB.role(id);
         this._doll.update({bb:{meta:dat}, equips:dat.inv?.equips});
-        this._des.setText(`${dat.lab}  ${dat.job?.lab() ?? ''}\n${dat.des ?? ''}`);
+        this._des.setText(`${ui.headText(dat.lab)}  ${dat.job?.lab() ?? ''}\n${dat.des ?? ''}`);
         this._stats.removeAll(true);
         const add = (key,val)=>{ui.uStat.call(this._stats, this.scene, key.lab(), val ?? 0, {interactive:false});};
         const base = innate(dat);

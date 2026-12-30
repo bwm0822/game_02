@@ -49,13 +49,13 @@ class SleepBar extends Phaser.GameObjects.Container
             a = b;
         }
         if(limit < end) {g.fillStyle(0x000000, 0.75).fillRect(this._x(limit), y, w/2 - this._x(limit), BAND.H);}
-        g.lineStyle(2, GM.COLOR.GRAY).strokeRect(-w/2, y, w, BAND.H);
+        g.lineStyle(2, GM.COLOR.EDGE).strokeRect(-w/2, y, w, BAND.H);
 
         // 時刻：最左是現在，其他每 3 小時一個(跟「現在」太近的不寫)
         this._labels.removeAll(true);
         const label = (t, color, origin)=>this._labels.add(
             this.scene.add.text(this._x(t), y - 8, hhmm(t), {fontSize:BAND.LABEL, fontFamily:GM.FONT, color}).setOrigin(origin, 1));
-        label(now, '#ffff00', 0);
+        label(now, UI.TXT.GOLD, 0);
         for(let t = Math.ceil(now / 60) * 60; t <= end; t += 60)
         {
             const big = t % (BAND.EVERY * 60) === 0;
@@ -119,7 +119,7 @@ export default class UiSleep extends UiFrame
         const limit = Inn.until(bed?.bb.rent);
         this._times = wakeTimes(this._now, limit);
         this._bar.draw(this._now, limit);
-        this.$('note').setText(limit < Infinity ? `[color=yellow]${'sleep_checkout'.lab({time:clockText(limit)})}[/color]` : 'sleep_drag'.lab());
+        this.$('note').setText(limit < Infinity ? ui.goldText('sleep_checkout'.lab({time:clockText(limit)})) : 'sleep_drag'.lab());
         this._set(defaultWake(this._now, this._times));
     }
 }

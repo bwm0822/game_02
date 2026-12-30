@@ -25,7 +25,16 @@ export const GM =
         CYAN : 0x00AAAA,
         BLUE : 0x0000AA,
         BLACK : 0x010101,
-        BAR_GREEN : 0x00ff00,
+        BAR_GREEN : 0x7fb04a,
+        HP : 0xa32a22,          // 血條
+        HP_GHOST : 0xe0b98a,    // 扣血時留在後面的殘影
+        EXP : 0x5c8a35,
+        BRASS : 0xdcae5c,       // 黃銅：強調的框線
+        EDGE : 0x7a5a2c,        // 暗銅：分隔線、選中分頁的框
+        TAB : 0x2b1b12,         // 選中的分頁鈕
+        HOVER : 0x6a4b33,       // 選單列、屬性列滑過
+        SUB : 0xc4ad8c,         // 沒選中的字（同 UI.TXT.SUB）
+        TITLE : 0xf0cf86,       // 選中的字（同 UI.TXT.TITLE）
         TARGET : 0xff4040,
     },
     HOVER_FILL: 0.3,    // prefab hover:"fill" 半透明填色的透明度（顏色跟外框同色）
@@ -61,7 +70,7 @@ export const GM =
     // 原文語言(zh-TW)的字型；其他語言由翻譯檔 _meta.font 覆蓋（Lang.load）
     FONT : 'Arial, "Microsoft JhengHei", sans-serif',
 
-    FONT_SIZE: 24,
+    FONT_SIZE: 20,
 
     ICON:{
         MARK : 'buffs:108',
@@ -136,6 +145,7 @@ export const GM =
     },
     
     SLOT_SIZE : 80,     // slot 的寬、高
+    ABSLOT_PAD : 4,     // 技能格的圖示離邊，不蓋到框
     ABSLOT_SIZE : 50,   // 主畫面技能格的寬、高，拖曳技能時的圖示也用它
     OVER_DELAY : 100,   // 註解延遲時間 (unit:ms)
     PRESS_DELAY : 250,  // 按壓技能延遲時間 (unit:ms)
@@ -491,19 +501,25 @@ export const GM =
 export const UI =
 {
     MODE:{NORMAL:0,FILL:1,PLACE:2,SOW:3},
+    // 字分四層：面板標題 TITLE 26 粗體、小節標題 GOLD 20 粗體(uicomponents 的 headText)、內文 TEXT 20、補充說明 SUB 16
+    TXT:{TITLE:'#f0cf86', GOLD:'#dcae5c', TEXT:'#efe4d2', SUB:'#c4ad8c'},
+    TONE:{title:{color:'#f0cf86',fontSize:26,bold:true}, head:{color:'#dcae5c',bold:true}, sub:{color:'#c4ad8c',fontSize:16}},
+    ICON_SIZE: 24,      // 按鈕裡的 ui-* 圖示
+    // skin＝九宮格圖(ui/skin.js)，其他欄位是圖沒載到時的純色底
     BG:{
-        BORDER:{strokeColor:GM.COLOR.GRAY,strokeWidth:2},
-        BORDER_DARK:{strokeColor:GM.COLOR.DARK,strokeWidth:2},
-        SLOT:{color:GM.COLOR.SLOT,strokeColor:GM.COLOR.WHITE,strokeWidth:2},
-        SLOT_NB:{color:GM.COLOR.SLOT},
-        PRIMARY:{color:GM.COLOR.PRIMARY},
+        PANEL:{color:GM.COLOR.PRIMARY,skin:'panel'},
+        BORDER:{strokeColor:GM.COLOR.GRAY,strokeWidth:2,skin:'frame'},
+        BORDER_DARK:{strokeColor:GM.COLOR.DARK,strokeWidth:2,skin:'panel'},
+        SLOT:{color:GM.COLOR.SLOT,strokeColor:GM.COLOR.WHITE,strokeWidth:2,skin:'slot'},
+        SLOT_NB:{color:GM.COLOR.SLOT,skin:'slot'},
+        PRIMARY:{color:GM.COLOR.PRIMARY,skin:'page'},
         CLEAR:{alpha:0},
         BLACK:{color:GM.COLOR.BLACK},
-        DARK:{color:GM.COLOR.DARK},
-        LIGHT:{color:GM.COLOR.LIGHT},
+        DARK:{color:GM.COLOR.DARK,skin:'inset'},
+        LIGHT:{color:GM.COLOR.LIGHT,skin:'page'},
         DARK_DIM:{color:GM.COLOR.DARK,alpha:0.5},
-        DARK_BORDER:{color:GM.COLOR.DARK,strokeColor:GM.COLOR.GRAY,strokeWidth:2},
-        DARK_BORDER3:{color:GM.COLOR.DARK,strokeColor:GM.COLOR.GRAY,strokeWidth:3},
+        DARK_BORDER:{color:GM.COLOR.DARK,strokeColor:GM.COLOR.GRAY,strokeWidth:2,skin:'popup'},
+        DARK_BORDER3:{color:GM.COLOR.DARK,strokeColor:GM.COLOR.GRAY,strokeWidth:3,skin:'popup'},
         DIM:{color:GM.COLOR.BLACK,alpha:0.5},
         DIM_L:{color:GM.COLOR.BLACK,alpha:0.5,radius:{tl:10,bl:10}},
     },

@@ -245,7 +245,7 @@
                   "expand": true,
                   "children": [
                     {"type": "text", "lab": "exp"},
-                    {"type": "progress", "id": "exp", "color": "GREEN", "proportion": 1}
+                    {"type": "progress", "id": "exp", "color": "EXP", "proportion": 1}
                   ]
                 },
                 {
@@ -255,7 +255,7 @@
                   "space": {"item": 5},
                   "expand": true,
                   "children": [
-                    {"type": "text", "id": "pts", "color": "#ffff00"},
+                    {"type": "text", "id": "pts", "color": "#dcae5c"},
                     {"type": "spacer"},
                     {"type": "button", "id": "ptCancel", "icon": "ui-cancel", "click": "onPtCancel"},
                     {"type": "button", "id": "ptOk", "icon": "ui-confirm", "click": "onPtOk"},
@@ -320,7 +320,7 @@
             {
               "type": "panel",
               "expand": true,
-              "children": [{"type": "progress", "id": "hp", "width": 200, "color": "RED"}]
+              "children": [{"type": "progress", "id": "hp", "width": 200, "color": "HP", "trail": "yes"}]
             },
             {
               "type": "panel",
@@ -1021,7 +1021,7 @@
           "space": {"item": 5},
           "expand": true,
           "children": [
-            {"type": "text", "id": "hint", "color": "#ffff00", "align": "left", "wrap": "fill", "expand": true},
+            {"type": "text", "id": "hint", "color": "#dcae5c", "align": "left", "wrap": "fill", "expand": true},
             {
               "type": "panel",
               "space": {"item": 10},

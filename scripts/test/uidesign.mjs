@@ -608,10 +608,10 @@ run('uidesign', async t => {
     t.eq('照 2：1 分配，align 靠下', layout.ratio, '0,30,200,20 200,0,100,50');
     t.eq('只看子零件自己的外框，超出的孫零件不算', layout.nested, '50×40');
     t.eq('可滑動 Panel 撐寬不撐高，直向沒有剩餘空間可分', layout.scroll, '255×80 0,0,200,250 75,258,50,30 208');
-    t.eq('Tag 視窗的內容頁扣掉頁籤列', layout.tabSmall, '260×150 0,46,260,104');
-    t.eq('Tag 視窗照目前頁撐大', layout.tabBig, '400×346');
+    t.eq('Tag 視窗的內容頁扣掉頁籤列', layout.tabSmall, '260×150 0,42,260,108');
+    t.eq('Tag 視窗照目前頁撐大', layout.tabBig, '400×342');
     t.eq('切回小的頁縮回設定值', layout.tabBack, '260×150');
-    t.eq('頁籤可放下、左、右，內容頁讓出那一邊', layout.sides, '0,0,260,104 92,0,168,150 0,0,168,150');
+    t.eq('頁籤可放下、左、右，內容頁讓出那一邊', layout.sides, '0,0,260,108 80,0,180,150 0,0,180,150');
     t.eq('父零件決定的方向沒有縮放把手', layout.locks, '8,2,0,8,8');
     t.check('Tag 視窗換父層時保留自身頁籤，與所屬頁籤獨立', layout.nestedPage && layout.rootPage);
     const side = await frame.evaluate(async () => {

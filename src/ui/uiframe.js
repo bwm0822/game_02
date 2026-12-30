@@ -1,7 +1,7 @@
 import {Sizer} from 'phaser3-rex-plugins/templates/ui/ui-components.js'
 import Ui from './uicommon.js'
 import * as ui from './uicomponents.js'
-import {GM} from '../core/setting.js'
+import {GM, UI} from '../core/setting.js'
 import UiCursor from './uicursor.js'
 import UiMark from './uimark.js'
 import {T, dlog} from '../core/debug.js'
@@ -101,7 +101,7 @@ export default class UiFrame extends Sizer
     addBg(scene,config)
     {
         const onover = ()=>{this.send('clearpath');}
-        config = config ?? {color:GM.COLOR.PRIMARY};
+        config = config ?? UI.BG.PANEL;
         ui.uBg.call(this,scene,{interactive:true,onover:onover,...config})
 
         return this;
@@ -180,9 +180,30 @@ export default class UiFrame extends Sizer
     
     show()
     {
-        if(this._con) {this._con.visible=true;} 
+        const fresh = !this.isOpen;
+        if(this._con) {this._con.visible=true;}
         else {super.show();}
+        if(fresh && this.getElement('bg')?.skin === 'panel') {this._fadeIn();}
         return this;
+    }
+
+    // 打開時淡入。不能 tween Sizer 自己的 alpha：rexUI 會把孩子的 alpha 照父層重算，蓋掉直接設的(格子變暗、耐久條)
+    // 內容在 show() 後才填好，所以等這次事件跑完再記每個元件的 alpha；淡入途中被別人改過的就放手
+    _fadeIn()
+    {
+        Promise.resolve().then(()=>{
+            this._fade?.stop();
+            if(!this.scene || !this.isOpen) {return;}
+            let list = this.getAllChildren().filter(c=>!c.isRexContainerLite && c.setAlpha).map(c=>({c, a:c.alpha, now:c.alpha}));
+            const put = (f)=>{
+                list = list.filter(o=>o.c.scene && o.c.alpha === o.now);
+                list.forEach((o)=>{o.c.alpha = o.a * f; o.now = o.c.alpha;});
+            };
+            const k = {v:0};
+            put(0);
+            this._fade = this.scene.tweens.add({targets:k, v:1, duration:120, onUpdate:()=>put(k.v), onComplete:()=>{this._fade = null;},
+                                                onStop:()=>{put(1); this._fade = null;}});
+        });
     }
 
     close() {this.hide(); return this;}

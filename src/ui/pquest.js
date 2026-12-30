@@ -76,7 +76,7 @@ export class PQuest
             // 維持原尺寸夾在中間，不會像給 proportion 撐開那樣被硬改 displayWidth
             this._title
                 .addSpace()
-                .add(ui.uBbc(scene,{text:`[color=yellow]${q.title}[/color]`}),{align:'center',padding:{top:10,bottom:10}})
+                .add(ui.uBbc(scene,{text:ui.headText(q.title)}),{align:'center',padding:{top:10,bottom:10}})
                 .addSpace()
 
             // 走過的路 ✔、目前這一行 ▸；沒走到的值不列出（不劇透岔路）
@@ -135,7 +135,7 @@ export class PQuest
         if(done.length > 0)
         {
             const fold = ui.uFold(scene, {title:'completed'.lab(),
-                                                fontSize:GM.FONT_SIZE+4,
+                                                fontSize:GM.FONT_SIZE,
                                                 onclick: ()=>{this.layout();}
                                             });
             this._scroll.addItem(fold);
@@ -150,7 +150,7 @@ export class PQuest
         if(active.length > 0)
         {
             const group = ui.uGroup(scene, {title:'quest_general'.lab(),
-                                            fontSize:GM.FONT_SIZE+4
+                                            fontSize:GM.FONT_SIZE
                                         });
             this._scroll.addItem(group);
 
@@ -165,7 +165,7 @@ export class PQuest
         const reqs = Guild.active().filter(a=>DB.request(a.id)).map(a=>this._request(a.id));
         if(reqs.length > 0)
         {
-            const group = ui.uGroup(scene, {title:'quest_request'.lab(), fontSize:GM.FONT_SIZE+4});
+            const group = ui.uGroup(scene, {title:'quest_request'.lab(), fontSize:GM.FONT_SIZE});
             this._scroll.addItem(group);
             for(const q of reqs) {group.addItem(this._createQuestItem(scene, q, onclick), {align:'left', padding:{left:10}});}
         }

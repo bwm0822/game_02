@@ -3,6 +3,7 @@ import {GM, UI, CAT2ICON, ROLE_PART, PART_NODE, flatDepth, nodeFor} from '../cor
 import {T,dlog} from '../core/debug.js'
 import DB from '../data/db.js'
 import Utility from '../core/utility.js'
+import {slotSkin} from './skin.js'
 import {equipFor, sexOk, hiddenParts, heldOf, handItems, isHandheld, handClash, ROLE_PARTS, flatPart} from '../core/equip.js'
 import Ui from './uicommon.js'
 import UiInv from './uiinv.js'
@@ -14,6 +15,14 @@ import UiMessage from './uimessage.js'
 import DragService from '../services/dragService.js'
 import UiCursor from './uicursor.js'
 import {FUEL_SLOT} from '../systems/manufacture.js'
+
+// 格子底換狀態色(GM.COLOR.SLOT_*)；sel＝選中，平常那張換成亮框
+function paintSlot(bg, color, sel)
+{
+    if(!bg.setSkin) {bg.fillColor = color; return;}
+    const skin = slotSkin(color);
+    bg.setSkin(sel && skin === 'slot' ? 'slot-sel' : skin);
+}
 
 export class Slot extends Icon
 {
@@ -204,7 +213,7 @@ export class Slot extends Icon
         // .on('drop', (pointer,gameObject)=>{this.drop(gameObject);})
     }
 
-    setBgColor(color) {this.getElement('background').fillColor = color;}
+    setBgColor(color) {paintSlot(this.getElement('background'), color, this._sel);}
 
     filter(conds)
     {
@@ -549,7 +558,8 @@ export class RecipeSlot extends CraftSlot
 
     setSel(on)
     {
-        this.getElement('background').setStrokeStyle(on ? 3 : 0, 0xffd700, 1);
+        this._sel = on;
+        this.setBgColor(GM.COLOR.SLOT);
         return this;
     }
 
@@ -563,7 +573,7 @@ export class AbilitySlot extends Pic
     static selected = null; // 用來記錄目前選擇的技能
     constructor(scene, w, h, i)
     {
-        super(scene, w, h, {scl:0.5,bg:UI.BG.SLOT});
+        super(scene, w, h, {scl:0.5,space:GM.ABSLOT_PAD,bg:UI.BG.SLOT});
         this._disabled=uRect.call(this,scene,{color:GM.COLOR.BLACK, alpha:0})
         this._remain=uBbc.call(this,scene,{fontSize:20,color:'#fff',
                                             ext:{align:'right-bottom',expand:false}})
@@ -589,8 +599,8 @@ export class AbilitySlot extends Pic
         .on('pointerup', (pointer,x,y)=>{this.leftButtonUp(x,y);})
     }
 
-    setBgColor(color) {this.getElement('background').fillColor = color;}
-    setStrokeColor(color) {this.getElement('background').strokeColor = color;}
+    setBgColor(color) {paintSlot(this.getElement('background'), color, this._sel);}
+    setSel(on) {this._sel = on; this.setBgColor(GM.COLOR.SLOT);}
     over() { this.scale=1.1;this.id && !UiDragged.on && Ui.delayCall(()=>{UiInfo.show(UI.INFO.ABILITY.TB,this);}); } // 使用 delacyCall 延遲執行 UiInfo.show()}
     out() { this.scale=1;Ui.cancelDelayCall();UiInfo.close(); }
 
@@ -629,8 +639,7 @@ export class AbilitySlot extends Pic
     select()
     {
         AbilitySlot.selected = this; // 設定目前選擇的技能
-        // this.setBgColor(GM.COLOR.BLACK);
-        this.setStrokeColor(GM.COLOR.RED);
+        this.setSel(true);
         this.owner.selectAbility(this.id); // 設定角色的技能
 
     }
@@ -638,15 +647,14 @@ export class AbilitySlot extends Pic
     unselect()
     {
         AbilitySlot.selected = null; // 清除目前選擇的技能
-        // this.setBgColor(GM.COLOR.SLOT);
-        this.setStrokeColor(GM.COLOR.WHITE);
+        this.setSel(false);
         this.owner.unselectAbility();// 清除角色的技能
     }
 
     reset() // call by role.resetAbility()
     {
         AbilitySlot.selected = null; // 清除目前選擇的技能
-        this.setStrokeColor(GM.COLOR.WHITE);
+        this.setSel(false);
         this.update();
     }
 
@@ -753,7 +761,7 @@ export class AbilityItem extends Pic
         this._locked.setText(this.locked ? inlineIcon(this._locked, 'ui-lock', '🔒') : '');
         this._disabled.fillAlpha=this.en?0:0.6;
         // 框線內側一半被圖示蓋住，看得到的只有外側 3px
-        this.getElement('background').setStrokeStyle(6, this.en?GM.COLOR.WHITE:GM.COLOR.GRAY, 1);
+        this.getElement('background').setStrokeStyle(6, this.en?GM.COLOR.BRASS:GM.COLOR.GRAY, 1);
     }
 
     set(id, x, y)
@@ -777,8 +785,7 @@ export class Ability extends Pic
     static selected = null; // 用來記錄目前選擇的技能
     constructor(scene, w, h, ability, owner)
     {
-        const config = {scl:0.5,bg:{color:GM.COLOR.SLOT,strokeColor:GM.COLOR.WHITE}};
-        super(scene, w, h, config);
+        super(scene, w, h, {scl:0.5,space:GM.ABSLOT_PAD,bg:UI.BG.SLOT});
         this._disabled=uRect.call(this,scene,{color:GM.COLOR.BLACK, alpha:0})
         this._remain=uBbc.call(this,scene,{fontSize:20,color:'#fff',
                                             ext:{align:'right-bottom',expand:false}})

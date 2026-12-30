@@ -32,7 +32,7 @@ export default class UiInfo extends UiFrame
     addTitle(elm)
     {
         const scene = this.scene;
-        ui.uBbc.call(this,scene,{text:elm.dat.lab});
+        ui.uBbc.call(this,scene,{text:elm.dat.lab, tone:'head'});
         return this;
     }
 
@@ -41,9 +41,8 @@ export default class UiInfo extends UiFrame
         if(elm.dat.cat)
         {
             const scene = this.scene;
-            let cat = `[color=gray]${elm.dat.cat.lab()}[/color]`;
-            ui.uBbc.call(this,scene,{text:cat});
-            if(elm.dat.sex) {ui.uBbc.call(this,scene,{text:`[color=gray]${`sex_${elm.dat.sex}`.lab()}[/color]`});}
+            ui.uBbc.call(this,scene,{text:elm.dat.cat.lab(), tone:'sub'});
+            if(elm.dat.sex) {ui.uBbc.call(this,scene,{text:`sex_${elm.dat.sex}`.lab(), tone:'sub'});}
             ui.uDiv.call(this,scene)
         }
         return this;
@@ -60,7 +59,7 @@ export default class UiInfo extends UiFrame
                 div && ui.uDiv.call(this,scene);
                 ui.uDes.call(this,scene,{
                         text:Utility.fmt_Des(des, elm),
-                        color:GM.COLOR.LIGHTGRAY},300)
+                        tone:'sub'},300)
             }
         }
         return this;
@@ -106,7 +105,7 @@ export default class UiInfo extends UiFrame
                 if(div&&!hasDiv) {ui.uDiv.call(this,this.scene);hasDiv=true;}
                 ui.uDes.call(this,this.scene,{
                             text:Utility.fmt_Eff(eff),
-                            color:GM.COLOR.LIGHTGRAY},300);
+                            tone:'sub'},300);
             })
         }
         return this;
@@ -119,7 +118,7 @@ export default class UiInfo extends UiFrame
                     : layers.map(eff=>'_active_remaining'.lab({eff:Utility.fmt_Active(eff), n:eff.remaining})).join('\n');
         ui.uDes.call(this,this.scene,{
                     text:text,
-                    color:GM.COLOR.LIGHTGRAY})
+                    tone:'sub'})
         return this;
     }
 
@@ -142,7 +141,7 @@ export default class UiInfo extends UiFrame
         if(elm.dat.gold)
         {
             let images = {gold:{key:'buffs',frame:210,width:GM.FONT_SIZE,height:GM.FONT_SIZE,tintFill:true }};
-            let text = `\n[color=yellow][img=gold][/color] ${(elm.priceCount??elm.content.count??1)*elm.dat.gold}`
+            let text = `\n${ui.goldText('[img=gold]')} ${(elm.priceCount??elm.content.count??1)*elm.dat.gold}`
             ui.uBbc.call(this,this.scene,{text:text,images:images,ext:{align:'right'}});
         }
 
@@ -183,7 +182,7 @@ export default class UiInfo extends UiFrame
         if(elm.dat.outdoor)
         {
             const text = '_outdoor_only'.lab();
-            ui.uDes.call(this,this.scene,{text:GM.player.scene.map.indoor ? `[color=red]${text}[/color]` : text, color:GM.COLOR.LIGHTGRAY},300);
+            ui.uDes.call(this,this.scene,{text:GM.player.scene.map.indoor ? `[color=red]${text}[/color]` : text, tone:'sub'},300);
         }
         return this;
     }
@@ -193,7 +192,7 @@ export default class UiInfo extends UiFrame
         if(elm.hint)
         {
             div && ui.uDiv.call(this,this.scene);
-            ui.uDes.call(this,this.scene,{text:elm.hint,color:GM.COLOR.LIGHTGRAY},300);
+            ui.uDes.call(this,this.scene,{text:elm.hint,tone:'sub'},300);
         }
         return this;
     }
@@ -222,7 +221,7 @@ export default class UiInfo extends UiFrame
         const scene=this.scene;
         const id = elm.dat.id;
 
-        ui.uBbc.call(this,scene,{text:id.lab()});
+        ui.uBbc.call(this,scene,{text:id.lab(), tone:'head'});
         ui.uDiv.call(this,scene);
         this.addActive(elm)
             .setW(WIDTH)
@@ -251,7 +250,7 @@ export default class UiInfo extends UiFrame
             ui.uBbc.call(itm,scene,{text:'-',ext:{align:'left-top'}});
             ui.uBbc.call(itm,scene,{text:Story.curLine(q.id),wrapWidth:230,ext:{align:'left',expand:true}});
 
-            ui.uGroup.call(this,scene,{title:`[color=yellow]${q.title}[/color]`,divider:false})
+            ui.uGroup.call(this,scene,{title:q.title,divider:false})
                 .addItem(itm);
         })
         this.setW(0)

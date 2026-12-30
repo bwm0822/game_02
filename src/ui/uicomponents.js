@@ -1,6 +1,13 @@
 ﻿import {OverlapSizer} from 'phaser3-rex-plugins/templates/ui/ui-components.js'
 import {GM, UI} from '../core/setting.js'
 import Utility from '../core/utility.js'
+import {skinRect} from './skin.js'
+
+// 小節標題、強調的字
+export const goldText = (text)=>`[color=${UI.TXT.GOLD}]${text}[/color]`;
+export const headText = (text)=>`[b]${goldText(text)}[/b]`;
+export const subText = (text)=>`[color=${UI.TXT.SUB}]${text}[/color]`;
+export const noteText = (text)=>`[size=${UI.TONE.sub.fontSize}]${subText(text)}[/size]`;
 
 export class Pic extends OverlapSizer
 {
@@ -121,7 +128,7 @@ export class Icon extends Pic
         }=config;
 
         cfg.space = cfg.space || 10;
-        cfg.bg = cfg.bg || {color:GM.COLOR.SLOT,radius:0,alpha:1};
+        cfg.bg = cfg.bg || UI.BG.SLOT_NB;
         cfg.scl = cfg.scl || 0.5;
 
         super(scene, w, h, cfg);
@@ -197,8 +204,8 @@ export class Icon extends Pic
 
 export function uRect(scene, config={})
 {
-    const {interactive,onover,onout,ondown,onup,ext,...cfg}=config;
-    const r = scene.rexUI.add.roundRectangle(cfg);
+    const {interactive,onover,onout,ondown,onup,ext,skin,...cfg}=config;
+    const r = (skin && skinRect(scene, {skin, ...cfg})) || scene.rexUI.add.roundRectangle(cfg);
 
     if(interactive)
     {
@@ -221,7 +228,7 @@ export function uDiv(scene,config={})
     }=config;
     cfg.width=cfg.width??100;
     cfg.height=cfg.height??1;
-    cfg.color=cfg.color??GM.COLOR.GRAY;
+    cfg.color=cfg.color??GM.COLOR.EDGE;
     const r = uRect(scene,cfg);
     if(this&&this.add) {this.add(r,ext);}  // 如果有 this，表示是在 Sizer 裡面建立的，就加到 Sizer 裡面去
     return r;
@@ -266,11 +273,16 @@ export function uImage(scene, {x, y, icon, name, ext}={})
     return img;
 }
 
+// tone＝UI.TONE 的名字(title／head／sub)，自己寫的 color／fontSize 優先
 export function uBbc(scene, config={})    
 {
-    const {x,y,text,key,ext,...cfg} = config;
+    const {x,y,text,key,ext,tone,...cfg} = config;
+    const {bold, ...toneCfg} = UI.TONE[tone] ?? {};
+    for(const k in toneCfg) {cfg[k] = cfg[k] ?? toneCfg[k];}
     cfg.fontSize = cfg.fontSize ?? GM.FONT_SIZE;
     cfg.fontFamily = cfg.fontFamily ?? GM.FONT;
+    cfg.color = cfg.color ?? UI.TXT.TEXT;
+    cfg.lineSpacing = cfg.lineSpacing ?? 5;
     // 描邊 : 要用指令才有作用 [stroke=#000]text[/stroke]
     cfg.strokeThickness = cfg.strokeThickness ?? 3;   // 設成3才會有明顯描邊的效果
     // wrapWidth 用來控制最大寬度，超過自動換行
@@ -279,6 +291,12 @@ export function uBbc(scene, config={})
 
     let t = scene.add.rexBBCodeText(x, y, text, cfg);
     t.key = key;
+    if(bold)    // BBCodeText 的 fontStyle 沒作用，粗體只能寫在字裡
+    {
+        const setText = t.setText;
+        t.setText = function(v) {return setText.call(this, v == null || v === '' ? v : `[b]${v}[/b]`);};
+        t.setText(text);
+    }
     
     if(this&&this.add) {this.add(t,ext);}  // 如果有 this，表示是在 Sizer 裡面建立的，就加到 Sizer 裡面去
     return t;
@@ -377,13 +395,30 @@ const iconColor = (icon, state) => {
     icon.setTint(state === 'disabled' ? colors.disabled : semantic ?? colors[state]);
 };
 
-function labelSprite(scene, icon, fontSize=GM.FONT_SIZE)
+function labelSprite(scene, icon, fontSize=UI.ICON_SIZE)
 {
     const cfg = typeof icon === 'object' ? {...icon} : {icon};
     if(cfg.icon?.startsWith('ui-')) {cfg.width ??= fontSize; cfg.height ??= fontSize;}
     const sprite = uSprite.call(this, scene, cfg);
     iconColor(sprite, 'normal');
     return sprite;
+}
+
+// 按下去往下沉 1px＋變暗；中途重新排過版(位置已歸位)就只拿掉變暗
+function sinkButton(btn, on)
+{
+    if(!!btn._sunk === on) {return;}
+    if(on)
+    {
+        btn._sunk = [btn._bg, btn._icon, btn._text].filter(Boolean).map(o=>({o, dy:o.y - btn.y}));
+        btn._sunk.forEach(({o})=>{o.y += 1;});
+    }
+    else
+    {
+        btn._sunk.forEach(({o, dy})=>{if(o.scene) {o.y = btn.y + dy;}});
+        btn._sunk = null;
+    }
+    if(btn._bg?.skin?.startsWith('btn')) {btn._bg.setTint(on ? 0xb8b8b8 : 0xffffff);}
 }
 
 export function uButton(scene,config={})
@@ -394,14 +429,14 @@ export function uButton(scene,config={})
     const {onover, onout, ondown, onclick, ext, 
             style=UI.BTN.DEF, 
             prefix=true,
-            cDEF=GM.COLOR.GRAY,
+            cDEF=GM.COLOR.SUB,
             cHL=GM.COLOR.WHITE,
             cBG=GM.COLOR.DARK,
             aBG=1,
-            cBGH=GM.COLOR.LIGHTGRAY,
+            cBGH=GM.COLOR.HOVER,
             ...cfg}=config;
     
-    cfg.space = cfg.space ?? UI.SPACE.LRTBI.p5;
+    cfg.space = cfg.space ?? (style===UI.BTN.DEF && cfg.text ? {...UI.SPACE.LRTBI.p5, left:10, right:10} : UI.SPACE.LRTBI.p5);
 
     const UCHK = (style===UI.BTN.CHECK)?'☐':'▸';
     const CHK = (style===UI.BTN.CHECK)?'☑':'▾';
@@ -409,10 +444,10 @@ export function uButton(scene,config={})
     switch(style)
     {
         case UI.BTN.DEF:
-            cfg.bg = cfg.bg ?? {color:cBG, radius:10};
+            cfg.bg = cfg.bg ?? {color:cBG, radius:10, skin:'btn'};
             break;
         case UI.BTN.DROP:
-            cfg.bg = cfg.bg ?? {color:cDEF};
+            cfg.bg = cfg.bg ?? UI.BG.DARK;
             break;
         case UI.BTN.ITEM:
         case UI.BTN.OPTION:    
@@ -446,6 +481,13 @@ export function uButton(scene,config={})
             break;
     }
 
+    // 換皮膚的底：按鈕皮膚有亮的那張，其他皮膚(ui.json 指定的底)不變
+    const fillBg = (on)=>
+    {
+        if(!btn._bg.setSkin) {btn._bg.setFillStyle(on?cBGH:cBG,aBG);}
+        else if(btn._bg.skin.startsWith('btn')) {btn._bg.setSkin(on?'btn-over':'btn');}
+    }
+
     const _over = (on)=>
     {
         hovered = on;
@@ -454,8 +496,7 @@ export function uButton(scene,config={})
             case UI.BTN.DEF:
                 if(btn._bg) 
                 {
-                    // btn._bg.setFillStyle(btn._bg.fillColor,on?0.5:1);
-                    btn._bg.setFillStyle(on?cBGH:cBG,aBG);
+                    fillBg(on);
                 }
                 else
                 {
@@ -480,8 +521,8 @@ export function uButton(scene,config={})
         }
         else
         {
-            btn._text?.setColor(on?cHL:cDEF);
-            btn._icon?.setColor?.(on?cHL:cDEF);
+            btn._text?.setColor(on?GM.COLOR.TITLE:cDEF);
+            btn._icon?.setColor?.(on?GM.COLOR.TITLE:cDEF);
         }
         selected = on;
         paintIcon();
@@ -511,7 +552,8 @@ export function uButton(scene,config={})
             btn.disableInteractive();
             btn._text?.setAlpha(0.5);
             btn._icon?.setAlpha(isUiIcon(btn._icon) ? 1 : 0.5);
-            style===UI.BTN.DEF&&btn._bg?.setFillStyle(cBG);
+            sinkButton(btn, false);
+            style===UI.BTN.DEF&&btn._bg&&fillBg(false);
         }
         paintIcon();
         return btn;
@@ -520,9 +562,10 @@ export function uButton(scene,config={})
     // 事件偵測
     btn.setInteractive()
         .on('pointerover',()=>{_over(true);onover?.(btn);})
-        .on('pointerout',()=>{_over(false);onout?.(btn);})
-        .on('pointerdown',()=>{ondown?.(btn)})
+        .on('pointerout',()=>{sinkButton(btn,false);_over(false);onout?.(btn);})
+        .on('pointerdown',()=>{sinkButton(btn,true);ondown?.(btn)})
         .on('pointerup',()=>{
+            sinkButton(btn,false);
             if(style===UI.BTN.CHECK||style===UI.BTN.FOLD) {btn.setValue(!btn.value);}
             onclick?.(btn);            
         })
@@ -537,14 +580,14 @@ export function uStat(scene, key, value, {interactive=true, onover, onout}={})
 
     if(interactive)
     {
-        const bg = uBg.call(p, scene, {color:GM.COLOR.LIGHTGRAY})
+        const bg = uBg.call(p, scene, {color:GM.COLOR.HOVER})
         bg.alpha=0;
         p.setInteractive()
         .on('pointerover',()=>{ bg.alpha=1; onover?.(); })
         .on('pointerout',()=>{ bg.alpha=0; onout?.(); })
     }
 
-    uBbc.call(p, scene, {text:key, ext:{proportion:1}});
+    uBbc.call(p, scene, {text:key, color:UI.TXT.SUB, ext:{proportion:1}});
     uBbc.call(p, scene, {text:value});
 
     if(this&&this.add) {this.add(p, {expand:true});}
@@ -555,7 +598,7 @@ export function uTop(scene, {text,color,onclose}={})
 {
     const row = scene.rexUI.add.overlapSizer();
     if(color) { uBg.call(row, scene, {color}); }
-    if(text) { uBbc.call(row, scene, {text, ext:{align:'center',expand:false,key:'label'}}) }
+    if(text) { uBbc.call(row, scene, {text, tone:'title', ext:{align:'center',expand:false,key:'label'}}) }
 
     //{bg:strokeColor:GM.COLOR.GRAY,strokeWidth:2}
     uButton.call(row,scene,{
@@ -575,7 +618,7 @@ export function uBar(scene, config={})
     const {ext,...cfg}=config;
     cfg.height = cfg.height ?? 20;
     cfg.width = cfg.width ?? 100;
-    cfg.barColor = cfg.barColor ?? GM.COLOR.GREEN;
+    cfg.barColor = cfg.barColor ?? GM.COLOR.EXP;
     // cfg.trackColor = cfg.trackColor ?? GM.COLOR.BLACK;   // 底色
     // cfg.trackStrokeColor = config.trackStrokeColor;      // 邊框
     cfg.value = cfg.value ?? 0.5;
@@ -585,15 +628,24 @@ export function uBar(scene, config={})
     return bar;
 }
 
+// trail＝血條用：變少時殘影慢慢追上、低於 30% 緩緩閃爍
 export function uProgressBase(scene, config={})
 {
-    const {ext,style=UI.PROGRESS.BGV,width=100,height=20,...cfg}=config;
+    const {ext,style=UI.PROGRESS.BGV,width=100,height=20,trail=false,...cfg}=config;
     // 建立 sizer，將 bar 與 text 疊在一起
     let p = scene.rexUI.add.overlapSizer({width:width, height:height})
     if(this&&this.add) {this.add(p,ext)}
 
     if(style===UI.PROGRESS.BGNV || style===UI.PROGRESS.BGV) {cfg.trackColor=cfg.trackColor??GM.COLOR.BLACK;}
+    if(trail)
+    {
+        p.ghost = uBar.call(p,scene,{...cfg, barColor:GM.COLOR.HP_GHOST});
+        cfg.trackColor = undefined;     // 底色只留在殘影那條，才看得到殘影
+    }
     p.bar = uBar.call(p,scene,cfg)
+    const follow = trail && trailBar(scene, p);
+    const edge = skinRect(scene, {skin:'bar'});
+    if(edge) {p.add(edge, {expand:true});}
     if(style===UI.PROGRESS.BGV || style===UI.PROGRESS.NBV) {p.bbc = uBbc.call(p,scene,{text:p.bar.value,ext:{expand:false}})}
 
     // 操作介面
@@ -604,11 +656,13 @@ export function uProgressBase(scene, config={})
         {
             const percent = Phaser.Math.Clamp(current / max, 0, 1);
             p.bar.setValue(percent);
+            follow && follow(percent);
             p.bbc?.setText(label ?? `${current} / ${max}`);
         }
         else
         {
             p.bar.setValue(current);
+            follow && follow(current);
             p.bbc?.setText(label ?? `${Math.round(current*100)}%`);
         }
         p.layout();
@@ -626,6 +680,25 @@ export function uProgressBase(scene, config={})
     };
 
     return p;
+}
+
+function trailBar(scene, p)
+{
+    let last, chase, pulse;
+    p.once('destroy', ()=>{chase?.remove(); pulse?.remove();});
+    return (v)=>{
+        const old = last;
+        last = v;
+        if(v === old) {return;}     // 同一次扣血會重畫好幾遍，值沒變不打斷殘影
+        chase?.remove();
+        chase = null;
+        if(old === undefined || v > old) {p.ghost.setValue(v);}
+        else {chase = scene.tweens.add({targets:p.ghost, value:v, delay:300, duration:450, ease:'Quad.easeOut'});}
+
+        const low = v > 0 && v < 0.3;
+        if(low && !pulse) {pulse = scene.tweens.add({targets:p.bar, alpha:0.45, duration:600, yoyo:true, repeat:-1, ease:'Sine.easeInOut'});}
+        else if(!low && pulse) {pulse.remove(); pulse = null; p.bar.setAlpha(1);}
+    };
 }
 
 export function uProgress(scene, config)
@@ -689,8 +762,8 @@ export function uScroll(scene, config={})
     // slider 的設定，scrollMode=2 時，不顯示 slider，否則畫面左上角會有一個小方塊
     const slider = (mode)=>{
             return mode === 2 ? {} : {
-                        track: uRect(scene,{width:15,color:GM.COLOR.DARK}),
-                        thumb: uRect(scene,{width:20,height:20,radius:5,color:GM.COLOR.LIGHT}),
+                        track: uRect(scene,{...UI.BG.DARK,width:15}),
+                        thumb: uRect(scene,{width:20,height:20,radius:5,color:GM.COLOR.LIGHT,skin:'btn'}),
                         space: 5,
                         hideUnscrollableSlider: hideUnscrollableSlider,
                         disableUnscrollableDrag: disableUnscrollableDrag,
@@ -775,8 +848,8 @@ export function uStorage(scene, config={})
         panel: { child: innerPanel },
         scrollMode: 0,
         slider: {
-            track: uRect(scene, { width: 15, color: GM.COLOR.DARK }),
-            thumb: uRect(scene, { width: 20, height: 20, radius: 5, color: GM.COLOR.LIGHT }),
+            track: uRect(scene, { ...UI.BG.DARK, width: 15 }),
+            thumb: uRect(scene, { width: 20, height: 20, radius: 5, color: GM.COLOR.LIGHT, skin: 'btn' }),
             space: 5,
         },
     });
@@ -854,12 +927,13 @@ export function uGrid(scene, {column,row,bg,space,addItem,ext,test}={})
     return grid;
 }
 
-// sel＝選中分頁鈕的樣式（同內容頁的 bg：color／alpha／strokeColor／strokeWidth／strokeAlpha，沒寫＝透明）；沒選中的透明
+// sel＝內容頁的 bg：有皮膚＝選中的分頁鈕用共用的深底銅框，純色＝照抄(color／alpha／strokeColor…，沒寫＝透明)；沒選中的透明
 // space＝rexUI Tabs 的 space（四邊、<side>Button、<side>ButtonsOffset、column／row）
 export function uTabs(scene,{top,bottom,left,right,onclick,createpanel,onover,onout,fill=false,sel={},
     space={left:10, right:10, top:10, bottom:10, leftButton:10, rightButton:10, topButton:10, bottomButton:10}})
 {
     let previous;
+    const on = sel.skin ? {color:GM.COLOR.TAB, strokeColor:GM.COLOR.EDGE} : sel;
     const paint = (btn, s) => {
         btn._bg.setFillStyle(s.color, s.alpha ?? 1);
         btn._bg.setStrokeStyle(s.strokeColor == null ? 0 : s.strokeWidth ?? 2, s.strokeColor, s.strokeAlpha ?? 1);
@@ -897,7 +971,7 @@ export function uTabs(scene,{top,bottom,left,right,onclick,createpanel,onover,on
     tabs.mark = (button)=>{
         if(previous) {paint(previous, {}); iconColor(previous._icon, 'normal');}
         previous=button;
-        if(button) {paint(button, sel); iconColor(button._icon, 'selected');}
+        if(button) {paint(button, on); iconColor(button._icon, 'selected');}
     }
 
     // events
@@ -937,8 +1011,8 @@ export function uSliderBase(scene,config={})
     const s = scene.rexUI.add.slider({
         orientation: 'x',
         width: width,
-        track: uRect(scene,{color:GM.COLOR.DARK,radius:trackRadius}),
-        thumb: uRect(scene,{color:GM.COLOR.LIGHT,radius:thumbRadius}),
+        track: uRect(scene,{...UI.BG.DARK,height:20,radius:trackRadius}),
+        thumb: uRect(scene,{color:GM.COLOR.LIGHT,width:30,height:36,radius:thumbRadius,skin:'btn'}),
         gap: gap,
         space: space,
         value: value,
@@ -959,10 +1033,7 @@ export function uSlider(scene,config={})
         style=UI.SLIDER.VL,
         ext={expand:true},
         icon,
-        bg={color:GM.COLOR.DARK,
-            strokeColor:GM.COLOR.WHITE,
-            strokeWidth:2,
-            radius:10},
+        bg=UI.BG.DARK,
         width=100,
         dp=0,
         space={item:10},
@@ -1126,9 +1197,8 @@ export function uDropdownBase(scene,config={})
         _menu = uPanel(scene,{x:btn.left,y:btn.bottom,
                         width:btn.width,
                         orientation:'y',
-                        bg:{color:GM.COLOR.GRAY,
-                            strokeColor:GM.COLOR.WHITE,
-                            strokeWidth:1}})
+                        bg:UI.BG.DARK_BORDER,
+                        space:UI.SPACE.LRTB_5})
                         .setOrigin(0)
         _menu.repos = repos;
 
@@ -1158,7 +1228,7 @@ export function uDropdownBase(scene,config={})
 
         if(multi)
         {
-            uDiv.call(_menu,scene,{color:GM.COLOR.WHITE})
+            uDiv.call(_menu,scene)
             uButton.call(_menu,scene,{text:'clear'.lab(),
                                     style:UI.BTN.OPTION,
                                     ext:{expand:true},
@@ -1242,7 +1312,7 @@ export function uInput(scene, config={})
     const{
         width=100,
         height=36,
-        bg={color:GM.COLOR.LIGHT},
+        bg=UI.BG.DARK,
         btn=true,
         onclick,
         onenter,
@@ -1288,7 +1358,7 @@ export function uFold(scene,config={})
 {
     const {
         title='Title', 
-        color=GM.COLOR.WHITE, 
+        color=UI.TXT.GOLD, 
         prefix=true, 
         indent=0,//GM.FONT_SIZE,
         fontSize=GM.FONT_SIZE,
@@ -1298,7 +1368,7 @@ export function uFold(scene,config={})
     const p = uPanel(scene,{orientation:'y'});
 
     const _btn = uButton.call(p,scene,{
-                    text: {text:title,color:color,fontSize:fontSize},
+                    text: {text:`[b]${title}[/b]`,color:color,fontSize:fontSize},
                     ext: {align:'left',expand:true},
                     style: UI.BTN.FOLD,
                     prefix: prefix,
@@ -1336,7 +1406,7 @@ export function uGroup(scene,config={})
 {
     const {
         title='Title',
-        color=GM.COLOR.WHITE,
+        color=UI.TXT.GOLD,
         indent=0,
         fontSize=GM.FONT_SIZE,
         divider=true,
@@ -1346,7 +1416,8 @@ export function uGroup(scene,config={})
     const p = uPanel(scene,{orientation:'y'});
 
     uBbc.call(p,scene,{
-                text: title,
+                text: `[b]${title}[/b]`,
+                color: color,
                 fontSize: fontSize,
                 ext: {align:'left',expand:true,padding:{top:10}},
             });

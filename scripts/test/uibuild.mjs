@@ -75,10 +75,10 @@ run('uibuild', async t => {
         const back = p._tabs.getElement('background') ?? null;
         p.close();
         const fill = p._tabs.getElement('topButtons').map(x => x._bg.isFilled);
-        return [...a, ...b, bg, back, d.GM.COLOR.LIGHT, fill];
+        return [...a, ...b, bg, back, d.GM.COLOR.TAB, fill];
     });
     t.check('profile：tabs 的 click 呼叫 onTab 換頁（stats → states）', tab[0] === 'stats' && tab[2] === 'states' && tab[1] > tab[3] && tab[3] > 0 && tab[4] > 0, JSON.stringify(tab));
-    t.eq('tabs：選中的鈕＝bg 的顏色（LIGHT）、沒選中＝透明、沒有外層底', JSON.stringify([tab[5][1], tab[8], tab[6]]), JSON.stringify([tab[7], [false, true], null]));
+    t.eq('tabs：內容頁有皮膚＝選中的鈕深底（TAB）、沒選中＝透明、沒有外層底', JSON.stringify([tab[5][1], tab[8], tab[6]]), JSON.stringify([tab[7], [false, true], null]));
 
     const mainSet = await t.eval(async d => {
         const m = d.Ui.get('main'), out = {};
@@ -202,7 +202,7 @@ run('uibuild', async t => {
         fire.emit('pointerup');
         const tree = d.GM.player.abTree.Fire;
         const sizes = slots().map(s => [s.width, s.height, s._img?.displayWidth, s._img?.displayHeight]);
-        const strokes = slots().every(s => s.getElement('background').strokeColor === (s.en ? d.GM.COLOR.WHITE : d.GM.COLOR.GRAY));
+        const strokes = slots().every(s => s.getElement('background').strokeColor === (s.en ? d.GM.COLOR.BRASS : d.GM.COLOR.GRAY));
         const positions = slots().every(s => {
             const node = tree.find(n => n.id === s.id);
             return s.x === 45 + node.x * 80 && s.y === 45 + node.y * 80;
@@ -218,7 +218,7 @@ run('uibuild', async t => {
     t.check('ability：清單列出所有樹、預設畫第一棵、點別棵換畫', ab.out.every(Boolean), JSON.stringify(ab.out));
     t.check('ability：視窗至少 740×600，完整位於遊戲畫面內', ab.frame[0] >= 740 && ab.frame[1] >= 600 && ab.frame[2] >= 0 && ab.frame[3] >= 0 && ab.frame[4] <= 1024 && ab.frame[5] <= 768, JSON.stringify(ab.frame));
     t.check('ability：不蓋到主視窗', ab.frame[5] <= ab.mainTop, `${ab.frame[5]} / ${ab.mainTop}`);
-    t.check('ability：外框 已學會＝白、未啟用＝灰', ab.strokes);
+    t.check('ability：外框 已學會＝黃銅、未啟用＝灰', ab.strokes);
     t.check('ability：技能格及 PNG 圖示放大至 80×80、按新格距排列', ab.positions && ab.sizes.every(s => s.every(n => Math.round(n) === 80)), JSON.stringify(ab.sizes));
     t.check('ability：7 列火系技能樹可完整顯示', ab.fits, JSON.stringify(ab.viewport));
 

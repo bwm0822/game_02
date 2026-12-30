@@ -1,6 +1,7 @@
 import UiFrame from "./uiframe"
 import {GM,UI} from '../core/setting.js'
 import {Slot} from './uiclass.js'
+import {goldText} from './uicomponents.js'
 
 // 版面在 ui.json 的 panels.trade
 export default class UiTrade extends UiFrame
@@ -36,7 +37,7 @@ export default class UiTrade extends UiFrame
     {
         const owner=this.owner;
         this._bag.loop((elm)=>elm?.update(owner));
-        this._gold.setText(`[color=yellow][img=gold][/color] ${owner.gold}`)
+        this._gold.setText(`${goldText('[img=gold]')} ${owner.gold}`)
     }
 
     close()

@@ -46,7 +46,7 @@ export default class UiMessage extends UiFrame
         this.layout();
         row.tween=this.scene.tweens.addCounter({
             duration: duration,
-            onComplete: () => {row.setColor(GM.COLOR.LIGHTGRAY)}
+            onComplete: () => {row.setColor(GM.COLOR.SUB)}
         })
 
         return this;

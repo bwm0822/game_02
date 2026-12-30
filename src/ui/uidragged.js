@@ -143,15 +143,16 @@ export default class UiDragged extends ui.Pic
             }
 
             this.show()
-                .resizeTo(GM.ABSLOT_SIZE, 0.5)
+                .resizeTo(GM.ABSLOT_SIZE, 0.5, GM.ABSLOT_PAD)
                 .setIcon(this.dat.icon).setCount('')
             UiCover.show();
         }
     }
 
     // scl＝emoji 圖示的字級比例，技能跟 AbilitySlot 一樣用 0.5
-    resizeTo(size, scl)
+    resizeTo(size, scl, pad=0)
     {
+        Object.assign(this.space, {left:pad, right:pad, top:pad, bottom:pad});
         this._fontSize = size*scl;
         this._bbc?.setFontSize(this._fontSize);
         return this.setMinSize(size, size);

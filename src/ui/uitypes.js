@@ -92,7 +92,7 @@ const MAKE =
     list: panel,
     custom: (s, n) => ui.uPanel(s, clean({orientation:n.orientation, width:n.width ?? 0, height:n.height ?? 0})),
     text: (s, n, R) => {
-        const text = ui.uBbc(s, clean({text:R.text(n) ?? '', fontSize:n.fontSize, color:n.color, wrapWidth:n.wrapWidth, images:R.images(n.images)}));
+        const text = ui.uBbc(s, clean({text:R.text(n) ?? '', tone:n.tone, fontSize:n.fontSize, color:n.color, wrapWidth:n.wrapWidth, images:R.images(n.images)}));
         fitText(text, n.width, n.height, n.wrapWidth);
         if(n.wrap === 'fill') {s.rexUI.wrapExpandText(text);}
         return text;
@@ -150,7 +150,7 @@ const MAKE =
         };
         return tabs;
     },
-    progress: (s, n) => ui.uProgress(s, clean({width:n.width, height:n.height, barColor:GM.COLOR[n.color]})),
+    progress: (s, n) => ui.uProgress(s, clean({width:n.width, height:n.height, barColor:GM.COLOR[n.color], trail:n.trail === 'yes' || undefined})),
     scroll: (s, n, R) => ui.uScroll(s, clean({width:n.width, height:n.height, bg:R.bg(n.bg), space:R.space(n),
                                               hideUnscrollableSlider:n.slider === 'auto' || undefined,
                                               scrollMode:{x:1, both:2}[n.scrollMode],

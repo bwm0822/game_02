@@ -423,7 +423,7 @@ export default class UiDebuger extends UiFrame
         UiDebuger.instance = this;
         this._cmd = Object.keys(CMDS)[0];
         this._vals = {};
-        this.addBg(scene,{color:GM.COLOR.PRIMARY,...UI.BG.BORDER_DARK})
+        this.addBg(scene,UI.BG.PANEL)
             .addTop(scene, UI.TAG.DEBUGER)
             .addTabs(scene)
             // .addPage(scene)
@@ -445,7 +445,7 @@ export default class UiDebuger extends UiFrame
                     top: [{text:'指令',name:'cmd'},{text:'設定',name:'setting'}],
                     onclick:(btn)=>{this._tab=btn.name;this.updatePage();},
                     createpanel:()=>{return this.createPage(scene);},
-                    sel:{color:GM.COLOR.PRIMARY},
+                    sel:UI.BG.PRIMARY,
                 })
         this._page =  this._tabs.getElement('panel');
         return this;
@@ -455,7 +455,7 @@ export default class UiDebuger extends UiFrame
     {
         const config=
         {
-            bg:{color:GM.COLOR.PRIMARY},
+            bg:UI.BG.PRIMARY,
             width: GM.w/2,
             height: 310,
             space:{...UI.SPACE.LRTB.p10,item:10},
@@ -598,7 +598,7 @@ export default class UiDebuger extends UiFrame
         return scene.rexUI.add.textArea({
                     width: GM.w/2-50,
                     height: 180,
-                    background: ui.uRect(scene,{color:GM.COLOR.LIGHT}),
+                    background: ui.uRect(scene,UI.BG.DARK),
                     text: ui.uBbc(scene),
                     //content: '123\n456\n789\n1111\n777\n888\n999\n111'
                 })

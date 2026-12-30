@@ -90,7 +90,7 @@ export class PMap
 
             if(!group)
             {
-                group = ui.uGroup(scene, {title:`[size=${GM.FONT_SIZE+4}]${'quest_general'.lab()}[/size]`});
+                group = ui.uGroup(scene, {title:'quest_general'.lab()});
                 this._scroll.addItem(group);
             }
             group.addItem(btn);

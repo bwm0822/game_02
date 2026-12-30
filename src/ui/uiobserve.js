@@ -37,7 +37,7 @@ export default class UiObserve extends UiFrame
         if(Utility.isEmpty(abilities)) {return;}
         const content=this._content;
         const scene=this.scene;
-        ui.uBbc.call(parent,scene,{text:'ability'.lab()});
+        ui.uBbc.call(parent,scene,{text:'ability'.lab(), tone:'head'});
         ui.uDiv.call(content,scene);
         const size=50;
         const config=
@@ -58,7 +58,7 @@ export default class UiObserve extends UiFrame
         const scene=this.scene;
 
         ui.uDiv.call(parent,scene);
-        ui.uBbc.call(parent,scene,{text:'[debug] 所有屬性',color:GM.COLOR.LIGHTGRAY})
+        ui.uBbc.call(parent,scene,{text:'[debug] 所有屬性',tone:'sub'})
 
         const scroll = ui.uScroll.call(parent,scene,{bg:{},height:200,space:5,ext:{expand:true}});
         this._statScroll = scroll;
@@ -85,7 +85,7 @@ export default class UiObserve extends UiFrame
         {
             if(read.title)
             {
-                ui.uBbc.call(content,scene,{text:read.title})
+                ui.uBbc.call(content,scene,{text:read.title, tone:'head'})
                 ui.uDiv.call(content,scene,{expand:true})
             }
             ui.uDes.call(content,scene,read.text);
@@ -95,8 +95,8 @@ export default class UiObserve extends UiFrame
 
         // name
         const total = this.owner.total;
-        const lv = total ? `  [color=yellow]${'lv'.lab({n:this.owner.level ?? this.owner.bb?.meta?.level ?? 1})}[/color]` : '';
-        ui.uBbc.call(content,scene,{text:this.owner.label + lv})
+        const lv = total ? `  ${ui.goldText('lv'.lab({n:this.owner.level ?? this.owner.bb?.meta?.level ?? 1}))}` : '';
+        ui.uBbc.call(content,scene,{text:ui.headText(this.owner.label) + lv})
 
         // 物件(prefab 的 lab/des)：只有名字＋說明
         if(!total)
@@ -118,7 +118,7 @@ export default class UiObserve extends UiFrame
         {
             const Fav=Math.floor(this.owner.getFavor(this.player.id));
             ui.uBbc.call(content,scene,{text:'_favor_value'.lab({v:Fav}),
-                                        color:GM.COLOR.LIGHTGRAY,
+                                        tone:'sub',
                                         ext:{padding:{top:5}}})
         }
         // hp
@@ -134,7 +134,7 @@ export default class UiObserve extends UiFrame
         const actives = this.owner.actives;
         if(actives?.length>0)
         {
-            ui.uBbc.call(content,scene,{text:'effect'.lab()});
+            ui.uBbc.call(content,scene,{text:'effect'.lab(), tone:'head'});
             ui.uDiv.call(content,scene);
             const size=50;
             const config=

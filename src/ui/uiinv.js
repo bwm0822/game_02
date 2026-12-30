@@ -2,6 +2,7 @@ import UiFrame from './uiframe.js'
 import {GM,UI} from '../core/setting.js'
 import Ui from './uicommon.js'
 import {Slot} from './uiclass.js'
+import {goldText} from './uicomponents.js'
 
 // 版面在 ui.json 的 panels.inv；裝備格的 slot 是 owner.equips 的索引，3(手套)目前不顯示
 export default class UiInv extends UiFrame
@@ -48,7 +49,7 @@ export default class UiInv extends UiFrame
         this._equips.loop((elm)=>elm?.update(owner));
         this._doll.update(owner);
         this._bag.loop((elm)=>elm?.update(owner));
-        this._gold.setText(`[color=yellow][img=gold][/color] ${owner.gold}`)
+        this._gold.setText(`${goldText('[img=gold]')} ${owner.gold}`)
     }
 
     toggle(owner)

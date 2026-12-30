@@ -21,7 +21,7 @@ run('abcancel', async t => {
         window.__c = {
             b, slot,
             sel: () => {if (AbilitySlot.selected) {AbilitySlot.selected.unselect();} slot.toggle(); return p.sta;},
-            state: () => [p.sta, AbilitySlot.selected === slot, slot.getElement('background').strokeColor === d.GM.COLOR.RED].join(),
+            state: () => [p.sta, AbilitySlot.selected === slot, slot.getElement('background').skin === 'slot-sel'].join(),
             // 真的事件流程：物件的 zone 先收到，再輪到場景
             right: who => {
                 gs._ent = who;
@@ -40,7 +40,7 @@ run('abcancel', async t => {
     const ev = body => t.eval(new Function('d', `const c = window.__c, p = d.GM.player, gs = p.scene; return (async () => {${body}})();`));
 
     t.eq('選取技能', await ev(`c.sel(); return c.state();`), ON);
-    t.eq('Esc＝取消、紅框消失', await ev(`c.esc(); return c.state();`), OFF);
+    t.eq('Esc＝取消、亮框消失', await ev(`c.esc(); return c.state();`), OFF);
     t.eq('取消不進冷卻', await ev(`return c.remain();`), 0);
     t.eq('沒選技能按 Esc 沒事', await ev(`c.esc(); return c.state();`), OFF);
 

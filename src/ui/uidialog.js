@@ -32,7 +32,7 @@ export default class UiDialog extends UiFrame
 
         // 操作介面
         p.setIcon = (icon)=>{uIcon.setIcon(icon); return p;}
-        p.setName = (name)=>{uName.setText(`[color=yellow]${name}[/color]`); return p;}
+        p.setName = (name)=>{uName.setText(ui.headText(name)); return p;}
         p.setDialog = (dialog)=>{uPage.setText(dialog); return p;}
         p.updatePage = ()=>{
             const np = uPage.getNextPage();
@@ -58,7 +58,7 @@ export default class UiDialog extends UiFrame
                 if(option.enabled === false)
                 {
                     const hint = option.hint ? '_dlg_hint'.lab({hint:option.hint}) : '';
-                    scroll.addItem(ui.uBbc(scene,{text:`[color=gray]${option.text}${hint}[/color]`}));
+                    scroll.addItem(ui.uBbc(scene,{text:ui.subText(`${option.text}${hint}`)}));
                     return;
                 }
                 scroll.addItem(ui.uButton(scene,{

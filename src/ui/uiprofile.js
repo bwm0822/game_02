@@ -127,7 +127,7 @@ export default class UiProfile extends UiFrame
     {
         const scene = this.scene;
         const addItem = (key,val)=>{this._page.addItem(this._stat(null,key,val))}
-        const addSeg = (seg)=>{this._page.addItem( ui.uBbc(scene,{text:`[color=yellow]${seg.lab()}[/color]`}), {} );}
+        const addSeg = (seg)=>{this._page.addItem( ui.uBbc(scene,{text:ui.headText(seg.lab())}), {} );}
 
         this._closeInfo();
         this._page.clearAll();
