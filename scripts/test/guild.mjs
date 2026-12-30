@@ -154,7 +154,7 @@ run('guild', async t => {
         Guild.accept('carp_for_inn');
         return JSON.stringify({board: Guild.board('guild'), active: Guild.active().map(a => a.id), day: Guild.state.day, pts: d.Org.pts('guild'), lv: d.Org.level('guild')});
     });
-    await t.gotoMap('m/m_04x00');
+    await t.gotoMap('m/m_04x06');
     const kept = await t.eval(d => JSON.stringify({board: d.Guild.board('guild'), active: d.Guild.active().map(a => a.id), day: d.Guild.state.day, pts: d.Org.pts('guild'), lv: d.Org.level('guild')}));
     t.eq('換地圖：布告、進行中、點數、等級都在（存在 Record.game）', kept, keep);
 

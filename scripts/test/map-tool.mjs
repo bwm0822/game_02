@@ -15,7 +15,7 @@ const SETUP = async () => {
     for (const id of pfIds) await write(await dir(assets, 'templates', 'prefabs'), `${id}.tj`, await (await fetch(`/assets/templates/prefabs/${id}.tj`)).text());
     await write(await dir(assets, 'templates', 'items'), 'stove.tj', await (await fetch('/assets/templates/items/stove.tj')).text());
     // m/m_03x05.json 用凍結的 scripts/test/fixtures/m_03x05.json（真的那張會一直在 Tiled 改，角色數、位置都寫在斷言裡）
-    const FROZEN = {'m/m_03x05.json': '/scripts/test/fixtures/m_03x05.json'};
+    const FROZEN = {'main.world': '/scripts/test/fixtures/main.world', 'm/m_03x05.json': '/scripts/test/fixtures/m_03x05.json'};
     const copy = async (rel) => {
         const segs = rel.split('/'), d = await dir(maps, ...segs.slice(0, -1));
         await write(d, segs.at(-1), await (await fetch(FROZEN[rel] ?? `/assets/maps/${rel}`)).text());

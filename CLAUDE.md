@@ -25,6 +25,9 @@ npm run build-app
 # 打包 Electron 安裝檔
 npm run dist
 
+# 加世界地圖（欄x列；抄空白圖＋縮圖、加進 main.world、更新 Tiled 下拉），用到才加
+node scripts/newmap.mjs 05x05
+
 # 部署至 GitHub Pages
 npm run deploy
 
