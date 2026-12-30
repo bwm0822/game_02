@@ -64,7 +64,7 @@ run('msgwheel', async t => {
     const box = await t.eval(async d => {
         const m = d.Ui.get('message');
         for (let i = 1; i <= 5; i++) {m.push(`第${i}則很長很長很長很長很長很長的訊息`);}
-        await new Promise(r => setTimeout(r, 3000));
+        await new Promise(r => setTimeout(r, 2200));
         window.__t0 = m.scene.time.now;
         const b = m.getBounds(), hud = d.Ui.get('main').$type('panel').map(p => p.getElement('bg')).filter(Boolean)[0].getBounds();
         return {n: m.rows.length, left: Math.round(b.left), gap: Math.round(hud.top - b.bottom), fit: b.right <= hud.right + 1,
@@ -77,7 +77,7 @@ run('msgwheel', async t => {
     if (process.env.SHOT) {await t.page.screenshot({path: `${process.env.SHOT}/up.png`});}
     await t.waitFor(d => {const m = d.Ui.get('message'); return m.scene.children.getIndex(m.layer) === 0;}, {what: '沉回去'});
     const ms = await t.eval(d => d.Ui.get('message').scene.time.now - window.__t0);
-    t.check('最後一則約 5 秒後沉回面板底下', ms > 3000 && ms < 5500, ms);
+    t.check('最後一則約 2 秒變灰就沉回面板底下', ms > 1000 && ms < 2500, ms);
     if (process.env.SHOT) {await t.page.screenshot({path: `${process.env.SHOT}/down.png`});}
     t.eq('沉下去還留著', await t.eval(d => [d.Ui.get('message').isOpen, d.Ui.get('message').rows.length].join()), 'true,5');
     await t.eval(d => {d.Ui.get('message').push('再一則');});

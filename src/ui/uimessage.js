@@ -2,10 +2,10 @@ import UiFrame from './uiframe.js'
 import {GM,UI} from '../core/setting.js'
 import Ui from './uicommon.js'
 
-const RAISE_MS = 5000;  // 新訊息浮在面板上面多久
+const FADE_MS = 2000;   // 新訊息多久變灰
 
 // 版面在 ui.json 的 panels.message；每一行照樣板 msgLine 接在 lines 後面
-// 平常排在所有面板底下，有新訊息整塊浮到面板上面，最後一則過 RAISE_MS 沉回去
+// 平常排在所有面板底下，有新訊息整塊浮到面板上面，最後一則變灰就沉回去
 export default class UiMessage extends UiFrame
 {
     static instance = null;
@@ -26,16 +26,9 @@ export default class UiMessage extends UiFrame
     {
         const option = Ui.get(UI.TAG.OPTION)?.layer;     // 右鍵選單以下都蓋過，確認框、黑幕還是在上面
         if(option) {this.scene.children.moveAbove(this.layer, option);}
-        this._timer?.remove();
-        this._timer = this.scene.time.delayedCall(RAISE_MS, ()=>this._sink());
     }
 
-    _sink()
-    {
-        this._timer?.remove();
-        this._timer = null;
-        this.scene.children.sendToBack(this.layer);
-    }
+    _sink() {this.scene.children.sendToBack(this.layer);}
 
     get rows() {return this._lines.getElement('items');}
 
@@ -58,7 +51,7 @@ export default class UiMessage extends UiFrame
         setTimeout(()=>{if(this.scene) {this.process(true);}}, delay);     // 打輸重新讀檔時面板已經銷毀
     }
 
-    addMsg(msg, {duration=2000}={})
+    addMsg(msg, {duration=FADE_MS}={})
     {
         const row = this.addRow('lines');
         if(!row) {return this;}
@@ -67,7 +60,10 @@ export default class UiMessage extends UiFrame
         this._raise();
         row.tween=this.scene.tweens.addCounter({
             duration: duration,
-            onComplete: () => {row.setColor(GM.COLOR.SUB)}
+            onComplete: () => {
+                row.setColor(GM.COLOR.SUB);
+                if(row === this.rows.at(-1)) {this._sink();}
+            }
         })
 
         return this;
