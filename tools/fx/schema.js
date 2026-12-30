@@ -78,6 +78,21 @@ export const VORTEX = {
     flat:   {type: 'num', label: '壓扁', hint: '圈圈的高是寬的幾成，0.7＝45 度俯視、越小越像從側面看，沒填是 0.7'},
     fog:    {type: 'num', label: '底部霧量', hint: '霧團數，沒填是 225、0＝沒有霧'},
 };
+// 高火牆 zone.fire（src/core/firewall.js）；particle 是 particle.json 的 id
+export const FIRE = {
+    h:      {type: 'num', label: '後排火高', hint: 'px，人背後那排，沒填是 56'},
+    front:  {type: 'num', label: '前排火高', hint: 'px，蓋住人腿的那排，沒填是 22'},
+    speed:  {type: 'num', label: '竄動速度', hint: '倍率，沒填是 1'},
+    px:     {type: 'num', label: '像素塊', hint: 'px，越大顆粒越粗，沒填是 2'},
+    colors: {type: 'colors', label: '火的顏色', hint: '5 個 #rrggbb，外圈到焰心，用逗號隔開'},
+    particle: {type: 'particle', label: '熄滅的煙', hint: '到期時每格噴一次'},
+};
+// 結束後的痕跡 zone.mark（ZoneView 放；預覽不放）
+export const ZMARK = {
+    img:  {type: 'text', label: '痕跡的圖', hint: '單張圖的 key，結束後留在空地上'},
+    glow: {type: 'text', label: '痕跡的餘燼', hint: '單張圖的 key，只疊第 1 回合'},
+    dur:  {type: 'num', label: '痕跡留幾回合', hint: '沒填是 5'},
+};
 // 區域的音效 zone.sfx（ZoneView 放；預覽不放）
 export const ZSFX = {
     in:   {type: 'text', label: '出場音效', hint: 'audios/sfx/ 的檔名，出場響一聲'},
@@ -98,6 +113,7 @@ export const ZLIGHT = {
     r:     {type: 'num', label: '光半徑', hint: 'px，沒填是 120'},
     i:     {type: 'num', label: '光強度', hint: '沒填是 1'},
     color: {type: 'text', label: '光顏色', hint: '#rrggbb'},
+    n:     {type: 'num', label: '光幾盞', hint: '沿著長邊排開，沒填是 1'},
 };
 
 export const TOP = new Set(['img', 'cell', 'zone', 'ice', ...Object.keys(PARTICLES), ...STAGES.map(s => s.k)]);

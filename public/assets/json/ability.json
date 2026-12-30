@@ -256,7 +256,10 @@
     "tag": "summon",
     "cd": 3,
     "range": 5,
-    "cast": {},
+    "cast": {
+      "particle": "fire-charge",
+      "wait": 200
+    },
     "zoneW": 5,
     "zoneH": 1,
     "zoneDur": 4,

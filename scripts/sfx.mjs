@@ -130,6 +130,27 @@ const SFX = {
         for (let i = 0; i < m; i++) {const k = i / m; out[i] = all[i] * Math.sqrt(k) + all[len + i] * Math.sqrt(1 - k);}
         return out;
     },
+    // 火牆出場：轟一聲＝低頻先炸開，火聲跟著衝上去再散掉
+    'flame-in'(r)
+    {
+        const sec = 0.95, n = noise(sec, r), up = t => Math.min(1, t / 0.12) * Math.exp(-Math.max(0, t - 0.12) * 4.2);
+        const body = band(n, t => 170 + 520 * up(t), 0.8), hiss = band(n, 2400, 0.7);
+        const out = body.map((v, i) => {const t = i / RATE; return (v * 1.4 + hiss[i] * 0.22) * up(t) * env(t, sec, 0.01, 0.3);});
+        blip(out, 0.02, {f: 95, up: -0.5, len: 0.3, v: 0.5});
+        return out;
+    },
+    // 火牆的循環：低低的火聲＋疏密不一的劈啪；頭尾交疊接起來聽不出縫
+    flame(r)
+    {
+        const sec = 5, lap = 0.5, w = (t, k, p) => Math.sin(2 * Math.PI * k * t / sec + p);
+        const n = noise(sec + lap, r), low = band(n, t => 210 + 40 * w(t, 2, 0), 0.7), hiss = band(n, 1700, 0.6);
+        const all = low.map((v, i) => {const t = i / RATE; return (v + hiss[i] * 0.16) * (0.8 + 0.12 * w(t, 3, 1) + 0.08 * w(t, 7, 2)) * 0.8;});
+        const len = Math.round(sec * RATE), m = Math.round(lap * RATE), out = all.slice(0, len);
+        for (let i = 0; i < m; i++) {const k = i / m; out[i] = all[i] * Math.sqrt(k) + all[len + i] * Math.sqrt(1 - k);}
+        const pop = (at, v) => {for (let i = 0, s = Math.round(at * RATE), d = 40 + r() * 130; i < d * 4 && s + i < len; i++) out[s + i] += (r() * 2 - 1) * v * Math.exp(-i / d);};
+        for (let t = 0.05; t < sec - 0.1; t += 0.03 + r() ** 2 * 0.35) pop(t, 0.12 + r() ** 3 * 0.6);
+        return out;
+    },
 };
 
 function wav(data, peak = 0.6)

@@ -103,7 +103,7 @@ export const travelFields = (t) => TRAVEL_BY_TYPE[t?.type] ?? Object.keys(TRAVEL
 // type：obj＝子欄位物件（加出來是 blank()）、travel 另外照 type 列欄位
 export const FX = {
     anim: {label: '動畫', type: 'list', des: '施法者揮武器的動畫（anim.json）'},
-    cast: {label: '施法', type: 'obj', fields: {particle: PARTICLE, img: STAGE_ICON}, blank: () => ({}), des: '施法者身上噴粒子、icon 跳一下'},
+    cast: {label: '施法', type: 'obj', fields: {particle: PARTICLE, img: STAGE_ICON, wait: {label: '先聚氣 ms', type: 'int'}}, blank: () => ({}), des: '施法者身上噴粒子、icon 跳一下'},
     travel: {label: '飛行', type: 'travel', blank: () => ({type: 'spell'}), des: '從施法者飛到目標'},
     fx: {label: '命中', type: 'obj', fields: {particle: PARTICLE, img: STAGE_ICON}, blank: () => ({}), des: '命中點噴粒子、icon 跳一下'},
     mark: {label: '痕跡', type: 'obj', blank: () => ({}), des: '法術飛行／從天落下打到空地留下的坑（純視覺）',

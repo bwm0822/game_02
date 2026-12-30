@@ -33,6 +33,7 @@ import { Sandbox } from './scenes/Sandbox';
 import { UiLab } from './scenes/UiLab';
 import {installSpotLight} from './core/spotlight.js';
 import {installWaterSurf} from './core/watersurf.js';
+import {installFire} from './core/firewall.js';
 import {installPostFxBlend} from './core/postfxblend.js';
 import {installOutlineOnly} from './core/outlineonly.js';
 
@@ -108,7 +109,7 @@ const config = {
     dom: {
         createContainer: true
     },
-    callbacks: {postBoot: (game)=>{installSpotLight(game); installWaterSurf(game); installPostFxBlend(); installOutlineOnly(game);}},
+    callbacks: {postBoot: (game)=>{installSpotLight(game); installWaterSurf(game); installFire(game); installPostFxBlend(); installOutlineOnly(game);}},
     scene: [
         Boot,
         Preloader,

@@ -1,4 +1,4 @@
-// 程式產生的霧、雪圖(textures/fx/)：fx-vortex-bits＝漩渦的 小雪點／大雪點／雪煙／雪煙(48×48 四格，照 fx-vortex-bits_sheet.json)、
+// 程式產生的霧、雪、焦痕圖(textures/fx/)：fx-scorch／fx-scorch-glow＝火牆燒過的焦痕、餘燼、fx-vortex-bits＝漩渦的 小雪點／大雪點／雪煙／雪煙(48×48 四格，照 fx-vortex-bits_sheet.json)、
 // fx-mist＝白色霧團(粒子用，顏色靠 tint)、fx-poison-ground＝毒霧的地面底色
 // 重跑結果一樣(固定種子)：node scripts/mist.mjs，之後跑 node scripts/textures.js
 import sharp from 'sharp'
@@ -38,6 +38,17 @@ await draw('fx-mist', 64, [255,255,255], (x, y)=>{
 // 地面底色：48px 給 32px 的格子，邊緣 16px 漸層剛好跟鄰格互補，拼起來均勻、只有最外圈是柔的
 const side = (v)=>smooth(clamp((24 - Math.abs(v-24))/16));
 await draw('fx-poison-ground', 48, [104,168,44], (x, y)=>side(x)*side(y));
+
+// 火牆的焦痕：拼法同毒霧的底色，邊緣被雜訊咬得不整齊；餘燼只有零星幾點
+{
+    const at = (v)=>Math.floor(v/1.5)*1.5+0.75;
+    const burnt = (x, y)=>side(x)*side(y)*clamp(0.1 + 1.6*fbm(at(x)/5+40, at(y)/5+40));
+    await draw('fx-scorch', 48, (x, y)=>{const k = fbm(at(x)/3+9, at(y)/3+9); return [30+22*k, 22+15*k, 18+10*k];}, (x, y)=>Math.round(0.8*burnt(at(x), at(y))*6)/6);
+    await draw('fx-scorch-glow', 48, (x, y)=>hash(at(x)+3, at(y))>0.5 ? [255,150,50] : [235,80,20], (x, y)=>{
+        const h = hash(at(x), at(y)+11);
+        return burnt(at(x), at(y))>0.4 && h>0.9 ? 0.55+0.45*hash(at(x)+7, at(y)) : 0;
+    });
+}
 
 // 漩渦的四格：小雪點 2px、大雪點 3px 十字、兩團雪煙(2px 一格、濃淡分 4 階，跟像素弧線搭)
 {

@@ -1044,5 +1044,150 @@
       "#f2ffb0",
       "#c8ff4a"
     ]
+  },
+  "fire-ember": {
+    "img": "p-square",
+    "y": -10,
+    "speedY": {
+      "min": -75,
+      "max": -35
+    },
+    "speedX": {
+      "min": -12,
+      "max": 12
+    },
+    "lifespan": {
+      "min": 500,
+      "max": 1000
+    },
+    "scale": {
+      "start": 0.3,
+      "end": 0.1
+    },
+    "alpha": {
+      "start": 1,
+      "end": 0
+    },
+    "tint": {
+      "start": "#ffe08a",
+      "end": "#ff4a1a"
+    },
+    "blendMode": "ADD",
+    "frequency": 260,
+    "quantity": 1
+  },
+  "fire-lick": {
+    "img": "p-square",
+    "mode": "burst",
+    "count": 14,
+    "emitZone": {
+      "type": "random",
+      "source": {
+        "x": -11,
+        "y": -14,
+        "w": 22,
+        "h": 34
+      }
+    },
+    "speedY": {
+      "min": -110,
+      "max": -45
+    },
+    "speedX": {
+      "min": -28,
+      "max": 28
+    },
+    "lifespan": {
+      "min": 300,
+      "max": 650
+    },
+    "scale": {
+      "start": 0.45,
+      "end": 0.1
+    },
+    "alpha": {
+      "start": 1,
+      "end": 0
+    },
+    "tint": {
+      "start": "#ffe08a",
+      "end": "#ff4a1a"
+    },
+    "blendMode": "ADD"
+  },
+  "fire-blast": {
+    "img": "p-square",
+    "mode": "burst",
+    "count": 30,
+    "speed": {
+      "min": 50,
+      "max": 140
+    },
+    "angle": {
+      "min": 180,
+      "max": 360
+    },
+    "lifespan": {
+      "min": 250,
+      "max": 550
+    },
+    "scale": {
+      "start": 0.9,
+      "end": 0.2
+    },
+    "alpha": {
+      "start": 0.95,
+      "end": 0
+    },
+    "tint": [
+      "#ffe37a",
+      "#ff9a32",
+      "#ff4d15"
+    ],
+    "gravityY": 120,
+    "blendMode": "ADD"
+  },
+  "fire-smoke": {
+    "img": "fx-mist",
+    "mode": "burst",
+    "count": 5,
+    "emitZone": {
+      "type": "random",
+      "source": {
+        "x": -14,
+        "y": -4,
+        "w": 28,
+        "h": 14
+      }
+    },
+    "speedY": {
+      "min": -42,
+      "max": -18
+    },
+    "speedX": {
+      "min": -8,
+      "max": 8
+    },
+    "rotate": {
+      "min": 0,
+      "max": 360
+    },
+    "lifespan": {
+      "min": 700,
+      "max": 1300
+    },
+    "scale": {
+      "start": 0.25,
+      "end": 0.75
+    },
+    "alpha": {
+      "start": 0.5,
+      "end": 0
+    },
+    "tint": [
+      "#6a6460",
+      "#4c4744",
+      "#8a827c"
+    ]
   }
 }

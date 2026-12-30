@@ -3,6 +3,7 @@ import {playParticle} from './particle.js'
 import {setSpot, setFlicker} from './spotlight.js'
 import {GM} from './setting.js'
 import Vortex from './vortex.js'
+import FireWall from './firewall.js'
 
 //--------------------------------------------------
 // 類別 : 區域特效的外觀(ZoneView 跟特效工具的預覽共用)
@@ -14,16 +15,18 @@ import Vortex from './vortex.js'
 //              沒寫＝spawn 完才開整片一個 emitter、畫在最上層
 //   lit      : true＝格子圖跟粒子吃 Light2D(場景沒開光照就照原色)
 //   particle : 出場時在中心噴一次
-//   light    : {r, color, i, flicker}＝整片一盞燈
+//   light    : {r, color, i, flicker, n}＝整片一盞燈；n＝沿著長邊排幾盞(各抖各的)
 //   vortex   : {img, n, arcs, period, h, flat, fogImg, fog}＝罩住整片的直立漩渦＋底部白霧(core/vortex.js)，經過牆和樹也照轉
+//   fire     : {h, front, speed, px, colors, particle}＝連成一片的高火牆(core/firewall.js)，有它就不畫格子圖(img 只當清單的圖示)；particle＝熄滅時每格冒的煙
+//   mark     : {img, glow, dur}＝結束後空地上留的痕跡(ZoneView 放，這裡不管)
 //   sfx      : {in, loop, vol}＝出場的音效＋持續的循環(ZoneView 放，這裡不管)
 //   fade     : 0～1，fade()(剩最後 1 回合)時整片淡到幾成
-//  defs＝{particle, burst, tick}：particle.json 的一筆，呼叫端查好(這裡不 import DB)
+//  defs＝{particle, burst, tick, smoke}：particle.json 的一筆，呼叫端查好(這裡不 import DB)
 //--------------------------------------------------
 
 const GROUND_DEPTH = 0.3;   // 同 misc/effs.js 的 GroundMark：地面圖層上面、角色下面
 const BODY_UP = 16;         // 身體中心離站的那格中心多高
-const GROW_MS = 600, FADE_MS = 600, END_MS = 1000;
+const GROW_MS = 600, FADE_MS = 600, END_MS = 1000, SMOKE_MS = 250;
 const mean = (v, def)=>typeof v==='number' ? v : v && 'min' in v ? (v.min+v.max)/2 : def;
 
 export default class ZoneFx
@@ -38,16 +41,19 @@ export default class ZoneFx
         this.rect = rect;
         this.defs = defs;
         this.parts = [];        // 持續噴的(整片一個，或一排一個)
-        this.light = null;
+        this.lights = [];
+        this.fire = this.zone.fire && cells.length ? new FireWall(scene, this.zone.fire, cells) : null;
         this.vortex = null;
         this.dead = false;
         const {jitter=0} = fx?.cell ?? {};
         const jit = ()=>Phaser.Math.FloatBetween(-jitter, jitter);
         cells.forEach(c=>{
-            c.fx = fx?.img ? new FxCell(scene, null, fx.img, fx, {x:c.x+jit(), y:c.y+jit(), size:GM.TILE_W, lit:this.lit}) : null;
+            c.fx = fx?.img && !this.zone.fire ? new FxCell(scene, null, fx.img, fx, {x:c.x+jit(), y:c.y+jit(), size:GM.TILE_W, lit:this.lit}) : null;
             c.fx?.holder.setDepth(this.zone.ground ? GROUND_DEPTH : c.y+1);
         });
     }
+
+    get light() {return this.lights[0] ?? null;}
 
     _after(ms) {return new Promise(res=>{this.scene.tweens.addCounter({from:0, to:1, duration:Math.max(1, ms), onComplete:res});});}
 
@@ -65,6 +71,7 @@ export default class ZoneFx
             this.vortex = new Vortex(this.scene, v, {rect:this.rect, tex:v.img, rowH:GM.TILE_H, lit:this.lit});
             grow.push(this.vortex.start());
         }
+        if(this.fire) {grow.push(this.fire.start(delays));}
         const rows = new Map();
         grow.push(...this.cells.map((c,i)=>c.fx?.spawn(delays[i])));
         if(this.zone.rows && particle)
@@ -117,18 +124,29 @@ export default class ZoneFx
 
     _addLight()
     {
-        const l = this.zone.light;
+        const l = this.zone.light, {x, y, w, h} = this.rect;
         if(!l || !this.scene.lights?.active) {return;}
         const color = Phaser.Display.Color.HexStringToColor(l.color ?? '#ffffff').color;
-        this.light = setFlicker(setSpot(this.scene.lights.addLight(this.rect.x, this.rect.y, l.r ?? 120, color, 0)), l.flicker);
-        this._to(this.light, {intensity:l.i ?? GM.LIGHT}, GROW_MS);
+        const n = l.n ?? 1, wide = w>=h;
+        this.lights = Array.from({length:n}, (_, i)=>{
+            const d = n>1 ? (i/(n-1) - 0.5)*(wide ? w-GM.TILE_W : h-GM.TILE_H) : 0;
+            return setFlicker(setSpot(this.scene.lights.addLight(x + (wide ? d : 0), y + (wide ? 0 : d), l.r ?? 120, color, 0)), l.flicker);
+        });
+        this._dim(1, GROW_MS);
     }
 
-    // 那一格跳一下；分排、漩渦的粒子排在那一格的角色前面，其他照舊在最上層；漩渦的噴在角色身上(不是腳下)
+    _dim(k, ms)
+    {
+        this.scene.tweens.killTweensOf(this.lights);
+        return Promise.all(this.lights.map(l=>this._to(l, {intensity:(this.zone.light.i ?? GM.LIGHT)*k}, ms)));
+    }
+
+    // 那一格跳一下；分排、漩渦的粒子排在那一格的角色前面，其他照舊在最上層；漩渦、火牆的噴在角色身上(不是腳下)
     tick(c)
     {
         c.fx?.tick();
-        return playParticle(this.scene, this.defs.tick, {x:c.x, y:this.vortex ? c.y-BODY_UP : c.y, depth:this.zone.rows || this.vortex ? c.y+1.5 : undefined});
+        this.fire?.lick(c);
+        return playParticle(this.scene, this.defs.tick, {x:c.x, y:this.vortex || this.fire ? c.y-BODY_UP : c.y, depth:this.zone.rows || this.vortex ? c.y+1.5 : undefined});
     }
 
     _emitters() {return this.parts.map(p=>p.emitter).filter(Boolean);}
@@ -141,11 +159,8 @@ export default class ZoneFx
         const pics = this.cells.map(c=>c.fx?.pic).filter(Boolean);   // 動 pic 不動 holder：holder 的 alpha 是 end 的
         for(const o of [...this._emitters(), ...pics]) {this._to(o, {alpha:o.alpha*k}, FADE_MS);}
         this.vortex?.weaken(k, FADE_MS);
-        if(this.light)
-        {
-            this.scene.tweens.killTweensOf(this.light);
-            this._to(this.light, {intensity:(this.zone.light.i ?? GM.LIGHT)*k}, FADE_MS);
-        }
+        this.fire?.weaken(k, FADE_MS);
+        if(this.light) {this._dim(k, FADE_MS);}
     }
 
     // 停止冒；分排的殘霧淡掉才算完，不分排的照舊只等格子
@@ -160,8 +175,16 @@ export default class ZoneFx
             for(const em of this._emitters()) {tweens.killTweensOf(em); wait.push(this._to(em, {alpha:0}, END_MS));}
         }
         if(this.vortex) {wait.push(this.vortex.end());}
-        if(this.light) {tweens.killTweensOf(this.light); wait.push(this._to(this.light, {intensity:0}, END_MS));}
+        if(this.fire) {wait.push(this.fire.end(), this._after(SMOKE_MS).then(()=>this._smoke()));}
+        if(this.light) {wait.push(this._dim(0, END_MS));}
         return Promise.all(wait);
+    }
+
+    // 每格冒一團煙；煙自己飄完，不用等
+    _smoke()
+    {
+        if(this.dead) {return;}
+        this.cells.forEach(c=>playParticle(this.scene, this.defs.smoke, {x:c.x, y:c.y, depth:c.y+1.5, lit:!!this.scene.lights?.active}));
     }
 
     destroy()
@@ -173,6 +196,9 @@ export default class ZoneFx
         this._emitters().forEach(em=>tweens?.killTweensOf(em));
         this.parts.forEach(p=>p.stop(true));
         this.vortex?.destroy();
-        if(this.light) {tweens?.killTweensOf(this.light); lights?.removeLight(this.light); this.light = null;}
+        this.fire?.destroy();
+        tweens?.killTweensOf(this.lights);
+        this.lights.forEach(l=>lights?.removeLight(l));
+        this.lights = [];
     }
 }

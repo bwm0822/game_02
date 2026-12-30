@@ -40,6 +40,7 @@ function validate(id)
     else {const e = IC.check(fx.img); if (e) out.push(`img：${e}`);}
     for (const k of Object.keys(SC.PARTICLES))
         if (fx[k] !== undefined && !S.ext.particles[fx[k]]) out.push(`${k} 在 particle.json 沒有：${fx[k]}（到粒子分頁建立）`);
+    if (fx.zone?.fire && (fx.cell || fx.idle || fx.tick || fx.end)) out.push('有 zone.fire，cell／idle／tick／end 不會用到');
     if (!fx.img && (fx.spawn || fx.idle || fx.tick || fx.end)) out.push('沒有 img，spawn／idle／tick／end 不會播');
     const cell = fx.cell;
     if (cell !== undefined && !isObj(cell)) out.push('cell 應該是物件');
@@ -86,12 +87,22 @@ function validate(id)
             if (m) out.push(`zone.vortex.fogImg：${m}`);
             for (const k of Object.keys(SC.VORTEX)) if (z.vortex[k] !== undefined && typeof z.vortex[k] !== 'number') out.push(`zone.vortex.${k} 不是數字：${str(z.vortex[k])}`);
         }
+        if (z.fire !== undefined && !isObj(z.fire)) out.push('zone.fire 應該是物件');
+        else if (z.fire)
+        {
+            for (const [k, d] of Object.entries(SC.FIRE)) if (d.type === 'num' && z.fire[k] !== undefined && !(z.fire[k] > 0)) out.push(`zone.fire.${k} 要是大於 0 的數字：${str(z.fire[k])}`);
+            const c = z.fire.colors;
+            if (c !== undefined && !(Array.isArray(c) && c.length === 5 && c.every(x => /^#[0-9a-f]{6}$/i.test(x)))) out.push(`zone.fire.colors 要是 5 個 #rrggbb：${str(c)}`);
+            if (z.fire.particle !== undefined && !S.ext.particles[z.fire.particle]) out.push(`zone.fire.particle 在 particle.json 沒有：${z.fire.particle}（到粒子分頁建立）`);
+        }
+        if (z.mark !== undefined && !isObj(z.mark)) out.push('zone.mark 應該是物件');
+        else if (z.mark) for (const k of ['img', 'glow']) {const e = z.mark[k] && IC.check(z.mark[k]); if (e) out.push(`zone.mark.${k}：${e}`);}
         if (z.sfx !== undefined && !isObj(z.sfx)) out.push('zone.sfx 應該是物件');
         else if (z.sfx?.vol !== undefined && !(z.sfx.vol >= 0 && z.sfx.vol <= 1)) out.push(`zone.sfx.vol 要在 0～1：${str(z.sfx.vol)}`);
         if (z.light !== undefined && !isObj(z.light)) out.push('zone.light 應該是物件');
         else if (z.light)
         {
-            for (const k of ['r', 'i']) if (z.light[k] !== undefined && typeof z.light[k] !== 'number') out.push(`zone.light.${k} 不是數字：${str(z.light[k])}`);
+            for (const k of ['r', 'i', 'n']) if (z.light[k] !== undefined && typeof z.light[k] !== 'number') out.push(`zone.light.${k} 不是數字：${str(z.light[k])}`);
             if (z.light.color !== undefined && !/^#[0-9a-f]{6}$/i.test(z.light.color)) out.push(`zone.light.color 要是 #rrggbb：${str(z.light.color)}`);
         }
     }
@@ -181,12 +192,13 @@ function cellBox(id, fx)
 function zoneBox(id, fx)
 {
     const z = isObj(fx.zone) ? fx.zone : {}, l = isObj(z.light) ? z.light : {}, vx = isObj(z.vortex) ? z.vortex : null, sx = isObj(z.sfx) ? z.sfx : {};
-    const known = (k) => k in SC.ZONE || k === 'particle' || k === 'light' || k === 'vortex' || k === 'sfx';
+    const fr = isObj(z.fire) ? z.fire : null, mk = isObj(z.mark) ? z.mark : {};
+    const known = (k) => k in SC.ZONE || k === 'particle' || k === 'light' || k === 'vortex' || k === 'sfx' || k === 'fire' || k === 'mark';
     const open = S.open.zone ??= true;
     const put = (path, v) => commit(() => {
         const f = S.data[id], t = f.zone ??= {}, o = path.length > 1 ? t[path[0]] ??= {} : t, k = path.at(-1);
         if (v === undefined || v === '' || v === false) delete o[k]; else o[k] = v;
-        for (const g of ['light', 'sfx']) if (t[g] && !Object.keys(t[g]).length) delete t[g];
+        for (const g of ['light', 'sfx', 'mark']) if (t[g] && !Object.keys(t[g]).length) delete t[g];
         if (!Object.keys(t).length) delete f.zone;
     });
     const row = (path, d, v) => [
@@ -214,8 +226,21 @@ function zoneBox(id, fx)
                     h('span', {class: 'dim'}, '單張圖的 key，沒填＝沒有霧')),
                 Object.entries(SC.VORTEX).map(([k, d]) => row(['vortex', k], d, vx[k])),
             ],
+            fr && Object.entries(SC.FIRE).map(([k, d]) => {
+                if (d.type === 'num') return row(['fire', k], d, fr[k]);
+                const data = {k: `zone.fire.${k}`}, part = d.type === 'particle';
+                return [
+                    h('span', {class: 'k' + (fr[k] === undefined ? ' unset' : ''), title: data.k}, d.label),
+                    h('span', {class: 'iconField'},
+                        part ? h('input', {size: 16, dataset: {...data, combo: 'dl-particles'}, value: fr[k] ?? '', onchange: e => put(['fire', k], e.target.value.trim())})
+                             : h('input', {size: 40, dataset: data, value: Array.isArray(fr[k]) ? fr[k].join(', ') : fr[k] ?? '', onchange: e => {const a = e.target.value.split(',').map(x => x.trim()).filter(Boolean); put(['fire', k], a.length ? a : undefined);}}),
+                        part && fr[k] && h('a', {class: 'go', title: '跳到粒子分頁', onclick: () => SH.gotoTab('particle', [fr[k]])}, '↗'),
+                        h('span', {class: 'dim'}, d.hint)),
+                ];
+            }),
             Object.entries(SC.ZLIGHT).map(([k, d]) => row(['light', k], d, l[k])),
             Object.entries(SC.ZSFX).map(([k, d]) => row(['sfx', k], d, sx[k])),
+            Object.entries(SC.ZMARK).map(([k, d]) => row(['mark', k], d, mk[k])),
             h('span', {class: 'k unset'}, '其他'),
             F.rawArea(z, known, raw => commit(() => {S.data[id].zone ??= {}; replaceRaw(S.data[id].zone, known, raw); if (!Object.keys(S.data[id].zone).length) delete S.data[id].zone;}), 'zone.#raw')));
 }
@@ -383,9 +408,9 @@ function renderForm()
                         fx[k] && h('a', {class: 'go', title: '跳到粒子分頁', onclick: () => SH.gotoTab('particle', [fx[k]])}, '↗'),
                         h('span', {class: 'dim'}, d.hint)),
                 ]),
-                fx.ice !== undefined ? iceBox(id, fx) : cellBox(id, fx),
+                fx.ice !== undefined ? iceBox(id, fx) : (!fx.zone?.fire || fx.cell !== undefined) && cellBox(id, fx),
                 (isZone(id) || fx.zone !== undefined) && zoneBox(id, fx),
-                SC.STAGES.filter(st => (SC.forKind(st, isZone(id)) && !fx.ice) || fx[st.k] !== undefined).map(st => stageBox(id, fx, st)),
+                SC.STAGES.filter(st => (SC.forKind(st, isZone(id)) && !fx.ice && !fx.zone?.fire) || fx[st.k] !== undefined).map(st => stageBox(id, fx, st)),
                 otherBox(id, fx))),
         previewEl(id, fx, S.ext, zoneSize(id))));
 }

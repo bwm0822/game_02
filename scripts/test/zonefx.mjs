@@ -1,4 +1,4 @@
-// 區域特效的整片設定 fx.zone（src/core/zonefx.js）：毒霧分排深度、牆壁格不冒、由內往外、最後一回合變淡、結束清乾淨；火牆照舊；暴風雪：5×5、直立漩渦(core/vortex.js)、底部白霧、風聲、室內禁用
+// 區域特效的整片設定 fx.zone（src/core/zonefx.js）：毒霧分排深度、牆壁格不冒、由內往外、最後一回合變淡、結束清乾淨；火牆：shader 高火牆(core/firewall.js)前後兩排、斷開、竄高、變矮、三盞燈、焦痕；暴風雪：5×5、直立漩渦(core/vortex.js)、底部白霧、風聲、室內禁用
 import {run} from './harness.mjs'
 
 run('zonefx', async t => {
@@ -61,36 +61,53 @@ run('zonefx', async t => {
         await sleep(900);
         out.early = [fx2.parts.filter(k => k.emitter).length, scene.lights.lights.length - lights0];
 
-        // 火牆沒有 zone：整片一個 emitter、最上層、不吃光照、沒有燈
-        const w = make('firewall'), fw = Object.values(w.coms).map(x => x._fx).find(Boolean);
-        const hold = (x) => fw.cells.find(k => k.gx === x)?.fx.holder;
-        const ws = w.playSpawn();
-        await until(() => hold(0).visible);
-        out.fireOrder = [hold(0).visible, hold(2).visible];
-        await ws;
-        out.fireShown = fw.cells.every(k => k.fx.holder.visible);
-        const we = fw.parts[0].emitter;
-        out.fire = [fw.parts.length, we.depth === Infinity, we.pipeline.name === 'Light2D', fw.light, fw.cells[0].fx.holder.depth - fw.cells[0].y];
-        w._remove();
-
-        // 火牆：中心右邊那格是牆，粒子不從那格冒、其他每格都有
-        out.wallPart = {};
-        for (const id of ['firewall'])
-        {
-            const wx = c.x + GM.TILE_W;
-            map.canPlaceZoneCell = function (pt, ...a) {return pt.x === wx && pt.y === c.y ? false : can.call(this, pt, ...a);};
-            const g = make(id), gx = Object.values(g.coms).map(x => x._fx).find(Boolean);
-            map.canPlaceZoneCell = can;
-            await g.playSpawn();
-            const em = gx.parts[0].emitter, seen = new Set();
-            for (let i = 0; i < 1500; i++)
-            {
-                const q = em.emitZones[0].source.getRandomPoint({});
-                seen.add([Math.round((q.x + em.x - c.x) / GM.TILE_W), Math.round((q.y + em.y - c.y) / GM.TILE_H)].map(v => v + 0).join());
-            }
-            out.wallPart[id] = [seen.has('1,0'), seen.size === gx.cells.length, em.depth === Infinity];
-            g._remove();
-        }
+        // 火牆：中心右邊那格是牆＝斷成兩段，每段前後兩片
+        const {GroundMark} = await import('/src/misc/effs.js');
+        const {fireRuns} = await import('/src/core/firewall.js');
+        const wx = c.x + GM.TILE_W, FW = d.DB.fx('firewall').zone;
+        map.canPlaceZoneCell = function (pt, ...a) {return pt.x === wx && pt.y === c.y ? false : can.call(this, pt, ...a);};
+        const w = make('firewall'), wf = Object.values(w.coms).map(x => x._fx).find(Boolean), fire = wf.fire;
+        map.canPlaceZoneCell = can;
+        const g = x => fire.cells.find(k => k.gx === x).g;
+        out.fireSheets = fire.sheets.map(k => [k.fire.side, k.fire.cells.length, k.depth - c.y, k.pipeline.name].join()).join('|');
+        out.fireNoPic = wf.cells.every(k => !k.fx);
+        let peak = 0, order = null;
+        const watch = () => {peak = Math.max(peak, g(0)); if (!order && g(0) > 0) order = g(-2) === 0;};
+        scene.events.on('update', watch);
+        await w.playSpawn();
+        scene.events.off('update', watch);
+        out.fireGrow = [order, peak > 1.1, fire.cells.every(k => k.g === 1)];
+        // 站在火裡的人：後排在他後面、前排在前面
+        const back0 = p.pos;
+        p.updatePos({x: c.x, y: c.y});
+        out.between = fire.sheets.filter(k => k.fire.cells.some(q => q.gx === 0)).map(k => [k.fire.side, k.depth < p.depth].join(':')).join();
+        p.updatePos({x: back0.x, y: back0.y});
+        const ember = wf.parts[0].emitter, seen = new Set();
+        for (let i = 0; i < 1500; i++) seen.add(Math.round((ember.emitZones[0].source.getRandomPoint({}).x + ember.x - c.x) / GM.TILE_W) + 0);
+        out.fireEmber = [wf.parts.length, ember.depth - c.y, seen.has(1), seen.size];
+        await until(() => wf.lights.every(l => Math.abs(l.intensity - FW.light.i) < 0.001));
+        out.fireLights = [wf.lights.map(l => l.x - c.x).join(), wf.lights.every(l => l.flicker), wf.lights.every(l => Math.abs(l.intensity - FW.light.i) < 0.001)];
+        w.playTick(-1, 0);
+        out.lick = [await until(() => g(-1) > 1.3), g(-2), await until(() => g(-1) === 1)];
+        w._updateTime(); w._updateTime();
+        const full = fire.st.level;
+        w._updateTime();
+        out.fireLow = [full, await until(() => Math.abs(fire.st.level - FW.fade) < 0.001 && wf.lights.every(l => Math.abs(l.intensity - FW.light.i * FW.fade) < 0.001))];
+        const marks = () => scene.children.list.filter(k => k instanceof GroundMark);
+        const m0 = marks().length;
+        w._updateTime();
+        const ms = marks().slice(m0);
+        out.fireMarks = [ms.length, ms.every(k => k.list.length === 2 && k.x !== wx)];
+        out.fireGone = [await until(() => !w.scene), fire.sheets.length, scene.lights.lights.length - lights0];
+        for (let i = 0; i < 5; i++) d.TimeSystem.emit(1);
+        out.marksGone = await until(() => marks().length === m0);
+        // 長到一半被移除、直的一排一段、超過 16 格切開
+        const w2 = make('firewall'), f2 = Object.values(w2.coms).map(x => x._fx).find(Boolean);
+        w2.playSpawn();
+        await sleep(80);
+        w2._remove();
+        out.fireEarly = [f2.fire.sheets.length, scene.lights.lights.length - lights0];
+        out.runs = [[0, 1, 2, 3, 4].map(gy => ({gx: 0, gy})), Array.from({length: 20}, (_, gx) => ({gx, gy: 0}))].map(k => fireRuns(k).map(q => q.length).join()).join('|');
 
         // 暴風雪：5×5、直立漩渦、風聲
         const {default: AudioManager} = await import('/src/manager/audio.js');
@@ -172,9 +189,19 @@ run('zonefx', async t => {
     t.check('殘霧散完才銷毀', r.gone);
     t.eq('結束後粒子、燈都清掉', JSON.stringify(r.clean), '[0,0]');
     t.eq('漫開途中移除也清乾淨', JSON.stringify(r.early), '[0,0]');
-    t.eq('火牆：中心出現時最外側還沒亮', JSON.stringify(r.fireOrder), '[true,false]');
-    t.check('火牆：長完全部看得到', r.fireShown);
-    for (const [id, v] of Object.entries(r.wallPart)) t.eq(`${id}：牆壁格不冒粒子、其他格都有、照舊在最上層`, JSON.stringify(v), '[false,true,true]');
+    t.eq('火牆：牆壁斷成兩段、每段前後兩片、深度', r.fireSheets, 'back,3,-17,Fire|front,3,1,Fire|back,1,-17,Fire|front,1,1,Fire');
+    t.check('火牆：不畫格子圖', r.fireNoPic);
+    t.eq('火牆：中間先竄、衝過頭再落回 1', JSON.stringify(r.fireGrow), '[true,true,true]');
+    t.eq('火牆：人夾在前後排中間', r.between, 'back:true,front:false');
+    t.eq('火牆：火星一排一個 emitter、牆壁格不冒、其他 4 格都有', JSON.stringify(r.fireEmber), '[1,1,false,4]');
+    t.eq('火牆：三盞燈沿著牆排、會抖、亮到設定值', JSON.stringify(r.fireLights), JSON.stringify(['-64,0,64', true, true]));
+    t.eq('火牆：燒到人那格竄高再落回、最外側不動', JSON.stringify(r.lick), '[true,1,true]');
+    t.eq('火牆：剩最後 1 回合才變矮、燈變暗', JSON.stringify(r.fireLow), '[1,true]');
+    t.eq('火牆：結束每格留焦痕＋餘燼、牆壁格沒有', JSON.stringify(r.fireMarks), '[4,true]');
+    t.eq('火牆：到期銷毀、火跟燈都清掉', JSON.stringify(r.fireGone), '[true,0,0]');
+    t.check('焦痕 5 回合後消失', r.marksGone);
+    t.eq('火牆：長到一半移除也清乾淨', JSON.stringify(r.fireEarly), '[0,0]');
+    t.eq('火牆：直的一排一段、太長切開', r.runs, '1,1,1,1,1|16,4');
     t.eq('暴風雪：5×5＝25 格，四角都有', JSON.stringify(r.square), '[25,true,true]');
     t.check('漩渦：從細柱開始、撐開到整片', r.thin && r.opened);
     t.check('地上沒有結霜、沒有圓環', r.bare);
@@ -228,5 +255,4 @@ run('zonefx', async t => {
     t.eq('室內：圖示變灰', n.gray, 0.5);
     t.eq('室內：點了跳訊息、不進瞄準', JSON.stringify([n.said, n.sta]), JSON.stringify([['室內不能使用'], false]));
     t.eq('室內：直接施放也擋', n.cast, false);
-    t.eq('火牆照舊', JSON.stringify(r.fire), JSON.stringify([1, true, false, null, 1]));
 });

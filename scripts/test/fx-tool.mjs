@@ -154,17 +154,26 @@ run('fx-tool', async t => {
         D.undo();
         PV.stop();
         // 區域特效：firewall 被技能 zoneFx 引用；表單換成區域欄位，預覽排 zoneW×zoneH 格
-        S.sel = 'firewall'; PV.P.auto = false; fx.render();
-        out.zoneRef = (S.refs.firewall ?? []).map(r => `${r.tab}:${r.id}:${r.type}`).join(',');
-        out.zoneForm = [!!q('[data-k="cell.jitter"]'), !!q('[data-k="cell.flash"]'), !!q('[data-k="spawn.stagger"]'), !!q('[data-k="spawn.from"]'),
+        S.sel = 'icewall'; PV.P.auto = false; fx.render();
+        const iceForm = [!!q('[data-k="cell.jitter"]'), !!q('[data-k="cell.flash"]'), !!q('[data-k="spawn.stagger"]'), !!q('[data-k="spawn.from"]'),
                         qa('#view .box .bar [title="body"]').length];
-        await until(() => st.zone && usesImage('fx-firewall') && st.zfx);
+        S.sel = 'firewall'; fx.render();
+        out.zoneRef = (S.refs.firewall ?? []).map(r => `${r.tab}:${r.id}:${r.type}`).join(',');
+        out.zoneForm = iceForm;
+        out.fireWarns = fx.validate('firewall');
+        out.fireForm = [['fire.h', 'fire.front', 'fire.speed', 'fire.px', 'fire.colors', 'fire.particle', 'light.n', 'mark.img', 'mark.glow', 'mark.dur'].filter(k => !q(`[data-k="zone.${k}"]`)), !!q('[data-k="cell.size"]'), !!q('[data-k="spawn.stagger"]')];
+        fire(q('[data-k="zone.fire.colors"]'), '#ff0000, #00ff00');
+        out.fireBad = [S.data.firewall.zone.fire.colors.length, fx.validate('firewall').some(w => w.includes('zone.fire.colors'))];
+        D.undo();
+        await until(() => st.zone && usesImage('fx-firewall') && st.zfx?.fire);
+        const fwall = st.zfx?.fire;
+        out.firePv = [fwall?.sheets.length, fwall?.sheets.every(k => k.pipeline.name === 'Fire'), await until(() => fwall.cells.every(k => k.g === 1))];
         out.zoneCells = [st.zfx?.cells.length, PV.st.sel.disabled];
         await until(() => st.zfx?.parts.length);
         const zp = st.zfx?.parts[0], zq = zp?.emitter?.quantity;
         out.zonePart = [typeof zq === 'number' ? zq : zq?.propertyValue, (() => {const xs = Array.from({length: 400}, () => zp.emitter.emitZones[0].source.getRandomPoint({}).x); return xs.every(x => Math.abs(x) <= 80) && Math.max(...xs) - Math.min(...xs) > 128;})()];
-        out.zoneFire = 'zone' in S.data.firewall;
         PV.off();
+        out.fireOff = [await until(() => fwall.sheets.length === 0), st.pdefs.smoke?.mode];
         out.zoneOff = st.zfx;
         // 毒霧：zone 表單、檢查；預覽一排一個 emitter、快結束變淡、停止全清
         S.sel = 'poisonmist'; fx.render();
@@ -270,7 +279,11 @@ run('fx-tool', async t => {
     t.eq('區域預覽排 5×1 格、角色下拉停用', JSON.stringify(r.zoneCells), JSON.stringify([5, true]));
     t.eq('區域粒子：spawn 完整片一個 emitter，quantity×5、鋪滿 5 格寬', JSON.stringify(r.zonePart), JSON.stringify([5, true]));
     t.eq('區域解除', r.zoneOff, null);
-    t.eq('火牆沒有 zone', r.zoneFire, false);
+    t.eq('火牆沒有警告', JSON.stringify(r.fireWarns), '[]');
+    t.eq('火牆表單：欄位齊全（列缺的）、沒有格子框、有逐格間隔', JSON.stringify(r.fireForm), '[[],false,true]');
+    t.eq('火的顏色不是 5 個會警告', JSON.stringify(r.fireBad), '[2,true]');
+    t.eq('火牆預覽：前後兩片、shader、長滿', JSON.stringify(r.firePv), '[2,true,true]');
+    t.eq('火牆預覽：解除縮掉、有煙', JSON.stringify(r.fireOff), '[true,"burst"]');
     t.eq('毒霧沒有警告', JSON.stringify(r.mistWarns), '[]');
     t.eq('毒霧 zone 表單欄位齊全（列缺的）', JSON.stringify(r.mistForm), '[]');
     t.eq('zone.fade 超出範圍會警告', JSON.stringify(r.fadeWarn), JSON.stringify([2, true]));

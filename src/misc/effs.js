@@ -56,22 +56,22 @@ export class Projectile extends Pic
 }
 
 //--------------------------------------------------
-// 類別 : 地面痕跡(隕石坑)
-// 功能 : 技能 mark 欄位的外觀，純視覺：不佔格、不存檔，換地圖就沒了
+// 類別 : 地面痕跡(隕石坑、火牆的焦痕)
+// 功能 : 技能的 mark、fx.json 的 zone.mark 的外觀，純視覺：不佔格、不存檔，換地圖就沒了
 //  size＝寬度 px，留 dur 回合：第 1 回合疊 glow(餘燼)、最後 1 回合變淡
 //--------------------------------------------------
 const MARK_DEPTH = 0.3;     // 地面圖層(0)上面，角色、物件下面
 
 export class GroundMark extends Phaser.GameObjects.Container
 {
-    constructor(scene, x, y, {img, glow, dur=5}, size)
+    constructor(scene, x, y, {img, glow, dur=5, age=-1, fadeIn=0, turn=false}, size)
     {
         super(scene, x, y);
         this.dur = dur;
-        this.age = -1;          // 施放那一回合的結算不算，從下一回合開始數
-        const flip = Math.random()<0.5;
+        this.age = age;         // -1＝施放那一回合的結算不算，從下一回合開始數
+        const flip = Math.random()<0.5, flipY = turn && Math.random()<0.5;     // turn＝上下也隨機翻(連著鋪的焦痕才不會看出重複)
         const pic = (key)=>{
-            const sp = scene.add.image(0, 0, ...key.split(':')).setFlipX(flip);
+            const sp = scene.add.image(0, 0, ...key.split(':')).setFlip(flip, flipY);
             this.add(sp.setScale(size/sp.width));
             return sp;
         };
@@ -79,6 +79,7 @@ export class GroundMark extends Phaser.GameObjects.Container
         this.glow = glow ? pic(glow) : null;
         this.setDepth(MARK_DEPTH);
         scene.add.existing(this);
+        if(fadeIn) {scene.tweens.add({targets:this, alpha:{from:0, to:1}, duration:fadeIn});}
 
         const tick = (dt)=>this._tick(dt);
         TimeSystem.register(tick);

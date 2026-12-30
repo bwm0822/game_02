@@ -74,57 +74,52 @@
   },
   "firewall": {
     "img": "fx-firewall",
-    "particle": "ember",
-    "cell": {
-      "size": 30,
-      "jitter": 3,
-      "scale": [
-        0.85,
-        1.15
-      ],
-      "alpha": 0.9,
-      "flipX": "random"
-    },
+    "particle": "fire-ember",
+    "tickParticle": "fire-lick",
     "spawn": {
-      "scale": {
-        "from": 0,
-        "to": 1
-      },
-      "duration": 250,
-      "ease": "Back.Out",
       "stagger": 70,
       "from": "center"
     },
-    "idle": {
-      "scaleX": {
-        "from": 0.75,
-        "to": 1.25
+    "zone": {
+      "rows": true,
+      "fade": 0.5,
+      "particle": "fire-blast",
+      "fire": {
+        "h": 56,
+        "front": 22,
+        "speed": 1,
+        "px": 2,
+        "colors": [
+          "#a81c0c",
+          "#e8420e",
+          "#ff8a1c",
+          "#ffc93a",
+          "#fff3b0"
+        ],
+        "particle": "fire-smoke"
       },
-      "scaleY": {
-        "from": 0.75,
-        "to": 1.25
+      "light": {
+        "r": 120,
+        "color": "#ff8a3c",
+        "i": 0.6,
+        "n": 3,
+        "flicker": {
+          "i": 0.3,
+          "r": 0.12,
+          "xy": 3,
+          "hz": 8
+        }
       },
-      "y": "-=2",
-      "duration": 450,
-      "yoyo": true,
-      "repeat": -1,
-      "ease": "Sine.InOut",
-      "randDelay": 450
-    },
-    "tick": {
-      "scale": {
-        "from": 1,
-        "to": 1.4
+      "sfx": {
+        "in": "flame-in",
+        "loop": "flame",
+        "vol": 0.28
       },
-      "duration": 150,
-      "yoyo": true,
-      "ease": "Quad.Out"
-    },
-    "end": {
-      "alpha": 0,
-      "scale": 0.3,
-      "duration": 350,
-      "ease": "Quad.In"
+      "mark": {
+        "img": "fx-scorch",
+        "glow": "fx-scorch-glow",
+        "dur": 5
+      }
     }
   },
   "windup": {

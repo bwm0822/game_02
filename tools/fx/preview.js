@@ -134,7 +134,7 @@ function zoneOn()
     const delays = zoneDelays(cells, stagger, from, c => Phaser.Math.Distance.Between(src.x, src.y, c.x, c.y));
     st.zfx = new ZoneFx(st.scene, st.fx, {
         cells, rect: {x: W / 2 + (2 * xs + cw - 1) / 2 * tw, y: H / 2 + (2 * ys + ch - 1) / 2 * th, w: cw * tw, h: ch * th},
-        defs: {particle: st.pdefs.particle, burst: st.pdefs.burst},
+        defs: {particle: st.pdefs.particle, burst: st.pdefs.burst, smoke: st.pdefs.smoke},
     });
     st.zfxs.add(st.zfx);
     st.zfx.spawn(delays);
@@ -300,18 +300,18 @@ export function previewEl(id, fx, ext, zone = null)
     }
     requestAnimationFrame(fit);
     st.el.querySelector('.zinfo').textContent = zone ? `區域 ${zone.w}×${zone.h}（照 ${zone.by} 的 zoneW×zoneH）` : '';
-    const key = JSON.stringify([id, fx, zone, fx && [ext.particles?.[fx.particle], ext.particles?.[fx.tickParticle], ext.particles?.[fx.zone?.particle], ext.particles?.[fx.ice?.particle]]]);
+    const key = JSON.stringify([id, fx, zone, fx && [ext.particles?.[fx.particle], ext.particles?.[fx.tickParticle], ext.particles?.[fx.zone?.particle], ext.particles?.[fx.ice?.particle], ext.particles?.[fx.zone?.fire?.particle]]]);
     if (key !== st.key)
     {
         st.key = key;
         st.ready.then(async () => {
             if (st.roleKey !== P.role) await buildRole();
             const img = fx?.img && await imgKey(fx.img);
-            const [particle, tickParticle, zoneBurst, iceBurst] = fx ? await Promise.all([fx.particle, fx.tickParticle, fx.zone?.particle, fx.ice?.particle].map(particleDef)) : [];
+            const [particle, tickParticle, zoneBurst, iceBurst, smoke] = fx ? await Promise.all([fx.particle, fx.tickParticle, fx.zone?.particle, fx.ice?.particle, fx.zone?.fire?.particle].map(particleDef)) : [];
             const vortex = fx?.zone?.vortex, vimg = vortex && await sheetKey(vortex.img), fogImg = vortex?.fogImg && await imgKey(vortex.fogImg);
             const ice = fx?.ice, iceTex = ice && await Promise.all([sheetKey(ice.img), sheetKey(ice.bits), IC.resolve(ice.ring).url ? imgKey(ice.ring) : undefined]);
             if (key !== st.key) return;
-            st.pdefs = {particle, tickParticle, burst: zoneBurst, ice: iceBurst};
+            st.pdefs = {particle, tickParticle, burst: zoneBurst, ice: iceBurst, smoke};
             st.fx = fx && {...structuredClone(fx), img};
             if (vortex) {if (vimg) Object.assign(st.fx.zone.vortex, {img: vimg, fogImg}); else delete st.fx.zone.vortex;}
             if (ice) {if (iceTex.every(Boolean)) Object.assign(st.fx.ice, {img: iceTex[0], bits: iceTex[1], ring: iceTex[2]}); else delete st.fx.ice;}

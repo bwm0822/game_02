@@ -171,6 +171,8 @@
     "fx-poison": "textures/fx/fx-poison.png",
     "fx-poisondart": "textures/fx/fx-poisondart.png",
     "fx-poisonmist": "textures/fx/fx-poisonmist.png",
+    "fx-scorch-glow": "textures/fx/fx-scorch-glow.png",
+    "fx-scorch": "textures/fx/fx-scorch.png",
     "fx-stun": "textures/fx/fx-stun.png",
     "fx-venomburst": "textures/fx/fx-venomburst.png",
     "fx-windup": "textures/fx/fx-windup.png",

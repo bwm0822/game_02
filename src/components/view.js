@@ -9,6 +9,7 @@ import ZoneFx from '../core/zonefx.js'
 import AudioManager from '../manager/audio.js'
 import {zoneCells} from '../data/zonecells.js'
 import {playParticle} from '../core/particle.js'
+import {GroundMark} from '../misc/effs.js'
 import {setSpot, setFlicker} from '../core/spotlight.js'
 import {thumbOf} from '../core/prefab.js'
 import {bodyOf} from '../data/navgrid.js'
@@ -1180,7 +1181,7 @@ export class ZoneView extends View
         this._fx = new ZoneFx(this.scene, fx, {
             cells:this._cells,
             rect:{x:cen.x+(xs+xe)/2*w, y:cen.y+(ys+ye)/2*h, w:cw*w, h:ch*h},
-            defs:{particle:DB.particle(fx?.particle), burst:DB.particle(fx?.zone?.particle), tick:DB.particle(fx?.tickParticle)},
+            defs:{particle:DB.particle(fx?.particle), burst:DB.particle(fx?.zone?.particle), tick:DB.particle(fx?.tickParticle), smoke:DB.particle(fx?.zone?.fire?.particle)},
         });
         return this;
     }
@@ -1269,7 +1270,19 @@ export class ZoneView extends View
             this.isBlock = false;
         }
         this._sfxLoop?.stop(600);
+        this._leaveMarks();
         return this._fx.end();
+    }
+
+    // zone.mark：結束後空地上留痕跡(焦痕)。在 TimeSystem 的結算裡建的，這回合輪不到它，所以 age 從 0 數
+    _leaveMarks()
+    {
+        const mark = this.zoneAnim?.zone?.mark, {map} = this.scene;
+        if(!mark?.img) {return;}
+        for(const c of this._cells)
+        {
+            if(map.isBareGround(...map.worldToTile(c.x, c.y))) {new GroundMark(this.scene, c.x, c.y, {...mark, age:0, fadeIn:400, turn:true}, GM.TILE_W*1.5*(mark.scale ?? 1));}
+        }
     }
 
     bind(root, config)

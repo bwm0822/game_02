@@ -285,12 +285,12 @@ export class COM_Action extends Com
 
     _travel(ability) {return ability.travel;}
 
-    // stage1 施法：施法者身上噴 cast.particle(不等)＋有指定的 cast.img 才跳一下
+    // stage1 施法：施法者身上噴 cast.particle(不等，cast.wait＝先聚氣幾 ms)＋有指定的 cast.img 才跳一下
     _castFx(ability)
     {
         const c = ability.cast;
         playParticle(this.scene, DB.particle(c.particle), {target:this.root});
-        if(!c.img) {return;}
+        if(!c.img) {return c.wait ? Utility.delay(c.wait) : undefined;}
         return this.root.fx?.({icon:c.img});
     }
 
