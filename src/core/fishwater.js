@@ -2,6 +2,8 @@ import DB from '../data/db.js'
 import {GM} from './setting.js'
 import {playParticle} from './particle.js'
 import {luckRate} from './level.js'
+import {FishBar, barSpec, FLASH} from './fishbar.js'
+import Utility from './utility.js'
 import AudioManager from '../manager/audio.js'
 
 //--------------------------------------------------
@@ -28,6 +30,7 @@ const FLEE = {min:50, max:60, spread:35, ms:600, turn:150};  // 跑掉：竄多�
 const ANIM = {cast:'fish-cast', reel:'fish-reel', pull:'fish-pull'};
 const TILT = {idle:1.5, nibble:6, bite:12, shake:2.5};  // 等魚時手腕多轉幾度：平常晃、試探點一下、咬鉤往下沉＋抖
 const HANG = 24;        // 釣到的魚掛在竿頭下面幾 px
+const BAR_Y = -58;      // 拉竿的 bar 在頭上，離錨點幾 px
 const SHOW = 500;       // 魚在身前盪、展示多久 ms
 
 export class FishWater
@@ -190,6 +193,7 @@ export class FishWater
     _tick(f)
     {
         if(!f.line?.active) {this.scene.events.off('update', f.tick); return;}
+        f.bar?.tick();
         const now = this.scene.time.now;
         if(f.wait) {f.taker.anim_tilt?.(this._tilt(f, now));}
         if(f.hang)
@@ -204,7 +208,7 @@ export class FishWater
 
     _tilt(f, now)
     {
-        if(f.biting) {return TILT.bite*Math.min(1, (now - f.bite)/120) + TILT.shake*Math.sin(now/22);}
+        if(f.biting || f.bar) {return TILT.bite*Math.min(1, (now - f.bite)/120) + TILT.shake*Math.sin(now/22);}
         const u = (now - (f.nib ?? -Infinity))/200;
         return TILT.idle*Math.sin(now/650) + (u < 1 ? TILT.nibble*Math.sin(Math.PI*u) : 0);
     }
@@ -268,7 +272,7 @@ export class FishWater
         tweens.add({targets:g, x:g.x + (f.x - g.x)*0.3, y:g.y + (f.y - g.y)*0.3, duration:90, yoyo:true});
     }
 
-    // 咬鉤：回合停住、浮標沉下去，真實時間 window ms 內點畫面＝拉竿(釣到)，沒點＝魚跑掉；回傳釣到沒有
+    // 咬鉤：回合停住、浮標沉下去，真實時間 window ms 內點畫面＝出現 bar(_fight)，沒點＝魚跑掉；回傳釣到沒有
     async _bite(f)
     {
         const s = f.fish.s;
@@ -280,24 +284,42 @@ export class FishWater
         this._send('msg', '_fish_bite'.lab());
         f.bite = this.scene.time.now;
         const tug = AudioManager.startSfx(GM.SFX.FISH_TUG, this.scene);
-        const hooked = await new Promise((res)=>{
+        let hooked = await new Promise((res)=>{
             f.biting = res;
             f.timer = setTimeout(()=>res(false), win);
         });
         clearTimeout(f.timer);
-        tug?.stop();
         f.biting = null;
         f.taker.pop?.();
+        if(hooked && !f.out && !f.over) {hooked = await this._fight(f);}
+        tug?.stop();
         if(f.out || f.over) {return false;}
         if(hooked) {this._catch(f);}
         else {this._send('msg', '_fish_escape'.lab()); this._flee(s, f);}
         f.fish = null;
+        if(f.bar) {await Utility.delay(FLASH); this._dropBar(f);}
         return hooked;
+    }
+
+    // 頭上的 bar：浮標在有效區裡時點＝釣到，點歪／有效區縮完＝跑掉(中斷＝null)
+    _fight(f)
+    {
+        const {taker:t} = f;
+        const spec = barSpec(DB.item(f.fish.s.id)?.fish?.bar, DB.item(f.rod)?.rod, t.total?.luk);
+        f.bar = new FishBar(this.scene, spec, ()=>({x:t.pos.x + (t.view?.pivot?.x ?? 0), y:t.pos.y + (t.view?.y ?? 0) + BAR_Y}));
+        return f.bar.result;
+    }
+
+    _dropBar(f)
+    {
+        f.bar?.destroy();
+        f.bar = null;
     }
 
     _click()
     {
         const f = this._angler;
+        if(f?.bar) {f.bar.click(); return true;}
         if(!f?.biting) {return false;}
         f.biting(true);
         return true;
@@ -367,8 +389,9 @@ export class FishWater
         f.out = true;
         f.wait = false;
         if(f.biting) {clearTimeout(f.timer); f.biting(false); f.taker.pop?.();}
+        this._dropBar(f);
         if(f.fish?.s.g.active) {this.scene.tweens.killTweensOf(f.fish.s.g); this._wander(f.fish.s);}
-        if(why==='cancel') {this._send('msg', '_fish_stop'.lab());}
+        if(why==='cancel' && !f.got) {this._send('msg', '_fish_stop'.lab());}
         if(why==='cancel' || why==='done') {this._outro(f);}
         else if(why==='hurt' || why==='threat') {this._stopped(f);}
         else {this._end(f);}
@@ -427,6 +450,7 @@ export class FishWater
     _clear(f)
     {
         if(f.tick) {this.scene.events.off('update', f.tick);}
+        this._dropBar(f);
         f.fly?.remove();
         f.timer2?.remove();
         if(f.bob) {this.scene.tweens.killTweensOf(f.bob);}

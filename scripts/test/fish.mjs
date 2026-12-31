@@ -1,5 +1,6 @@
 // 釣魚（docs/fishing.md）：m_00_01 用圖塊畫的池塘（water.json lake、Tiled 蓋成 3 條）、水面範圍、魚影、拋竿到釣到；湖泊規則在 water.mjs；node scripts/test/fish.mjs
 import {run} from './harness.mjs'
+import {FishMeter, barSpec} from '../../src/core/fishbar.js'
 
 // 池塘 4×3 格（52～55, 6～8）；P＝水面上緣中間、p＝下排靠岸的一格、w＝這池的 FishWater
 const POND = `const P = {x: 54*32, y: 6*32};
@@ -112,6 +113,9 @@ run('釣魚', async t => {
         await new Promise(r => setTimeout(r, 400)); return [pl.sta, map.worldToTile(pl.x, pl.y).join()].join('|');`), 'idle|53,9');
 
     // ---- 第 4 步：咬鉤＋拉竿（亂數固定成 0＝一定注意、一定咬）----
+    // 點 ❗ 叫出 bar，把浮標擺到 pos(0～1)、過了開頭不算的那段；之後同一段程式裡點＝照這個位置算
+    const BAR = `const bar = async pos => {pl.busyClick({x: 0, y: 0}); for(let i = 0; i < 100 && !w._angler?.bar; i++) {await new Promise(r => setTimeout(r, 10));}
+        const b = w._angler.bar; b.meter.t = 300; b.meter.pos = pos; return b;};`;
     const castForce = async () => {
         await ev(`pl.removeWeight?.(); pl.pos = {x: P.x - 16, y: P.y + 112}; pl.addWeight?.(); await p.aEmit('fish', pl); pl.aimPick({x: P.x, y: P.y + 48});`);
         await t.waitFor(d => d.GM.player.sta === 'busy', {what: '拋竿'});
@@ -130,10 +134,16 @@ run('釣魚', async t => {
     })());
     const n0 = await have(fishId);
     t.check('咬鉤：竿子往下沉', await ev(`await new Promise(r => setTimeout(r, 200)); return pl.view.wrist.angle;`) > -27);
+    const grace = await ev(`pl.busyClick({x: 0, y: 0}); for(let i = 0; i < 100 && !w._angler.bar; i++) {await new Promise(r => setTimeout(r, 10));}
+        const b = w._angler.bar, g = b._g; b.meter.t = 0; b.meter.pos = 0; pl.busyClick({x: 0, y: 0}); const early = !!b.done;
+        const a = b.meter.t, w0 = b.meter.width; await new Promise(r => setTimeout(r, 300));
+        return {early, moved: b.meter.pos > 0, shrink: b.meter.width < w0, dx: Math.abs(g.x - pl.x), dy: pl.y - g.y, sta: pl.sta};`);
+    t.check('點 ❗：頭上出現 bar，浮標在跑、有效區在縮、剛出現時點了不算', !grace.early && grace.moved && grace.shrink && grace.dx < 40 && grace.dy > 40 && grace.dy < 80 && grace.sta === 'busy', JSON.stringify(grace));
+    if (process.env.SHOT) {await t.page.screenshot({path: process.env.SHOT});}
     const pull = await ev(`${gsOf}${REC}
         const cnt = () => pl.queryItem(i => i.id === '${fishId}').reduce((s, i) => s + (i.count ?? 1), 0), msg = [], on = (...a) => msg.push(a[0]), n = cnt();
         gs.events.on('msg', on);
-        pl.busyClick({x: 0, y: 0});
+        const b = w._angler.bar; b.meter.t = 300; b.meter.pos = 0.5; pl.busyClick({x: 0, y: 0});
         await new Promise(r => setTimeout(r, 0));
         const now = [cnt() - n, msg.length].join();
         await until(() => pl.sta === 'idle');
@@ -150,10 +160,28 @@ run('釣魚', async t => {
     // 包包滿了：魚掉在腳邊；收竿中受傷：魚還是拿到
     await ev(`p.pool.add('raw_fish', null, w.fish[0].lake);`);
     await castForce();
-    const full = await ev(`const drops = () => d.objs().filter(o => o.content?.id).length, n = drops(), old = pl.receive; pl.receive = it => it.count;
-        pl.busyClick({x: 0, y: 0}); await new Promise(r => setTimeout(r, 100)); const mid = [pl.sta, drops() - n].join();
+    const full = await ev(`${BAR} const drops = () => d.objs().filter(o => o.content?.id).length, n = drops(), old = pl.receive; pl.receive = it => it.count;
+        await bar(0.5); pl.busyClick({x: 0, y: 0}); for(let i = 0; i < 40 && pl.sta !== 'action'; i++) {await new Promise(r => setTimeout(r, 50));} const mid = [pl.sta, drops() - n].join();
         pl.emit(d.GM.EVT.DAMAGE, {}); pl.receive = old; return [mid, pl.sta, drops() - n, !!w._angler].join();`);
     t.eq('包包滿＋收竿中受傷：馬上中斷、魚掉在腳邊', full, 'action,0,idle,1,false');
+
+    // 點歪、縮完＝跑掉；bar 出現時受傷＝中斷；規則的數字
+    const lose = async (how) => {
+        await ev(`while(w.fish.length < 2) {p.pool.add('raw_fish', null, w.fish[0].lake);}`);
+        await castForce();
+        return ev(`${BAR} const cnt = () => pl.queryItem(i => d.DB.item(i.id).fish).reduce((s, i) => s + (i.count ?? 1), 0), n = cnt(), m = w.fish.length, b = await bar(0.02);
+            ${how} for(let i = 0; i < 100 && pl.sta !== 'idle'; i++) {await new Promise(r => setTimeout(r, 50));}
+            return [String(b.ok), cnt() - n, w.fish.length - m, pl.sta, !!w._angler, !!b._g.scene].join();`);
+    };
+    t.eq('點歪：魚跑掉', await lose(`pl.busyClick({x: 0, y: 0});`), 'false,0,0,idle,false,false');
+    t.eq('有效區縮到 0：魚跑掉', await lose(`b.meter.t = b.meter.spec.time - 1;`), 'false,0,0,idle,false,false');
+    t.eq('bar 出現時受傷：中斷、沒有殘留', await lose(`pl.emit(d.GM.EVT.DAMAGE, {});`), 'null,0,0,idle,false,false');
+    t.eq('bar 出現時右鍵：收竿', await lose(`pl.stopBusy('cancel');`), 'null,0,0,idle,false,false');
+    const m = new FishMeter({zone: 0.4, time: 2000, sweep: 500, wild: 0.6}, 1), seen = [];
+    for (let i = 0; i < 120; i++) {m.step(16); seen.push(m.pos);}
+    t.check('浮標跑得到兩端、不會跑出去', Math.min(...seen) >= 0 && Math.max(...seen) <= 1 && Math.max(...seen) > 0.95 && Math.min(...seen.slice(40)) < 0.05);
+    t.eq('魚竿倍率、幸運加大有效區，不超過 80%', [barSpec({zone: 0.4}, null, 5), barSpec({zone: 0.4}, {zone: 1.5}, 5), barSpec({zone: 0.4}, null, 15), barSpec({zone: 0.7}, {zone: 2}, 5)].map(s => +s.zone.toFixed(2)).join(), '0.4,0.6,0.52,0.8');
+    await ev(`while(w.fish.length > 2) {w.remove(w.fish[0]);}`);
 
     await castForce();
     const n1 = await t.eval(d => d.GM.player.queryItem(() => true).length);

@@ -125,7 +125,8 @@ run('水池', async t => {
     const bag = await ev(`return pl.queryItem(i => d.DB.item(i.id).fish).reduce((s, i) => s + i.count, 0);`);
     await ev(`const w = cell(0, 0).pool.water; w._roll = () => 0; w.fish[0].g.setPosition(w._angler.x + 15, w._angler.y);`);
     await t.waitFor(d => !!d.objs().find(g => g.usage === 'pool' && !g.bb.wild).pool.water._angler?.biting, {what:'咬鉤'});
-    await ev(`pl.busyClick({x:0, y:0});`);
+    await ev(`const w = cell(0, 0).pool.water; pl.busyClick({x:0, y:0}); for(let i = 0; i < 100 && !w._angler.bar; i++) {await wait(10);}
+        Object.assign(w._angler.bar.meter, {t:300, pos:0.5}); pl.busyClick({x:0, y:0});`);
     await t.waitFor(d => d.GM.player.sta === 'idle', {what:'釣完'});
     t.eq('釣一條少一條', [await ev(`return sum();`), await ev(`return pl.queryItem(i => d.DB.item(i.id).fish).reduce((s, i) => s + i.count, 0);`) - bag].join(), '4/5,1');
     t.eq('可以裝水', await ev(`return cell(0, 0)._acts[d.GM.FILL] === d.GM.EN;`), true);

@@ -2018,6 +2018,12 @@
       "bite": 0.5,
       "window": 1600,
       "breed": 2,
+      "bar": {
+        "zone": 0.45,
+        "time": 5000,
+        "sweep": 1100,
+        "wild": 0
+      },
       "mouth": [
         0.9,
         0.78
@@ -2048,6 +2054,12 @@
       "bite": 0.35,
       "window": 1200,
       "breed": 3,
+      "bar": {
+        "zone": 0.35,
+        "time": 4000,
+        "sweep": 850,
+        "wild": 0.3
+      },
       "mouth": [
         0.9,
         0.78
@@ -2078,6 +2090,12 @@
       "bite": 0.25,
       "window": 900,
       "breed": 5,
+      "bar": {
+        "zone": 0.28,
+        "time": 3500,
+        "sweep": 650,
+        "wild": 0.6
+      },
       "mouth": [
         0.9,
         0.78
