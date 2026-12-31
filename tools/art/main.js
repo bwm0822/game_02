@@ -84,6 +84,18 @@ export const nameTable = (sheet) => {
     return Array.from({length: Math.ceil(list.length / cols)}, (_, r) => list.slice(r * cols, (r + 1) * cols).join(', ')).join('\n');
 };
 
+// 分組的生圖提示詞：代換 {name}／{file}／{cols}／{rows}／{style}（整份共用的畫風）／{list}（組裡的圖檔照順序編號）
+export const fileOf = (sheet) => `town-${sheet}-sheet`;
+export function compose(sheet)
+{
+    const s = S.data.sheets[sheet];
+    const list = imagesOf(sheet).map((k, n) => {const i = S.data.images[k]; return `${n + 1}. **${i.lab}**（${k}，寬 ${i.w} × 高 ${i.h} 格）：${i.des ?? ''}`;}).join('\n');
+    const v = {name: s.lab, file: fileOf(sheet), cols: s.cols, rows: s.rows, style: S.data.style, list};
+    return (s.prompt ?? '').replace(/\{(\w+)\}/g, (m, k) => v[k] ?? m);
+}
+// 網頁版 ChatGPT 生圖那一輪拿不到圖檔，下一輪再貼這句
+const saveCmd = (file) => `把剛剛那張圖用 Python 原樣存成 ${file}.png（不要重畫、不要縮放、不要改背景），給我下載連結。`;
+
 // ---------- 歷史 ----------
 const view = () => ({kind: S.kind, sel: S.sel});
 export function commit(fn)
@@ -296,8 +308,8 @@ function drawTable()
     const done = all.filter(id => state(S.kind, id)[0] === 'ok').length;
     const bar = h('div', {class: 'bar2'},
         h('b', null, `${KINDS[S.kind]} ${all.length} 筆，完成 ${done}`),
-        h('span', {class: 'dim'}, '畫風'),
-        h('input', {class: 'style', dataset: {k: 'style'}, value: D.style, title: '整份清單共用的畫風', onchange: (e) => commit(() => {S.data.style = e.target.value;})}));
+        S.kind === 'sheets' && h('details', {class: 'style'}, h('summary', null, '共用畫風（提示詞的 {style}）'),
+            h('textarea', {dataset: {k: 'style'}, rows: 10, value: D.style, onchange: (e) => commit(() => {S.data.style = e.target.value;})})));
     const wrap = (t) => h('td', {class: 'wrap'}, t ?? '');
     if (S.kind === 'prefabs')
         return [bar, table(['名稱', '做法', '用途', '佔格', '現在的圖', '需要的圖', '進度', '備註'], ids.map(id => {
@@ -317,7 +329,7 @@ function drawTable()
 }
 
 const text = (k, props) => h('input', {dataset: {k}, value: cur()[k] ?? '', onchange: (e) => set(k, e.target.value.trim()), ...props});
-const area = (k) => h('textarea', {dataset: {k}, rows: 4, value: cur()[k] ?? '', onchange: (e) => set(k, e.target.value)});
+const area = (k, rows = 4) => h('textarea', {dataset: {k}, rows,value: cur()[k] ?? '', onchange: (e) => set(k, e.target.value)});
 const num = (k, v, on, step = 1) => h('input', {class: 'num', type: 'number', min: 0, step, dataset: {k}, value: v ?? '', onchange: (e) => {
     const n = e.target.value === '' ? undefined : +e.target.value;
     if (n !== undefined && !(n > 0)) {render(); return showWarn('要填大於 0 的數字');}
@@ -385,7 +397,9 @@ function drawImage()
 function drawSheet()
 {
     const s = cur(), list = imagesOf(S.sel);
-    const copy = () => navigator.clipboard.writeText(nameTable(S.sel)).then(() => status('已複製名稱表，貼到紙娃娃「分離」'), e => showWarn(`複製失敗：${e.message}`));
+    const clip = (t, msg) => navigator.clipboard.writeText(t).then(() => status(msg), e => showWarn(`複製失敗：${e.message}`));
+    const copy = () => clip(nameTable(S.sel), '已複製名稱表，貼到紙娃娃「分離」');
+    const prompt = compose(S.sel);
     return [head(), h('div', {class: 'fields'},
         idRow(), row('名稱', text('lab')),
         row('排列（欄×列）', num('cols', s.cols, (n) => n && set('cols', Math.round(n))), ' × ', num('rows', s.rows, (n) => n && set('rows', Math.round(n)))),
@@ -395,7 +409,12 @@ function drawSheet()
                 h('div', {class: 'pair'}, oldPic(k, 60), '→', newPic(k, 60)), link('images', k),
                 h('div', {class: 'row2'},
                     h('button', {title: '往前移', disabled: !n, onclick: () => moveImage(k, -1)}, '←'), h('span', {class: 'dim'}, n + 1),
-                    h('button', {title: '往後移', disabled: n === list.length - 1, onclick: () => moveImage(k, 1)}, '→')))))))];
+                    h('button', {title: '往後移', disabled: n === list.length - 1, onclick: () => moveImage(k, 1)}, '→')))))),
+        row('提示詞範本', area('prompt', 12), h('div', {class: 'hint'}, '可用 {name} {file} {cols} {rows} {style} {list}，{list}＝上面圖檔的名稱、大小、畫什麼')),
+        row('組合結果', h('div', {class: 'row2'},
+            h('button', {dataset: {k: 'copyPrompt'}, disabled: !prompt, onclick: () => clip(prompt, '已複製提示詞')}, '複製提示詞'),
+            h('button', {disabled: !prompt, title: '圖生出來之後的下一輪再貼', onclick: () => clip(saveCmd(fileOf(S.sel)), '已複製存檔指令')}, '複製存檔指令')),
+            h('pre', {class: 'out'}, prompt || '（還沒寫提示詞）')))];
 }
 
 function render()
@@ -446,4 +465,4 @@ SH.onProject(dir => setRoot(dir).catch(e => showWarn(e.message)));
 render();
 
 // 給無頭測試用
-window.__art = {S, setRoot, save, commit, undo, redo, add, set, rename, remove, moveImage, state, warns, nameTable, go, render};
+window.__art = {S, setRoot, save, commit, undo, redo, add, set, rename, remove, moveImage, state, warns, nameTable, compose, go, render};

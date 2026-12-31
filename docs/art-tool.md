@@ -1,6 +1,6 @@
 # 美術清單（tools/art/）
 
-殼的「美術清單」分頁，排在提示詞後面。列出重畫／新做需要哪些 prefab、哪些圖檔、圖檔分幾張生，並對照遊戲現況顯示進度。**只是規劃清單，不改 `prefab.json`、不搬圖檔、不產生提示詞。**
+殼的「美術清單」分頁，排在提示詞後面。列出重畫／新做需要哪些 prefab、哪些圖檔、圖檔分幾張生，並對照遊戲現況顯示進度。**只是規劃清單，不改 `prefab.json`、不搬圖檔。**
 
 第一份內容是 2026-12-31 的城鎮重構：52 個 prefab（31 個換圖、21 個新做）、72 張圖、12 個生圖分組。
 
@@ -10,14 +10,15 @@
 
 ```json
 {
-  "style": "整份共用的畫風",
-  "sheets":  {"<id>": {"lab", "cols", "rows", "des"}},
+  "style": "整份共用的畫風（提示詞的 {style}）",
+  "sheets":  {"<id>": {"lab", "cols", "rows", "des", "prompt?"}},
   "images":  {"<texture key>": {"lab", "sheet", "w", "h", "use", "old?", "des"}},
   "prefabs": {"<prefab id>": {"lab", "grp", "mode", "usage", "grid?": [寬, 高], "imgs": ["<texture key>"], "des?"}}
 }
 ```
 
 - `sheets`＝生圖分組，一組一次生成一張圖，再用紙娃娃「分離」拆開。
+- `prompt`＝這組的生圖提示詞範本，`compose()` 代換 `{name}`、`{file}`（`town-<分組 id>-sheet`）、`{cols}`、`{rows}`、`{style}`、`{list}`（組裡每張圖的名稱、key、大小、畫什麼，照順序編號）；分組表單下方看組合結果、複製提示詞／存檔指令。**不用提示詞分頁**（主人指定）。
 - `images` 的 key＝新圖要存的檔名（texture key），不能跟現有的圖撞名；`w`／`h` 單位是格（32 px）；`old`＝現在用的圖（`key`、`sheet:格子`），沒寫＝全新的；`use`＝`prefab`／`tile`（地圖圖塊）／`role`。**同一組裡的順序＝`images` 裡的先後**。
 - `prefabs` 的 `mode`＝`redo`（換圖）／`new`（新做）；`grid` 沒寫＝不佔格。
 

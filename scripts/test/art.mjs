@@ -29,6 +29,13 @@ run('art', async t => {
         out.forms = 0;
         for (const k of ['prefabs', 'images', 'sheets']) for (const id of Object.keys(S.data[k])) {A.go(k, id); if ($('view').querySelector('[data-k=id]')?.value === id) out.forms++;}
         out.total = ['prefabs', 'images', 'sheets'].reduce((n, k) => n + Object.keys(S.data[k]).length, 0);
+        // 有寫提示詞的分組：代換乾淨、每張圖都列到，畫面上可以複製
+        const wrote = Object.keys(S.data.sheets).filter(id => S.data.sheets[id].prompt);
+        out.prompt = wrote.map(id => {
+            const p = A.compose(id), imgs = Object.keys(S.data.images).filter(k => S.data.images[k].sheet === id);
+            A.go('sheets', id);
+            return [!/\{\w+\}/.test(p), imgs.every(k => p.includes(`（${k}，`)), p.includes(S.data.style), $('view').querySelector('.out').textContent === p, !$('view').querySelector('[data-k=copyPrompt]').disabled].every(Boolean) ? id : `✘${id}`;
+        }).join();
         await A.save();
         out.round = await disk() === files.art;
 
@@ -82,6 +89,7 @@ run('art', async t => {
     t.check('art.json 沒有警告', !r.warns.length, r.warns.join('；'));
     t.check('三種總表列數正確', r.rows);
     t.eq('每一筆表單都開得起來', r.forms, r.total);
+    t.check('提示詞代換乾淨、圖檔都列到', r.prompt.includes('ground') && r.prompt.includes('house') && !r.prompt.includes('✘'), r.prompt);
     t.check('沒改就存檔，檔案一字不差', r.round);
     t.eq('進度照現況算', r.state, 'ok,已換新圖|no,缺圖 1 張|ok,圖已到|no,還沒圖|no,1／2');
     t.eq('名稱表照順序', r.table, 'torch, zz-b');
