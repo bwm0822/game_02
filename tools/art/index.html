@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<title>美術清單</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="../common/style.css">
+<style>
+    #kinds { display: flex; gap: 4px; }
+    #kinds button { flex: 1; }
+    #left select, #left #search { width: 100%; }
+    .item .st { margin-left: auto; font-size: 14px; }
+    .st.ok { color: #7c7; }
+    .st.no { color: #888; }
+    .st.bad { color: #e9b44c; }
+    .bar2 { display: flex; flex-wrap: wrap; gap: 6px 16px; align-items: center; margin-bottom: 10px; }
+    .bar2 .style { flex: 1; min-width: 300px; }
+    .chips { display: flex; flex-wrap: wrap; gap: 8px; align-items: flex-start; }
+    .chip { display: flex; flex-direction: column; align-items: center; gap: 4px; width: 150px; padding: 6px; background: #2b2d31; border: 1px solid #3a3d44; border-radius: 4px; }
+    .chip a, .links a, .cells a { color: #8bd; cursor: pointer; }
+    .chip a { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 14px; }
+    .chip .pair, .pair { display: flex; gap: 6px; align-items: center; }
+    .chip .row2 { margin-top: 0; }
+    .chip .row2 button { padding: 0 6px; }
+    .none { display: inline-flex; align-items: center; justify-content: center; border: 1px dashed #555; border-radius: 3px; color: #777; font-size: 12px; }
+    .cells { display: grid; gap: 8px; justify-content: start; }
+    .cells .chip { width: 170px; }
+    table.grid td.wrap { white-space: normal; min-width: 240px; max-width: 460px; }
+    table.grid th { cursor: default; }
+</style>
+</head>
+<body>
+<header>
+    <button id="btnReload" title="從硬碟重新讀">重新讀取</button>
+    <button id="btnSave" title="Ctrl+S">存檔</button>
+    <span id="dirty" class="dirty" hidden>● 未存檔</span>
+    <span class="sep"></span>
+    <button id="btnUndo" title="Ctrl+Z">↶</button>
+    <button id="btnRedo" title="Ctrl+Y">↷</button>
+    <span id="status" class="dim"></span>
+</header>
+
+<main>
+    <aside id="left">
+        <div id="kinds"></div>
+        <input id="search" placeholder="搜尋 id／名稱／說明">
+        <select id="filter"></select>
+        <div id="list"></div>
+        <button id="btnNew">＋ 新增</button>
+    </aside>
+    <section id="view"></section>
+</main>
+
+<dialog id="dlgAsk">
+    <form method="dialog">
+        <div class="title"></div>
+        <div class="body"></div>
+        <div class="row2 buttons"></div>
+    </form>
+</dialog>
+
+<dialog id="dlgIcon">
+    <form method="dialog">
+        <div class="tabs"></div>
+        <div class="body"></div>
+        <div class="row2"><input size="30"><span class="info dim grow"></span><button value="ok">確定</button><button value="cancel">取消</button></div>
+    </form>
+</dialog>
+
+<script type="module" src="./main.js"></script>
+</body>
+</html>

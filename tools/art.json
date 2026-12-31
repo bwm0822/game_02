@@ -1,0 +1,1404 @@
+{
+  "style": "卡通粗框：平滑線條、粗黑褐色外框、柔和陰影，跟怪物和工作站一致；明亮配色（暫定，畫風還沒拍板）",
+  "sheets": {
+    "ground": {
+      "lab": "地表",
+      "cols": 3,
+      "rows": 2,
+      "des": "每格畫滿、不透明，四邊要能跟自己無縫相接。草地跟泥土的交界、轉角由程式合成，不用畫。"
+    },
+    "indoor": {
+      "lab": "室內地板和牆",
+      "cols": 3,
+      "rows": 2,
+      "des": "每格畫滿、不透明。牆分「牆頂」（俯視看到的厚度）跟「牆面」（正面）。"
+    },
+    "fence": {
+      "lab": "圍籬和橋",
+      "cols": 3,
+      "rows": 2,
+      "des": "圍籬背景透明，各段要能左右、上下接起來；其他方向的轉角由程式翻面。橋面畫滿一格。"
+    },
+    "house": {
+      "lab": "民宅",
+      "cols": 2,
+      "rows": 2,
+      "des": "四棟大小相近、門都在正面中央偏下，同一種建材，靠屋頂顏色和配件分辨。"
+    },
+    "shop": {
+      "lab": "店鋪",
+      "cols": 2,
+      "rows": 2,
+      "des": "一眼看得出是什麼店，招牌只畫圖案、不寫字。"
+    },
+    "facility": {
+      "lab": "新設施",
+      "cols": 2,
+      "rows": 2,
+      "des": "還沒有對應的玩法，先把外觀準備好。"
+    },
+    "tree": {
+      "lab": "樹",
+      "cols": 3,
+      "rows": 2,
+      "des": "根部貼齊底部。果樹的有果、無果是同一株，大小和位置要一樣。"
+    },
+    "plant": {
+      "lab": "小植物和石頭",
+      "cols": 3,
+      "rows": 2,
+      "des": "蘑菇叢長滿、採完是同一叢，大小和位置要一樣。"
+    },
+    "vein": {
+      "lab": "礦脈",
+      "cols": 4,
+      "rows": 2,
+      "des": "八顆用同一顆石頭的造型和大小，只靠礦的顏色和樣子分辨。"
+    },
+    "village": {
+      "lab": "村莊擺設",
+      "cols": 4,
+      "rows": 2,
+      "des": "路燈不要畫光暈，光由遊戲做。"
+    },
+    "furn1": {
+      "lab": "家具一",
+      "cols": 3,
+      "rows": 2,
+      "des": "床跟被子分開畫，被子要能剛好蓋在床上（睡覺的人夾在中間）。"
+    },
+    "furn2": {
+      "lab": "家具二",
+      "cols": 4,
+      "rows": 2,
+      "des": "門關、門開同寬、底部對齊。壁爐不要畫火焰，火由粒子做。"
+    }
+  },
+  "images": {
+    "tile-grass": {
+      "lab": "草地",
+      "sheet": "ground",
+      "w": 1,
+      "h": 1,
+      "use": "tile",
+      "old": "terrain_tiles_v2:51",
+      "des": "乾淨的草綠色草地，只有零星幾撮深一階的草。"
+    },
+    "tile-grass-flower": {
+      "lab": "小花草地",
+      "sheet": "ground",
+      "w": 1,
+      "h": 1,
+      "use": "tile",
+      "old": "terrain_tiles_v2:55",
+      "des": "跟草地同底色，多幾朵白色、黃色小花和一小撮長草。"
+    },
+    "tile-dirt": {
+      "lab": "泥土路",
+      "sheet": "ground",
+      "w": 1,
+      "h": 1,
+      "use": "tile",
+      "old": "terrain_tiles_v2:15",
+      "des": "踩平的淺褐色泥土，零星幾顆小石子。"
+    },
+    "tile-stone-road": {
+      "lab": "石板路",
+      "sheet": "ground",
+      "w": 1,
+      "h": 1,
+      "use": "tile",
+      "des": "淺灰色圓角石板鋪的路，縫隙露出一點泥土，給廣場用。"
+    },
+    "tile-soil": {
+      "lab": "耕地",
+      "sheet": "ground",
+      "w": 1,
+      "h": 1,
+      "use": "prefab",
+      "old": "terrain_tiles_v2:15",
+      "des": "翻鬆的深褐色泥土，幾道水平的犁溝，要跟泥土路一眼分得出來。"
+    },
+    "tile-water": {
+      "lab": "水面",
+      "sheet": "ground",
+      "w": 1,
+      "h": 1,
+      "use": "prefab",
+      "old": "terrain_tiles_v2:153",
+      "des": "平靜的青藍色水面，只有幾道淺色波紋；流動和反光由遊戲做。"
+    },
+    "tile-floor-wood": {
+      "lab": "木地板",
+      "sheet": "indoor",
+      "w": 1,
+      "h": 1,
+      "use": "tile",
+      "old": "tiles:0",
+      "des": "橫向的暖橘棕色木板，細細的深色接縫。"
+    },
+    "tile-floor-stone": {
+      "lab": "室內石地板",
+      "sheet": "indoor",
+      "w": 1,
+      "h": 1,
+      "use": "tile",
+      "des": "方形淺灰石磚，給鐵匠鋪、公會用。"
+    },
+    "tile-wall-top": {
+      "lab": "牆頂",
+      "sheet": "indoor",
+      "w": 1,
+      "h": 1,
+      "use": "tile",
+      "old": "tiles:84",
+      "des": "從上面看到的牆壁厚度，深色木樑框邊。"
+    },
+    "tile-wall-face": {
+      "lab": "牆面",
+      "sheet": "indoor",
+      "w": 1,
+      "h": 1,
+      "use": "tile",
+      "old": "tiles:85",
+      "des": "米白灰泥牆，下緣一條木頭踢腳板。"
+    },
+    "tile-wall-window": {
+      "lab": "有窗的牆面",
+      "sheet": "indoor",
+      "w": 1,
+      "h": 1,
+      "use": "tile",
+      "des": "跟牆面同底，中間一扇木框玻璃窗。"
+    },
+    "tile-wall-post": {
+      "lab": "牆角柱",
+      "sheet": "indoor",
+      "w": 1,
+      "h": 1,
+      "use": "tile",
+      "old": "tiles:88",
+      "des": "跟牆面同底，一側立著一根深色木柱，用在轉角和隔間。"
+    },
+    "fence-h": {
+      "lab": "圍籬橫段",
+      "sheet": "fence",
+      "w": 1,
+      "h": 1,
+      "use": "tile",
+      "old": "spr_fencePost:2",
+      "des": "兩根橫木，中間一根木樁。"
+    },
+    "fence-v": {
+      "lab": "圍籬直段",
+      "sheet": "fence",
+      "w": 1,
+      "h": 1,
+      "use": "tile",
+      "old": "spr_fencePost:4",
+      "des": "從上往下延伸的圍籬，看得到木樁頂。"
+    },
+    "fence-corner": {
+      "lab": "圍籬轉角",
+      "sheet": "fence",
+      "w": 1,
+      "h": 1,
+      "use": "tile",
+      "old": "spr_fencePost:0",
+      "des": "橫段接直段的轉角柱。"
+    },
+    "fence-gate-close": {
+      "lab": "柵門（關）",
+      "sheet": "fence",
+      "w": 2,
+      "h": 1,
+      "use": "prefab",
+      "des": "兩片矮木柵門關著，寬度剛好接在兩段圍籬中間。"
+    },
+    "fence-gate-open": {
+      "lab": "柵門（開）",
+      "sheet": "fence",
+      "w": 2,
+      "h": 1,
+      "use": "prefab",
+      "des": "同一座柵門往裡打開，中間可以走過去。"
+    },
+    "tile-bridge": {
+      "lab": "木橋面",
+      "sheet": "fence",
+      "w": 1,
+      "h": 1,
+      "use": "tile",
+      "old": "bridge_wood:4",
+      "des": "橫排木板的橋面，要能往左右、上下接長。"
+    },
+    "bld-house-a": {
+      "lab": "民宅 A",
+      "sheet": "house",
+      "w": 5,
+      "h": 4.7,
+      "use": "prefab",
+      "old": "house-01-edit",
+      "des": "紅瓦屋頂、米白灰泥牆、木框窗加小花台。"
+    },
+    "bld-house-b": {
+      "lab": "民宅 B",
+      "sheet": "house",
+      "w": 5,
+      "h": 5.5,
+      "use": "prefab",
+      "old": "house-02",
+      "des": "藍灰瓦屋頂、兩層樓，側面一根石砌煙囪。"
+    },
+    "bld-house-c": {
+      "lab": "民宅 C",
+      "sheet": "house",
+      "w": 5,
+      "h": 4.7,
+      "use": "prefab",
+      "des": "茅草屋頂的矮木屋，門邊堆著木柴。"
+    },
+    "bld-home": {
+      "lab": "玩家的家",
+      "sheet": "house",
+      "w": 5,
+      "h": 4.7,
+      "use": "prefab",
+      "des": "綠瓦屋頂的小木屋，門口有信箱，比其他民宅樸素一點。"
+    },
+    "bld-inn": {
+      "lab": "旅館",
+      "sheet": "shop",
+      "w": 8,
+      "h": 8,
+      "use": "prefab",
+      "old": "inn-01-edit",
+      "des": "全村最大的房子，兩層樓、紅瓦、石砌地基、煙囪；招牌畫一張床。"
+    },
+    "bld-guild": {
+      "lab": "冒險者公會",
+      "sheet": "shop",
+      "w": 7,
+      "h": 6.5,
+      "use": "prefab",
+      "old": "house-01-edit",
+      "des": "石砌底、深木樑的結實大屋，正門寬大，門上掛交叉雙劍加盾牌的招牌、兩側掛長旗。"
+    },
+    "bld-smithy": {
+      "lab": "鐵匠鋪",
+      "sheet": "shop",
+      "w": 6,
+      "h": 5,
+      "use": "prefab",
+      "old": "house-01-edit",
+      "des": "灰石牆、深色屋頂、粗煙囪，門邊靠著鐵砧和幾把工具；招牌畫一把鐵鎚。"
+    },
+    "bld-shop": {
+      "lab": "雜貨店",
+      "sheet": "shop",
+      "w": 6,
+      "h": 5,
+      "use": "prefab",
+      "old": "house-01-edit",
+      "des": "木屋前面撐著紅白條紋遮棚，窗邊擺滿貨物；招牌畫一個布袋。"
+    },
+    "bld-casino": {
+      "lab": "賭場",
+      "sheet": "facility",
+      "w": 7,
+      "h": 6,
+      "use": "prefab",
+      "des": "紫紅色屋頂、金色飾邊的熱鬧大屋；招牌畫一對骰子。"
+    },
+    "bld-mage-tower": {
+      "lab": "巫師塔",
+      "sheet": "facility",
+      "w": 4,
+      "h": 8,
+      "use": "prefab",
+      "des": "細高的圓石塔、藍紫色尖頂，窗戶是彎月形，門邊堆著舊書。"
+    },
+    "bld-thief-den": {
+      "lab": "盜賊據點",
+      "sheet": "facility",
+      "w": 5,
+      "h": 4.5,
+      "use": "prefab",
+      "des": "不起眼的破舊木屋，木板補丁、窗戶釘死，屋側有一扇小暗門。"
+    },
+    "bld-dungeon-gate": {
+      "lab": "地下城入口",
+      "sheet": "facility",
+      "w": 4,
+      "h": 4,
+      "use": "prefab",
+      "des": "半埋在土裡的石砌拱門，門口往下的石階通進黑暗，柱上爬著藤蔓。"
+    },
+    "tree-oak": {
+      "lab": "大樹",
+      "sheet": "tree",
+      "w": 3,
+      "h": 4.5,
+      "use": "prefab",
+      "old": "free_001-edit",
+      "des": "圓圓的茂密樹冠、粗短樹幹。"
+    },
+    "tree-pine": {
+      "lab": "松樹",
+      "sheet": "tree",
+      "w": 2.5,
+      "h": 4.5,
+      "use": "prefab",
+      "des": "三層尖塔形的深綠松樹。"
+    },
+    "tree-apple-full": {
+      "lab": "蘋果樹（有果）",
+      "sheet": "tree",
+      "w": 2,
+      "h": 2.5,
+      "use": "prefab",
+      "old": "free_006",
+      "des": "矮圓的果樹，掛著幾顆紅蘋果。"
+    },
+    "tree-apple-empty": {
+      "lab": "蘋果樹（無果）",
+      "sheet": "tree",
+      "w": 2,
+      "h": 2.5,
+      "use": "prefab",
+      "old": "free_005",
+      "des": "同一株，沒有蘋果。"
+    },
+    "tree-grape-full": {
+      "lab": "葡萄藤（有果）",
+      "sheet": "tree",
+      "w": 1.5,
+      "h": 1.8,
+      "use": "prefab",
+      "old": "free_010",
+      "des": "爬在木架上的葡萄藤，掛著幾串紫葡萄。"
+    },
+    "tree-grape-empty": {
+      "lab": "葡萄藤（無果）",
+      "sheet": "tree",
+      "w": 1.5,
+      "h": 1.8,
+      "use": "prefab",
+      "old": "free_011",
+      "des": "同一株，沒有葡萄。"
+    },
+    "plant-mush-full": {
+      "lab": "蘑菇叢（長滿）",
+      "sheet": "plant",
+      "w": 1,
+      "h": 1,
+      "use": "prefab",
+      "old": "icons:236",
+      "des": "一叢三四朵紅褐色蘑菇。"
+    },
+    "plant-mush-empty": {
+      "lab": "蘑菇叢（採完）",
+      "sheet": "plant",
+      "w": 1,
+      "h": 1,
+      "use": "prefab",
+      "des": "同一叢只剩短短的菇柄和一點苔蘚。"
+    },
+    "plant-bush": {
+      "lab": "灌木",
+      "sheet": "plant",
+      "w": 1.2,
+      "h": 1,
+      "use": "prefab",
+      "des": "圓圓的綠色灌木叢。"
+    },
+    "plant-flower": {
+      "lab": "花叢",
+      "sheet": "plant",
+      "w": 1,
+      "h": 0.8,
+      "use": "prefab",
+      "des": "紅、黃、白混在一起的小花叢。"
+    },
+    "plant-stump": {
+      "lab": "樹樁",
+      "sheet": "plant",
+      "w": 1,
+      "h": 0.8,
+      "use": "prefab",
+      "old": "free_012",
+      "des": "砍完剩下的樹樁，看得到年輪；大樹跟松樹共用。"
+    },
+    "plant-rock": {
+      "lab": "大石頭",
+      "sheet": "plant",
+      "w": 1.2,
+      "h": 1,
+      "use": "prefab",
+      "des": "圓潤的灰色大石頭，一角長著苔蘚。"
+    },
+    "vein-coal-new": {
+      "lab": "煤礦脈",
+      "sheet": "vein",
+      "w": 1,
+      "h": 1,
+      "use": "prefab",
+      "old": "vein-coal",
+      "des": "灰石頭上一大片黑亮的煤層。"
+    },
+    "vein-stone-new": {
+      "lab": "石礦脈",
+      "sheet": "vein",
+      "w": 1,
+      "h": 1,
+      "use": "prefab",
+      "old": "vein-stone",
+      "des": "最樸素的一顆，只有幾道較深的裂縫。"
+    },
+    "vein-iron-new": {
+      "lab": "鐵礦脈",
+      "sheet": "vein",
+      "w": 1,
+      "h": 1,
+      "use": "prefab",
+      "old": "vein-iron",
+      "des": "暗紅褐色條紋，帶少許鏽斑。"
+    },
+    "vein-copper-new": {
+      "lab": "銅礦脈",
+      "sheet": "vein",
+      "w": 1,
+      "h": 1,
+      "use": "prefab",
+      "old": "vein-copper",
+      "des": "橘銅色礦脈，夾幾點銅綠。"
+    },
+    "vein-tin-new": {
+      "lab": "錫礦脈",
+      "sheet": "vein",
+      "w": 1,
+      "h": 1,
+      "use": "prefab",
+      "old": "vein-tin",
+      "des": "銀白偏冷藍的細礦脈。"
+    },
+    "vein-gold-new": {
+      "lab": "金礦脈",
+      "sheet": "vein",
+      "w": 1,
+      "h": 1,
+      "use": "prefab",
+      "old": "vein-gold",
+      "des": "亮金黃色礦脈，嵌著幾粒小金塊。"
+    },
+    "vein-crystal-new": {
+      "lab": "水晶礦脈",
+      "sheet": "vein",
+      "w": 1,
+      "h": 1,
+      "use": "prefab",
+      "old": "vein-crystal",
+      "des": "頂上冒出兩三根淺藍色六角水晶。"
+    },
+    "vein-gem": {
+      "lab": "寶石礦脈",
+      "sheet": "vein",
+      "w": 1,
+      "h": 1,
+      "use": "prefab",
+      "des": "石頭裂縫裡露出紅、綠、紫幾顆有切面的寶石。"
+    },
+    "prop-well": {
+      "lab": "水井",
+      "sheet": "village",
+      "w": 2,
+      "h": 2,
+      "use": "prefab",
+      "old": "well_01-edit",
+      "des": "石砌圓井、木頭小屋頂、掛著水桶。"
+    },
+    "prop-sign": {
+      "lab": "路標",
+      "sheet": "village",
+      "w": 1,
+      "h": 1.3,
+      "use": "prefab",
+      "old": "sign_free_01",
+      "des": "一根木樁釘一塊箭頭木牌，牌上不寫字。"
+    },
+    "prop-board": {
+      "lab": "布告欄",
+      "sheet": "village",
+      "w": 2,
+      "h": 1.6,
+      "use": "prefab",
+      "old": "sign_free_01",
+      "des": "兩根木柱撐起的寬木板、小屋簷，釘著幾張空白的紙。"
+    },
+    "prop-lamp": {
+      "lab": "路燈",
+      "sheet": "village",
+      "w": 1,
+      "h": 2.2,
+      "use": "prefab",
+      "des": "黑鐵燈柱，頂上一盞玻璃燈籠，燈是熄的。"
+    },
+    "prop-planter": {
+      "lab": "種植箱",
+      "sheet": "village",
+      "w": 1,
+      "h": 1.1,
+      "use": "prefab",
+      "old": "crate_open_01",
+      "des": "裝滿泥土的方形木箱，還沒種東西。"
+    },
+    "prop-dummy": {
+      "lab": "練習木樁",
+      "sheet": "village",
+      "w": 1,
+      "h": 1.8,
+      "use": "role",
+      "old": "dummy",
+      "des": "稻草練習人偶，胸口畫著紅色靶心。"
+    },
+    "prop-barrel": {
+      "lab": "木桶",
+      "sheet": "village",
+      "w": 1,
+      "h": 1.2,
+      "use": "prefab",
+      "old": "barrel_01",
+      "des": "直立的木桶，兩圈鐵箍；地下城共用。"
+    },
+    "prop-crate": {
+      "lab": "木箱",
+      "sheet": "village",
+      "w": 1,
+      "h": 1,
+      "use": "prefab",
+      "old": "free_027",
+      "des": "蓋著的方形木箱，四角包鐵；地下城共用。"
+    },
+    "furn-bed": {
+      "lab": "床",
+      "sheet": "furn1",
+      "w": 2,
+      "h": 3,
+      "use": "prefab",
+      "old": "bed_v",
+      "des": "木床架加白床墊和枕頭，床頭在上方，不畫被子。"
+    },
+    "furn-blanket": {
+      "lab": "被子",
+      "sheet": "furn1",
+      "w": 2,
+      "h": 2,
+      "use": "prefab",
+      "old": "blanket_v",
+      "des": "單獨一條藍色被子，寬度跟床墊一樣，上緣翻摺露出白邊。"
+    },
+    "furn-chair": {
+      "lab": "椅子",
+      "sheet": "furn1",
+      "w": 1,
+      "h": 1.2,
+      "use": "prefab",
+      "old": "Chair",
+      "des": "簡單的木椅，正面朝前。"
+    },
+    "furn-table-s": {
+      "lab": "方桌",
+      "sheet": "furn1",
+      "w": 3,
+      "h": 1.5,
+      "use": "prefab",
+      "old": "Table",
+      "des": "厚木桌面、四根方桌腳，桌上不放東西。"
+    },
+    "furn-table-l": {
+      "lab": "長桌",
+      "sheet": "furn1",
+      "w": 4,
+      "h": 1.5,
+      "use": "prefab",
+      "old": "Table",
+      "des": "跟方桌同款，比較長，給旅館餐廳用。"
+    },
+    "furn-cabinet": {
+      "lab": "櫃子",
+      "sheet": "furn1",
+      "w": 2,
+      "h": 2,
+      "use": "prefab",
+      "old": "Bookshelf",
+      "des": "高木櫃，上層擺書和瓶罐，下層是兩扇櫃門。"
+    },
+    "furn-counter": {
+      "lab": "櫃台",
+      "sheet": "furn2",
+      "w": 4,
+      "h": 1.5,
+      "use": "prefab",
+      "old": "Table",
+      "des": "正面封板的長木櫃台，桌面空著、一角放一個小銅鈴。"
+    },
+    "door-wood-close": {
+      "lab": "木門（關）",
+      "sheet": "furn2",
+      "w": 2,
+      "h": 2,
+      "use": "prefab",
+      "old": "doors:0",
+      "des": "拱頂木門連門框，黑鐵鉸鏈和門環。"
+    },
+    "door-wood-open": {
+      "lab": "木門（開）",
+      "sheet": "furn2",
+      "w": 2,
+      "h": 2,
+      "use": "prefab",
+      "old": "doors:1",
+      "des": "同一個門框，門板往裡打開。"
+    },
+    "door-exit": {
+      "lab": "出口門",
+      "sheet": "furn2",
+      "w": 2,
+      "h": 2,
+      "use": "prefab",
+      "old": "tiles:338",
+      "des": "開著的門框，門外透進白天的亮光，室內走出去用。"
+    },
+    "stair-wood-up": {
+      "lab": "木樓梯（上）",
+      "sheet": "furn2",
+      "w": 2,
+      "h": 2,
+      "use": "prefab",
+      "old": "tiles:344",
+      "des": "往上的木樓梯，單側扶手。"
+    },
+    "stair-wood-down": {
+      "lab": "木樓梯（下）",
+      "sheet": "furn2",
+      "w": 2,
+      "h": 2,
+      "use": "prefab",
+      "old": "tiles:343",
+      "des": "地板開口往下的木樓梯，跟上樓梯同款扶手。"
+    },
+    "furn-fireplace": {
+      "lab": "壁爐",
+      "sheet": "furn2",
+      "w": 2,
+      "h": 2,
+      "use": "prefab",
+      "des": "灰石砌的壁爐，爐口堆著木柴、沒有火，上面一條木頭爐架。"
+    },
+    "furn-rug": {
+      "lab": "地毯",
+      "sheet": "furn2",
+      "w": 3,
+      "h": 2,
+      "use": "prefab",
+      "des": "紅底金邊的長方形地毯，平貼地面。"
+    }
+  },
+  "prefabs": {
+    "house-01": {
+      "lab": "民宅 A",
+      "grp": "建築",
+      "mode": "redo",
+      "usage": "port",
+      "grid": [
+        3,
+        2
+      ],
+      "imgs": [
+        "bld-house-a"
+      ],
+      "des": "現在村裡 15 棟都是它，換圖之後再把其中幾棟改成別的 prefab。"
+    },
+    "house-02": {
+      "lab": "民宅 B",
+      "grp": "建築",
+      "mode": "redo",
+      "usage": "port",
+      "grid": [
+        3,
+        2
+      ],
+      "imgs": [
+        "bld-house-b"
+      ]
+    },
+    "house-03": {
+      "lab": "民宅 C",
+      "grp": "建築",
+      "mode": "new",
+      "usage": "port",
+      "grid": [
+        3,
+        2
+      ],
+      "imgs": [
+        "bld-house-c"
+      ]
+    },
+    "home-01": {
+      "lab": "玩家的家",
+      "grp": "建築",
+      "mode": "new",
+      "usage": "port",
+      "grid": [
+        3,
+        2
+      ],
+      "imgs": [
+        "bld-home"
+      ],
+      "des": "先只有外觀和進門，買房、擺家具是之後的題目。"
+    },
+    "inn-01": {
+      "lab": "旅館",
+      "grp": "建築",
+      "mode": "redo",
+      "usage": "port",
+      "grid": [
+        6,
+        2
+      ],
+      "imgs": [
+        "bld-inn"
+      ],
+      "des": "煙囪的煙（粒子）位置要跟著新圖調。沒放在地圖上的 inn-02 不另外畫。"
+    },
+    "guild-01": {
+      "lab": "冒險者公會",
+      "grp": "建築",
+      "mode": "new",
+      "usage": "port",
+      "grid": [
+        5,
+        2
+      ],
+      "imgs": [
+        "bld-guild"
+      ],
+      "des": "換掉公會那棟 house-01。"
+    },
+    "smithy-01": {
+      "lab": "鐵匠鋪",
+      "grp": "建築",
+      "mode": "new",
+      "usage": "port",
+      "grid": [
+        4,
+        2
+      ],
+      "imgs": [
+        "bld-smithy"
+      ],
+      "des": "換掉馬斯克家那棟 house-01。"
+    },
+    "shop-01": {
+      "lab": "雜貨店",
+      "grp": "建築",
+      "mode": "new",
+      "usage": "port",
+      "grid": [
+        4,
+        2
+      ],
+      "imgs": [
+        "bld-shop"
+      ],
+      "des": "換掉馬克宏家那棟 house-01。"
+    },
+    "casino-01": {
+      "lab": "賭場",
+      "grp": "建築",
+      "mode": "new",
+      "usage": "port",
+      "grid": [
+        5,
+        2
+      ],
+      "imgs": [
+        "bld-casino"
+      ],
+      "des": "玩法還沒做，先不放進地圖。"
+    },
+    "mage-tower-01": {
+      "lab": "巫師塔",
+      "grp": "建築",
+      "mode": "new",
+      "usage": "port",
+      "grid": [
+        3,
+        2
+      ],
+      "imgs": [
+        "bld-mage-tower"
+      ],
+      "des": "玩法還沒做，先不放進地圖。"
+    },
+    "thief-den-01": {
+      "lab": "盜賊據點",
+      "grp": "建築",
+      "mode": "new",
+      "usage": "port",
+      "grid": [
+        3,
+        2
+      ],
+      "imgs": [
+        "bld-thief-den"
+      ],
+      "des": "玩法還沒做，先不放進地圖。"
+    },
+    "dungeon-gate-01": {
+      "lab": "地下城入口",
+      "grp": "建築",
+      "mode": "new",
+      "usage": "port",
+      "grid": [
+        3,
+        2
+      ],
+      "imgs": [
+        "bld-dungeon-gate"
+      ],
+      "des": "玩法還沒做，先不放進地圖。"
+    },
+    "tree-01": {
+      "lab": "大樹",
+      "grp": "植物",
+      "mode": "redo",
+      "usage": "chop",
+      "grid": [
+        1,
+        1
+      ],
+      "imgs": [
+        "tree-oak",
+        "plant-stump"
+      ],
+      "des": "砍完換成樹樁。"
+    },
+    "tree-pine-01": {
+      "lab": "松樹",
+      "grp": "植物",
+      "mode": "new",
+      "usage": "chop",
+      "grid": [
+        1,
+        1
+      ],
+      "imgs": [
+        "tree-pine",
+        "plant-stump"
+      ],
+      "des": "跟大樹一樣可以砍。"
+    },
+    "appletree": {
+      "lab": "蘋果樹",
+      "grp": "植物",
+      "mode": "redo",
+      "usage": "harvest",
+      "grid": [
+        1,
+        1
+      ],
+      "imgs": [
+        "tree-apple-full",
+        "tree-apple-empty"
+      ]
+    },
+    "grapetree": {
+      "lab": "葡萄藤",
+      "grp": "植物",
+      "mode": "redo",
+      "usage": "harvest",
+      "grid": [
+        1,
+        1
+      ],
+      "imgs": [
+        "tree-grape-full",
+        "tree-grape-empty"
+      ]
+    },
+    "mushtree": {
+      "lab": "蘑菇叢",
+      "grp": "植物",
+      "mode": "redo",
+      "usage": "harvest",
+      "grid": [
+        1,
+        1
+      ],
+      "imgs": [
+        "plant-mush-full",
+        "plant-mush-empty"
+      ],
+      "des": "現在採完沒有圖，這次補上。"
+    },
+    "bush-01": {
+      "lab": "灌木",
+      "grp": "植物",
+      "mode": "new",
+      "usage": "deco",
+      "grid": [
+        1,
+        1
+      ],
+      "imgs": [
+        "plant-bush"
+      ]
+    },
+    "flower-01": {
+      "lab": "花叢",
+      "grp": "植物",
+      "mode": "new",
+      "usage": "deco",
+      "imgs": [
+        "plant-flower"
+      ],
+      "des": "不佔格，可以走過去。"
+    },
+    "stump-01": {
+      "lab": "樹樁",
+      "grp": "植物",
+      "mode": "new",
+      "usage": "deco",
+      "grid": [
+        1,
+        1
+      ],
+      "imgs": [
+        "plant-stump"
+      ],
+      "des": "純裝飾，跟砍完的大樹同一張圖。"
+    },
+    "rock-01": {
+      "lab": "大石頭",
+      "grp": "植物",
+      "mode": "new",
+      "usage": "deco",
+      "grid": [
+        1,
+        1
+      ],
+      "imgs": [
+        "plant-rock"
+      ]
+    },
+    "vein-coal": {
+      "lab": "煤礦脈",
+      "grp": "礦脈",
+      "mode": "redo",
+      "usage": "mine",
+      "grid": [
+        1,
+        1
+      ],
+      "imgs": [
+        "vein-coal-new"
+      ]
+    },
+    "vein-stone": {
+      "lab": "石礦脈",
+      "grp": "礦脈",
+      "mode": "redo",
+      "usage": "mine",
+      "grid": [
+        1,
+        1
+      ],
+      "imgs": [
+        "vein-stone-new"
+      ]
+    },
+    "vein-iron": {
+      "lab": "鐵礦脈",
+      "grp": "礦脈",
+      "mode": "redo",
+      "usage": "mine",
+      "grid": [
+        1,
+        1
+      ],
+      "imgs": [
+        "vein-iron-new"
+      ]
+    },
+    "vein-copper": {
+      "lab": "銅礦脈",
+      "grp": "礦脈",
+      "mode": "redo",
+      "usage": "mine",
+      "grid": [
+        1,
+        1
+      ],
+      "imgs": [
+        "vein-copper-new"
+      ]
+    },
+    "vein-tin": {
+      "lab": "錫礦脈",
+      "grp": "礦脈",
+      "mode": "redo",
+      "usage": "mine",
+      "grid": [
+        1,
+        1
+      ],
+      "imgs": [
+        "vein-tin-new"
+      ]
+    },
+    "vein-gold": {
+      "lab": "金礦脈",
+      "grp": "礦脈",
+      "mode": "redo",
+      "usage": "mine",
+      "grid": [
+        1,
+        1
+      ],
+      "imgs": [
+        "vein-gold-new"
+      ]
+    },
+    "vein-crystal": {
+      "lab": "水晶礦脈",
+      "grp": "礦脈",
+      "mode": "redo",
+      "usage": "mine",
+      "grid": [
+        1,
+        1
+      ],
+      "imgs": [
+        "vein-crystal-new"
+      ]
+    },
+    "vein-gem-01": {
+      "lab": "寶石礦脈",
+      "grp": "礦脈",
+      "mode": "new",
+      "usage": "mine",
+      "grid": [
+        1,
+        1
+      ],
+      "imgs": [
+        "vein-gem"
+      ],
+      "des": "掉落的寶石道具還沒做，等鑲嵌一起。"
+    },
+    "well-01": {
+      "lab": "水井",
+      "grp": "村莊擺設",
+      "mode": "redo",
+      "usage": "well",
+      "grid": [
+        1,
+        1
+      ],
+      "imgs": [
+        "prop-well"
+      ]
+    },
+    "sign-01": {
+      "lab": "路標",
+      "grp": "村莊擺設",
+      "mode": "redo",
+      "usage": "sign",
+      "grid": [
+        1,
+        1
+      ],
+      "imgs": [
+        "prop-sign"
+      ]
+    },
+    "board-01": {
+      "lab": "布告欄",
+      "grp": "村莊擺設",
+      "mode": "redo",
+      "usage": "board",
+      "imgs": [
+        "prop-board"
+      ],
+      "des": "現在借用路標的圖。"
+    },
+    "lamp-01": {
+      "lab": "路燈",
+      "grp": "村莊擺設",
+      "mode": "new",
+      "usage": "lamp",
+      "grid": [
+        1,
+        1
+      ],
+      "imgs": [
+        "prop-lamp"
+      ],
+      "des": "光源用零件做，晚上才亮。"
+    },
+    "gate-01": {
+      "lab": "柵門",
+      "grp": "村莊擺設",
+      "mode": "new",
+      "usage": "door",
+      "grid": [
+        2,
+        1
+      ],
+      "imgs": [
+        "fence-gate-close",
+        "fence-gate-open"
+      ]
+    },
+    "planter-01": {
+      "lab": "種植箱",
+      "grp": "村莊擺設",
+      "mode": "redo",
+      "usage": "planter",
+      "grid": [
+        1,
+        1
+      ],
+      "imgs": [
+        "prop-planter"
+      ]
+    },
+    "case-01": {
+      "lab": "木箱",
+      "grp": "村莊擺設",
+      "mode": "redo",
+      "usage": "case",
+      "grid": [
+        1,
+        1
+      ],
+      "imgs": [
+        "prop-crate"
+      ]
+    },
+    "barrel-01": {
+      "lab": "木桶",
+      "grp": "村莊擺設",
+      "mode": "new",
+      "usage": "deco",
+      "grid": [
+        1,
+        1
+      ],
+      "imgs": [
+        "prop-barrel"
+      ]
+    },
+    "field-01": {
+      "lab": "田",
+      "grp": "村莊擺設",
+      "mode": "redo",
+      "usage": "plot",
+      "grid": [
+        1,
+        1
+      ],
+      "imgs": [
+        "tile-soil"
+      ]
+    },
+    "field-tilled": {
+      "lab": "開墾的田",
+      "grp": "村莊擺設",
+      "mode": "redo",
+      "usage": "tilled",
+      "grid": [
+        1,
+        1
+      ],
+      "imgs": [
+        "tile-soil"
+      ]
+    },
+    "pool-dug": {
+      "lab": "水池",
+      "grp": "村莊擺設",
+      "mode": "redo",
+      "usage": "pool",
+      "grid": [
+        1,
+        1
+      ],
+      "imgs": [
+        "tile-water"
+      ]
+    },
+    "bed-01": {
+      "lab": "床",
+      "grp": "家具",
+      "mode": "redo",
+      "usage": "bed",
+      "grid": [
+        2,
+        3
+      ],
+      "imgs": [
+        "furn-bed",
+        "furn-blanket"
+      ],
+      "des": "被子那片要勾 🛏，睡的人才會夾在中間。"
+    },
+    "chair-01": {
+      "lab": "椅子",
+      "grp": "家具",
+      "mode": "redo",
+      "usage": "deco",
+      "grid": [
+        1,
+        1
+      ],
+      "imgs": [
+        "furn-chair"
+      ]
+    },
+    "table-01": {
+      "lab": "方桌",
+      "grp": "家具",
+      "mode": "redo",
+      "usage": "deco",
+      "grid": [
+        3,
+        1
+      ],
+      "imgs": [
+        "furn-table-s"
+      ]
+    },
+    "table-02": {
+      "lab": "長桌",
+      "grp": "家具",
+      "mode": "redo",
+      "usage": "deco",
+      "grid": [
+        4,
+        1
+      ],
+      "imgs": [
+        "furn-table-l"
+      ]
+    },
+    "cabinet-01": {
+      "lab": "櫃子",
+      "grp": "家具",
+      "mode": "redo",
+      "usage": "deco",
+      "grid": [
+        2,
+        1
+      ],
+      "imgs": [
+        "furn-cabinet"
+      ]
+    },
+    "counter-01": {
+      "lab": "櫃台",
+      "grp": "家具",
+      "mode": "redo",
+      "usage": "deco",
+      "grid": [
+        4,
+        1
+      ],
+      "imgs": [
+        "furn-counter"
+      ],
+      "des": "現在借用桌子的圖。"
+    },
+    "door-01": {
+      "lab": "木門",
+      "grp": "家具",
+      "mode": "redo",
+      "usage": "door",
+      "grid": [
+        2,
+        1
+      ],
+      "imgs": [
+        "door-wood-close",
+        "door-wood-open"
+      ]
+    },
+    "exit-door-01": {
+      "lab": "出口門",
+      "grp": "家具",
+      "mode": "new",
+      "usage": "port",
+      "grid": [
+        2,
+        1
+      ],
+      "imgs": [
+        "door-exit"
+      ],
+      "des": "現在是 Tiled 的 exit_door 樣板直接用圖塊，17 間室內都有。"
+    },
+    "stairup-01": {
+      "lab": "上樓梯",
+      "grp": "家具",
+      "mode": "redo",
+      "usage": "port",
+      "grid": [
+        2,
+        2
+      ],
+      "imgs": [
+        "stair-wood-up"
+      ]
+    },
+    "stairdn-01": {
+      "lab": "下樓梯",
+      "grp": "家具",
+      "mode": "redo",
+      "usage": "port",
+      "grid": [
+        2,
+        2
+      ],
+      "imgs": [
+        "stair-wood-down"
+      ]
+    },
+    "fireplace-01": {
+      "lab": "壁爐",
+      "grp": "家具",
+      "mode": "new",
+      "usage": "deco",
+      "grid": [
+        2,
+        1
+      ],
+      "imgs": [
+        "furn-fireplace"
+      ],
+      "des": "火焰用粒子加光源。"
+    },
+    "rug-01": {
+      "lab": "地毯",
+      "grp": "家具",
+      "mode": "new",
+      "usage": "deco",
+      "imgs": [
+        "furn-rug"
+      ],
+      "des": "不佔格，畫在地板上、人的下面。"
+    }
+  }
+}
