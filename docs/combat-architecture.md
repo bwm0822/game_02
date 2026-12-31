@@ -270,7 +270,7 @@ else if(target && this._isInRange(target.pos))
   - `root.isHostile()`（`COM_AI`）＝會還手（權重 `attack > 0`）而且（`aggressive` 或好感 ≤ `HATE`）；`COM_Busy` 的威脅判斷也用它
   - `Battle.cornered()`：盯著玩家的敵人貼在旁邊（含斜角）＝不能換地圖（`GameScene._changeScene()` 擋）
   - 戰鬥中不能手動存檔；選單「離開」先問，不存檔就回主選單
-- **打輸**：`GameScene.restart()` 讀取上次存檔（`Game` 場景），不再刪檔。上次存檔＝進地圖、睡醒、手動存檔、離開到主選單時寫的那份；進地圖那次要等場上物件都建好才存（`create()` 最後），因為 `createRuntime()` 會先清空 `runtime`
+- **打輸**：`GameScene.restart()` 讀取上次存檔（`Game` 場景），不再刪檔。上次存檔＝進地圖、睡醒、手動存檔、離開到主選單時寫的那份；進地圖那次要等場上物件都建好才存（`create()` 最後），因為 `createRuntime()` 會先清空 `runtime`。**死了就不寫檔**（`save()`）、也不能換地圖（變暗途中死掉就取消，留在原地等 GameOver）；舊版留下的生命 0 存檔，讀進來時補滿血
 - 除錯指令：`spawn <角色> [數量]`（盜匪、怪物、動物，離開地圖就消失）、`heal`、`exp <n>`
 - ⚠️ `GM.P`（177~235 行附近）是一整組跟頂層 `GM.*`（238~316 行附近）重複的戰鬥常數（`BASE`/`COMBAT`/`RESIST` 等），命名還不一致（`GM.P` 用 `CRID`，頂層用 `CRD`）。目前 `combat.js`/`com_stats.js` 全部都用**頂層**那組，`GM.P` 沒人在用，疑似是沒清掉的舊草稿，不要照著 `GM.P` 的命名去改東西。
 

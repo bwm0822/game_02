@@ -134,7 +134,7 @@ export class GameScene extends Scene
 
     async _changeScene(config)
     {
-        if(this._transitioning) {return;}
+        if(this._transitioning || !GM.player.isAlive) {return;}
         if(Battle.cornered(this)) {this.events.emit('msg', '_exit_threat'.lab()); return;}
         this._transitioning = true;
         GM.player.stop();
@@ -450,6 +450,7 @@ export class GameScene extends Scene
 
         dlog(T.SCENE)('------------ pos=',pos)
         new classType(this,pos.x,pos.y).init_runtime(Record.game.pid ??= DB.playerIds()[0]).load();
+        if(!GM.player.isAlive) {GM.player.heal({m:1});}     // 舊版會在死掉後存檔，救回那種存檔
 
         this.setCameraFollow(GM.CAM_CENTER);
  
@@ -672,8 +673,10 @@ export class GameScene extends Scene
         });
     }
 
+    // 死了就不寫檔：存進去的話，讀回來是生命 0 的活人，再也不會打輸
     save()
     {
+        if(!GM.player?.isAlive) {return;}
         GM.player?.stopBusy?.('save');
         GM.player?.aimCancel?.();
         Record.game.pos = GM.player.pos;
@@ -711,6 +714,12 @@ export class GameScene extends Scene
 
     gotoScene(config)
     {
+        if(!GM.player.isAlive)      // 畫面變暗的途中死了：留在原地等 GameOver
+        {
+            Ui.get(UI.TAG.CHANGESCENE).done();
+            this._transitioning = false;
+            return;
+        }
         if(!config.water) {GM.player?.disembark?.();}      // 不是划船過去的：船留在這張圖
         this.save();
         Ui.closeAll(GM.UI_ALL);

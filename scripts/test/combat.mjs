@@ -212,4 +212,41 @@ run('戰鬥', async t => {
     t.eq('再輸一次：地上的東西還在', await t.eval(drops), nDrop);
     await turn(2);
     t.check('讀檔後回合照常跑', await t.eval(d => d.GM.player.isAlive));
+
+    // ---- 死了不能存檔、不能換地圖 ----
+    const savedHp = () => t.eval(() => JSON.parse(localStorage.getItem('game')).player.stats.states.hp);
+    const over = () => t.waitFor(d => d.Ui.get(d.UI.TAG.GAMEOVER)?.isOpen, {what:'GameOver 畫面'});
+    const reload = async () => {
+        await t.eval(d => {window.__oldPlayer = d.GM.player;});
+        await sleep(1200);
+        await t.page.mouse.click(512, 300);
+        await t.waitReady('m/m_00_00');
+    };
+    await t.eval(d => {d.GM.player.takeDamage({amount:-9999}); d.game.scene.getScene('GameScene').save();});
+    t.check('死掉後存檔：不寫進去', await savedHp() > 0, `${await savedHp()}`);
+    await over();
+    await reload();
+    t.check('真的點畫面：讀檔後活著', await t.eval(d => d.GM.player.isAlive));
+
+    await t.eval(d => {
+        const gs = d.game.scene.getScene('GameScene');
+        gs.events.emit('scene', {map:'m_00_00/musk-home', pos:{x:100, y:100}});
+        d.GM.player.takeDamage({amount:-9999});
+    });
+    await over();
+    await sleep(1000);
+    t.eq('換地圖途中死掉：留在原地圖', await t.eval(d => d.game.scene.getScene('GameScene').mapName), 'm/m_00_00');
+    await reload();
+    t.check('換地圖途中死掉：讀檔後活著', await t.eval(d => d.GM.player.isAlive));
+
+    // 舊版留下的生命 0 存檔
+    await t.eval(d => {
+        const g = JSON.parse(localStorage.getItem('game'));
+        g.player.stats.states.hp = 0;
+        localStorage.setItem('game', JSON.stringify(g));
+        window.__oldPlayer = d.GM.player;
+        d.game.scene.getScene('GameScene').restart();
+    });
+    await t.waitReady('m/m_00_00');
+    t.check('生命 0 的舊存檔：讀進來補滿血', await t.eval(d => d.GM.player.total.states.hp === d.GM.player.total.hpMax));
 });
