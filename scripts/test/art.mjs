@@ -2,7 +2,7 @@
 import fs from 'fs'
 import {run} from './harness.mjs'
 
-const read = (f) => fs.readFileSync(f, 'utf8');
+const read = (f) => fs.readFileSync(f, 'utf8').replaceAll('\r\n', '\n');     // autocrlf 取出來會是 CRLF，工具一律寫 LF
 const files = {art: read('tools/art.json'), prefab: read('public/assets/json/prefab.json'), usage: read('public/assets/json/usage.json')};
 
 run('art', async t => {
