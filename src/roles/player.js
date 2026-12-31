@@ -23,6 +23,7 @@ import {COM_Exp} from '../components/com_exp.js'
 import DB from '../data/db.js'
 import {GM,GS} from '../core/setting.js'
 import Record from '../infra/record.js'
+import TimeSystem from '../systems/time.js'
 import Role from './role.js'
 import {T,dlog} from '../core/debug.js'
 import Utility from '../core/utility.js'
@@ -159,6 +160,16 @@ export class Player extends Role
 
     // 跳過這一回合
     next() { if(this.sta!==GM.ST.ACTION) {this._resume();} }
+
+    // 換地圖花一回合：舊地圖的迴圈停在 _pause()、新地圖第一回合跳過 TURNSTART，所以離開前在這裡結算(燃燒扣血、狀態倒數、飢渴)
+    async passTurn()
+    {
+        const {emit} = this.ctx;
+        emit(GM.EVT.TURNEND);
+        await TimeSystem.inc();
+        emit(GM.EVT.TURNSTART);
+        this._refresh();
+    }
 
     isInteractive() {return true;}
 

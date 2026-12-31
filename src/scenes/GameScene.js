@@ -144,6 +144,8 @@ export class GameScene extends Scene
             this.events.emit('msg', '_no_waterway'.lab());
             return;
         }
+        await GM.player.passTurn();
+        if(!GM.player.isAlive) {this._transitioning = false; return;}
         Ui.get(UI.TAG.CHANGESCENE).start(()=>{this.gotoScene(config);});
     }
 
