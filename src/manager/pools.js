@@ -2,7 +2,8 @@ import DB from '../data/db.js'
 import TimeSystem from '../systems/time.js'
 import {FishWater, MARGIN} from '../core/fishwater.js'
 import {playParticle} from '../core/particle.js'
-import {keyOf, components, maskOf, shoreAt, breed, bridgeOf, LAND} from '../data/pooldata.js'
+import {keyOf, components, maskOf, breed, bridgeOf, LAND} from '../data/pooldata.js'
+import {WATER_ART, waterFrame} from '../../extensions/waterlayout.mjs'
 import {shareCount, rollFish, restock, LOOKS} from '../data/waterdata.js'
 import {flowExits, flowField} from '../data/flowdata.js'
 import {WaterSurf, WATER_PIPE} from '../core/watersurf.js'
@@ -15,51 +16,32 @@ import Record from '../infra/record.js'
 //   接起來＝魚合在一起、倒數取比較快的；斷開＝魚照位置分、擠不下的移到另一邊、兩邊都滿了才消失，倒數兩邊都沿用
 //  湖(lake＝Tiled 設定物件的 id)：水格記得自己是哪個湖、補進來的魚記得是哪個湖的；兩個湖挖通＝各補各的，一個湖斷開＝總條數照格數分
 //--------------------------------------------------
-const WATER = ['terrain_tiles_v2', 153];
-const CELL = 'cell';     // texOf() 的 frame
-const OVER = 8;          // 一格的圖右半邊(岸邊的疊層)跟左半邊隔幾 px
+const WATER = 'town-water-cells';
+const WOOD = {h:['town-tiles',1602],v:['town-tiles',1601]};
+const CELL = 'cell';
 const DEPTH = 0.5;      // 魚影、釣線：在水面(depth 0)上面、所有角色下面
 const TOP = 0.7;        // 橋面(com_pool 的 0.6)上面：浮標、釣線
-const DECK = [0xa87848, 0x94683c, 0x9f7042], BEAM = 0x6b4726, INSET = 4;    // 橋：木板(輪流)、兩側的邊條、靠水那邊往內縮幾 px
-const WALL = [0x5f4129, 0x7a5636], LINE = 0x3a2616, SHADE = 0.72;    // 坑壁(暗、亮)、外框線、坑壁在水面上的影子
+const BEAM = 0x6b4726, INSET = 4;
+const LINE = 0x3a2616;
 
 const _now = ()=>TimeSystem.toTotalMinutes(TimeSystem.time);
 const _days = (id)=>DB.item(id)?.fish?.breed ?? 0;
 const _lakeKey = (id)=>`@${id}`;      // Pool.at 裡湖的倒數(魚的繁殖倒數＝魚 id)
 
-// 一格水的圖：水的圖塊照岸邊形狀切圓角、畫坑壁；同一種形狀共用一張
-//  左半邊(frame CELL)＝水＋岸；右半邊＝只有岸(水的地方透明)，水面 shader(watersurf.js)拿它蓋在會動的水上
-function texOf(scene, mask, size)
+function waterClearance(scene)
 {
-    const key = `_pool_${mask}`;
-    if(scene.textures.exists(key)) {return key;}
-    // 多一欄：邊長 2 的次方的貼圖 WebGL 會循環取樣，格子邊緣會滲到對面的顏色
-    const half = size + OVER;
-    const tex = scene.textures.createCanvas(key, half*2, size), ctx = tex.getContext();
-    const f = scene.textures.getFrame(...WATER);
-    ctx.drawImage(f.source.image, f.cutX, f.cutY, f.cutWidth, f.cutHeight, 0, 0, size, size);
-    const img = ctx.getImageData(0, 0, size, size), px = img.data;
-    const shore = ctx.createImageData(size, size), sx = shore.data;
-    const rgb = (i, c)=>{for(const a of [px, sx]) {a[i] = c >> 16; a[i+1] = c >> 8 & 255; a[i+2] = c & 255; a[i+3] = 255;}};
-    for(let y=0; y<size; y++)
-    {
-        for(let x=0; x<size; x++)
-        {
-            const i = (y*size + x)*4, {d, n} = shoreAt(mask, x+0.5, y+0.5, size);
-            const wall = 2.5 + 5*n;      // 北岸看得到坑壁，其他邊只有一條
-            if(d < 0) {px[i+3] = 0;}
-            else if(d < 1) {rgb(i, LINE);}
-            else if(d < wall) {rgb(i, WALL[d < 1 + (wall-1)/2 ? 1 : 0]);}
-            else if(d < wall + 1) {rgb(i, LINE);}
-            else if(d < wall + 1 + 3*n) {px[i] *= SHADE; px[i+1] *= SHADE; px[i+2] *= SHADE; sx[i+3] = 255*(1-SHADE);}
-        }
-    }
-    ctx.putImageData(img, 1, 0);
-    ctx.putImageData(img, 0, 0);
-    for(const dx of [1, -1, 0]) {ctx.putImageData(shore, half + dx, 0);}     // 左右各多一欄，理由同上
-    tex.add(CELL, 0, 0, 0, size, size);
-    tex.refresh();
-    return key;
+    const texture=scene.textures.get(WATER), image=texture.getSourceImage();
+    const canvas=document.createElement('canvas');
+    canvas.width=image.width;canvas.height=image.height;
+    const ctx=canvas.getContext('2d');
+    ctx.drawImage(image,0,0);
+    const pixels=ctx.getImageData(0,0,canvas.width,canvas.height).data;
+    const frames=new Map();
+    return (mask,x,y)=>{
+        if(!frames.has(mask)) {frames.set(mask,texture.get(waterFrame(mask)+WATER_ART.cols*2));}
+        const {cutX,cutY}=frames.get(mask);
+        return pixels[((cutY+y)*canvas.width+cutX+x)*4];
+    };
 }
 
 // 一格橋面的圖：木板跟走的方向垂直，靠水的邊往內縮、有邊條，南邊在水面上留一條影子
@@ -67,28 +49,18 @@ function deckOf(scene, {open, cut, dir}, size)
 {
     const key = `_bridge_${open}_${cut}${dir}`;
     if(scene.textures.exists(key)) {return key;}
-    const tex = scene.textures.createCanvas(key, size+1, size), ctx = tex.getContext();     // 多一欄：同 texOf()
+    const tex = scene.textures.createCanvas(key, size+1, size), ctx = tex.getContext();     // 多一欄防止貼圖循環取樣
     const hex = (c)=>`#${c.toString(16).padStart(6, '0')}`;
     const inset = (b)=>open & b ? 0 : INSET;
     const x0 = inset(LAND.W), y0 = inset(LAND.N), x1 = size - inset(LAND.E), y1 = size - inset(LAND.S);
     const w = x1 - x0, h = y1 - y0;
     const rect = (c, ...r)=>{ctx.fillStyle = c; ctx.fillRect(...r);};
     if(y1 < size) {rect('rgba(10,26,40,0.35)', x0, y1, w, 3);}
-    const P = 8;        // 一片木板多寬(含 1px 縫)
-    for(let i=0; i*P<size; i++)
-    {
-        const c = hex(DECK[i % DECK.length]);
-        if(dir==='h')
-        {
-            const a = Math.max(i*P, x0), b = Math.min((i+1)*P, x1);
-            if(b > a) {rect(c, a, y0, b-a, h); rect(hex(LINE), b-1, y0, 1, h);}
-        }
-        else
-        {
-            const a = Math.max(i*P, y0), b = Math.min((i+1)*P, y1);
-            if(b > a) {rect(c, x0, a, w, b-a); rect(hex(LINE), x0, b-1, w, 1);}
-        }
-    }
+    const plank=scene.textures.getFrame(...WOOD[dir]);
+    ctx.save();
+    ctx.beginPath();ctx.rect(x0,y0,w,h);ctx.clip();
+    ctx.drawImage(plank.source.image,plank.cutX,plank.cutY,plank.cutWidth,plank.cutHeight,0,0,size,size);
+    ctx.restore();
     const edge = (b, beam, line)=>{if(!(open & b)) {rect(hex(BEAM), ...beam); rect(hex(LINE), ...line);}};
     edge(LAND.N, [x0, y0, w, 3], [x0, y0, w, 1]);
     edge(LAND.S, [x0, y1-3, w, 3], [x0, y1-1, w, 1]);
@@ -125,7 +97,7 @@ class Pool
                                     inside:(x, y, m)=>this._inside(x, y, m), randPt:(from)=>this._randPt(from),
                                     ripple:(x, y, size)=>mgr.surf.ripple(x, y, size), send:(...a)=>mgr.scene.events.emit(...a), onCatch:()=>this.update()});
         this._masks = Object.fromEntries(keys.map(k=>[k, maskOf(n=>this._has.has(n) || mgr.outside(n), ...k.split(',').map(Number))]));
-        keys.forEach(k=>mgr.cells.get(k).setImg(texOf(mgr.scene, this._masks[k], this.size), CELL, WATER_PIPE));
+        keys.forEach(k=>mgr.cells.get(k).setImg(WATER, waterFrame(this._masks[k]), WATER_PIPE));
     }
 
     get cap() {return this.keys.length;}
@@ -152,8 +124,10 @@ class Pool
     {
         const k = this._key(x, y);
         if(!this.has(k)) {return false;}
-        const s = this.size, {d, n} = shoreAt(this._masks[k], x - Math.floor(x/s)*s, y - Math.floor(y/s)*s, s);
-        return m ? d >= m + 3*n : d > 0;
+        const s=this.size, t=WATER_ART.size;
+        const lx=Math.floor((x-Math.floor(x/s)*s)*t/s), ly=Math.floor((y-Math.floor(y/s)*s)*t/s);
+        const d=this._mgr.waterClearance(this._masks[k],lx,ly);
+        return d>0 && d>=m;
     }
 
     // 兩點之間直直游，路上都在水裡
@@ -267,7 +241,8 @@ export default class Pools
         this._loads = [];           // 讀檔帶來、還沒放進池子的 {key, fish, at}
         this.lakes = {};            // Tiled 設定物件 id → waterdata.js 的 waterDef()
         this._exits = {};           // 河的出口 {湖: [格]}
-        this.surf = new WaterSurf(scene, this.map.map, scene.textures.getFrame(...WATER));
+        this.surf = new WaterSurf(scene,this.map.map,scene.textures.getFrame('town-water-surface'),scene.textures.getFrame('town-water-shallow'));
+        this.waterClearance=waterClearance(scene);
         this.gone = new Set();      // Tiled 畫的水被填掉的格子
         this._seen = new Set();     // 放過魚的湖(存檔記著，沒記的第一次進來放滿)
         this._hold = false;

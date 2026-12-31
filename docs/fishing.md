@@ -86,7 +86,7 @@
 ## 5. 湖泊／河流（Tiled 畫的水，2026-12-18）
 
 **怎麼做一個湖**：
-1. 在**獨立的圖層**（疊在地面上面，地面不要擦掉）用 `terrain_tiles_v2` 的 153 號水圖塊塗。上下左右相連＝同一片（斜角不算），同一層可以畫很多片。
+1. 在 Tiled 工具列選「水域地形筆刷」，左鍵畫水、右鍵擦水；工具在 `water` 圖層自動拼接 `town-tiles` 的 47 種基礎水圖塊與 114 種弧線銜接圖塊。底下的地面保留。上下左右相連＝同一片（斜角不算），同一層可以畫很多片。舊的 `terrain_tiles_v2` 153 號也認得。
 2. 物件層放一個 **Class＝`water`** 的點在那片水的任一格上，`water` 下拉選範本；`count`／`respawn`／`bury` 選填，蓋掉範本（數字沒填＝Tiled 顯示灰色 `0`、不寫進地圖檔＝照範本；自己填的 `0` 就是 0：`count` 0＝沒魚，要改回照範本就把那個屬性重設／移除；`respawn` 填 0、任何數字填負數＝地圖檢查警告、照範本；範本能填、這片不能填＝`bury` 要明確存成 false，沒存進去就勾一次再取消）。每片水各放一個。
 
 **畫橋**（2026-12-18）：水照樣畫滿，再上面開一個圖層，用 `bridge_wood` tileset 的圖塊塗過去。tileset 屬性只要 `bridge:true`（沒寫 `weight`＝`navgrid.js` 的 `W_BRIDGE` 2），想加石橋就另外做 tileset 標同一個屬性。
@@ -121,7 +121,7 @@
 - NPC 背景走的路網一律把水當牆（圖塊 `weight:0`），玩家蓋的橋不影響。
 
 **程式**：
-- 圖塊屬性（`terrain_tiles_v2.tsj` 153）：`water:true`、`weight:0`（工具、路網當牆）、`block:false`（不擋視線，不寫的話 `weight:0` 會被當成高牆）。
+- 圖塊屬性（`town-tiles.tsj` 的水域圖塊、`terrain_tiles_v2.tsj` 153）：`water:true`、`weight:0`（工具、路網當牆）、`block:false`（不擋視線，不寫的話 `weight:0` 會被當成高牆）。
 - `map.js` `_createGraph()`：圖塊有 `water`＝水格（上面疊什麼都還是水），把圖塊拿掉、權重／視線／開墾還原成底下地面的；`_createWater()` 每格建一個 `Fixture.of('pool')`（prefab `pool-dug`，`init_water()`：`bb.wild`、`bb.lake`＝設定物件 id）。sandbox（場景分頁）不轉，照圖塊畫。
 - `src/data/waterdata.js`（純函式，遊戲跟檢查共用）：`waterDef()`、`assignLakes()`（哪片水歸哪個物件）、`restock()`、`rollFish()`、`shareCount()`、`waterIssues()`／`checkWaters()`。
 - `pools.js`：含任何 Tiled 水格的池＝`wild`，`update()` 走 `_restock()` 不走 `breed()`；魚記 `lake`；`_quota()` 每次分池重算各池的上限；地圖的水建好、挖的水（runtime）還沒建之前 `hold` 不分池。
@@ -158,9 +158,9 @@ Tiled 的 `water` 物件不列這三個，平常寫在範本；某片水要不�
 - 流不到出口＝靜水；填平、挖通時重算（`Pools.drawSurf()`）。
 
 **畫面**（`src/core/watersurf.js`）：
-- 水格的圖用 pipeline `Water`（繼承 `SpotLightPipeline`，光照片段 `lightFrag()` 共用）。`texOf()` 的圖左半＝水＋岸（frame，給不支援的情況），右半＝只有岸，shader 在會動的水上蓋岸邊。
+- 水格的圖用預製的 `town-water-cells.png` 及 pipeline `Water`（繼承 `SpotLightPipeline`，光照片段 `lightFrag()` 共用）。圖集分成水岸成品、泥岸疊圖、魚的游動距離三部分。shader 在會動的水上蓋泥岸；魚直接讀圖集的距離。`extensions/waterlayout.mjs` 共用 161 種接法，Tiled 和挖水池／填平時都依相鄰水格選圖塊。岸線內縮 4px，內凹、外凸均為 12px 圓弧，跨格延伸的內凹角由相鄰圖塊接續。
 - `WaterSurf`（`scene.waterSurf`，一個場景一份）把每格的流速、`wave`、`shine` 存成「一格一像素」的貼圖，線性取樣就自己漸變；岸邊的地借旁邊水的值。
-- 順流漂＝兩份錯開半個週期的圖交替淡入淡出；週期＝2 個圖塊長÷最快的流速，直的河兩份剛好重疊。同一張地圖有不同流速的河時，慢的那條看得出一點交替。
+- 深水使用 `town-water-surface.png`，淺岸使用 `town-water-shallow.png` 的 128×128 循環材質。`WaterSurf` 依水格離陸地的距離產生水深貼圖，淺岸可見水底，水底隨波紋折射但不隨流向漂走。泥岸圖集由 `scripts/townwater.mjs` 預先產生，橋面使用 `town-tiles` 的木板素材。順流漂＝兩份錯開半個週期的圖交替淡入淡出；週期＝2 個水面材質寬度÷最快的流速，直的河兩份剛好重疊。同一張地圖有不同流速的河時，慢的那條看得出一點交替。
 - 漣漪 `ripple(x, y, 大小)` 最多 16 圈，在河上跟著往下游漂：浮標落水、等魚偶爾冒小圈、試探、咬鉤跟拉竿兩圈（`FishWater._ring()`）、划船每 16px 一圈（`COM_Sail._wake()`）。
 - 場景分頁（sandbox）不轉水格，水不會動。
 - 測試：`node scripts/test/flow.mjs`（`GPU=1` 用顯示卡量幀率：600 格的湖 111～143fps，空地 134～144）。
@@ -184,15 +184,15 @@ Tiled 的 `water` 物件不列這三個，平常寫在範本；某片水要不�
 
 | 檔案 | 做什麼 |
 |---|---|
-| `src/data/pooldata.js` | 規則純函式：分池 `components()`、岸邊形狀 `maskOf()`／`shoreAt()`、繁殖補算 `breed()` |
-| `src/manager/pools.js` | `Pools`（每個場景一份）：水格增減後延後一次重新分池；`Pool`：一池的魚（`FishWater`）、繁殖、畫岸邊的圖（`_pool_<形狀>`，同形狀共用） |
+| `src/data/pooldata.js` | 規則純函式：分池 `components()`、繁殖補算 `breed()`；水岸接法由 `extensions/waterlayout.mjs` 共用 |
+| `src/manager/pools.js` | `Pools`（每個場景一份）：水格增減後延後一次重新分池；`Pool`：一池的魚（`FishWater`）、繁殖、選用預製水岸圖塊 |
 | `src/components/com_pool.js` | 一格水：釣魚、放魚、填平、觀察的狀態、存讀 |
 | `src/components/com_dig.js` | 玩家的 `root.canDig(pt)`／`root.dig(pt)` |
 
 - **橋**：不是另一個物件，是水格的狀態（`com_pool.js` 的 `_setBridge()`）：水格的 `weight` 從 −1 換成 1（加上地面＝2，走得過去，但不等於 `GM.W.EMPTY`，所以不會被當空地開墾／放東西）、`root.walkOver`（`GameScene._goEnt`：左鍵當成點地面）。橋面圖 `deckOf()` 照四周接法畫（`pooldata.js` 的 `bridgeOf()`），depth 0.6：魚影 0.5 在下面、浮標釣線 0.7 在上面
 - **存檔**：每格存游在那格裡的魚＋這池的倒數 `{pool:{fish:[id], at:{id:總分鐘}, bridge?}}`，讀檔時所有水格建好才合起來算容量。item 裡找不到的魚 id＝沒有那條
 - `root.dig()` 要等回合往下走才會做完，走到定位後的互動（`Spot.aEmit`）不能 await 它，不然回合卡住
-- 岸邊的貼圖多畫一欄（33×32）：邊長是 2 的次方的貼圖 WebGL 會循環取樣，格子接縫會出現暗線
+- 水岸圖集每個 32×32 圖塊四周保留 4px 延伸像素，避免 WebGL 取樣到另一種水岸圖塊。橋面貼圖多畫一欄（33×32）以避免循環取樣出現暗線。
 - 放魚動作＝anim.json 的 `stock`（音效 `splash`）、水花＝particle.json 的 `splash`；魚的 `equip` 只給這個動作暫拿
 - 除錯指令 `dig`＝玩家旁邊第一個能挖的格子
 - 測試：`node scripts/test/pool.mjs`

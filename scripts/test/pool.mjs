@@ -1,6 +1,8 @@
 // 挖水池養魚（com_dig.js、com_pool.js、manager/pools.js、data/pooldata.js）：規則、挖、合併／斷開、放魚、繁殖、釣魚、填平、裝水、蓋橋、存讀；node scripts/test/pool.mjs
 import {run} from './harness.mjs'
-import {components, maskOf, LAND, shoreAt, breed, bridgeOf} from '../../src/data/pooldata.js'
+import {components, maskOf, LAND, breed, bridgeOf} from '../../src/data/pooldata.js'
+import {waterFrame} from '../../extensions/waterlayout.mjs'
+import {shoreProfile} from '../townwater.mjs'
 
 const has = (t, id) => t.eval((d, id) => d.GM.player.queryItem(i => i.id === id).reduce((s, i) => s + i.count, 0), id);
 const sleep = ms => new Promise(r => setTimeout(r, ms));
@@ -22,8 +24,31 @@ run('水池', async t => {
     // ---- 規則（純函式）----
     t.eq('相鄰才同一池：斜角不算', components(['0,0', '1,0', '2,1']).map(c => c.length).sort().join(), '1,2');
     const set = new Set(['0,0', '1,0', '0,1']);
-    t.eq('岸邊形狀：內轉角', maskOf(k => set.has(k), 0, 0), LAND.N | LAND.W | LAND.SE);
-    t.check('單格：中間在水裡、角落在圓角外', shoreAt(15, 16, 16).d > 0 && shoreAt(15, 1, 1).d < 0, '');
+    t.eq('岸邊形狀：內轉角與兩側銜接', maskOf(k => set.has(k), 0, 0), LAND.N | LAND.W | LAND.NE | LAND.SE | LAND.SW);
+    const diagonal=12/Math.sqrt(2);
+    const convex=shoreProfile(15,16-diagonal,16-diagonal), concave=shoreProfile(LAND.NW,diagonal-8,diagonal-8);
+    t.check('外凸角、內凹角都是 12px 圓弧',Math.abs(convex.d)<1e-8&&Math.abs(concave.d)<1e-8);
+    const continuous=horizontal=>{
+        const cells=[];
+        for(let y=-1;y<=(horizontal?1:2);y++) for(let x=-1;x<=(horizontal?2:1);x++)
+        {
+            if((x===0&&y===0)||(horizontal?x===1&&y===0:x===0&&y===1)) {continue;}
+            cells.push(`${x},${y}`);
+        }
+        for(let bits=0;bits<2**cells.length;bits++)
+        {
+            const wet=new Set(['0,0',horizontal?'1,0':'0,1',...cells.filter((_,i)=>bits&(1<<i))]);
+            const has=k=>wet.has(k), a=maskOf(has,0,0), b=maskOf(has,horizontal?1:0,horizontal?0:1);
+            for(let i=0.5;i<32;i++)
+            {
+                const p=horizontal?shoreProfile(a,32,i):shoreProfile(a,i,32);
+                const q=horizontal?shoreProfile(b,0,i):shoreProfile(b,i,0);
+                if(Math.min(p.d,q.d)<12.5&&(Math.abs(p.d-q.d)>1e-8||Math.abs(p.n-q.n)>1e-8)) {return false;}
+            }
+        }
+        return true;
+    };
+    t.check('所有相鄰水格的弧線與岸壁光照連續',continuous(true)&&continuous(false));
     const six = new Set(['0,0', '1,0', '2,0', '0,1', '1,1', '2,1']), on = new Set(['0,0', '1,0']);
     t.eq('橋面：接岸／接橋的邊打開、方向照接法', JSON.stringify(bridgeOf(k => six.has(k), k => on.has(k), 1, 0)), JSON.stringify({cut: 0, open: LAND.N | LAND.W, dir: 'h'}));
     const D = 1440, days = id => ({a:2, b:3})[id] ?? 0;
@@ -67,6 +92,7 @@ run('水池', async t => {
         const s = pl.sta; for(let i = 0; i < 200 && pl.sta === 'busy'; i++) {await wait(50);} return [s, pl.sta].join();`);
     t.eq('挖：進入持續動作、挖完回 idle', await digP, 'busy,idle');
     t.eq('挖好一格水', await ev(`return sum();`), '0/1');
+    t.check('單格：使用預製水岸圖塊，中間在水裡、圓角外不在', await ev(`const p=cell(0,0), c=at(0,0), img=p.partsWhere(()=>true)[0].list[0]; return img.texture.key==='town-water-cells' && img.frame.name===${waterFrame(15)} && p.inWater(c) && !p.inWater({x:c.x-15,y:c.y-15});`));
     t.check('花了 3 回合左右', (await ev(`return now();`)) - t0 >= 2, '');
     t.eq('鏟子不消耗', await has(t, 'shovel'), 1);
     t.eq('水格擋路、不擋視線', await ev(`const p = at(0, 0); return [map.isWalkable?.(p) ?? map.getWeight(p) <= 0 , cell(0,0).caps.join()].join('|');`), 'true|scoop,pool');
@@ -86,6 +112,7 @@ run('水池', async t => {
     // ---- 合併、放魚 ----
     await ev(`water(1, 0); water(2, 0);`);
     t.eq('接起來＝一池 3 格', await ev(`return sum();`), '0/3');
+    t.eq('接起來後選用兩側有岸的預製圖塊', await ev(`return cell(1,0).partsWhere(()=>true)[0].list[0].frame.name;`),waterFrame(LAND.N|LAND.S|LAND.NE|LAND.SE|LAND.SW|LAND.NW));
     for(const id of ['raw_fish', 'fish_carp']) {await t.give(id, 5);}
     await ev(`cell(0, 0).emit('stock', pl);`);
     t.eq('放魚：開包包選一包的模式', await ev(`return [d.Ui.mode === d.UI.MODE.SOW, d.Ui.get(d.UI.TAG.INV).isOpen].join();`), 'true,true');

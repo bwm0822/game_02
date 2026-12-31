@@ -74,7 +74,7 @@ run('湖泊', async t => {
     t.eq('沒設定的水：沒魚、不能填，能裝水蓋橋', await ev(`return acts(cell(30,10));`), 'bridge,fill,fish,observe');
     await t.give('fishing_rod', 1);
     t.eq('沒設定的水：釣魚只提示', await ev(`await cell(30,10).aEmit('fish', pl); return pl.sta;`), 'idle');
-    t.eq('河流到地圖邊不畫岸', await ev(`const k = cell(41, 0).pool._masks; return [k['41,0'], k['40,0']].join();`), '0,8');
+    t.eq('河流到地圖邊不畫岸', await ev(`const k = cell(41, 0).pool._masks; return [k['41,0'], k['40,0']].join();`), '0,72');
 
     // ---- Tiled 畫的橋（河上一條橫橋＋往南北的岔路）----
     t.eq('橋不切開河：還是一池、那格還是水', await ev(`return [cell(40,0).pool === cell(40,7).pool, cell(40,0).pool.cap, !!cell(41,5)].join();`), 'true,24,true');

@@ -65,7 +65,7 @@ run('水流動', async t => {
         return [diff(a, await snap(15, 14, 4, 1)), diff(l, await snap(32, 12, 2, 2)), diff(g, await snap(24, 14, 1, 1))];`);
     t.check('河、湖的畫面會動，旁邊的地不動', move[0] > 0.1 && move[1] > 0.03 && move[2] === 0, move.map(n => n.toFixed(3)).join());
     const still = await ev(`const a = await snap(13, 13, 8, 1), px = (i) => [a[i*4], a[i*4+1], a[i*4+2]]; return [...px(40), ...px(40 + 256*20)];`);
-    t.check('北岸還是坑壁的顏色、水是水的顏色', still[0] > still[2] && still[5] > still[3], still.join());
+    t.check('北岸還是坑壁的顏色、水呈清澈綠色', still[0] > still[2] && still[4]>still[3] && still[4]>still[5], still.join());
     if (process.env.SHOT) await t.page.screenshot({path: process.env.SHOT});
 
     // ---- 漣漪 ----

@@ -942,7 +942,7 @@
     "des": "翻鬆的泥土，可以種東西。",
     "parts": [
       {
-        "img": "terrain_tiles_v2:15",
+        "img": "town-tiles:12",
         "y": 32
       }
     ],
@@ -992,7 +992,7 @@
     "des": "自己用鋤頭翻出來的田，可以種東西；不要了可以用鋤頭剷平。",
     "parts": [
       {
-        "img": "terrain_tiles_v2:15",
+        "img": "town-tiles:12",
         "y": 32
       }
     ],
@@ -1042,7 +1042,7 @@
     "des": "自己挖的水池，可以養魚；同一種魚有兩條以上，就會自己生小魚。",
     "parts": [
       {
-        "img": "terrain_tiles_v2:153",
+        "img": "town-tiles:13",
         "y": 32
       }
     ],

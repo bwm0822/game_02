@@ -351,6 +351,8 @@
     "bg": "textures/others/bg.png",
     "logo": "textures/others/logo.png",
     "rip": "textures/others/rip.png",
+    "town-water-shallow": "textures/others/town-water-shallow.png",
+    "town-water-surface": "textures/others/town-water-surface.png",
     "boat-back": "textures/prefabs/boat-01/boat-back.png",
     "boat-down-back": "textures/prefabs/boat-01/boat-down-back.png",
     "boat-down-front": "textures/prefabs/boat-01/boat-down-front.png",
@@ -754,6 +756,13 @@
       "margin": 0,
       "spacing": 0
     },
+    "town-water-cells": {
+      "url": "textures/others/town-water-cells.png",
+      "w": 32,
+      "h": 32,
+      "margin": 4,
+      "spacing": 8
+    },
     "doors": {
       "url": "textures/props/doors.png",
       "w": 32,
@@ -856,6 +865,13 @@
         "margin": 0,
         "spacing": 0
       },
+      "farm-fence": {
+        "url": "textures/maps/tiles/farm-fence.png",
+        "w": 32,
+        "h": 32,
+        "margin": 0,
+        "spacing": 0
+      },
       "Full": {
         "url": "textures/maps/tiles/Full.png",
         "w": 32,
@@ -879,6 +895,13 @@
       },
       "tiles": {
         "url": "textures/maps/tiles/32rogues/tiles.png",
+        "w": 32,
+        "h": 32,
+        "margin": 0,
+        "spacing": 0
+      },
+      "town-tiles": {
+        "url": "textures/maps/tiles/town-tiles.png",
         "w": 32,
         "h": 32,
         "margin": 0,

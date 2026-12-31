@@ -1,8 +1,9 @@
 import {GM} from './setting.js'
 import {lightFrag, SpotLightPipeline} from './spotlight.js'
+import {WATER_ART} from '../../extensions/waterlayout.mjs'
 
 //--------------------------------------------------
-// 會動的水面(docs/fishing.md「水流動」)：水格的圖(pools.js 的 texOf())換成 pipeline 'Water'＝Light2D＋自己畫水
+// 會動的水面(docs/fishing.md「水流動」)：水岸圖塊使用 pipeline 'Water'＝Light2D＋自己畫水
 //  水的顏色＝水圖塊照世界座標鋪滿(扭動、順流漂、漣漪推開)＋淡亮紋，岸邊的疊層蓋在上面，最後照樣吃光
 //  WaterSurf 一個場景一份(scene.waterSurf)：每格的流向＋數字存成一張「一格一像素」的貼圖，線性取樣＝格子之間自己漸變
 //  順流漂用兩份錯開半個週期的圖淡入淡出；週期取 兩個圖塊長÷流速，直的河兩份剛好對齊、看不出交替
@@ -11,13 +12,16 @@ export const WATER_PIPE = 'Water';
 const DEF = {speed:12, wave:1.5, shine:0.15};
 const MAX_V = 96, MAX_WAVE = 8;      // 貼圖一個 byte 裝得下的最大流速 px/s、扭動 px
 const MAX = {speed:MAX_V, wave:MAX_WAVE, shine:1};
-const TILE_UNIT = 2, MAP_UNIT = 3;   // 0、1 是 Light2D 的貼圖跟法線圖
+const TILE_UNIT=2, MAP_UNIT=3, SHALLOW_UNIT=4, DEPTH_UNIT=5;   // 0、1 是 Light2D 的貼圖跟法線圖
 const R = GM.RIPPLE;
 
 const HEAD = `
 uniform sampler2D uTile;
 uniform sampler2D uFlow;
+uniform sampler2D uShallow;
+uniform sampler2D uDepth;
 uniform vec2 uMapPx;
+uniform float uTilePx;
 uniform float uTime;
 uniform float uPeriod;
 uniform int uRipCount;
@@ -48,13 +52,13 @@ float glint (vec2 p)
 
 vec4 surface (vec2 p, float shine)
 {
-    return vec4(texture2D(uTile, p / %TILE%).rgb, glint(p) * shine);
+    return vec4(texture2D(uTile, p / uTilePx).rgb, glint(p) * shine);
 }
 
 vec4 waterTexel (vec2 uv)
 {
     vec4 base = texture2D(uMainSampler, uv);
-    vec4 shore = texture2D(uMainSampler, uv + vec2(0.5, 0.0));
+    vec4 shore = texture2D(uMainSampler, uv + vec2(1.0 / ${WATER_ART.panels}.0, 0.0));
     vec4 m = texture2D(uFlow, outWorld / uMapPx);
     vec2 vel = (m.rg * 255.0 - 128.0) / 127.0 * ${MAX_V}.0;
     vec2 p = outWorld;
@@ -74,6 +78,8 @@ vec4 waterTexel (vec2 uv)
         glow += ring;
     }
 
+    vec2 bedP = p;
+    float shallow = texture2D(uDepth, outWorld / uMapPx).r;
     vec4 s;
     if (dot(vel, vel) < 0.5) {s = surface(p, m.a);}
     else
@@ -81,7 +87,9 @@ vec4 waterTexel (vec2 uv)
         float a = fract(uTime / uPeriod), b = fract(a + 0.5);
         s = mix(surface(p - vel * (b - 0.5) * uPeriod, m.a), surface(p - vel * (a - 0.5) * uPeriod, m.a), 1.0 - abs(2.0 * a - 1.0));
     }
-    vec3 rgb = mix(s.rgb, vec3(1.0), clamp(s.a + glow * 0.8, 0.0, 0.85));
+    vec3 bed = texture2D(uShallow, bedP / uTilePx).rgb;
+    vec3 rgb = mix(s.rgb, bed, shallow);
+    rgb = mix(rgb, vec3(1.0), clamp(s.a * mix(1.0, 0.6, shallow) + glow * 0.8, 0.0, 0.85));
     return vec4((rgb * (1.0 - shore.a) + shore.rgb) * base.a, base.a);
 }
 `;
@@ -117,7 +125,7 @@ class WaterPipeline extends SpotLightPipeline
 {
     constructor(game)
     {
-        super(game, {vertShader:VERT, fragShader:lightFrag({name:'WATER_FS', precision:'highp', head:HEAD.replace('%TILE%', `${GM.TILE_W}.0`), texel:'waterTexel(outTexCoord)'})});
+        super(game, {vertShader:VERT, fragShader:lightFrag({name:'WATER_FS', precision:'highp', head:HEAD, texel:'waterTexel(outTexCoord)'})});
     }
 
     onRender(scene, camera)
@@ -129,8 +137,11 @@ class WaterPipeline extends SpotLightPipeline
         const v = camera.worldView, z = 1/camera.zoom;
         this.set1i('uTile', TILE_UNIT);
         this.set1i('uFlow', MAP_UNIT);
+        this.set1i('uShallow',SHALLOW_UNIT);
+        this.set1i('uDepth',DEPTH_UNIT);
         this.set4f('uView', v.x - camera.x*z, v.y - camera.y*z, z, 0);
         this.set2f('uMapPx', surf.w, surf.h);
+        this.set1f('uTilePx', surf.tileSize);
         this.set1f('uTime', this.game.loop.time / 1000);
         this.set1f('uPeriod', surf.period);
         this.set1i('uRipCount', surf.ripples.length);
@@ -142,12 +153,47 @@ class WaterPipeline extends SpotLightPipeline
     {
         const surf = this._surf, gl = this.gl;
         if(!surf?.map) {return;}
-        gl.activeTexture(gl.TEXTURE0 + TILE_UNIT);
-        gl.bindTexture(gl.TEXTURE_2D, surf.tile.webGLTexture);
-        gl.activeTexture(gl.TEXTURE0 + MAP_UNIT);
-        gl.bindTexture(gl.TEXTURE_2D, surf.map.webGLTexture);
+        for(const [unit,tex] of [[TILE_UNIT,surf.tile],[MAP_UNIT,surf.map],[SHALLOW_UNIT,surf.shallow],[DEPTH_UNIT,surf.depthMap]])
+        {
+            gl.activeTexture(gl.TEXTURE0+unit);
+            gl.bindTexture(gl.TEXTURE_2D,tex.webGLTexture);
+        }
         gl.activeTexture(gl.TEXTURE0);
     }
+}
+
+function waterTexture(scene,key,frame,size)
+{
+    if(!scene.textures.exists(key))
+    {
+        const tex=scene.textures.createCanvas(key,size,size);
+        tex.getContext().drawImage(frame.source.image,frame.cutX,frame.cutY,frame.cutWidth,frame.cutHeight,0,0,size,size);
+        tex.refresh();
+    }
+    return scene.textures.get(key).source[0].glTexture;
+}
+
+// 以水格到陸地的格距決定可見水底的程度；地圖外不當作岸。
+function shallowPixels(wet,cols,rows)
+{
+    const dist=new Uint8Array(wet.length).fill(255),queue=new Int32Array(wet.length);
+    let head=0,tail=0;
+    for(let i=0;i<wet.length;i++) {if(!wet[i]) {dist[i]=0;queue[tail++]=i;}}
+    const visit=(x,y,d)=>{
+        if(x<0||y<0||x>=cols||y>=rows) {return;}
+        const i=y*cols+x;
+        if(dist[i]!==255) {return;}
+        dist[i]=d;queue[tail++]=i;
+    };
+    while(head<tail)
+    {
+        const i=queue[head++],d=dist[i]+1,x=i%cols,y=Math.floor(i/cols);
+        if(d>4) {continue;}
+        visit(x-1,y,d);visit(x+1,y,d);visit(x,y-1,d);visit(x,y+1,d);
+    }
+    const shade=[255,235,155,68,18],px=new Uint8Array(wet.length*4);
+    for(let i=0;i<wet.length;i++) {px[i*4]=shade[dist[i]]??0;px[i*4+3]=255;}
+    return px;
 }
 
 export class WaterSurf
@@ -157,20 +203,15 @@ export class WaterSurf
     static tune(k, v) {if(k) {this.over[k] = v;} else {this.over = {};}}
 
     // map＝Phaser 的 tilemap，frame＝水圖塊
-    constructor(scene, map, frame)
+    constructor(scene,map,frame,shallowFrame)
     {
         Object.assign(this, {scene, cols:map.width, rows:map.height, tw:map.tileWidth, th:map.tileHeight, w:map.widthInPixels, h:map.heightInPixels});
         this._cells = [];
         this._rips = [];
         this._flow = new Map();
-        const key = '_water_tile';      // 邊長是 2 的次方＝循環取樣，鋪滿不用管接縫
-        if(!scene.textures.exists(key))
-        {
-            const tex = scene.textures.createCanvas(key, GM.TILE_W, GM.TILE_W);
-            tex.getContext().drawImage(frame.source.image, frame.cutX, frame.cutY, frame.cutWidth, frame.cutHeight, 0, 0, GM.TILE_W, GM.TILE_W);
-            tex.refresh();
-        }
-        this.tile = scene.textures.get(key).source[0].glTexture;
+        this.tileSize = frame.cutWidth;
+        this.tile=waterTexture(scene,'_water_tile',frame,this.tileSize);
+        this.shallow=waterTexture(scene,'_water_shallow',shallowFrame,this.tileSize);
         this.period = 4;
         scene.waterSurf = this;
         scene.events.on('update', this._update, this);
@@ -183,7 +224,11 @@ export class WaterSurf
         this._drop();
     }
 
-    _drop() {if(this.map) {this.scene.renderer.deleteTexture(this.map); this.map = null;}}
+    _drop()
+    {
+        if(this.map) {this.scene.renderer.deleteTexture(this.map);this.map=null;}
+        if(this.depthMap) {this.scene.renderer.deleteTexture(this.depthMap);this.depthMap=null;}
+    }
 
     // cells＝[{key, id, name, dir:[x,y]|null, speed?, wave?, shine?}]；id＝哪一片水、name＝給人看的名字
     setCells(cells)
@@ -248,11 +293,12 @@ export class WaterSurf
             px[i*4+2] = byte(s(2)/MAX_WAVE*255);
             px[i*4+3] = byte(s(3)*255);
         }
-        this.period = top > 0 ? this.tw*2/top : 4;
+        this.period = top > 0 ? this.tileSize*2/top : 4;
         const {renderer} = this.scene, gl = renderer.gl;
         if(!gl) {return;}
         this._drop();
         this.map = renderer.createTexture2D(0, gl.LINEAR, gl.LINEAR, gl.CLAMP_TO_EDGE, gl.CLAMP_TO_EDGE, gl.RGBA, px, cols, rows, false);
+        this.depthMap=renderer.createTexture2D(0,gl.LINEAR,gl.LINEAR,gl.CLAMP_TO_EDGE,gl.CLAMP_TO_EDGE,gl.RGBA,shallowPixels(wet,cols,rows),cols,rows,false);
     }
 
     // 世界座標那格的流速 px/s

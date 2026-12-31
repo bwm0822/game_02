@@ -5,15 +5,16 @@
     },
     "activeFile": "public/assets/maps/m/m_00_00.json",
     "expandedProjectPaths": [
-        "public/assets/templates/items",
-        "public",
-        "public/assets/templates/roles",
-        ".",
-        "public/assets",
-        "public/assets/maps/m/m_00_00",
-        "public/assets/maps",
         "public/assets/maps/m",
-        "public/assets/tiles"
+        "public/assets/maps/m_00_00",
+        "public/assets/templates/items",
+        ".",
+        "public/assets/tiles",
+        "public/assets/maps",
+        "public/assets/maps/m/m_00_00",
+        "public/assets",
+        "public",
+        "public/assets/templates/roles"
     ],
     "file.lastUsedOpenFilter": "全部檔案 (*)",
     "fileStates": {
@@ -355,33 +356,33 @@
         },
         "public/assets/maps/m/m_-01_00.json": {
             "expandedObjectLayers": [
-                5,
-                4
+                4,
+                5
             ],
-            "scale": 0.03125,
+            "scale": 0.0625,
             "selectedLayer": 0,
             "viewCenter": {
-                "x": 5152,
-                "y": 1344
+                "x": 1600,
+                "y": 1592
             }
         },
         "public/assets/maps/m/m_00_00.json": {
             "expandedObjectLayers": [
                 3
             ],
-            "scale": 0.03125,
+            "scale": 1.5,
             "selectedLayer": 0,
             "viewCenter": {
-                "x": 1952,
-                "y": 1344
+                "x": 1533.6666666666665,
+                "y": 1604.6666666666665
             }
         },
         "public/assets/maps/m/m_00_01.json": {
             "scale": 0.03125,
             "selectedLayer": 0,
             "viewCenter": {
-                "x": 1952,
-                "y": -1856
+                "x": 1584,
+                "y": 1584
             }
         },
         "public/assets/maps/m/m_00x00.json": {
@@ -485,9 +486,9 @@
                 2
             ],
             "scale": 1,
-            "selectedLayer": 2,
+            "selectedLayer": 0,
             "viewCenter": {
-                "x": 240,
+                "x": 240.5,
                 "y": 239.5
             }
         },
@@ -496,9 +497,9 @@
                 2
             ],
             "scale": 1,
-            "selectedLayer": 2,
+            "selectedLayer": 1,
             "viewCenter": {
-                "x": 240,
+                "x": 138.5,
                 "y": 239.5
             }
         },
@@ -886,6 +887,10 @@
             "dynamicWrapping": true,
             "scaleInDock": 0.25
         },
+        "public/assets/tilesets/farm-fence.tsj": {
+            "dynamicWrapping": false,
+            "scaleInDock": 1
+        },
         "public/assets/tilesets/free_items.tsj": {
             "dynamicWrapping": true,
             "scaleInDock": 0.33
@@ -915,6 +920,13 @@
             "scaleInDock": 2
         },
         "public/assets/tilesets/tiles.tsj": {
+            "scaleInDock": 1
+        },
+        "public/assets/tilesets/town-lawn-tiles.tsj": {
+            "scaleInDock": 1
+        },
+        "public/assets/tilesets/town-tiles.tsj": {
+            "dynamicWrapping": false,
             "scaleInDock": 1
         },
         "public/assets/top.tsj": {
