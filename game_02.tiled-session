@@ -5,15 +5,15 @@
     },
     "activeFile": "public/assets/maps/m/m_00_00.json",
     "expandedProjectPaths": [
-        "public/assets/maps/m/m_00_00",
-        "public/assets",
-        "public/assets/maps/m",
-        "public/assets/tiles",
-        "public/assets/templates/roles",
-        "public/assets/maps",
-        ".",
         "public/assets/templates/items",
-        "public"
+        "public",
+        "public/assets/templates/roles",
+        ".",
+        "public/assets",
+        "public/assets/maps/m/m_00_00",
+        "public/assets/maps",
+        "public/assets/maps/m",
+        "public/assets/tiles"
     ],
     "file.lastUsedOpenFilter": "全部檔案 (*)",
     "fileStates": {
@@ -353,6 +353,37 @@
                 "y": 147.33333333333334
             }
         },
+        "public/assets/maps/m/m_-01_00.json": {
+            "expandedObjectLayers": [
+                5,
+                4
+            ],
+            "scale": 0.03125,
+            "selectedLayer": 0,
+            "viewCenter": {
+                "x": 5152,
+                "y": 1344
+            }
+        },
+        "public/assets/maps/m/m_00_00.json": {
+            "expandedObjectLayers": [
+                3
+            ],
+            "scale": 0.03125,
+            "selectedLayer": 0,
+            "viewCenter": {
+                "x": 1952,
+                "y": 1344
+            }
+        },
+        "public/assets/maps/m/m_00_01.json": {
+            "scale": 0.03125,
+            "selectedLayer": 0,
+            "viewCenter": {
+                "x": 1952,
+                "y": -1856
+            }
+        },
         "public/assets/maps/m/m_00x00.json": {
             "scale": 0.09767187499999999,
             "selectedLayer": 0,
@@ -369,91 +400,12 @@
                 "y": -20224
             }
         },
-        "public/assets/maps/m/m_-01_00.json": {
-            "expandedObjectLayers": [
-                4,
-                5
-            ],
-            "scale": 0.03125,
-            "selectedLayer": 0,
-            "viewCenter": {
-                "x": 5936,
-                "y": 1312
-            }
-        },
-        "public/assets/maps/m/m_00_00.json": {
-            "expandedObjectLayers": [
-                3
-            ],
-            "scale": 0.03125,
-            "selectedLayer": 0,
-            "viewCenter": {
-                "x": 2736,
-                "y": 1312
-            }
-        },
-        "public/assets/maps/m/m_00_01.json": {
-            "scale": 0.03125,
-            "selectedLayer": 0,
-            "viewCenter": {
-                "x": -2032,
-                "y": 576
-            }
-        },
         "public/assets/maps/m00x00.json": {
             "scale": 1,
             "selectedLayer": 0,
             "viewCenter": {
                 "x": 0,
                 "y": 0
-            }
-        },
-        "public/assets/maps/m_00x-01.json": {
-            "scale": 0.0625,
-            "selectedLayer": 0,
-            "viewCenter": {
-                "x": 2720,
-                "y": 3424
-            }
-        },
-        "public/assets/maps/m_00x00.json": {
-            "scale": 0.015625,
-            "selectedLayer": 0,
-            "viewCenter": {
-                "x": 14816,
-                "y": 15616
-            }
-        },
-        "public/assets/maps/m_00x01.json": {
-            "scale": 0.015625,
-            "selectedLayer": 0,
-            "viewCenter": {
-                "x": 14688,
-                "y": 6976
-            }
-        },
-        "public/assets/maps/m_01x00.json": {
-            "scale": 0.015625,
-            "selectedLayer": 0,
-            "viewCenter": {
-                "x": 11616,
-                "y": 10240
-            }
-        },
-        "public/assets/maps/m_01x01.json": {
-            "scale": 0.015625,
-            "selectedLayer": 0,
-            "viewCenter": {
-                "x": 11616,
-                "y": 7040
-            }
-        },
-        "public/assets/maps/m_02x05.json": {
-            "scale": 0.015625,
-            "selectedLayer": 0,
-            "viewCenter": {
-                "x": 1568,
-                "y": 1568
             }
         },
         "public/assets/maps/m_-01_00.json": {
@@ -546,7 +498,7 @@
             "scale": 1,
             "selectedLayer": 2,
             "viewCenter": {
-                "x": 222,
+                "x": 240,
                 "y": 239.5
             }
         },
@@ -563,6 +515,54 @@
             "viewCenter": {
                 "x": 160.02893832519442,
                 "y": 159.73955507325016
+            }
+        },
+        "public/assets/maps/m_00x-01.json": {
+            "scale": 0.0625,
+            "selectedLayer": 0,
+            "viewCenter": {
+                "x": 2720,
+                "y": 3424
+            }
+        },
+        "public/assets/maps/m_00x00.json": {
+            "scale": 0.015625,
+            "selectedLayer": 0,
+            "viewCenter": {
+                "x": 14816,
+                "y": 15616
+            }
+        },
+        "public/assets/maps/m_00x01.json": {
+            "scale": 0.015625,
+            "selectedLayer": 0,
+            "viewCenter": {
+                "x": 14688,
+                "y": 6976
+            }
+        },
+        "public/assets/maps/m_01x00.json": {
+            "scale": 0.015625,
+            "selectedLayer": 0,
+            "viewCenter": {
+                "x": 11616,
+                "y": 10240
+            }
+        },
+        "public/assets/maps/m_01x01.json": {
+            "scale": 0.015625,
+            "selectedLayer": 0,
+            "viewCenter": {
+                "x": 11616,
+                "y": 7040
+            }
+        },
+        "public/assets/maps/m_02x05.json": {
+            "scale": 0.015625,
+            "selectedLayer": 0,
+            "viewCenter": {
+                "x": 1568,
+                "y": 1568
             }
         },
         "public/assets/maps/m_05x05.json": {

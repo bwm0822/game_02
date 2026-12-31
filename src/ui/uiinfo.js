@@ -24,6 +24,19 @@ export default class UiInfo extends UiFrame
             .layout()
     }
 
+    // 分隔線先欠著，等後面真的有內容才畫：相鄰兩段都要線也只有一條，最後面不會懸空
+    div() {this._owe = true;}
+
+    add(...args)
+    {
+        if(this._owe)
+        {
+            this._owe = false;
+            ui.uDiv.call(this,this.scene);
+        }
+        return super.add(...args);
+    }
+
     uStat(key, val)
     {
         ui.uStat.call(this,this.scene,key,val,{interactive:false})
@@ -43,7 +56,7 @@ export default class UiInfo extends UiFrame
             const scene = this.scene;
             ui.uBbc.call(this,scene,{text:elm.dat.cat.lab(), tone:'sub'});
             if(elm.dat.sex) {ui.uBbc.call(this,scene,{text:`sex_${elm.dat.sex}`.lab(), tone:'sub'});}
-            ui.uDiv.call(this,scene)
+            this.div();
         }
         return this;
     }
@@ -56,7 +69,7 @@ export default class UiInfo extends UiFrame
             const des = elm.dat.des;
             if(des)
             {
-                div && ui.uDiv.call(this,scene);
+                div && this.div();
                 ui.uDes.call(this,scene,{
                         text:Utility.fmt_Des(des, elm),
                         tone:'sub'},300)
@@ -73,7 +86,7 @@ export default class UiInfo extends UiFrame
         if(val)
         {
             ui.uBbc.call(this,this.scene,{text:`${val} ${key}`})
-            ui.uDiv.call(this,this.scene);
+            this.div();
         }
         return this;
     }
@@ -102,7 +115,7 @@ export default class UiInfo extends UiFrame
             let hasDiv=false;
             effs.forEach((eff)=>{
                 if(!eff.stage) {return;}
-                if(div&&!hasDiv) {ui.uDiv.call(this,this.scene);hasDiv=true;}
+                if(div&&!hasDiv) {this.div();hasDiv=true;}
                 ui.uDes.call(this,this.scene,{
                             text:Utility.fmt_Eff(eff),
                             tone:'sub'},300);
@@ -151,7 +164,7 @@ export default class UiInfo extends UiFrame
     addCd(ability, div=true)
     {
         const scene=this.scene;
-        div && ui.uDiv.call(this,scene);
+        div && this.div();
         const p = ui.uPanel.call(this,scene,{ext:{expand:true}});
         ui.uBbc.call(p,scene,{text:ability.dat.mode.lab()});
         p.addSpace();
@@ -191,7 +204,7 @@ export default class UiInfo extends UiFrame
     {
         if(elm.hint)
         {
-            div && ui.uDiv.call(this,this.scene);
+            div && this.div();
             ui.uDes.call(this,this.scene,{text:elm.hint,tone:'sub'},300);
         }
         return this;
@@ -222,7 +235,7 @@ export default class UiInfo extends UiFrame
         const id = elm.dat.id;
 
         ui.uBbc.call(this,scene,{text:id.lab(), tone:'head'});
-        ui.uDiv.call(this,scene);
+        this.div();
         this.addActive(elm)
             .setW(WIDTH)
     }
@@ -259,6 +272,7 @@ export default class UiInfo extends UiFrame
     update(style, elm)
     {
         this.removeAll(true);
+        this._owe = false;
 
         switch(style)
         {
