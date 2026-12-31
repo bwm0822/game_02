@@ -258,7 +258,8 @@ export class COM_Inventory extends COM_Storage
                     }
                     break;
             }
-        })       
+        })
+        this.ctx.send(GM.EVT.REFRESH);
     }
 
     _equip()

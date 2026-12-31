@@ -143,4 +143,22 @@ run('debuger', async t => {
         g._cmd = 'w'; g.buildParams(); g.exec();
     });
     t.check('w 不再是無效指令', !(await t.eval(d => d.Ui.get(d.UI.TAG.DEBUGER)._area.text.includes('無效指令'))));
+
+    const rewardUi = await t.eval(d => {
+        const g = d.Ui.get(d.UI.TAG.DEBUGER), inv = d.Ui.get(d.UI.TAG.INV), p = d.GM.player;
+        inv.show(p);
+        g.process('get item wood 2');
+        let slot;
+        inv._bag.loop(it => {if(it?.id === 'wood') {slot = it;}});
+        const icon = slot?.dat === d.DB.item('wood') && slot?._img?.texture.key === d.DB.item('wood').icon;
+        const first = slot?._cnt.getPlainText();
+        p.reward([{type:'item', id:'wood', count:3}, {type:'gold', count:5}]);
+        const stacked = slot?._cnt.getPlainText();
+        const gold = inv._gold.getPlainText().endsWith(` ${p.gold}`);
+        return {icon, first, stacked, gold};
+    });
+    t.check('Debug 新增物品後立即顯示圖示', rewardUi.icon);
+    t.eq('Debug 新增物品後立即顯示數量', rewardUi.first, '2');
+    t.eq('共用獎勵流程立即更新堆疊數量', rewardUi.stacked, '5');
+    t.check('共用獎勵流程立即更新金錢', rewardUi.gold);
 });
